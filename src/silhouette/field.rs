@@ -739,7 +739,6 @@ mod tests {
         let handle = PointMaterialHandle(app.world().resource::<PointMaterialHandle>().0.clone());
         let mut commands = app.world_mut().commands();
         field.rebuild(&mut commands, &mut meshes, &handle, ring, &read_none);
-        drop(commands);
         app.world_mut().insert_resource(field);
         app.world_mut().insert_resource(meshes);
         app.world_mut().flush();
