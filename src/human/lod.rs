@@ -238,7 +238,7 @@ pub fn assign_lod_tiers(
             }
             break;
         }
-        if !waits_for_camera(&frame, sim_position.0, false, VIEW_MARGIN) {
+        if !waits_for_camera(&frame, sim_position.get(), false, VIEW_MARGIN) {
             // в кадре — выдержка заново: входящая и выходящая кромка не
             // переносится ни разу
             dwell.0 = LodDwell::FULL;
@@ -506,12 +506,12 @@ pub fn far_slice<const S: u8>(
                     let step = wander_index
                         .next(seed.0, RngDomain::Human, pawn_id.0)
                         .random_range(FLEE_STEP.0..FLEE_STEP.1);
-                    let target = flee_target(sim_position.0, away, step);
+                    let target = flee_target(sim_position.get(), away, step);
                     direct_path(
                         &walkable,
                         entity,
                         &mut movable,
-                        sim_position.0,
+                        sim_position.get(),
                         target,
                         &mut commands,
                     );
@@ -531,7 +531,7 @@ pub fn far_slice<const S: u8>(
                     let rng = &mut wander_index.next(seed.0, RngDomain::Human, pawn_id.0);
                     let target = point_in_cone(
                         rng,
-                        sim_position.0,
+                        sim_position.get(),
                         heading.0,
                         WANDER_CONE,
                         HUMAN_WANDER_RANGE,
@@ -539,7 +539,7 @@ pub fn far_slice<const S: u8>(
                     // первая цель после паники не смотрит на демона — та же
                     // проверка, что у ближнего города без зданий
                     let banned = recoil.0.is_some_and(|ban| {
-                        (target - sim_position.0)
+                        (target - sim_position.get())
                             .try_normalize()
                             .is_none_or(|direction| in_recoil_cone(direction, ban))
                     });
@@ -548,12 +548,12 @@ pub fn far_slice<const S: u8>(
                             &walkable,
                             entity,
                             &mut movable,
-                            sim_position.0,
+                            sim_position.get(),
                             target,
                             &mut commands,
                         )
                     {
-                        if let Some(direction) = heading_towards(sim_position.0, target_tile) {
+                        if let Some(direction) = heading_towards(sim_position.get(), target_tile) {
                             heading.0 = direction;
                         }
                         if first_wander {

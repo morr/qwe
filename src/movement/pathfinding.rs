@@ -254,7 +254,7 @@ pub fn dispatch_pathfinding_requests(
             if in_flight(entity) {
                 return None;
             }
-            let (priority, distance) = queue_key(&frame, sim_position.0, true)?;
+            let (priority, distance) = queue_key(&frame, sim_position.get(), true)?;
             (
                 priority,
                 distance,
@@ -262,7 +262,7 @@ pub fn dispatch_pathfinding_requests(
                 // полигональный поиск стартует из реальной позиции пешки, а
                 // не из центра её тайла: снап старта к центру — ровно та
                 // ступенька, ради избавления от которой всё и делается
-                sim_position.0,
+                sim_position.get(),
                 request.start_tile,
                 request.end_tile,
             )
@@ -282,12 +282,12 @@ pub fn dispatch_pathfinding_requests(
             if in_flight(entity) {
                 return;
             }
-            if let Some((priority, distance)) = queue_key(&frame, sim_position.0, false) {
+            if let Some((priority, distance)) = queue_key(&frame, sim_position.get(), false) {
                 queue.push((
                     priority,
                     distance,
                     entity,
-                    sim_position.0,
+                    sim_position.get(),
                     request.start_tile,
                     request.end_tile,
                 ));
@@ -411,7 +411,7 @@ pub fn dispatch_pathfinding_requests_deterministic(
             // полигональный поиск стартует из реальной позиции пешки, а не из
             // центра её тайла: снап старта к центру — ровно та ступенька,
             // ради избавления от которой всё и делается
-            start_world: sim_position.0,
+            start_world: sim_position.get(),
             start_tile: request.start_tile,
             end_tile: request.end_tile,
         };
@@ -606,7 +606,7 @@ pub fn listen_for_pathfinding_tasks(
                     < crate::settings::PATHFINDING_TASK_HANG_SECS,
                 "pathfinding task hung: {entity} at {:?} has waited {:?} in state {:?} — \
                  the search backend is stuck, not merely slow",
-                sim_position.0,
+                sim_position.get(),
                 task.spawned_at.elapsed(),
                 movable.state,
             );

@@ -127,7 +127,7 @@ pub(super) fn accept_answer<'backend>(
     // срезаем начало пути, пока следующий waypoint не дальше текущего —
     // иначе первый шаг был бы назад
     let mut path: std::collections::VecDeque<Vec2> = path.into_iter().skip(1).collect();
-    let position = pawn.sim_position.0;
+    let position = pawn.sim_position.get();
     let mut trimmed = 0;
     while trimmed < REPATH_TRIM_LIMIT
         && path.len() >= 2

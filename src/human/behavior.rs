@@ -195,7 +195,7 @@ pub fn flee(
     {
         repath.0.tick(time.delta());
         let sense = FleeSense {
-            position: sim_position.0,
+            position: sim_position.get(),
             pawn_id: pawn_id.0,
             chased: chased.contains(&entity),
             repath_due: repath.0.just_finished(),
@@ -203,7 +203,7 @@ pub fn flee(
         };
         let action = decide(&sense, |probe| match probe {
             ThreatProbe::Cells => {
-                if demons.any_in_cells_around(sim_position.0, radius) {
+                if demons.any_in_cells_around(sim_position.get(), radius) {
                     Threat::Near
                 } else {
                     Threat::None
@@ -211,7 +211,7 @@ pub fn flee(
             }
             ThreatProbe::Nearest => demons
                 .nearest_in_range(
-                    sim_position.0,
+                    sim_position.get(),
                     radius,
                     |demon| crate::spatial::pawn_position(&demon_positions, demon),
                     |demon| crate::spatial::pawn_order(&demon_positions, demon),
@@ -264,7 +264,7 @@ pub fn flee(
         let step = wander_index
             .next(seed.0, crate::rng::RngDomain::Human, pawn_id.0)
             .random_range(FLEE_STEP.0..FLEE_STEP.1);
-        let target = flee_target(sim_position.0, away, step);
+        let target = flee_target(sim_position.get(), away, step);
 
         // хвост скелета прогулки — просев цели и подача заявки — один и тот же
         // шаг для всех (см. `request_wander_path`); фактически выбранный тайл
@@ -274,7 +274,7 @@ pub fn flee(
             &walkable,
             entity,
             &mut movable,
-            sim_position.0,
+            sim_position.get(),
             target,
         );
     }
@@ -299,7 +299,7 @@ pub fn escape(
 ) {
     let _measure = SimMeasure::new(&mut diagnostics, &SIM_ESCAPE_MS);
     for (entity, sim_position) in &query {
-        if escaped(sim_position.0) {
+        if escaped(sim_position.get()) {
             commands.entity(entity).despawn();
             telemetry.escaped += 1;
             debug!("human {entity} escaped (total {})", telemetry.escaped);

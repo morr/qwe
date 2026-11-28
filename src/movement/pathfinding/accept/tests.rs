@@ -175,15 +175,15 @@ fn a_failed_search_rescues_a_pawn_standing_on_impassable() {
     );
 
     assert_ne!(
-        sim_position.0, stuck,
+        sim_position.get(), stuck,
         "пешка вытащена с непроходимого тайла"
     );
     assert_eq!(
-        previous.0, sim_position.0,
+        previous.get(), sim_position.get(),
         "оба конца интерполяции поправлены"
     );
     assert!(
-        backend.walkable().allows(sim_position.0),
+        backend.walkable().allows(sim_position.get()),
         "новое место проходимо"
     );
     assert_eq!(
@@ -215,7 +215,7 @@ fn a_rescued_human_is_reinserted_into_the_human_grid() {
     assert!(
         world
             .resource::<SpatialGrid<Human>>()
-            .any_in_cells_around(sim_position.0, 50.0),
+            .any_in_cells_around(sim_position.get(), 50.0),
         "сетка знает нового места спасённого"
     );
 }
@@ -243,7 +243,7 @@ fn an_unreachable_target_is_a_pathfinding_error() {
         MovableState::PathfindingError(IVec2::new(5, 0))
     );
     assert_eq!(
-        sim_position.0,
+        sim_position.get(),
         Vec2::ZERO,
         "спасение не трогает стоящего на месте"
     );

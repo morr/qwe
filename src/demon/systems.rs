@@ -291,12 +291,12 @@ pub fn pick_wander_targets(
         // общее. У рождённого порталом происхождение — сам портал, и вектор
         // совпадает бит-в-бит с прежним «от портала» (пин эквивалентности —
         // `demon::horde`)
-        let away = (sim_position.0 - warp_origin.0).normalize_or(Vec2::from_angle(
+        let away = (sim_position.get() - warp_origin.0).normalize_or(Vec2::from_angle(
             rng.random_range(0.0..std::f32::consts::TAU),
         ));
         let target = point_in_cone(
             rng,
-            sim_position.0,
+            sim_position.get(),
             away,
             DEMON_WANDER_CONE,
             DEMON_WANDER_RANGE,
@@ -307,7 +307,7 @@ pub fn pick_wander_targets(
             &walkable,
             entity,
             &mut movable,
-            sim_position.0,
+            sim_position.get(),
             target,
         );
     }
@@ -332,9 +332,9 @@ pub fn draw_lunge_paths(
         let Ok(target_position) = targets.get(chase_target.0) else {
             continue;
         };
-        let distance = sim_position.0.distance(target_position.0);
+        let distance = sim_position.get().distance(target_position.0);
         gizmos
-            .arrow_2d(sim_position.0, target_position.0, MOVEPATH_COLOR)
+            .arrow_2d(sim_position.get(), target_position.0, MOVEPATH_COLOR)
             .with_tip_length(MOVEPATH_ARROW_TIP.min(distance * 0.5));
     }
 }

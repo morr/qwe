@@ -214,7 +214,7 @@ pub fn interpolate_movable_transforms(
     let alpha = fixed_time.overstep_fraction();
 
     for (mut transform, sim_position, previous) in &mut query {
-        let rendered = previous.0.lerp(sim_position.0, alpha);
+        let rendered = previous.get().lerp(sim_position.get(), alpha);
         if transform.translation.truncate() == rendered {
             continue;
         }
@@ -301,13 +301,13 @@ pub fn draw_move_paths(
     for (sim_position, movable) in &query {
         // на всю карту это десятки тысяч линий за кадр; за соседним экраном
         // путь всё равно не увидеть
-        if !view.contains(sim_position.0) {
+        if !view.contains(sim_position.get()) {
             continue;
         }
         // как в zxc: промежуточные сегменты — линии, последний — стрелка
         // в сторону цели
         let last = movable.path.len().saturating_sub(1);
-        let mut prev = sim_position.0;
+        let mut prev = sim_position.get();
         for (index, &next) in movable.path.iter().enumerate() {
             if index < last {
                 gizmos.line_2d(prev, next, MOVEPATH_COLOR);

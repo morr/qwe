@@ -251,7 +251,7 @@ pub fn separate_pawns(
             else {
                 return;
             };
-            let position = sim_position.0;
+            let position = sim_position.get();
             if !view.contains(position) {
                 return;
             }

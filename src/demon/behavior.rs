@@ -77,7 +77,7 @@ fn acquire_pass<'a>(
 
     for (entity, sim_position) in wanderers {
         let Some((human, _)) = humans.nearest_in_range_where(
-            sim_position.0,
+            sim_position.get(),
             DEMON_AGGRO_RADIUS,
             |candidate| crate::spatial::pawn_position(positions, candidate),
             |candidate| crate::spatial::pawn_order(positions, candidate),
@@ -173,7 +173,7 @@ pub fn chase(
             .map(|(position, _)| position.0)
             .filter(|_| !killed_this_tick.contains(&chase_target.0));
         let sense = ChaseSense {
-            position: sim_position.0,
+            position: sim_position.get(),
             target,
             speed: movable.speed,
             lunge_bonus: style.lunge,
@@ -190,7 +190,7 @@ pub fn chase(
         };
         let action = decide(
             &sense,
-            || target.is_some_and(|position| walkable.line_of_sight(sim_position.0, position)),
+            || target.is_some_and(|position| walkable.line_of_sight(sim_position.get(), position)),
             // Поиск замены — чувство, а не хвост применения: лестница зовёт его
             // сама и ровно на своей ступени. Прямая видимость проверяется
             // только у победителя поиска: близкий по евклиду, но отрезанный
@@ -203,7 +203,7 @@ pub fn chase(
                 };
                 humans
                     .nearest_in_range_where(
-                        sim_position.0,
+                        sim_position.get(),
                         rule.radius,
                         |candidate| crate::spatial::pawn_position(&targets, candidate),
                         |candidate| crate::spatial::pawn_order(&targets, candidate),
@@ -213,7 +213,7 @@ pub fn chase(
                                 && claims.has_room_for(candidate, rule.max_chasers)
                         },
                     )
-                    .filter(|&(_, position)| walkable.line_of_sight(sim_position.0, position))
+                    .filter(|&(_, position)| walkable.line_of_sight(sim_position.get(), position))
                     .map(|(entity, position)| Victim { entity, position })
             },
         );
@@ -314,7 +314,7 @@ pub fn chase(
             &walkable,
             entity,
             &mut movable,
-            sim_position.0,
+            sim_position.get(),
             target_pos,
         );
     }

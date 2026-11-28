@@ -250,7 +250,7 @@ pub fn pick_wander_targets(
         let Some(target) = choose_target(
             &map,
             rng,
-            sim_position.0,
+            sim_position.get(),
             heading.0,
             recoil.0,
             is_first_wander,
@@ -282,13 +282,13 @@ pub fn pick_wander_targets(
             &walkable,
             entity,
             &mut movable,
-            sim_position.0,
+            sim_position.get(),
             target,
         ) else {
             continue;
         };
         // курс — по фактически выбранной цели, следующая пойдёт от него
-        if let Some(direction) = heading_towards(sim_position.0, target_tile) {
+        if let Some(direction) = heading_towards(sim_position.get(), target_tile) {
             heading.0 = direction;
         }
 
