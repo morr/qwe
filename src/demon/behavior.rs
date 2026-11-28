@@ -13,10 +13,11 @@ use crate::diagnostics::{SIM_ACQUIRE_MS, SIM_CHASE_MS, SimMeasure};
 use crate::grid::world_to_tile;
 use crate::human::Human;
 use crate::movement::{
-    Movable, MovableState, PathfindingRequest, PathfindingTask, PreviousSimPosition, SimPosition,
-    request_wander_path,
+    PawnEdit, PawnGrids, Movable, MovableState, PathfindingRequest, PathfindingTask,
+    PreviousSimPosition, SimPosition, request_wander_path,
 };
 use crate::navigation::Backend;
+use crate::rng::Species;
 use crate::settings::{
     DEMON_AGGRO_RADIUS, DEMON_DEVOUR_PAUSE, DEVOUR_PULSE_MAX_SCALE, DEVOUR_PULSE_PERIOD,
 };
@@ -124,8 +125,7 @@ pub fn chase(
     time: Res<Time>,
     style: Res<DemonStyle>,
     backend: Res<Backend>,
-    humans: Res<SpatialGrid<Human>>,
-    mut demon_grid: ResMut<SpatialGrid<Demon>>,
+    mut grids: PawnGrids,
     mut query: Query<
         (
             Entity,
@@ -198,6 +198,9 @@ pub fn chase(
             // каждому кандидату в 3×3 клетках (при 20 000 человек это десятки)
             // — совсем другие деньги.
             |rule| {
+                let Some(humans) = grids.humans.as_deref() else {
+                    return None;
+                };
                 humans
                     .nearest_in_range_where(
                         sim_position.0,
@@ -251,17 +254,22 @@ pub fn chase(
                 if !lunging {
                     commands.entity(entity).insert(DemonLungeTag);
                 }
-                let was_at = sim_position.0;
-                sim_position.0 += advance;
-                // прошлую позицию ведут писатели `SimPosition`: бросок —
+                let landing = sim_position.get() + advance;
+                // прошлую позицию ведёт дверь (`PawnEdit::push`): бросок —
                 // единственный писатель этого тика (демон после `to_idle`
                 // стоит, separation его исключает), концы интерполяции
                 // сводятся на точку приземления — иначе демон дрожал бы у
-                // жертвы весь девор-покой
-                previous.0 = sim_position.0;
-                // бросок — писатель мимо шага движения: сетку ведёт сам
-                // (раньше держала полная пересборка каждый тик)
-                demon_grid.moved(entity, was_at, sim_position.0);
+                // жертвы весь девор-покой. Бросок — писатель мимо шага
+                // движения: сетку ведёт дверь
+                PawnEdit {
+                    entity,
+                    movable: &mut movable,
+                    sim_position: &mut sim_position,
+                    previous: &mut previous,
+                    commands: &mut commands,
+                    species: Some(Species::Demon),
+                }
+                .push(&mut grids, landing, false);
                 continue;
             }
             ChaseAction::WaitForPath => continue,
