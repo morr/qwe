@@ -34,9 +34,9 @@ use crate::human::decide::{
 use crate::human::systems::{in_recoil_cone, roll_wander_pause};
 use crate::map::z::unit_z;
 use crate::movement::{
-    PawnEdit, PawnGrids, Movable, MovableState, MovableStateMovingTag, NeedsWanderTarget,
-    PreviousSimPosition, SimPosition, StepTuning, UrgentPath, VIEW_MARGIN, heading_towards,
-    point_in_cone, shows_whole_city, step_along_path, waits_for_camera,
+    DeferredRelocations, PawnEdit, PawnGrids, Movable, MovableState, MovableStateMovingTag,
+    NeedsWanderTarget, PreviousSimPosition, SimPosition, StepTuning, UrgentPath, VIEW_MARGIN,
+    heading_towards, point_in_cone, shows_whole_city, step_along_path, waits_for_camera,
 };
 use crate::navigation::Backend;
 use crate::rng::{PawnId, RngDomain, Species, WanderIndex, WorldSeed};
@@ -183,9 +183,9 @@ pub fn assign_lod_tiers(
     mut commands: Commands,
     frame: Res<Viewport>,
     backend: Res<Backend>,
-    // мутабельная: promote способен спасать беглеца из непроходимого, а
-    // переезд обязан дойти до сетки (см. ветку promote ниже)
-    mut human_grid: ResMut<SpatialGrid<Human>>,
+    // сетки мутабельные: promote способен спасать беглеца из непроходимого,
+    // а переезд обязан дойти до сетки (см. ветку promote ниже)
+    mut grids: PawnGrids,
     mut query: Query<
         (
             Entity,
@@ -268,13 +268,13 @@ pub fn assign_lod_tiers(
     // ходок заходит в кадр сам, срезами, и стоячая камера возвращает его
     // сердцебиением. На городском зуме Near не существует — возвращать
     // некого и незачем
-    if !city_zoom && budget > 0 {
+    if !city_zoom && budget > 0 && let Some(human_grid) = grids.humans.as_deref() {
         let view = frame.with_margin(VIEW_MARGIN);
         let walkable = backend.walkable();
         let mut promoted = 0;
         // спасённые при promote: сетка занята общим обходом кадра, отчёт о
-        // телепортах копится здесь и уходит после обхода
-        let mut rescued = Vec::new();
+        // телепортах копится в дверь-накопителе и уходит после обхода
+        let mut deferred = DeferredRelocations::default();
         human_grid.for_each_in_rect(view.min(), view.max(), |entity| {
             if promoted >= budget {
                 return;
@@ -300,38 +300,46 @@ pub fn assign_lod_tiers(
             remove_far(&mut commands, entity);
             commands.entity(entity).insert(Visibility::Visible);
             dwell.0 = LodDwell::FULL;
+            let mut pawn = PawnEdit {
+                entity,
+                movable: &mut movable,
+                sim_position: &mut sim_position,
+                previous: &mut previous,
+                commands: &mut commands,
+                species: Some(Species::Human),
+            };
             if fleeing {
                 // срочность — вместе с паникой, как у всякого ближнего
                 // беглеца; заявку подаст `flee` ближайшим тиком
                 // (`needs_path`), из тех же бросков потока
-                commands.entity(entity).insert(UrgentPath);
+                pawn.commands.entity(entity).insert(UrgentPath);
                 // прямая бегства не обязана знать проходимость ПОД НОГАМИ
                 // (полимеш строже сетки в углах) — та же страховка, что у
                 // `rescue_from_impassable`
-                if !walkable.allows(sim_position.0)
-                    && let Some(free) = walkable.nearest_free_point(sim_position.0)
+                if !walkable.allows(pawn.sim_position.get())
+                    && let Some(free) = walkable.nearest_free_point(pawn.sim_position.get())
                 {
-                    rescued.push((entity, free));
-                    sim_position.0 = free;
-                    movable.to_idle(entity, &mut commands, false);
+                    pawn.teleport_deferred(&mut deferred, free);
+                    pawn.movable.to_idle(pawn.entity, pawn.commands, false);
                 }
             }
             // оба конца интерполяции — из сим-позиции (у спасённой — уже из
             // точки спасения): за время в дальних `PreviousSimPosition`
-            // устарел на срез, и лерп дёрнул бы пешку
-            transform.translation = sim_position.0.extend(unit_z(sim_position.0.y));
-            previous.0 = sim_position.0;
+            // устарел на срез, и лерп дёрнул бы пешку. Точка не сменилась —
+            // отчёта в сетку не будет, конец сводит и `teleport_deferred`
+            transform.translation = pawn
+                .sim_position
+                .get()
+                .extend(unit_z(pawn.sim_position.get().y));
+            pawn.teleport_deferred(&mut deferred, pawn.sim_position.get());
         });
         budget -= promoted;
         // спасение — писатель `SimPosition` мимо шага и среза, и сетка людей
-        // обязана об нём узнать, как от трёх остальных сайтов спасения
-        // (`movement::systems::rescue_trapped_entities` и два на приёме
-        // ответов): пропущенный переезд оставил бы пешку кандидатом в
-        // покинутой ячейке — для захвата демонов, сбора паники и следующего
-        // promote — пока она не пересечёт границу снова
-        for (entity, free) in rescued {
-            human_grid.insert(entity, free);
-        }
+        // обязана об нём узнать, как от остальных сайтов спасения: пропущенный
+        // переезд оставил бы пешку кандидатом в покинутой ячейке — для захвата
+        // демонов, сбора паники и следующего promote — пока она не пересечёт
+        // границу снова
+        deferred.flush(&mut grids);
     }
 
     // хвост разгонной волны: работаем и без движения камеры, пока есть
