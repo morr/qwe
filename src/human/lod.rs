@@ -34,12 +34,12 @@ use crate::human::decide::{
 use crate::human::systems::{in_recoil_cone, roll_wander_pause};
 use crate::map::z::unit_z;
 use crate::movement::{
-    Movable, MovableState, MovableStateMovingTag, NeedsWanderTarget, PreviousSimPosition,
-    SimPosition, StepOutcome, StepTuning, UrgentPath, VIEW_MARGIN, heading_towards, point_in_cone,
-    shows_whole_city, step_along_path, waits_for_camera,
+    PawnEdit, PawnGrids, Movable, MovableState, MovableStateMovingTag, NeedsWanderTarget,
+    PreviousSimPosition, SimPosition, StepTuning, UrgentPath, VIEW_MARGIN, heading_towards,
+    point_in_cone, shows_whole_city, step_along_path, waits_for_camera,
 };
 use crate::navigation::Backend;
-use crate::rng::{PawnId, RngDomain, WanderIndex, WorldSeed};
+use crate::rng::{PawnId, RngDomain, Species, WanderIndex, WorldSeed};
 use crate::settings::{
     HUMAN_FLEE_SPEED, HUMAN_PANIC_RADIUS, HUMAN_WALK_SPEED, HUMAN_WANDER_PAUSE, HUMAN_WANDER_RANGE,
     RADIUS_HYSTERESIS, WANDER_CONE,
@@ -370,7 +370,7 @@ pub fn far_slice<const S: u8>(
     mut diagnostics: bevy::diagnostic::Diagnostics,
     time: Res<Time>,
     backend: Res<Backend>,
-    demons: Res<SpatialGrid<Demon>>,
+    mut grids: PawnGrids,
     // `Without<Human>` разводит этот запрос с мутабельным `SimPosition`
     // дальних доказуемо (B0001: `With<Demon>` alone не исключает `Human`);
     // демоны — не люди, проектный факт
@@ -378,7 +378,6 @@ pub fn far_slice<const S: u8>(
     style: Res<HumanStyle>,
     seed: Res<WorldSeed>,
     mut telemetry: ResMut<Telemetry>,
-    mut human_grid: Option<ResMut<SpatialGrid<Human>>>,
     mut query: Query<
         (
             Entity,
@@ -436,7 +435,7 @@ pub fn far_slice<const S: u8>(
             // тикает — её тикает выбор цели, как у ближних
             repath.0.tick(dt_duration);
             let sense = FleeSense {
-                position: sim_position.0,
+                position: sim_position.get(),
                 pawn_id: pawn_id.0,
                 // за дальней пешкой не гоняется никто: демоны, чья жертва
                 // ушла за кадр, рано или поздно `LostTarget`/`GaveUp`
@@ -446,21 +445,31 @@ pub fn far_slice<const S: u8>(
             };
             let action = decide(&sense, |probe| match probe {
                 ThreatProbe::Cells => {
+                    let Some(demons) = grids.demons.as_deref() else {
+                        return Threat::None;
+                    };
                     if demons
-                        .any_in_cells_around(sim_position.0, HUMAN_PANIC_RADIUS * RADIUS_HYSTERESIS)
+                        .any_in_cells_around(
+                            sim_position.get(),
+                            HUMAN_PANIC_RADIUS * RADIUS_HYSTERESIS,
+                        )
                     {
                         Threat::Near
                     } else {
                         Threat::None
                     }
                 }
-                ThreatProbe::Nearest => demons
-                    .nearest_in_range(
-                        sim_position.0,
-                        HUMAN_PANIC_RADIUS * RADIUS_HYSTERESIS,
-                        |demon| crate::spatial::pawn_position(&demon_positions, demon),
-                        |demon| crate::spatial::pawn_order(&demon_positions, demon),
-                    )
+                ThreatProbe::Nearest => grids
+                    .demons
+                    .as_deref()
+                    .and_then(|demons| {
+                        demons.nearest_in_range(
+                            sim_position.get(),
+                            HUMAN_PANIC_RADIUS * RADIUS_HYSTERESIS,
+                            |demon| crate::spatial::pawn_position(&demon_positions, demon),
+                            |demon| crate::spatial::pawn_order(&demon_positions, demon),
+                        )
+                    })
                     .map_or(Threat::None, |(_, position)| Threat::At(position)),
             });
 
@@ -567,8 +576,8 @@ pub fn far_slice<const S: u8>(
         if !walking {
             continue;
         }
-        let was_at = sim_position.0;
-        let mut position = sim_position.0;
+        let was_at = sim_position.get();
+        let mut position = was_at;
         let outcome = step_along_path(
             &mut movable,
             &mut position,
@@ -584,32 +593,22 @@ pub fn far_slice<const S: u8>(
             },
             &walkable,
         );
-        previous.0 = was_at;
-        sim_position.0 = position;
-        match outcome {
-            StepOutcome::Moved => {}
-            StepOutcome::Arrived {
-                destination_reached,
-            } => {
-                previous.0 = sim_position.0;
-                movable.to_idle(entity, &mut commands, destination_reached);
-            }
-            // докат упёрся или стоял — срезать тег: следующий срез решит заново
-            StepOutcome::Halted => {
-                previous.0 = sim_position.0;
-                commands.entity(entity).remove::<MovableStateMovingTag>();
-            }
+        // сетка людей ведётся и для дальних (паника у демонов, жертвы
+        // приобретения и сам promote спрашивают её по позиции) — тем же
+        // хвостом шага, что у ближних
+        PawnEdit {
+            entity,
+            movable: &mut movable,
+            sim_position: &mut sim_position,
+            previous: &mut previous,
+            commands: &mut commands,
+            species: Some(Species::Human),
         }
-
-        // сетка людей ведётся и для дальних: паника у демонов, жертвы
-        // приобретения и сам promote спрашивают её по позиции
-        if let Some(grid) = human_grid.as_mut() {
-            grid.moved(entity, was_at, sim_position.0);
-        }
+        .apply_step(&mut grids, position, outcome);
 
         // спасение за краем — та же проверка, на срезе: телеметрия не
         // различает ярусов
-        if fleeing && escaped(sim_position.0) {
+        if fleeing && escaped(sim_position.get()) {
             commands.entity(entity).despawn();
             telemetry.escaped += 1;
         }

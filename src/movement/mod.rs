@@ -23,6 +23,10 @@ pub use self::components::{
     strip_movement,
 };
 pub use self::position::{PawnGrids, PreviousSimPosition, SimPosition};
+// дверь записи позиции — собственность движения: соседние модули пишут ею
+// (`human/lod.rs`, `demon/behavior.rs`), но в публичный API крейта она не
+// выходит — интеграционный тест строит пешку бандлом, а не переездом
+pub(crate) use self::position::PawnEdit;
 pub use self::destination::{
     CLAIM_SEARCH_MAX, CLAIM_SEARCH_METERS, CLAIM_SEARCH_MIN, CLAIM_SEARCH_STEP, DestinationClaim,
     DestinationClaims, SlotLab, SlotMatching, SlotSearch, assign_destination_slots, claim_batch,
