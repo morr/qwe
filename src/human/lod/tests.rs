@@ -68,7 +68,10 @@ fn spawn_pawn(app: &mut App, pawn_id: u32, position: Vec2, pause_zero: bool, far
 
 /// Демон, видимый и сетке, и запросу позиций.
 fn spawn_demon(app: &mut App, position: Vec2) {
-    let demon = app.world_mut().spawn((Demon, SimPosition::new(position))).id();
+    let demon = app
+        .world_mut()
+        .spawn((Demon, SimPosition::new(position)))
+        .id();
     app.world_mut()
         .resource_mut::<SpatialGrid<Demon>>()
         .insert(demon, position);

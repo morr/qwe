@@ -341,7 +341,10 @@ mod tests {
     /// Демон, попадающий и в запрос позиций, и в сетку, — иначе точный поиск
     /// его не найдёт и лестница уйдёт в успокоение.
     fn spawn_demon(app: &mut App, position: Vec2) -> Entity {
-        let demon = app.world_mut().spawn((Demon, SimPosition::new(position))).id();
+        let demon = app
+            .world_mut()
+            .spawn((Demon, SimPosition::new(position)))
+            .id();
         app.world_mut()
             .resource_mut::<SpatialGrid<Demon>>()
             .insert(demon, position);
@@ -457,7 +460,9 @@ mod tests {
     /// Демон для теста паники — не вставляется в сетку, так как система
     /// читает демонов запросом `Query<&SimPosition, With<Demon>>`.
     fn spawn_demon_entity(app: &mut App, position: Vec2) -> Entity {
-        app.world_mut().spawn((Demon, SimPosition::new(position))).id()
+        app.world_mut()
+            .spawn((Demon, SimPosition::new(position)))
+            .id()
     }
 
     /// Проводка того, что решает [`decide`]: запрет, снятый с чистого вектора

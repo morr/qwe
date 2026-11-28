@@ -406,9 +406,7 @@ impl<L: PointLayer> PointField<L> {
                 // границы членов уехали — честный AABB переписывается вместе
                 // с мешем
                 if let Some(half) = L::HONEST_HALF {
-                    commands
-                        .entity(entity)
-                        .insert(honest_aabb(&quads, half));
+                    commands.entity(entity).insert(honest_aabb(&quads, half));
                 }
                 cell.drawn = Some((entity, existing));
             }
@@ -468,9 +466,7 @@ impl<L: PointLayer> PointField<L> {
             match fresh.get_mut(&key) {
                 // живость сущности — страховка: поле, пережившее сцену, не
                 // должно тащить мёртвый меш в живую клетку
-                Some(cell) => {
-                    cell.drawn = old.drawn.filter(|(entity, _)| drawn.contains(*entity))
-                }
+                Some(cell) => cell.drawn = old.drawn.filter(|(entity, _)| drawn.contains(*entity)),
                 None => {
                     if let Some((entity, _)) = old.drawn
                         && drawn.contains(entity)
@@ -655,27 +651,30 @@ mod tests {
     }
 
     fn seat_far(app: &mut App, entity: Entity, key: IVec2) {
-        app.world_mut().resource_scope(|_, mut field: Mut<FarCrowdField>| {
-            let cell = field.cell(key);
-            cell.data.members.insert(entity, ());
-            cell.dirty = true;
-        });
+        app.world_mut()
+            .resource_scope(|_, mut field: Mut<FarCrowdField>| {
+                let cell = field.cell(key);
+                cell.data.members.insert(entity, ());
+                cell.dirty = true;
+            });
     }
 
     fn put_test_quad(app: &mut App, key: IVec2, quad: PointQuad) {
-        app.world_mut().resource_scope(|_, mut field: Mut<PointField<TestLayer>>| {
-            let cell = field.cell(key);
-            cell.data.0.push(quad);
-            cell.dirty = true;
-        });
+        app.world_mut()
+            .resource_scope(|_, mut field: Mut<PointField<TestLayer>>| {
+                let cell = field.cell(key);
+                cell.data.0.push(quad);
+                cell.dirty = true;
+            });
     }
 
     fn put_corpse_quad(app: &mut App, key: IVec2, quad: PointQuad) {
-        app.world_mut().resource_scope(|_, mut field: Mut<CorpseField>| {
-            let cell = field.cell(key);
-            cell.data.quads.push(quad);
-            cell.dirty = true;
-        });
+        app.world_mut()
+            .resource_scope(|_, mut field: Mut<CorpseField>| {
+                let cell = field.cell(key);
+                cell.data.quads.push(quad);
+                cell.dirty = true;
+            });
     }
 
     fn test_app() -> App {
@@ -916,14 +915,19 @@ mod tests {
         let mut ring = 0;
         put_test_quad(&mut app, IVec2::ZERO, quad(Vec2::ONE));
         rebuild_test(&mut app, &mut ring);
-        assert_eq!(chunk_entities::<TestChunk>(&mut app).len(), 1, "меш заспавнен");
+        assert_eq!(
+            chunk_entities::<TestChunk>(&mut app).len(),
+            1,
+            "меш заспавнен"
+        );
 
         // члены ушли: хранилище опустело, клетка — грязная
-        app.world_mut().resource_scope(|_, mut field: Mut<PointField<TestLayer>>| {
-            let cell = field.cell(IVec2::ZERO);
-            cell.data.0.clear();
-            cell.dirty = true;
-        });
+        app.world_mut()
+            .resource_scope(|_, mut field: Mut<PointField<TestLayer>>| {
+                let cell = field.cell(IVec2::ZERO);
+                cell.data.0.clear();
+                cell.dirty = true;
+            });
         rebuild_test(&mut app, &mut ring);
 
         assert!(
@@ -949,14 +953,27 @@ mod tests {
         put_corpse_quad(&mut app, IVec2::ZERO, quad(Vec2::ONE));
         rebuild_corpses(&mut app);
         let chunk = chunk_entities::<CorpseChunk>(&mut app)[0];
-        let handle = app.world().get::<Mesh2d>(chunk).expect("меш на месте").0.id();
+        let handle = app
+            .world()
+            .get::<Mesh2d>(chunk)
+            .expect("меш на месте")
+            .0
+            .id();
         assert_eq!(verts(&app, chunk), 4, "один квад — четыре вершины");
 
         put_corpse_quad(&mut app, IVec2::ZERO, quad(Vec2::new(2.0, 2.0)));
         rebuild_corpses(&mut app);
-        assert_eq!(chunk_entities::<CorpseChunk>(&mut app).len(), 1, "чанк один и тот же");
         assert_eq!(
-            app.world().get::<Mesh2d>(chunk).expect("меш на месте").0.id(),
+            chunk_entities::<CorpseChunk>(&mut app).len(),
+            1,
+            "чанк один и тот же"
+        );
+        assert_eq!(
+            app.world()
+                .get::<Mesh2d>(chunk)
+                .expect("меш на месте")
+                .0
+                .id(),
             handle,
             "хэндл не сменился"
         );
@@ -973,7 +990,11 @@ mod tests {
         let second = far_member(&mut app, Vec2::new(3.0, 4.0));
         seat_far(&mut app, second, IVec2::ZERO);
         rebuild_far(&mut app);
-        assert_eq!(chunk_entities::<FarCrowdChunk>(&mut app).len(), 1, "чанк один и тот же");
+        assert_eq!(
+            chunk_entities::<FarCrowdChunk>(&mut app).len(),
+            1,
+            "чанк один и тот же"
+        );
         assert_eq!(
             chunk_entities::<FarCrowdChunk>(&mut app)[0],
             chunk,
@@ -1013,7 +1034,11 @@ mod tests {
         assert_eq!(dirty, 2, "две клетки остались грязными");
 
         rebuild_test(&mut app, &mut ring);
-        assert_eq!(chunk_entities::<TestChunk>(&mut app).len(), 5, "хвост догнали");
+        assert_eq!(
+            chunk_entities::<TestChunk>(&mut app).len(),
+            5,
+            "хвост догнали"
+        );
         let dirty = app
             .world()
             .resource::<PointField<TestLayer>>()
@@ -1032,7 +1057,10 @@ mod tests {
         let mut app = test_app();
         let mut ring = 0;
         // пять клеток не по порядку сортировки
-        for (i, (x, y)) in [(2, 0), (0, 1), (1, 1), (0, 0), (1, 0)].into_iter().enumerate() {
+        for (i, (x, y)) in [(2, 0), (0, 1), (1, 1), (0, 0), (1, 0)]
+            .into_iter()
+            .enumerate()
+        {
             put_test_quad(
                 &mut app,
                 IVec2::new(x, y),
@@ -1073,10 +1101,7 @@ mod tests {
     fn chunk_bounds_are_not_read_off_the_unit_corners() {
         // precondition ловушки: позиции-вершины — единичные углы, не мир
         let mesh = chunk_mesh(&[quad(Vec2::new(5000.0, 7000.0))]);
-        match mesh
-            .attribute(Mesh::ATTRIBUTE_POSITION)
-            .expect("позиции")
-        {
+        match mesh.attribute(Mesh::ATTRIBUTE_POSITION).expect("позиции") {
             VertexAttributeValues::Float32x3(values) => {
                 assert!(
                     values
@@ -1120,11 +1145,7 @@ mod tests {
 
         // трупный: границ нет вовсе — отсечение выключено
         let mut app = corpse_app();
-        put_corpse_quad(
-            &mut app,
-            CorpseLayer::key(at),
-            quad(at),
-        );
+        put_corpse_quad(&mut app, CorpseLayer::key(at), quad(at));
         rebuild_corpses(&mut app);
         let chunk = chunk_entities::<CorpseChunk>(&mut app)[0];
         assert!(

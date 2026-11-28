@@ -22,7 +22,7 @@ use crate::map::z::Z_CORPSE;
 use crate::rng::splitmix64;
 use crate::settings::{CITY_ZOOM, CORPSE_HEIGHT, HUMAN_MIN_PX};
 use crate::silhouette::{
-    FreshSilhouettes, Glyph, Silhouette, Silhouettes, blood, figure, field::PointQuad, set_glyph,
+    FreshSilhouettes, Glyph, Silhouette, Silhouettes, blood, field::PointQuad, figure, set_glyph,
 };
 
 // --- Труп ---

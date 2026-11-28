@@ -255,18 +255,12 @@ pub(crate) fn rebuild_far_chunks(
     pawns: Query<(&SimPosition, &Attire), (With<Human>, With<FarTag>, Without<CorpseTag>)>,
     mut ring: Local<usize>,
 ) {
-    field.rebuild(
-        &mut commands,
-        &mut meshes,
-        &handle,
-        &mut ring,
-        &|entity| {
-            pawns
-                .get(entity)
-                .ok()
-                .map(|(at, attire)| (at.get(), attire.0.to_linear().to_f32_array()))
-        },
-    );
+    field.rebuild(&mut commands, &mut meshes, &handle, &mut ring, &|entity| {
+        pawns
+            .get(entity)
+            .ok()
+            .map(|(at, attire)| (at.get(), attire.0.to_linear().to_f32_array()))
+    });
 }
 
 #[cfg(test)]
@@ -335,8 +329,7 @@ mod tests {
             .collect();
         let mut quads = Vec::new();
         for entity in entities {
-            let Some(handle) = app.world().get::<Mesh2d>(entity).map(|mesh| mesh.0.clone())
-            else {
+            let Some(handle) = app.world().get::<Mesh2d>(entity).map(|mesh| mesh.0.clone()) else {
                 continue;
             };
             let Some(mesh) = app.world().resource::<Assets<Mesh>>().get(&handle) else {
@@ -418,7 +411,10 @@ mod tests {
             .chunks
             .get(&new_key)
             .expect("членство переехало в новую клетку");
-        assert!(target.data.members.contains_key(&pawn), "член у новой клетки");
+        assert!(
+            target.data.members.contains_key(&pawn),
+            "член у новой клетки"
+        );
         assert!(
             field.chunks.get(&IVec2::ZERO).is_none(),
             "опустевшая старая клетка удалена"
@@ -466,7 +462,11 @@ mod tests {
 
         let field = app.world().resource::<FarCrowdField>();
         let cell = field.chunks.values().next().expect("клетка жива");
-        assert_eq!(cell.data.members.len(), 1, "членство перезаписано, не удвоено");
+        assert_eq!(
+            cell.data.members.len(),
+            1,
+            "членство перезаписано, не удвоено"
+        );
         assert_eq!(quad_attrs(&mut app).len(), 1, "точка одна, не две");
     }
 

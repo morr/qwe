@@ -34,8 +34,8 @@ use crate::human::decide::{
 use crate::human::systems::{in_recoil_cone, roll_wander_pause};
 use crate::map::z::unit_z;
 use crate::movement::{
-    DeferredRelocations, PawnEdit, PawnGrids, Movable, MovableState, MovableStateMovingTag,
-    NeedsWanderTarget, PreviousSimPosition, SimPosition, StepTuning, UrgentPath, VIEW_MARGIN,
+    DeferredRelocations, Movable, MovableState, MovableStateMovingTag, NeedsWanderTarget, PawnEdit,
+    PawnGrids, PreviousSimPosition, SimPosition, StepTuning, UrgentPath, VIEW_MARGIN,
     heading_towards, point_in_cone, shows_whole_city, step_along_path, waits_for_camera,
 };
 use crate::navigation::Backend;
@@ -268,7 +268,10 @@ pub fn assign_lod_tiers(
     // ходок заходит в кадр сам, срезами, и стоячая камера возвращает его
     // сердцебиением. На городском зуме Near не существует — возвращать
     // некого и незачем
-    if !city_zoom && budget > 0 && let Some(human_grid) = grids.humans.as_deref() {
+    if !city_zoom
+        && budget > 0
+        && let Some(human_grid) = grids.humans.as_deref()
+    {
         let view = frame.with_margin(VIEW_MARGIN);
         let walkable = backend.walkable();
         let mut promoted = 0;
@@ -456,12 +459,10 @@ pub fn far_slice<const S: u8>(
                     let Some(demons) = grids.demons.as_deref() else {
                         return Threat::None;
                     };
-                    if demons
-                        .any_in_cells_around(
-                            sim_position.get(),
-                            HUMAN_PANIC_RADIUS * RADIUS_HYSTERESIS,
-                        )
-                    {
+                    if demons.any_in_cells_around(
+                        sim_position.get(),
+                        HUMAN_PANIC_RADIUS * RADIUS_HYSTERESIS,
+                    ) {
                         Threat::Near
                     } else {
                         Threat::None
