@@ -11,10 +11,11 @@ use super::VIEW_MARGIN;
 use crate::camera::Viewport;
 use crate::determinism::SimTick;
 use crate::movement::components::{
-    Movable, PathfindingRequest, PathfindingTask, PawnEdit, PreviousSimPosition, RequestedAt,
-    RetireAt, SimPosition, UrgentPath,
+    Movable, PathfindingRequest, PathfindingTask, RequestedAt, RetireAt, UrgentPath,
 };
+use crate::movement::position::{PawnEdit, PreviousSimPosition, SimPosition};
 use crate::navigation::{Backend, PathfindingResult};
+use crate::rng::Species;
 use crate::settings::MAX_PATHFINDING_IN_FLIGHT;
 use crate::spatial::SpatialGrid;
 
@@ -548,6 +549,11 @@ pub fn apply_pathfinding_results(
                 sim_position: &mut sim_position,
                 previous: &mut previous,
                 commands: &mut commands,
+                species: if is_human {
+                    Some(Species::Human)
+                } else {
+                    is_demon.then_some(Species::Demon)
+                },
             },
             is_human,
             is_demon,
@@ -639,6 +645,11 @@ pub fn listen_for_pathfinding_tasks(
                 sim_position: &mut sim_position,
                 previous: &mut previous,
                 commands: &mut commands,
+                species: if is_human {
+                    Some(Species::Human)
+                } else {
+                    is_demon.then_some(Species::Demon)
+                },
             },
             is_human,
             is_demon,

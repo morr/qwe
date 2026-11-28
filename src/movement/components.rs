@@ -3,6 +3,7 @@ use std::collections::VecDeque;
 use bevy::prelude::*;
 use bevy::tasks::Task;
 
+use super::position::{PreviousSimPosition, SimPosition};
 use crate::navigation::PathfindingResult;
 
 #[derive(Debug, Clone, Eq, PartialEq, Default, Reflect)]
@@ -49,17 +50,8 @@ pub struct MovableStateMovingTag;
 #[reflect(Component)]
 pub struct NeedsWanderTarget;
 
-/// Позиция сущности в симуляции — источник истины для движения. Двигается в
-/// `FixedUpdate`; `Transform` — визуальное представление, интерполируемое
-/// между фиксированными шагами.
-#[derive(Component, Debug, Default, Deref, DerefMut, Reflect)]
-#[reflect(Component)]
-pub struct SimPosition(pub Vec2);
-
-/// `SimPosition` на прошлом фиксированном шаге — второй конец интерполяции.
-#[derive(Component, Debug, Default, Deref, DerefMut, Reflect)]
-#[reflect(Component)]
-pub struct PreviousSimPosition(pub Vec2);
+// компоненты позиции и `PawnEdit` — в `position.rs`, единственной двери
+// записи позиции: запись и сеточный отчёт не разъезжаются
 
 #[derive(Component, Debug, Reflect)]
 #[reflect(Component)]
@@ -205,31 +197,6 @@ pub struct RetireAt(pub u64);
 pub struct MovableReachedDestinationEvent {
     pub entity: Entity,
     pub grid_tile: IVec2,
-}
-
-/// Одна пешка под правкой: тождество, три компонента, которые переезд и смена
-/// состояния меняют ВМЕСТЕ, и буфер команд, которым эта смена объявляется.
-///
-/// Группа, а не пять параметров: `systems::rescue_from_impassable` и
-/// `pathfinding::accept_answer` принимали ровно эту пятёрку в одном и том же
-/// порядке, а третий вызывающий — `systems::rescue_trapped_entities` — собирал
-/// её из своего запроса. Врозь она смысла не имеет: переезд обязан поправить
-/// оба конца интерполяции (`SimPosition` и `PreviousSimPosition`) и сбросить
-/// путь (`Movable`) одним движением — иначе интерполяция протянет пешку через
-/// полгорода за кадр. Тот же приём, что у
-/// [`SeparationInput`](super::separation::SeparationInput) /
-/// `SeparationOutput`, только над заимствованиями компонентов, а не над
-/// ресурсами.
-///
-/// `Drop` не реализуется намеренно: `rescue_trapped_entities` читает
-/// `sim_position` уже ПОСЛЕ вызова спасения, и освободить заимствование там
-/// может только NLL.
-pub(super) struct PawnEdit<'a, 'w, 's> {
-    pub entity: Entity,
-    pub movable: &'a mut Movable,
-    pub sim_position: &'a mut SimPosition,
-    pub previous: &'a mut PreviousSimPosition,
-    pub commands: &'a mut Commands<'w, 's>,
 }
 
 impl Movable {

@@ -50,7 +50,7 @@ use crate::demon::{Demon, DemonDevourTag, DemonLungeTag};
 use crate::grid::world_to_tile;
 use crate::human::{HUMAN_BODY_RADIUS, Human};
 use crate::loading::WorldStarted;
-use crate::movement::components::{PreviousSimPosition, SimPosition};
+use crate::movement::position::{PreviousSimPosition, SimPosition};
 use crate::navigation::ContinuousSpace;
 use crate::settings::{CITY_ZOOM, DEMON_BODY_RADIUS, DEMON_MOBILITY, SEPARATION_CELL};
 use crate::spatial::SpatialGrid;

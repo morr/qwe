@@ -7,7 +7,8 @@
 
 use bevy::prelude::*;
 
-use crate::movement::components::{MovableState, PawnEdit};
+use crate::movement::components::MovableState;
+use crate::movement::position::PawnEdit;
 use crate::movement::systems::rescue_from_impassable;
 use crate::navigation::{Backend, PathfindingResult, Walkable};
 use crate::settings::REPATH_TRIM_LIMIT;

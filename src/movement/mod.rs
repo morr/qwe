@@ -4,6 +4,8 @@ mod destination;
 /// ничью поиск ближайшего в `SpatialGrid`.
 pub(crate) mod order;
 mod pathfinding;
+/// Дверь записи позиции пешки: переезды (шаг, телепорт, толчок) и сетки видов.
+mod position;
 mod separation;
 mod step;
 mod systems;
@@ -17,9 +19,10 @@ use bevy::prelude::*;
 
 pub use self::components::{
     BodyScale, Movable, MovableReachedDestinationEvent, MovableState, MovableStateMovingTag,
-    NeedsWanderTarget, PathfindingRequest, PathfindingTask, PreviousSimPosition, RequestedAt,
-    RetireAt, SimPosition, UrgentPath, strip_movement,
+    NeedsWanderTarget, PathfindingRequest, PathfindingTask, RequestedAt, RetireAt, UrgentPath,
+    strip_movement,
 };
+pub use self::position::{PreviousSimPosition, SimPosition};
 pub use self::destination::{
     CLAIM_SEARCH_MAX, CLAIM_SEARCH_METERS, CLAIM_SEARCH_MIN, CLAIM_SEARCH_STEP, DestinationClaim,
     DestinationClaims, SlotLab, SlotMatching, SlotSearch, assign_destination_slots, claim_batch,

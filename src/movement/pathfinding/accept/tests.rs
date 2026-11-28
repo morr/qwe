@@ -13,9 +13,9 @@ use bevy::ecs::system::SystemState;
 
 use super::*;
 use crate::human::Human;
-use crate::movement::components::{
-    Movable, MovableReachedDestinationEvent, NeedsWanderTarget, PreviousSimPosition, SimPosition,
-};
+use crate::movement::components::{Movable, MovableReachedDestinationEvent, NeedsWanderTarget};
+use crate::movement::position::{PawnEdit, PreviousSimPosition, SimPosition};
+use crate::rng::Species;
 use crate::navigation::{Backend, Navmesh};
 use crate::spatial::SpatialGrid;
 
@@ -94,6 +94,7 @@ fn accept(
             sim_position: &mut sim_position,
             previous: &mut previous,
             commands: &mut commands,
+            species: is_human.then_some(Species::Human),
         },
         is_human,
         false,

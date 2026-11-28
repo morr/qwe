@@ -6,10 +6,10 @@ use crate::camera::Viewport;
 use crate::diagnostics::{SIM_MOVE_MS, SimMeasure};
 use crate::human::FarTag;
 use crate::map::z::unit_z;
-use crate::movement::components::{
-    BodyScale, Movable, MovableStateMovingTag, PawnEdit, PreviousSimPosition, SimPosition,
-};
+use crate::movement::components::{BodyScale, Movable, MovableStateMovingTag};
+use crate::movement::position::{PawnEdit, PreviousSimPosition, SimPosition};
 use crate::navigation::{Backend, Walkable};
+use crate::rng::Species;
 
 /// Движение в `FixedUpdate`, двигает `SimPosition` по waypoint'ам пути.
 ///
@@ -193,6 +193,11 @@ pub fn rescue_trapped_entities(
             sim_position: &mut sim_position,
             previous: &mut previous,
             commands: &mut commands,
+            species: if is_human {
+                Some(Species::Human)
+            } else {
+                is_demon.then_some(Species::Demon)
+            },
         };
         if !rescue_from_impassable(&walkable, &mut pawn) {
             continue;

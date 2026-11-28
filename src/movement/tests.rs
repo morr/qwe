@@ -8,8 +8,9 @@ use bevy::tasks::{AsyncComputeTaskPool, TaskPool};
 
 use super::components::{
     Movable, MovableReachedDestinationEvent, MovableState, NeedsWanderTarget, PathfindingRequest,
-    PathfindingTask, PreviousSimPosition, RequestedAt, SimPosition,
+    PathfindingTask, RequestedAt,
 };
+use super::position::{PreviousSimPosition, SimPosition};
 use super::pathfinding::{listen_for_pathfinding_tasks, stamp_pathfinding_requests};
 use super::systems::rescue_trapped_entities;
 use crate::grid::{tile_center, world_to_tile};
