@@ -17,7 +17,7 @@ use crate::map::z::{Z_ALLEY, Z_BRIDGE, Z_ROAD, Z_SIDEWALK, Z_UNPAVED_ROAD};
 use super::{FeatureRef, Hit, HitReason, HitSource};
 
 /// Одна находка строкой `z  label` — колонка z и отступ общие у обоих
-/// выходов индекса: панели ([`format_hits`]) и отчёта пробы (`dev.rs`),
+/// выходов индекса: панели инспектора и отчёта пробы (`dev.rs`),
 /// чтобы один и тот же признак читался в них одинаково. У находки с OSM id
 /// элемента-источника подпись ведёт хвостом `#id` — теги элемента показывает
 /// `tools/osm_near --id <id>`.
@@ -52,22 +52,6 @@ pub fn pinned_line(hit: &Hit) -> String {
         Some(id) => format!("p {}  {} #{id}", z_col(hit.z), hit.label),
         None => format!("p {}  {}", z_col(hit.z), hit.label),
     }
-}
-
-/// Строки пробы для панели инспектора и отчёта `brp probe`: одна находка —
-/// строка `z  label`, самый верхний слой первым. У находки с OSM id
-/// элемента-источника подпись ведёт хвостом `#id` — теги элемента показывает
-/// `tools/osm_near --id <id>`. Строк больше `cap` — хвост `+N more`.
-pub fn format_hits(hits: &[Hit], cap: usize) -> String {
-    let mut out = String::new();
-    for hit in hits.iter().take(cap) {
-        out.push_str(&hit_line(hit));
-        out.push('\n');
-    }
-    if hits.len() > cap {
-        out.push_str(&format!("+{} more\n", hits.len() - cap));
-    }
-    out.trim_end().to_string()
 }
 
 /// Находка дороги в точке: полотно, а за ним полоса тротуара, которую дорога

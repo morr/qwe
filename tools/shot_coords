@@ -63,7 +63,7 @@ COLUMNS = {
 # unanchored at the start: OCR sometimes glues a stray glyph in front of the zoom
 CAMERA = re.compile(r"(\S)\.(\d+)/(\d+)/(\d+)$")
 CURSOR = re.compile(r"^(?:(\d+)/(\d+)|-/-)$")
-# a hits line: `z`, the padded depth, then the label words (`format_hits`); OCR
+# a hits line: `z`, the padded depth, then the label words (`hit_line`); OCR
 # reads the z as `Zz`, `zz`, sometimes a stray glyph in front — anything z-ish.
 # The depth keeps 1–4 decimals: the z column (labels.rs::z_col) trims trailing
 # zeros down to one, and the z ladder distinguishes layers on the fourth digit

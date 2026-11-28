@@ -585,26 +585,20 @@ fn identical_bands_of_two_roads_collapse() {
 
 #[test]
 fn the_osm_id_prints_as_a_tail() {
-    let hits = vec![
-        Hit {
-            z: 1.0,
-            label: "road residential 8.0 m".into(),
-            src: HitSource::Osm,
-            id: Some(179102449),
-            feature: FeatureRef::Road(0),
-        },
-        Hit {
-            z: 0.0,
-            label: "tree".into(),
-            src: HitSource::Osm,
-            id: None,
-            feature: FeatureRef::Tree(0),
-        },
-    ];
-    let text = format_hits(&hits, 12);
-    assert!(text.contains("road residential 8.0 m #179102449"));
+    let hit = Hit {
+        z: 1.0,
+        label: "road residential 8.0 m".into(),
+        src: HitSource::Osm,
+        id: Some(179102449),
+        feature: FeatureRef::Road(0),
+    };
+    assert_eq!(hit_line(&hit), "z    1.0  road residential 8.0 m #179102449");
     // у находки без элемента хвоста нет
-    assert!(text.ends_with("tree"));
+    let bare = Hit {
+        id: None,
+        ..hit
+    };
+    assert!(hit_line(&bare).ends_with("road residential 8.0 m"));
 }
 
 #[test]
@@ -875,23 +869,6 @@ fn an_unbuilt_index_answers_nothing() {
     let map = MapData::default();
     let hits = query(&InspectIndex::default(), &map, 0.0, Vec2::ZERO);
     assert!(hits.is_empty());
-}
-
-#[test]
-fn the_cap_cuts_the_list_with_a_tail() {
-    let hits: Vec<Hit> = (0..5)
-        .map(|i| Hit {
-            z: i as f32,
-            label: format!("x{i}"),
-            src: HitSource::Osm,
-            id: None,
-            feature: FeatureRef::Tree(0),
-        })
-        .collect();
-    assert_eq!(format_hits(&hits, 12).lines().count(), 5);
-    let capped = format_hits(&hits, 3);
-    assert_eq!(capped.lines().count(), 4);
-    assert!(capped.ends_with("+2 more"));
 }
 
 /// Дефолт окна просмотра — игра (`Whole`), не витрина: игра ресурс не
