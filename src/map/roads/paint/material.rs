@@ -35,18 +35,37 @@ impl ZoomLods for PaintLods {
 
 pub type PaintZoomBucket = ZoomBucket<PaintLods>;
 
+impl PaintTag {
+    /// Верхняя граница зума, до которой этот вид краски рисуется — тем же
+    /// именем, что и юниформ шейдера (`PaintParams::lane_zoom` и соседние):
+    /// порог краски называется по виду краски, а не по номеру в таблице
+    /// [`PaintLods`].
+    fn max_zoom(self) -> f32 {
+        match self {
+            Self::Lanes => LANE_ZOOM_MAX,
+            Self::Zebras => ZEBRA_ZOOM_MAX,
+            // колея траекторий гаснет вместе с осевыми: к порогу шейдер её
+            // уже погасил
+            Self::Axes | Self::Wear => AXIS_ZOOM_MAX,
+        }
+    }
+}
+
+/// Ступень [`PaintLods`], чьей верхней границей служит `bound`: краска с
+/// порогом `bound` видна в ступенях до неё включительно. Сравнение точное —
+/// пороги краски и границы таблицы из одних констант.
+fn lod_step_of(bound: f32) -> usize {
+    PaintLods::max_zooms()
+        .position(|max| max == bound)
+        .expect("порог краски — граница своей ступени в PaintLods")
+}
+
 /// Меш краски виден, пока его линии на этой ступени есть. Пересборки нет: оба
 /// меша строятся один раз, ступень только прячет их — так дальний план не
 /// гоняет вершины линий, которых не видно.
 pub fn show_paint(bucket: Res<PaintZoomBucket>, mut layers: Query<(&PaintTag, &mut Visibility)>) {
     for (tag, mut visibility) in &mut layers {
-        let shown = match tag {
-            PaintTag::Lanes => bucket.index < 1,
-            PaintTag::Zebras => bucket.index < 2,
-            // колея траекторий гаснет вместе с осевыми: к порогу шейдер её
-            // уже погасил
-            PaintTag::Axes | PaintTag::Wear => bucket.index < 3,
-        };
+        let shown = bucket.index <= lod_step_of(tag.max_zoom());
         visibility.set_if_neq(if shown {
             Visibility::Inherited
         } else {
