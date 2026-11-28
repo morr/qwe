@@ -54,6 +54,7 @@
 
 use bevy::prelude::*;
 
+pub use self::adopt::{RoadHanded, RoadReplace, adopt_road_build};
 pub use self::bridges::BridgeReport;
 pub use self::build::{
     DrawnPiece, DrawnPieces, PieceKind, RoadBuild, RoadStepsBuild, StepRoadBuild, build_roads,
@@ -460,36 +461,17 @@ pub fn rebuild_roads(
     map: Res<MapData>,
     existing: Query<Entity, With<RoadLayerTag>>,
 ) {
-    for entity in &existing {
-        commands.entity(entity).despawn();
-    }
     let skeleton = road_skeleton(&map, &style, &shape.0);
-    let RoadStepsBuild {
-        common,
-        paint,
-        steps,
-    } = build_roads_steps(&skeleton, &[*verge]);
-    let StepRoadBuild {
-        layers,
-        report,
-        ruts,
-        tram,
-        pieces,
-    } = steps.into_iter().next().expect("одна ступень — один выход");
-    // линии колеи — ресурсом: по нему строится оверлей колеи; пути трамвая —
-    // по ним пересобирается слой трамвая; отрисованные куски — по ним
-    // отвечает семантический индекс
-    commands.insert_resource(ruts);
-    commands.insert_resource(tram);
-    commands.insert_resource(DrawnPieces(pieces));
-    spawn_road_common_layers(&mut commands, &mut meshes, &materials, common, paint);
-    spawn_road_meshes(
+    let build = build_roads_steps(&skeleton, &[*verge]);
+    adopt_road_build(
         &mut commands,
         &mut meshes,
         &materials,
-        (layers, report),
+        &existing,
+        build,
+        RoadHanded::CurrentStep,
+        RoadReplace::AllRoadLayers,
         verge.index,
-        true,
     );
 }
 
@@ -518,6 +500,9 @@ pub fn show_road_steps(
     map: Res<MapData>,
     mut present: Local<Vec<bool>>,
     mut layers: Query<(&LodStep, &mut Visibility), (With<RoadLayerTag>, Without<paint::PaintTag>)>,
+    // въезду нужен весь список дорожных слоёв (дверь умеет и заменить их) —
+    // достройка заменять ничего не просит, и запрос стоит пустым
+    all_road_layers: Query<Entity, With<RoadLayerTag>>,
 ) {
     let steps = VergeLods::max_zooms().count();
     // повторно используемый буфер: система работает каждый кадр, и новая
@@ -543,21 +528,23 @@ pub fn show_road_steps(
         if was_present {
             continue;
         }
-        // достройка — сплит-дверью: общие слои уже стоят в мире (от
-        // пересборки или входа), общий набор сборки выбрасывается, спавнятся
-        // только ступенезависимые. Общая середина при этом строится зря
-        // (~1 с, раз на смену стиля) — как и слитая дверь строила полный шаг
-        // зря; узкая дверь без общих фаз усложнила бы `RoadCommon`
+        // достройка — въездом [`adopt_road_build`]: общие слои уже стоят в
+        // мире (от пересборки или входа), общий набор сборки выбрасывается,
+        // спавнятся только ступенезависимые. Общая середина при этом
+        // строится зря (~1 с, раз на смену стиля) — как и слитая дверь
+        // строила полный шаг зря; узкая дверь без общих фаз усложнила бы
+        // `RoadCommon`
         let skeleton = road_skeleton(&map, &style, &shape.0);
-        let mut build = build_roads_steps(&skeleton, &[VergeZoomBucket::at(step)]);
-        let StepRoadBuild { layers, report, .. } = build.steps.remove(0);
-        spawn_road_meshes(
+        let build = build_roads_steps(&skeleton, &[VergeZoomBucket::at(step)]);
+        adopt_road_build(
             &mut commands,
             &mut meshes,
             &materials,
-            (layers, report),
-            step,
-            step == verge.index,
+            &all_road_layers,
+            build,
+            RoadHanded::MissingStep(step),
+            RoadReplace::Nothing,
+            verge.index,
         );
     }
 }
@@ -659,6 +646,9 @@ mod aprons;
 /// Открыт наружу для [`map::cars`](crate::map::cars): ряд машин стоит на той
 /// же оси, что и лента.
 pub(super) mod axis;
+/// Въезд дороги в мир одним хвостом — общий хвост входа в мир, пересборки и
+/// достройки ступени.
+mod adopt;
 mod bridges;
 mod build;
 mod common;

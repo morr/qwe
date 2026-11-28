@@ -15,7 +15,7 @@ use crate::map::osm::{AreaKind, AreaLayer, MapData, PolyArea, TreeRow};
 use crate::map::parking;
 use crate::map::pitch;
 use crate::map::prepare::{PreparedMeshes, WorldMeshes};
-use crate::map::roads::{self, RoadStepsBuild, StepRoadBuild};
+use crate::map::roads::{self, RoadHanded, RoadLayerTag, RoadReplace};
 use crate::map::smooth::smooth_path;
 use crate::map::surface::{
     self, LayerCost, LayerMaterials, LayerMesh, MaterialSpec, SurfaceKind, spawn_layers,
@@ -195,6 +195,9 @@ pub fn spawn_map(
     mut meshes: ResMut<Assets<Mesh>>,
     materials: LayerMaterials,
     verge: Res<roads::VergeZoomBucket>,
+    // въезду дороги нужен весь список её слоёв (дверь умеет и заменить их) —
+    // вход в мир заменять ничего не просит, и запрос стоит пустым
+    road_layers: Query<Entity, With<RoadLayerTag>>,
     mut prepared: ResMut<PreparedMeshes>,
 ) {
     let WorldMeshes {
@@ -233,43 +236,23 @@ pub fn spawn_map(
         (),
     );
 
-    // Дороги: общие слои — один экземпляр на город (`RoadLayerTag` без
-    // `LodStep` — ступень обочин их не прячет), ступенезависимые — обе
-    // ступени лежат в мире заранее (`RoadLayerTag` + `zoom::LodStep`),
-    // видима та, что под камеру, и пересечение порога зума переключает им
-    // видимость (`show_road_steps`), а не пересобирает дорогу. Побочные
-    // выходы текущей ступени — линии колеи (оверлею колеи вкладки Debug),
-    // пути трамвая (слою трамвая, следом) и отрисованные куски
-    // (семантическому индексу, `map/inspect.rs`) — ресурсами.
-    let RoadStepsBuild {
-        common,
-        paint,
-        steps,
-    } = std::mem::take(roads);
-    roads::spawn_road_common_layers(&mut commands, &mut meshes, &materials, common, paint);
-    for (step, build) in steps.into_iter().enumerate() {
-        let StepRoadBuild {
-            layers,
-            report,
-            ruts,
-            tram,
-            pieces,
-        } = build;
-        let current = step == verge.index;
-        if current {
-            commands.insert_resource(ruts);
-            commands.insert_resource(tram);
-            commands.insert_resource(roads::DrawnPieces(pieces));
-        }
-        roads::spawn_road_meshes(
-            &mut commands,
-            &mut meshes,
-            &materials,
-            (layers, report),
-            step,
-            current,
-        );
-    }
+    // Дороги — въездом одним хвостом (`roads::adopt_road_build`): общие слои
+    // — один экземпляр на город (`RoadLayerTag` без `LodStep` — ступень
+    // обочин их не прячет), ступенезависимые — обе ступени лежат в мире
+    // заранее (`RoadLayerTag` + `zoom::LodStep`), видима та, что под камеру,
+    // побочные выходы текущей ступени — ресурсами (линии колеи — оверлею
+    // колеи вкладки Debug, пути трамвая — слою трамвая, следом,
+    // отрисованные куски — семантическому индексу, `map/inspect.rs`).
+    roads::adopt_road_build(
+        &mut commands,
+        &mut meshes,
+        &materials,
+        &road_layers,
+        std::mem::take(roads),
+        RoadHanded::AllSteps,
+        RoadReplace::Nothing,
+        verge.index,
+    );
 
     buildings::spawn_building_meshes(
         &mut commands,
