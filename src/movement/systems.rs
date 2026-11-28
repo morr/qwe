@@ -224,16 +224,37 @@ pub fn interpolate_movable_transforms(
 
 /// `SimPosition` инициализируется из `Transform`: позицию при спавне задают
 /// трансформом.
+///
+/// Рождение — телепорт по представлению двери: оба конца сходятся на точке
+/// спавна. Отчёт в сетку вида (`insert`) идемпотентен с сеточным обсервером —
+/// тот вставляет пешку по тому же `Transform`, и что сработает первым,
+/// сетка получит одно и то же.
 pub fn on_movable_added_init_sim_position(
     event: On<Add<Movable>>,
-    mut query: Query<(&Transform, &mut SimPosition, &mut PreviousSimPosition)>,
+    mut commands: Commands,
+    mut grids: PawnGrids,
+    mut query: Query<(
+        &Transform,
+        &mut SimPosition,
+        &mut PreviousSimPosition,
+        &mut Movable,
+        Option<&Species>,
+    )>,
 ) {
-    let Ok((transform, mut sim_position, mut previous)) = query.get_mut(event.entity) else {
+    let Ok((transform, mut sim_position, mut previous, mut movable, species)) =
+        query.get_mut(event.entity)
+    else {
         return;
     };
-
-    sim_position.0 = transform.translation.truncate();
-    previous.0 = sim_position.0;
+    let mut pawn = PawnEdit {
+        entity: event.entity,
+        movable: &mut movable,
+        sim_position: &mut sim_position,
+        previous: &mut previous,
+        commands: &mut commands,
+        species: species.copied(),
+    };
+    pawn.teleport(&mut grids, transform.translation.truncate());
 }
 
 // Внешность гизмо путей — цвет, геометрия стрелки и запас кадра — живёт рядом
