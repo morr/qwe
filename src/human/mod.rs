@@ -45,7 +45,7 @@ use self::systems::{pump_pending_population, spawn_humans, spread_changed, sync_
 use crate::determinism::{DeterminismPlugin, SimPipeline};
 use crate::loading::{AppState, WorldInitSet};
 use crate::prefs::PrefsExt;
-use crate::silhouette::{bake, far};
+use crate::silhouette::{bake, far, field};
 use crate::tick_stage::TickStage;
 
 pub struct HumanPlugin;
@@ -59,7 +59,7 @@ impl Plugin for HumanPlugin {
         // кадр; там пекарь и так молча стоит — трупы остаются сущностями.
         if app.is_plugin_added::<bevy::asset::AssetPlugin>() {
             app.add_plugins(
-                bevy::sprite_render::Material2dPlugin::<bake::PointMaterial>::default(),
+                bevy::sprite_render::Material2dPlugin::<field::PointMaterial>::default(),
             );
         }
         // ветки конвейера гейтит `DeterminismPlugin` — без него обе работали
@@ -106,12 +106,13 @@ impl Plugin for HumanPlugin {
             // в navigation): пережившее сцену поле гоняло бы перестройку
             // нового мира по мёртвым клеткам прошлого
             .add_systems(OnExit(AppState::Playing), far::clear_far_field)
-            // точечный материал запечённых трупов — на старте, сразу после
-            // атласа (он ест то же изображение); без рендера ресурс не
-            // вставится, и пекарь со своей перестройкой молча стоят
+            // точечный материал клеточного поля (общий у трупных чанков и
+            // дальнего слоя) — на старте, сразу после атласа (он ест то же
+            // изображение); без рендера ресурс не вставится, и пекарь со
+            // своей перестройкой молча стоят
             .add_systems(
                 Startup,
-                bake::init_point_material.after(crate::silhouette::build_atlas),
+                field::init_point_material.after(crate::silhouette::build_atlas),
             )
             .register_pref::<HumanStyle>()
             .init_resource::<PopulationSize>()
@@ -266,7 +267,7 @@ impl Plugin for HumanPlugin {
                 (
                     bake::bake_queued_corpses,
                     bake::rebuild_dirty_chunks,
-                    bake::sync_point_uniform,
+                    field::sync_point_uniform,
                     far::rebuild_far_chunks,
                 )
                     .chain()

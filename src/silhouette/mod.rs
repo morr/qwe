@@ -31,6 +31,7 @@ use crate::human::FarTag;
 pub mod bake;
 pub mod blood;
 pub mod far;
+pub mod field;
 pub mod figure;
 
 /// Сторона ячейки атласа на нулевом мипе, px. 128, а не 64: ячейка трупа на
@@ -180,8 +181,9 @@ impl Silhouettes {
         sprite
     }
 
-    /// Хэндл изображения атласа, если он собран. Его же читает запекание
-    /// (`silhouette::bake`): точечный материал ест ту же текстуру.
+    /// Хэндл изображения атласа, если он собран. Его же читает точечный
+    /// материал клеточного поля (`silhouette::field`): тот же атлас, та же
+    /// текстура.
     pub(crate) fn image(&self) -> Option<Handle<Image>> {
         self.0.as_ref().map(|atlas| atlas.image.clone())
     }
@@ -243,8 +245,8 @@ impl Plugin for SilhouettePlugin {
 
 /// Собирает атлас — один раз на процесс: глифы не зависят ни от города, ни от
 /// прогона, а `Handle`-ы переживают любую смену мира. Видим: точечный материал
-/// запекания (`silhouette::bake`) обязан стартовать после него, на том же
-/// изображении.
+/// клеточного поля (`silhouette::field`) обязан стартовать после него, на том
+/// же изображении.
 pub(crate) fn build_atlas(
     mut images: ResMut<Assets<Image>>,
     mut layouts: ResMut<Assets<TextureAtlasLayout>>,

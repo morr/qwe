@@ -22,7 +22,7 @@ use crate::map::z::Z_CORPSE;
 use crate::rng::splitmix64;
 use crate::settings::{CITY_ZOOM, CORPSE_HEIGHT, HUMAN_MIN_PX};
 use crate::silhouette::{
-    FreshSilhouettes, Glyph, Silhouette, Silhouettes, bake::CorpseQuad, blood, figure, set_glyph,
+    FreshSilhouettes, Glyph, Silhouette, Silhouettes, blood, figure, field::PointQuad, set_glyph,
 };
 
 // --- Труп ---
@@ -364,7 +364,7 @@ pub(crate) fn corpse_quads(
     entity: Entity,
     at: &GlobalTransform,
     attire: Option<&Attire>,
-) -> [CorpseQuad; 3] {
+) -> [PointQuad; 3] {
     let pose = corpse_pose(entity);
     let look = blood_look(entity);
     let tint = corpse_tint(attire);
@@ -374,7 +374,7 @@ pub(crate) fn corpse_quads(
     let stain = |ratio: f32, spin: f32, glyph: Glyph| {
         let stain = stain_transform(pose, spin, 0.0);
         let centre = at.translation().xy() + (at.rotation() * stain.translation).truncate();
-        CorpseQuad {
+        PointQuad {
             centre,
             half: CORPSE_SPAN * ratio * look.size / 2.0,
             floor_px: HUMAN_MIN_PX,
@@ -389,7 +389,7 @@ pub(crate) fn corpse_quads(
     [
         stain(SPATTER_RATIO, look.spatter_spin, look.spatter),
         stain(POOL_RATIO, look.pool_spin, look.pool),
-        CorpseQuad {
+        PointQuad {
             centre: at.translation().xy(),
             half: CORPSE_SPAN / 2.0,
             floor_px: HUMAN_MIN_PX,

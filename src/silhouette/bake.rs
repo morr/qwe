@@ -6,20 +6,22 @@
 //! лужа доросла, [`crate::human::spread_blood`] — тем же вызовом, каким
 //! снимает `BloodSpread` — ставит тело в [`crate::human::BakeQueue`]: триггер
 //! уже существует, сканирующих проходов нет. Пекарь ([`bake_queued_corpses`],
-//! `Update`, только с рендером) пачкой за кадр переписывает тройку тремя
-//! квадами в хранилище своего чанка ([`CORPSE_CHUNK`], фиксированная сетка, не
-//! семантические районы), помечает чанк грязным и ставит тело в очередь
-//! [`DespawnQueue`] — сам деспавн идёт в `FixedUpdate`, в хвосте
+//! `Update`, только с рендером) пачкой за кадр переписывает тройку квадами в
+//! хранилище своего чанка клеточного поля ([`CORPSE_CHUNK`], фиксированная
+//! сетка, не семантические районы), помечает чанк грязным и ставит тело в
+//! очередь [`DespawnQueue`] — сам деспавн идёт в `FixedUpdate`, в хвосте
 //! `HumanBehavior` рядом с `rise_souls` (правило CLAUDE.md «массовый деспавн
 //! не из середины `Update`»).
 //!
-//! Квады рисует [`PointMaterial`] («точечный материал», шейдер
-//! `shaders/point.wesl`): атлас тот же, что у свежих спрайтов, но квад
-//! разворачивается в вершинном шейдере из «центр + полуразмер + пол», и пол
-//! размера применяется по юниформу зума — запечённый чанк не перестраивается
-//! при движении камеры. Порядок внутри меша — порядок треугольников (лужа и
-//! брызги раньше тела), как сегодняшняя z-иерархия тройки; между трупами
-//! сортировки и сейчас нет.
+//! Механизм чанков — общее клеточное поле ([`super::field`]): квад
+//! ([`PointQuad`]), точечный материал (`shaders/point.wesl`), сборка меша,
+//! сущность чанка, бюджет перестройки и швы жизни. Своего у трупного слоя —
+//! адаптер [`CorpseLayer`] (клетка 500 м, бюджет в клетках, границы нет
+//! вовсе — `NoFrustumCulling`, на старте мира поле стирается), пекарь и
+//! деспавн-слот.
+//!
+//! Порядок внутри меша — порядок квадов (лужа и брызги раньше тела), как
+//! сегодняшняя z-иерархия тройки; между трупами сортировки и сейчас нет.
 //!
 //! Детерминизму здесь нечего ломать: рендерная половина без RNG, вид запечённой
 //! тройки считают те же чистые функции, что рисуют свежую
@@ -27,28 +29,14 @@
 //! что тик читает. Приложение без рендера (реплей, тесты) не запекает вовсе —
 //! материал не инициализируется, трупы остаются сущностями, пины двора целы.
 
-use bevy::asset::RenderAssetUsages;
-use bevy::camera::visibility::NoFrustumCulling;
-use bevy::mesh::{Indices, MeshVertexAttribute, MeshVertexBufferLayoutRef, VertexFormat};
-use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
-use bevy::reflect::TypePath;
-use bevy::render::render_resource::{
-    AsBindGroup, PrimitiveTopology, RenderPipelineDescriptor, ShaderType,
-    SpecializedMeshPipelineError,
-};
-use bevy::shader::ShaderRef;
-use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dKey, Material2dPipeline};
 
-use crate::camera::Viewport;
 use crate::human::{Attire, BakeQueue, CorpseTag, corpse_quads};
-use crate::loading::{AppState, WorldStarted};
+use crate::loading::WorldStarted;
 use crate::map::z::Z_CORPSE;
 use crate::telemetry::Telemetry;
 
-use super::{Glyph, Silhouettes};
-
-const SHADER_PATH: &str = "shaders/point.wesl";
+use super::field::{PointCell, PointField, PointLayer, PointMaterialHandle, PointQuad, read_none};
 
 /// Сторона клетки трупной сетки, м. Меньше карты ([`MAP_CHUNK`] — километр)
 /// нарочно: мельче клетка — дешевле перестройка меша, а на городском зуме
@@ -61,10 +49,10 @@ const CORPSE_CHUNK: f32 = 500.0;
 /// несколько кадров. Прецедент порций — `CrownStream::spawn_next` у крон.
 const BAKE_BATCH: usize = 256;
 
-/// Сколько грязных чанков перестраивает [`rebuild_dirty_chunks`] за кадр.
-/// Грязных за кадр — единицы (пачка трупов ложится в один-два чанка), а
-/// перестройка переписывает вершины чанка целиком — на нескольких тысячах
-/// квадов это сотни микросекунд, и бюджет держит такие кадры по пальцам.
+/// Сколько грязных чанков перестраивает проход за кадр. Грязных за кадр —
+/// единицы (пачка трупов ложится в один-два чанка), а перестройка переписывает
+/// вершины чанка целиком — на нескольких тысячах квадов это сотни
+/// микросекунд, и бюджет держит такие кадры по пальцам.
 const REBUILD_CHUNK_BUDGET: usize = 4;
 
 /// Сколько сущностей деспавнит [`despawn_baked_corpses`] за тик: пачка пекаря
@@ -72,196 +60,71 @@ const REBUILD_CHUNK_BUDGET: usize = 4;
 /// тик при полной пачке.
 const DESPAWN_BATCH: usize = 768;
 
-/// Один запечённый квад: то, что раньше было сущностью со спрайтом. Половина
-/// полей — вершины будущего меша, `angle`/`flip` — поворот и зеркало, всё это
-/// разворачивает [`chunk_mesh`].
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct CorpseQuad {
-    /// Центр в метрах мира.
-    pub centre: Vec2,
-    /// Полуразмер; квад квадратный, и пол масштаба в шейдере считает от него.
-    pub half: f32,
-    /// Пол размера в логических пикселях — тот, что у спрайта нёс `Silhouette`.
-    pub floor_px: f32,
-    /// Тон, линейный RGBA — то, что у спрайта было `Sprite::color`.
-    pub tint: [f32; 4],
-    /// Ячейка атласа — [`Glyph::cell`]; UV-левая кромка в меш не пишется, её
-    /// считает шейдер из номера ячейки.
-    pub cell: u32,
-    /// Зеркало глифа по горизонтали (`corpse_pose`), как `Sprite::flip_x`.
-    pub flip: bool,
-    /// Поворот квада, радианы против часовой: у тела — `heading` позы, у пятен
-    /// — `heading + spin` (спрайт пятна — ребёнок тела и вращается вместе с
-    /// ним). Вершины уходят в меш уже повёрнутыми.
-    pub angle: f32,
-}
-
 /// Метка меша одного чанка трупов. Спавнится пекарем лениво — чанк без трупов
 /// не существует; выборка `With<CorpseChunk>` — список кусков запечённого поля,
 /// её читают живые пробы (`brp count CorpseChunk`).
-#[derive(Component, Reflect)]
+#[derive(Component, Default, Reflect)]
 #[reflect(Component)]
 pub struct CorpseChunk;
 
-/// Клетка трупной сетки: её квад и всё, что нужно, чтобы перерисовать меш.
+/// Квады запечённых трупов клетки — источник правды её меша.
 #[derive(Default)]
-struct CorpseChunkField {
-    /// Источник правды: меш чанка всегда перестраивается отсюда целиком.
-    quads: Vec<CorpseQuad>,
-    /// Сущность и меш чанка, пока они существуют; первый же квад их заводит.
-    drawn: Option<(Entity, Handle<Mesh>)>,
-    /// Квады приехали — меш надо пересобрать (бюджет перестроек — у пекаря).
-    dirty: bool,
+pub(crate) struct CorpseData {
+    pub quads: Vec<PointQuad>,
 }
 
-/// Хранилище запечённых трупов — источник правды трупных чанков. Ключ — клетка
-/// [`CORPSE_CHUNK`]; сбрасывается тем же `WorldStarted`, что и счётчики прогона.
-#[derive(Resource, Default)]
-pub struct CorpseField {
-    chunks: HashMap<IVec2, CorpseChunkField>,
-}
+/// Адаптер трупного поля: клетка 500 м ([`CORPSE_CHUNK`]), бюджет в клетках
+/// ([`REBUILD_CHUNK_BUDGET`]), границы нет вовсе — честного AABB у чанка
+/// городской сетки нет, отсечение выключено (правило «границы не из вершин»
+/// закрыло ловушку), на старте мира поле стирается вместе с сущностями чанков
+/// ([`on_world_started`]).
+#[derive(Resource)]
+pub(crate) struct CorpseLayer;
 
-impl CorpseField {
-    fn cell(&mut self, key: IVec2) -> &mut CorpseChunkField {
-        self.chunks.entry(key).or_default()
+impl PointLayer for CorpseLayer {
+    type Data = CorpseData;
+    type Chunk = CorpseChunk;
+    const CELL: f32 = CORPSE_CHUNK;
+    const Z: f32 = Z_CORPSE;
+    const HONEST_HALF: Option<f32> = None;
+    const BUDGET: usize = REBUILD_CHUNK_BUDGET;
+    const RING: bool = false;
+
+    /// Бюджет — в клетках: грязных за кадр — единицы.
+    fn cost(_quads: usize) -> usize {
+        1
+    }
+
+    fn name(key: IVec2) -> String {
+        format!("corpse_chunk_{}_{}", key.x, key.y)
+    }
+
+    fn cell_quads(
+        field: &mut PointField<Self>,
+        key: IVec2,
+        _read: &dyn Fn(Entity) -> Option<(Vec2, [f32; 4])>,
+    ) -> Vec<PointQuad> {
+        // квадов хранятся в клетке; живой мир трупному слою не нужен
+        let Some(cell) = field.chunks.get_mut(&key) else {
+            return Vec::new();
+        };
+        std::mem::take(&mut cell.data.quads)
+    }
+
+    fn stash(cell: &mut PointCell<Self>, quads: Vec<PointQuad>) {
+        cell.data.quads = quads;
     }
 }
+
+/// Хранилище запечённых трупов — клеточное поле [`CorpseLayer`]. Сбрасывается
+/// тем же `WorldStarted`, что и счётчики прогона.
+pub(crate) type CorpseField = PointField<CorpseLayer>;
 
 /// Тела, запечённые в этом кадре, — очередь к деспавну. Пекарь пишет (он в
 /// `Update`, откуда деспавнить нельзя), [`despawn_baked_corpses`] пьёт в
 /// `FixedUpdate`, в хвосте `HumanBehavior` рядом с `rise_souls`.
 #[derive(Resource, Default)]
 pub struct DespawnQueue(pub Vec<Entity>);
-
-/// Юниформ точечного материала — зеркало `PointUniform` в `point.wesl`:
-/// порядок полей обязан совпадать.
-#[derive(ShaderType, Clone, Copy, Debug, PartialEq)]
-pub struct PointUniform {
-    /// Метров на логический пиксель — зум камеры; пол размера применяется
-    /// по нему той же формулой, что `Silhouette::drawn_size`.
-    pub mpp: f32,
-    /// Резерв раскладки: uv вершины считаются при сборке меша (`chunk_mesh`),
-    /// паддинги держат юниформ кратным 16 байтам; шейдер их не читает.
-    pad0: f32,
-    pad1: f32,
-    pad2: f32,
-}
-
-/// Точечный материал — общий у трупных чанков и дальнего слоя живых (Фаза 5).
-/// Атлас тот же, что у спрайтов; блендинг, как у них, — кромки фигур
-/// сглажены, непрозрачный режим оставил бы ступеньки.
-#[derive(Asset, TypePath, AsBindGroup, Clone, Debug)]
-pub struct PointMaterial {
-    #[uniform(0)]
-    pub params: PointUniform,
-    #[texture(1)]
-    #[sampler(2)]
-    pub atlas: Handle<Image>,
-}
-
-impl Material2d for PointMaterial {
-    fn vertex_shader() -> ShaderRef {
-        SHADER_PATH.into()
-    }
-
-    fn fragment_shader() -> ShaderRef {
-        SHADER_PATH.into()
-    }
-
-    fn alpha_mode(&self) -> AlphaMode2d {
-        AlphaMode2d::Blend
-    }
-
-    /// Своя раскладка вершин: угол, цвет, квад и номер ячейки атласа — меш без
-    /// них этим материалом не нарисовать, и это намеренно: собирать его надо
-    /// через [`chunk_mesh`].
-    fn specialize(
-        _pipeline: &Material2dPipeline,
-        descriptor: &mut RenderPipelineDescriptor,
-        layout: &MeshVertexBufferLayoutRef,
-        _key: Material2dKey<Self>,
-    ) -> Result<(), SpecializedMeshPipelineError> {
-        let vertex_layout = layout.0.get_layout(&[
-            Mesh::ATTRIBUTE_POSITION.at_shader_location(0),
-            Mesh::ATTRIBUTE_COLOR.at_shader_location(1),
-            ATTRIBUTE_QUAD.at_shader_location(2),
-            ATTRIBUTE_CELL.at_shader_location(3),
-        ])?;
-        descriptor.vertex.buffers = vec![vertex_layout];
-        Ok(())
-    }
-}
-
-/// Угол квада — атрибут ±1 по обеим осям; позицию несёт он, а не `Mesh`-евые
-/// мировые координаты: разворачивает шейдер. Идентификатор — «высокий
-/// случайный», как у атрибутов `map/meshing.rs`. Наружу модуля — ради тестов
-/// дальнего слоя ([`super::far`]): его точки едут тем же атрибутом.
-pub(crate) const ATTRIBUTE_QUAD: MeshVertexAttribute =
-    MeshVertexAttribute::new("CorpseQuad", 1_884_661_903, VertexFormat::Float32x4);
-
-/// UV вершины в атласе целиком: кромка ячейки, зеркало и вертикаль посчитаны
-/// при сборке меша — угол квадада запечён в `position`, и выводить uv из
-/// повёрнутого угла было бы ошибкой.
-const ATTRIBUTE_CELL: MeshVertexAttribute =
-    MeshVertexAttribute::new("CorpseCell", 1_504_397_251, VertexFormat::Float32x2);
-
-/// Хэндл точечного материала. Настроечно его нет: без рендера (`Silhouettes`
-/// не собран) материал не инициализируется, и его существование — гейт пекаря
-/// и дальнего слоя (`far.rs` кладёт его на свои чанки).
-#[derive(Resource)]
-pub struct PointMaterialHandle(pub(crate) Handle<PointMaterial>);
-
-/// Материал — на старте приложения, сразу после атласа: запечённым нужен тот
-/// же `Handle<Image>`. Без рендера (`Silhouettes` пуст) ресурс не вставляется
-/// вовсе — пекарь и перестройка чанков молча стоят.
-pub fn init_point_material(
-    silhouettes: Res<Silhouettes>,
-    mut materials: ResMut<Assets<PointMaterial>>,
-    mut commands: Commands,
-) {
-    let Some(atlas) = silhouettes.image() else {
-        return;
-    };
-    let handle = materials.add(PointMaterial {
-        params: PointUniform {
-            // зум камеры приедет первым кадром `sync_point_uniform`; до тех
-            // пор значение не на чем испортить кадр — запечённых ещё нет
-            mpp: 1.0,
-            pad0: 0.0,
-            pad1: 0.0,
-            pad2: 0.0,
-        },
-        atlas,
-    });
-    commands.insert_resource(PointMaterialHandle(handle));
-}
-
-/// Зум в юниформе материала — вслед за [`Viewport`], как
-/// `resize_silhouettes_on_zoom` следит за камерой. Запечённые квад от зума не
-/// хранят, поэтому одна правка юниформа перекрашивает все чанки разом.
-pub(crate) fn sync_point_uniform(
-    viewport: Option<Res<Viewport>>,
-    handle: Res<PointMaterialHandle>,
-    mut materials: ResMut<Assets<PointMaterial>>,
-    mut last_view: Local<Option<Viewport>>,
-) {
-    let Some(view) = viewport else {
-        return;
-    };
-    if *last_view == Some(*view) {
-        return;
-    }
-    *last_view = Some(*view);
-    if let Some(mut material) = materials.get_mut(&handle.0) {
-        material.params.mpp = view.zoom;
-    }
-}
-
-/// Клетка трупной сетки точки. Деление с полом — и для отрицательных координат
-/// клетка считается честно, а не «в минус первую».
-fn chunk_key(at: Vec2) -> IVec2 {
-    (at / CORPSE_CHUNK).floor().as_ivec2()
-}
 
 /// Пекарь: очередь к запеканию — в квад чанков и в очередь деспавна.
 ///
@@ -285,62 +148,27 @@ pub(crate) fn bake_queued_corpses(
             continue;
         };
         let quads = corpse_quads(entity, at, attire);
-        let chunk = field.cell(chunk_key(at.translation().xy()));
-        chunk.quads.extend_from_slice(&quads);
-        chunk.dirty = true;
+        let cell = field.cell(CorpseLayer::key(at.translation().xy()));
+        cell.data.quads.extend_from_slice(&quads);
+        cell.dirty = true;
         despawn.0.push(entity);
         telemetry.baked += 1;
     }
 }
 
-/// Перестройка грязных чанков — бюджетом [`REBUILD_CHUNK_BUDGET`] за кадр, как
-/// «грязных за кадр — единицы» и обещано. Меш чанка всегда собирается из
-/// хранилища целиком; хэндл у чанка один на жизнь, замена содержимого
-/// (`insert`, а не `add`) не плодит ассетов.
+/// Перестройка грязных чанков — механизм клеточного поля
+/// ([`PointField::rebuild`]) с бюджетом [`REBUILD_CHUNK_BUDGET`] клеток за
+/// кадр. Меш чанка всегда собирается из хранилища целиком; хэндл у чанка один
+/// на жизнь, замена содержимого (`insert`, а не `add`) не плодит ассетов.
 pub(crate) fn rebuild_dirty_chunks(
     mut commands: Commands,
     mut field: ResMut<CorpseField>,
     mut meshes: ResMut<Assets<Mesh>>,
     handle: Res<PointMaterialHandle>,
 ) {
-    let mut budget = REBUILD_CHUNK_BUDGET;
-    for (key, chunk) in field.chunks.iter_mut() {
-        if !chunk.dirty || budget == 0 {
-            continue;
-        }
-        budget -= 1;
-        chunk.dirty = false;
-        let mesh = chunk_mesh(&chunk.quads);
-        match &mut chunk.drawn {
-            Some((_, existing)) => {
-                meshes
-                    .insert(existing.id(), mesh)
-                    .expect("хэндл меша чанка жив");
-            }
-            slot @ None => {
-                let mesh = meshes.add(mesh);
-                let entity = commands
-                    .spawn((
-                        CorpseChunk,
-                        Mesh2d(mesh.clone()),
-                        MeshMaterial2d(handle.0.clone()),
-                        Transform::from_xyz(0.0, 0.0, Z_CORPSE),
-                        // Углы квадов в меш — единичные (±1), центр и угол
-                        // несёт кастомный атрибут: по `ATTRIBUTE_POSITION`
-                        // bevy считает AABB у origin радиусом ~1.4 м, и камера
-                        // в любой точке карты, кроме угла у нуля, отсекала бы
-                        // весь чанк (поймано живьём: широкое поле трупов
-                        // видно, вблизи — пусто). Чанк городской сетки —
-                        // честного AABB у меша нет, отсечение выключаем.
-                        NoFrustumCulling,
-                        DespawnOnExit(AppState::Playing),
-                        Name::new(format!("corpse_chunk_{}_{}", key.x, key.y)),
-                    ))
-                    .id();
-                *slot = Some((entity, mesh));
-            }
-        }
-    }
+    // кольца у трупного слоя нет (`RING = false`) — курсор мёртв
+    let mut ring = 0;
+    field.rebuild(&mut commands, &mut meshes, &handle, &mut ring, &read_none);
 }
 
 /// Деспавн запечённых — единственный массовый деспавн corpses-сущностей, и он
@@ -373,71 +201,17 @@ pub(crate) fn on_world_started(
     mut despawn: ResMut<DespawnQueue>,
     drawn: Query<Entity, With<CorpseChunk>>,
 ) {
-    for entity in &drawn {
-        commands.entity(entity).despawn();
-    }
-    field.chunks.clear();
+    field.wipe(&mut commands, drawn.iter());
     despawn.0.clear();
-}
-
-/// Углы квада — против часовой; намотка треугольников держится на этом порядке.
-const CORNERS: [Vec2; 4] = [
-    Vec2::new(-1.0, -1.0),
-    Vec2::new(1.0, -1.0),
-    Vec2::new(1.0, 1.0),
-    Vec2::new(-1.0, 1.0),
-];
-
-/// Меш чанка из его квадов: по четыре вершины и два треугольника на квад,
-/// порядок квадов — порядок рисования (лужа и брызги раньше тела; между трупами
-/// сортировки и в спрайтах не было). Поворот — в самих вершинах: угол уходит с
-/// CPU, и шейдеру он не нужен. uv при этом считается из *неповёрнутого* угла —
-/// интерполяция между повёрнутыми вершинами даёт тот же пиксель текстуры, что
-/// повернутый спрайт. Зеркало глифа живёт тоже в uv: квад квадратный, зеркальная
-/// геометрия его не меняет, и намотка от зеркала не зависит.
-pub(crate) fn chunk_mesh(quads: &[CorpseQuad]) -> Mesh {
-    let mut mesh = Mesh::new(
-        PrimitiveTopology::TriangleList,
-        RenderAssetUsages::default(),
-    );
-    let count = quads.len();
-    let mut positions = Vec::with_capacity(count * 4);
-    let mut colors = Vec::with_capacity(count * 4);
-    let mut quad_attr = Vec::with_capacity(count * 4);
-    let mut cells = Vec::with_capacity(count * 4);
-    let mut indices = Vec::with_capacity(count * 6);
-    for quad in quads {
-        let base = positions.len() as u32;
-        let (sin, cos) = quad.angle.sin_cos();
-        let cell_u = quad.cell as f32 / Glyph::COUNT as f32;
-        for corner in CORNERS {
-            positions.push([
-                corner.x * cos - corner.y * sin,
-                corner.x * sin + corner.y * cos,
-                0.0,
-            ]);
-            colors.push(quad.tint);
-            quad_attr.push([quad.centre.x, quad.centre.y, quad.half, quad.floor_px]);
-            let u = if quad.flip { -corner.x } else { corner.x };
-            cells.push([
-                cell_u + (u + 1.0) * 0.5 / Glyph::COUNT as f32,
-                (1.0 - corner.y) * 0.5,
-            ]);
-        }
-        indices.extend_from_slice(&[base, base + 1, base + 2, base + 2, base + 3, base]);
-    }
-    mesh.insert_attribute(Mesh::ATTRIBUTE_POSITION, positions);
-    mesh.insert_attribute(Mesh::ATTRIBUTE_COLOR, colors);
-    mesh.insert_attribute(ATTRIBUTE_QUAD, quad_attr);
-    mesh.insert_attribute(ATTRIBUTE_CELL, cells);
-    mesh.insert_indices(Indices::U32(indices));
-    mesh
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bevy::mesh::VertexAttributeValues;
+    use crate::camera::Viewport;
+    use crate::silhouette::Silhouettes;
+
+    use crate::silhouette::field::PointMaterial;
 
     fn corpse_at(app: &mut App, at: Vec2, heading: f32) -> Entity {
         let transform =
@@ -477,7 +251,7 @@ mod tests {
         let quads = field
             .chunks
             .values()
-            .map(|chunk| chunk.quads.len())
+            .map(|cell| cell.data.quads.len())
             .sum::<usize>();
         (quads, *key)
     }
@@ -495,7 +269,7 @@ mod tests {
         let pose = crate::human::corpse_pose(entity);
         let look = crate::human::blood_look(entity);
         let field = app.world().resource::<CorpseField>();
-        let stored = &field.chunks[&key].quads;
+        let stored = &field.chunks[&key].data.quads;
         // порядок: брызги (шире всех), лужа, тело
         assert_eq!(stored[0].cell as usize, look.spatter.cell());
         assert_eq!(stored[1].cell as usize, look.pool.cell());
@@ -528,7 +302,7 @@ mod tests {
         bake(&mut app, entity);
 
         let field = app.world().resource::<CorpseField>();
-        let stored = &field.chunks.values().next().unwrap().quads;
+        let stored = &field.chunks.values().next().unwrap().data.quads;
         // смещение груди в системе тела до поворота — `stain_transform`
         let anchor = pose.glyph.pool_anchor() * crate::human::CORPSE_SPAN / 2.0;
         let anchor = if pose.flip {
@@ -622,181 +396,13 @@ mod tests {
         let quads: Vec<_> = field
             .chunks
             .values()
-            .flat_map(|chunk| chunk.quads.iter())
+            .flat_map(|cell| cell.data.quads.iter())
             .collect();
         let body = quads
             .iter()
             .find(|quad| quad.cell as usize == crate::human::corpse_pose(pawn).glyph.cell())
             .expect("тело запечено");
         assert_eq!(body.centre, killed_at, "запечённое тело — на месте смерти");
-    }
-
-    /// Меш чанка: 4 вершины и 6 индексов на квад; угол поворачивает вершины,
-    /// зеркало меняет только uv — намотка не зависит ни от того, ни от другого.
-    #[test]
-    fn chunk_mesh_turns_the_corners_and_keeps_the_winding() {
-        let quad = CorpseQuad {
-            centre: Vec2::ONE,
-            half: 1.0,
-            floor_px: 2.0,
-            tint: [0.5; 4],
-            cell: 3,
-            flip: false,
-            angle: 0.0,
-        };
-        let plain = chunk_mesh(&[quad]);
-        assert_eq!(plain.attribute(Mesh::ATTRIBUTE_POSITION).unwrap().len(), 4);
-        let indices = |mesh: &Mesh| match mesh.indices() {
-            Some(Indices::U32(indices)) => indices.clone(),
-            _ => panic!("индексы U32"),
-        };
-        let winding = indices(&plain);
-        assert_eq!(winding, vec![0, 1, 2, 2, 3, 0]);
-
-        let positions = |mesh: &Mesh| match mesh.attribute(Mesh::ATTRIBUTE_POSITION).unwrap() {
-            VertexAttributeValues::Float32x3(values) => values.clone(),
-            other => panic!("позиции — Float32x3, а не {other:?}"),
-        };
-
-        // поворот на четверть оборота: угол против часовой гоняет углы по кругу
-        // (sin_cos точного π/2 даёт ±0.9999999 — сверяемся с допуском)
-        let quarter = positions(&chunk_mesh(&[CorpseQuad {
-            angle: std::f32::consts::FRAC_PI_2,
-            ..quad
-        }]));
-        let expected = [
-            [1.0, -1.0, 0.0],
-            [1.0, 1.0, 0.0],
-            [-1.0, 1.0, 0.0],
-            [-1.0, -1.0, 0.0],
-        ];
-        for (got, want) in quarter.iter().zip(expected.iter()) {
-            assert!(
-                Vec3::from(*got).distance(Vec3::from(*want)) < 1e-5,
-                "углы повернулись на 90°: {quarter:?}, намотка та же"
-            );
-        }
-
-        // зеркало — только в uv: u левого угла переехала на правую кромку ячейки
-        let uvs = |mesh: &Mesh| match mesh.attribute(ATTRIBUTE_CELL).unwrap() {
-            VertexAttributeValues::Float32x2(values) => values.clone(),
-            other => panic!("uv — Float32x2, а не {other:?}"),
-        };
-        let cell_u = 3.0 / Glyph::COUNT as f32;
-        let plain_uvs = uvs(&plain);
-        assert_eq!(
-            plain_uvs[0],
-            [cell_u, 1.0],
-            "левый нижний угол — левая кромка ячейки"
-        );
-        let flipped_uvs = uvs(&chunk_mesh(&[CorpseQuad { flip: true, ..quad }]));
-        assert_eq!(
-            flipped_uvs[0],
-            [cell_u + 1.0 / Glyph::COUNT as f32, 1.0],
-            "зеркало переставило левый угол на правую кромку"
-        );
-        assert_eq!(
-            indices(&chunk_mesh(&[CorpseQuad { flip: true, ..quad }])),
-            winding
-        );
-    }
-
-    /// Перестройка: первый труп клетки спавнит её сущность, второй — только
-    /// наращивает тот же меш. Хэндл один на жизнь чанка.
-    #[test]
-    fn a_chunk_spawns_once_and_grows_in_place() {
-        let mut app = bake_app();
-        app.init_resource::<Assets<Mesh>>()
-            .init_resource::<Assets<PointMaterial>>()
-            .insert_resource(PointMaterialHandle(Handle::default()));
-
-        let first = corpse_at(&mut app, Vec2::ONE, 0.0);
-        bake(&mut app, first);
-        let mut rebuild = IntoSystem::into_system(rebuild_dirty_chunks);
-        rebuild.initialize(app.world_mut());
-        rebuild.run((), app.world_mut()).unwrap();
-        app.world_mut().flush();
-
-        let chunks: Vec<Entity> = app
-            .world_mut()
-            .query_filtered::<Entity, With<CorpseChunk>>()
-            .iter(app.world())
-            .collect();
-        assert_eq!(chunks.len(), 1, "одна клетка — один кусок");
-        let handle = app
-            .world()
-            .resource::<CorpseField>()
-            .chunks
-            .values()
-            .next()
-            .unwrap()
-            .drawn
-            .as_ref()
-            .unwrap()
-            .1
-            .clone();
-        let verts = |app: &App, handle: &Handle<Mesh>| {
-            app.world()
-                .resource::<Assets<Mesh>>()
-                .get(handle)
-                .unwrap()
-                .attribute(Mesh::ATTRIBUTE_POSITION)
-                .unwrap()
-                .len()
-        };
-        assert_eq!(verts(&app, &handle), 12, "тройка квадов — 12 вершин");
-
-        // второй труп той же клетки: сущность не спавнится, меш растёт
-        let second = corpse_at(&mut app, Vec2::new(2.0, 2.0), 1.0);
-        bake(&mut app, second);
-        rebuild.run((), app.world_mut()).unwrap();
-        app.world_mut().flush();
-        let chunks: usize = app
-            .world_mut()
-            .query_filtered::<Entity, With<CorpseChunk>>()
-            .iter(app.world())
-            .len();
-        assert_eq!(chunks, 1, "чанк один и тот же");
-        assert_eq!(verts(&app, &handle), 24, "плюс тройка квадов");
-    }
-
-    /// `WorldStarted` уносит и сущности чанков, не только хранилище. Рестарт
-    /// проходит мимо `Loading` — компоненту `DespawnOnExit` там не сработать;
-    /// сброс невидим реплей-фингерпринту (мешы — не состояние симуляции),
-    /// поэтому пин стоит рядом с обсервером (world-lifecycle).
-    #[test]
-    fn world_started_takes_the_chunk_entities_with_the_field() {
-        let mut app = bake_app();
-        app.init_resource::<Assets<Mesh>>()
-            .init_resource::<Assets<PointMaterial>>()
-            .insert_resource(PointMaterialHandle(Handle::default()))
-            .add_observer(on_world_started);
-
-        let first = corpse_at(&mut app, Vec2::ONE, 0.0);
-        bake(&mut app, first);
-        let mut rebuild = IntoSystem::into_system(rebuild_dirty_chunks);
-        rebuild.initialize(app.world_mut());
-        rebuild.run((), app.world_mut()).unwrap();
-        app.world_mut().flush();
-        let chunks: usize = app
-            .world_mut()
-            .query_filtered::<Entity, With<CorpseChunk>>()
-            .iter(app.world())
-            .count();
-        assert_eq!(chunks, 1, "чанк нового мира на месте");
-
-        app.world_mut().trigger(WorldStarted);
-        app.world_mut().flush();
-        assert!(
-            app.world().resource::<CorpseField>().chunks.is_empty(),
-            "хранилище пусто"
-        );
-        let left: usize = app
-            .world_mut()
-            .query_filtered::<Entity, With<CorpseChunk>>()
-            .iter(app.world())
-            .count();
-        assert_eq!(left, 0, "сущности чанков деспавнены");
     }
 
     /// Деспавн-слот: тело уходит, тройка целиком (дети — с родителем), хвост
@@ -834,6 +440,32 @@ mod tests {
         assert!(
             app.world().resource::<DespawnQueue>().0.is_empty(),
             "хвост дожат"
+        );
+    }
+
+    /// `WorldStarted` уносит не только поле и сущности чанков (общее — в
+    /// матрице [`super::field::tests`]) — очередь деспавна сбрасывается
+    /// вслед за ними.
+    #[test]
+    fn world_started_clears_the_despawn_queue_with_the_field() {
+        let mut app = bake_app();
+        app.init_resource::<Assets<Mesh>>()
+            .init_resource::<Assets<PointMaterial>>()
+            .insert_resource(PointMaterialHandle(Handle::default()))
+            .add_observer(on_world_started);
+        let entity = corpse_at(&mut app, Vec2::ONE, 0.0);
+        bake(&mut app, entity);
+        app.world_mut()
+            .resource_mut::<DespawnQueue>()
+            .0
+            .push(entity);
+
+        app.world_mut().trigger(WorldStarted);
+        app.world_mut().flush();
+
+        assert!(
+            app.world().resource::<DespawnQueue>().0.is_empty(),
+            "очередь деспавна сброшена со старым миром"
         );
     }
 }
