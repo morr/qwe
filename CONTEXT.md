@@ -1335,7 +1335,7 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   nobody). `to_corpse` strips the far set and restores a visible sprite — a fresh corpse is
   drawn as always.
 - **Far crowd layer** (`silhouette/far.rs`, ×10 plan Phase 5) — the drawing half of the far
-  tier: a far pawn is a **dot** in a chunk mesh of the corpse baking's point material
+  tier: a far pawn is a **dot** in a chunk mesh of the chunk field's point material
   (`shaders/point.wesl`), always `HUMAN_MIN_PX` screen pixels (the shader applies the
   floor from the zoom uniform — **a zoom change rebuilds nothing**, sprite and dot meet
   seamlessly at the frame edge). Demons stay sprites at every zoom. The field
@@ -1356,7 +1356,10 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   a 2D mesh gets no auto-Aabb, and without it the culling would use the unit-corner
   positions and drop the whole chunk off-origin (the corpse chunks' trap, closed there by
   `NoFrustumCulling`). `Z_FAR_CROWD` — above corpses, under the portal. Without a renderer
-  the rebuild is gated by the material handle, like the baker.
+  the rebuild is gated by the material handle, like the baker. The chunk-field mechanism
+  both point layers share — cell storage, mesh-entity lifecycle, the budgeted rebuild
+  pass, the no-bounds-from-vertices rule and the life seams — is `silhouette/field.rs`
+  (`PointField` with a `PointLayer` adapter per layer; the shared quad is `PointQuad`).
 - **CorpseTag** — a killed human: behavior/movement components removed, the body drawn
   as a lying human figure at `Z_CORPSE` (the **corpse look**, see Look: pose, heading and
   mirror by `Entity` bits — cosmetics, not run state; **blood** under the chest, see
@@ -1527,7 +1530,11 @@ its draw call.
   (`corpse_pose` / `blood_look` / `corpse_tint`), so a baked corpse is indistinguishable
   from the fresh one at the same zoom; a run without a renderer (replay, tests) never
   bakes and keeps corpses as entities. `Telemetry.baked` counts the baked,
-  `Census.corpses` the fresh; entity growth stops at «alive + fresh».
+  `Census.corpses` the fresh; entity growth stops at «alive + fresh». The chunk field
+  the baker feeds is one instance of the shared **chunk field** (`silhouette/field.rs`,
+  `PointField`): cell storage, the mesh-entity lifecycle, the budgeted rebuild pass and
+  the «no bounds from vertices» rule live there — the corpse field is the adapter that
+  stores its quads, pays the budget in cells and wipes on `WorldStarted`.
 - **Demon look** (`demon/look.rs`) — the `Ember` glyph in a five-shade crimson → orange
   ring (`demon_tint`) plus a **halo**: a child entity (`DemonHalo`, the `Halo` glyph,
   three bodies wide, z −0.01) that inherits the devour pulse and dies with its parent.

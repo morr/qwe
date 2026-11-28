@@ -192,7 +192,9 @@ so the horde's own reset stays silent),
 `SeparationStats` (the crowd-demo counters), `BakeQueue` (the corpse bake queue —
 `human/corpse.rs`'s `reset_bake_queue`; a new run queues corpses fresh), and **two entity-carrying fields** — the baked
 corpse field with its chunk entities (`silhouette/bake.rs`, wiped) and the far crowd field
-with its chunk entities (`silhouette/far.rs`, **re-read from the world**, below); the
+with its chunk entities (`silhouette/far.rs`, **re-read from the world**, below; both
+fields are `PointField` of the shared chunk-field module `silhouette/field.rs`, whose
+tests carry the life matrix of both layers); the
 component cannot cover them on the restart path, because a
 restart passes through no state and `DespawnOnExit` never fires there. `grep "On<WorldStarted>"` enumerates them.
 
@@ -222,8 +224,9 @@ sees is state invisible to the ECS inventory — unreflected resources (`Backend
 a project component; such a reset needs its own pin next to its observer (the regulator has one in `sim_time`, the frozen
 `Backend` one in `determinism`, the separation counters one in
 `tests/movement.rs::a_new_run_inherits_no_separation_counters` — separation does not run
-under determinism at all, so the fingerprint cannot see them; the corpse chunk entities one
-is `bake.rs::world_started_takes_the_chunk_entities_with_the_field` — meshes are render
+under determinism at all, so the fingerprint cannot see them; the chunk-entities one is
+`silhouette/field.rs::a_restart_wipes_the_field_and_its_chunk_entities` (both layers) —
+meshes are render
 state, the fingerprint cannot see them either, and the old field rendered on after a
 restart until the fix, обзор №61). Details — the `determinism`
 skill.

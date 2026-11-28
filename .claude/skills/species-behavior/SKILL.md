@@ -331,7 +331,11 @@ material resource never appears, nothing bakes, corpses stay entities. Accountin
 **The field does not outlive its run**: the bake's `WorldStarted` observer despawns the
 chunk entities together with the storage — on a restart `DespawnOnExit` cannot do it (no
 `Loading` pass), and without the reset the previous run's blood rendered on and new kills
-spawned a second entity per cell (обзор №61, поймано живьём).
+spawned a second entity per cell (обзор №61, поймано живьём). The chunk mechanism itself
+is the shared **chunk field** (`silhouette/field.rs`, `PointField`); the corpse field and
+the far crowd layer are its two adapters (store-vs-read quads, cells-vs-quads budget,
+wipe-vs-reread on `WorldStarted`, no-bounds-vs-honest-Aabb) — the life matrix of both
+lives in `field.rs`'s tests.
 
 The drawn half — pose, tint, the blood children, baking and the point material — is
 `references/look.md`; the summary is `CONTEXT.md`'s **Corpse look** entry.

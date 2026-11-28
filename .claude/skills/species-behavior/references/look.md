@@ -194,14 +194,19 @@ gigabyte of tables; baked it is ~115 MB of vertex data and no entities at all).
   (a queue tail from the previous world).
 - **Corpse chunks** — `CorpseField`, a fixed 500 m grid (`CORPSE_CHUNK`, deliberately
   not `MAP_CHUNK`: a smaller cell is a cheaper rebuild; the corpse grid has its own
-  trade-off), one `Vec<CorpseQuad>` per cell as the source of truth, one mesh entity
+  trade-off), one `Vec<PointQuad>` per cell as the source of truth, one mesh entity
   per cell spawned lazily at the first corpse (`CorpseChunk` marker,
   `DespawnOnExit(Playing)`). A rebuild rewrites the cell's whole mesh from storage
   (`REBUILD_CHUNK_BUDGET` 4 dirty cells per frame); the `Handle<Mesh>` lives as long as
   the cell — contents are replaced with `Assets::insert`, no asset churn. Everything —
   the storage *and the mesh entities* — is cleared by `WorldStarted`, like the run
   counters; the entities have to go there, because a restart passes no `Loading` and the
-  `DespawnOnExit` component never fires on that path.
+  `DespawnOnExit` component never fires on that path. The chunk-field mechanism —
+  the cell, the mesh-entity lifecycle, the budgeted rebuild pass, the «no bounds from
+  vertices» rule and the life seams — is shared with the far crowd layer in
+  `silhouette/field.rs` (`PointField`); the corpse field is the adapter that **stores
+  its quads** in the cell, pays the budget in cells and **wipes** on `WorldStarted`
+  (the shared quad `PointQuad` is what `CorpseQuad` used to name).
 - **The point material** (`PointMaterial`, `shaders/point.wesl`) — the same atlas
   image as sprites; the quad is expanded in the vertex shader from
   `centre + half + floor_px` vertex attributes, with `Silhouette::drawn_size`'s exact
@@ -212,8 +217,9 @@ gigabyte of tables; baked it is ~115 MB of vertex data and no entities at all).
   per-vertex attribute computed from the *unturned* corner — the mirror lives there,
   and the winding never changes. A baked chunk never rebuilds on camera movement; a
   vertex is 52 bytes and the x10 endgame is ~125 MB of vertex data, not entities.
-  `AlphaMode2d::Blend`, like sprites — the glyph edges are antialiased. Phase 5 (the
-  far layer of live pawns) reuses this material.
+  `AlphaMode2d::Blend`, like sprites — the glyph edges are antialiased. The material
+  and `chunk_mesh` live in `silhouette/field.rs`; Phase 5 (the far layer of live
+  pawns) reuses both.
 - **Accounting** — `Telemetry.baked` (per-run, reset with the rest), `Census.corpses`
   fresh only. The population invariant never involved corpses.
 
@@ -277,9 +283,14 @@ so a test yard that spawns pawns or runs the kill observer must `init_resource` 
 ## The far crowd layer
 
 `silhouette/far.rs` — ×10 plan Phase 5: a far pawn (`FarTag`, sprite hidden) is drawn as a
-**dot** in a chunk mesh, the corpse baking's point material (`point.wesl`) with the same
-`Glyph::Disc` atlas cell and the pawn's own `Attire` tint. Demons stay sprites at every
-zoom (3500 of them, the halo's bloom survives; the question of far halos closed itself).
+**dot** in a chunk mesh, the shared chunk field's point material (`point.wesl`) with the
+same `Glyph::Disc` atlas cell and the pawn's own `Attire` tint. Demons stay sprites at
+every zoom (3500 of them, the halo's bloom survives; the question of far halos closed
+itself). The chunk-field mechanism — the cell, the mesh-entity lifecycle, the budgeted
+rebuild pass with its catch-up ring, the «no bounds from vertices» rule and the life
+seams — is shared with the corpse baking in `silhouette/field.rs` (`PointField`); the
+far field is the adapter that **reads its quads from the world** at rebuild, pays the
+budget in quads and **re-reads its members** on `WorldStarted`.
 
 The whole design rests on one fact: **the world is the source of truth, not the field**.
 The chunk rebuild reads each member's `SimPosition` and `Attire` and rebuilds the mesh
@@ -317,23 +328,27 @@ re-inserts it, so a wiped field left them with a hidden sprite and no dot until 
 promote/demote cycle brought them back (10 238 pawns on Tula, ~5 % of the population). One
 rule covers both: the members are every live far pawn, every live cell is dirty, a live
 cell keeps its mesh entity (no blink on entering `Live`), and a dead mesh entity is never
-carried into a live cell. Pins: `far::tests::world_started_clears_the_field_on_a_restart`,
-`world_started_keeps_the_pawns_that_went_far_during_warmup`,
-`world_started_drops_the_mesh_entity_the_scene_already_took`,
-`leaving_playing_clears_the_field_with_the_scene`. The corpse field is wiped rather than
+carried into a live cell. Pins: the life matrix of both layers lives in
+`field::tests` — `a_restart_wipes_the_field_and_its_chunk_entities`,
+`live_entry_rereads_far_and_wipes_corpse_fields`,
+`live_entry_drops_the_mesh_entity_the_scene_already_took` — and the far layer's own
+`leaving_playing_clears_the_field_with_the_scene` pins the `OnExit` registration. The
+corpse field is wiped rather than
 re-read (a restart's `on_restart` despawns corpses before the event, and a corpse that
 outlived the warmup is not a thing) — but it does outlive the scene until `WorldStarted`;
 no effect was found (its rebuild walks dirty cells only and swaps a mesh asset, never an
 entity).
 
-Two things the corpse chunks did one way and this layer does another: chunks carry an
-**honest `Aabb`** (member centres ± `POINT_HALF_BOUND`, rewritten with the mesh) instead
-of `NoFrustumCulling` — a `Mesh2d` entity gets no auto-Aabb in 0.20, and the unit-corner
-positions would read as a 1.4 m radius at the origin, the exact trap the corpse chunks
-hit; with real bounds the camera culls off-frame chunks for real. And the z is
-`Z_FAR_CROWD` 3.5 — above corpses (the living walk over the dead), under the portal.
-Without a renderer the rebuild is gated by the material handle, like the baker; the
-member sets still accumulate, and the replay yard does not raise any of it.
+The culling is the layer's own seam parameter (`PointLayer::HONEST_HALF`), and the layers
+took it differently: this layer carries an **honest `Aabb`** (member centres ±
+`POINT_HALF_BOUND`, rewritten with the mesh) — a `Mesh2d` entity gets no auto-Aabb in
+0.20, and the unit-corner positions would read as a 1.4 m radius at the origin, the exact
+trap the corpse chunks hit; with real bounds the camera culls off-frame chunks for real.
+The corpse chunks answered the same trap with `NoFrustumCulling` — no bounds at all. The
+first pin on the choice is `field::tests::chunk_bounds_are_not_read_off_the_unit_corners`.
+And the z is `Z_FAR_CROWD` 3.5 — above corpses (the living walk over the dead), under the
+portal. Without a renderer the rebuild is gated by the material handle, like the baker;
+the member sets still accumulate, and the replay yard does not raise any of it.
 
 ## Portal
 
