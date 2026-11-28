@@ -116,12 +116,16 @@ spawn_session(
   directory: "/Users/morr/develop/bevy/qwe",
   model: "<this session's model pin from current_session>",
   title: "qwe обзор №{N+1} — непрерывный прогон",
-  task: false)
+  task: false,
+  thought_level: 'high')
 ```
 
 - `task: false` always — the chain lives in the project's session list, not Tasks.
 - Omit `mode` (the child inherits; the chain runs yolo — never an asking mode for
-  unattended work) and keep `thought_level: max`.
+  unattended work) and pass `thought_level: 'high'` explicitly — `spawn_session`
+  does not inherit the level (only model and mode), and the chain runs on **high**,
+  not max (owner's directive 2026-11-28; the general rule for new sessions is the
+  owner's AGENTS.md, «Reasoning level новых сессий — high»).
 - **Liveness check — mandatory** (the №20 death: the child's first model call failed
   at 03:24, the spawner had ended 3 s earlier, and the chain lay dead for 12 h).
   After the spawn returns the child's id: run `sleep 90` as a background Bash task;
