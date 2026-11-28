@@ -497,7 +497,7 @@ pub fn apply_pathfinding_results(
     // `pathfinding/budget.rs`), до хвоста сравнение не доходит
     let mut due: Vec<(u8, u32, Entity)> = tasks
         .iter()
-        .filter(|(.., _, retire_at)| retire_at.0 <= tick.0)
+        .filter(|(.., retire_at)| retire_at.0 <= tick.0)
         .map(|(entity, pawn_id, pawn_species, ..)| {
             let (species, number) = super::order::pawn_key(pawn_species, pawn_id);
             (species, number, entity)
@@ -511,16 +511,8 @@ pub fn apply_pathfinding_results(
     let mut tally = AnswerTally::new(&mut diagnostics);
     let mut walkable = None;
     for (_, _, entity) in due {
-        let Ok((
-            entity,
-            _,
-            species,
-            mut movable,
-            mut sim_position,
-            mut previous,
-            mut task,
-            _,
-        )) = tasks.get_mut(entity)
+        let Ok((entity, _, species, mut movable, mut sim_position, mut previous, mut task, _)) =
+            tasks.get_mut(entity)
         else {
             continue;
         };

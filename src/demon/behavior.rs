@@ -13,7 +13,7 @@ use crate::diagnostics::{SIM_ACQUIRE_MS, SIM_CHASE_MS, SimMeasure};
 use crate::grid::world_to_tile;
 use crate::human::Human;
 use crate::movement::{
-    PawnEdit, PawnGrids, Movable, MovableState, PathfindingRequest, PathfindingTask,
+    Movable, MovableState, PathfindingRequest, PathfindingTask, PawnEdit, PawnGrids,
     PreviousSimPosition, SimPosition, request_wander_path,
 };
 use crate::navigation::Backend;
@@ -198,9 +198,7 @@ pub fn chase(
             // каждому кандидату в 3×3 клетках (при 20 000 человек это десятки)
             // — совсем другие деньги.
             |rule| {
-                let Some(humans) = grids.humans.as_deref() else {
-                    return None;
-                };
+                let humans = grids.humans.as_deref()?;
                 humans
                     .nearest_in_range_where(
                         sim_position.get(),
@@ -672,7 +670,10 @@ mod tests {
     }
 
     fn spawn_human(app: &mut App, position: Vec2) -> Entity {
-        let human = app.world_mut().spawn((Human, SimPosition::new(position))).id();
+        let human = app
+            .world_mut()
+            .spawn((Human, SimPosition::new(position)))
+            .id();
         app.world_mut()
             .resource_mut::<SpatialGrid<Human>>()
             .insert(human, position);
@@ -944,7 +945,10 @@ mod tests {
     #[test]
     fn a_demon_starting_to_devour_drops_its_search_and_parks_its_movable() {
         let app = &mut devour_app();
-        let human = app.world_mut().spawn((Human, SimPosition::new(Vec2::ZERO))).id();
+        let human = app
+            .world_mut()
+            .spawn((Human, SimPosition::new(Vec2::ZERO)))
+            .id();
         let pending_goal = IVec2::new(5, 5);
         let mut movable = Movable::new(1.0);
         movable.state = MovableState::Pathfinding(pending_goal);
