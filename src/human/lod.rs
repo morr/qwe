@@ -9,8 +9,9 @@
 //!
 //! Правило границы — одно на весь проект, [`waits_for_camera`]: пешка Near,
 //! пока диспетчер считает её видимой (зум внутрь города и кадр с запасом
-//! `VIEW_MARGIN`). На городском зуме (≥ `WANDER_DISPATCH_MAX_ZOOM`) Near пуст
-//! весь мир — дальние обязаны стать дешёвыми в тот же кадр, без выдержки.
+//! `VIEW_MARGIN`). На городском зуме (≥ [`CITY_ZOOM`](crate::settings::CITY_ZOOM))
+//! Near пуст весь мир — дальние обязаны стать дешёвыми в тот же кадр, без
+//! выдержки.
 //!
 //! **Только живой режим** (`SimPipeline::Live`): под тумблером детерминизма
 //! `FarTag` не существует вовсе — реплей идёт полным AI без камеры, и пин на
@@ -35,7 +36,7 @@ use crate::map::z::unit_z;
 use crate::movement::{
     Movable, MovableState, MovableStateMovingTag, NeedsWanderTarget, PreviousSimPosition,
     SimPosition, StepOutcome, StepTuning, UrgentPath, VIEW_MARGIN, heading_towards, point_in_cone,
-    step_along_path, waits_for_camera, wanderers_dispatched_at_zoom,
+    shows_whole_city, step_along_path, waits_for_camera,
 };
 use crate::navigation::Backend;
 use crate::rng::{PawnId, RngDomain, WanderIndex, WorldSeed};
@@ -211,10 +212,11 @@ pub fn assign_lod_tiers(
         return;
     }
     *last_view = Some(*frame);
-    // городской зум: мирных не диспетчит никто — Near обязан опустеть целиком,
-    // в тот же проход, без выдержки (выдержка гасит шторм кромки кадра, а не
-    // смену масштаба)
-    let city_zoom = !wanderers_dispatched_at_zoom(frame.zoom);
+    // экран показывает весь город: мирных не диспетчит никто, полный AI у
+    // камеры никому не нужен — Near обязан опустеть целиком, в тот же
+    // проход, без выдержки (выдержка гасит шторм кромки кадра, а не смену
+    // масштаба)
+    let city_zoom = shows_whole_city(frame.zoom);
     let mut budget = LOD_TRANSITION_BATCH;
 
     // ── demote: ближний набор ─────────────────────────────────────────────

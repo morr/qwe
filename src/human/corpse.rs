@@ -20,7 +20,7 @@ use crate::camera::Viewport;
 use crate::loading::WorldStarted;
 use crate::map::z::Z_CORPSE;
 use crate::rng::splitmix64;
-use crate::settings::{CORPSE_HEIGHT, HUMAN_MIN_PX};
+use crate::settings::{CITY_ZOOM, CORPSE_HEIGHT, HUMAN_MIN_PX};
 use crate::silhouette::{
     FreshSilhouettes, Glyph, Silhouette, Silhouettes, bake::CorpseQuad, blood, figure, set_glyph,
 };
@@ -98,13 +98,6 @@ const SPREAD_START: f32 = 0.30;
 /// иначе поза и форма лужи ходили бы парой, и на экране была бы видна
 /// четвёрка пар вместо четырёх десятков сочетаний.
 const BLOOD_SALT: u64 = 0x_c105_e700_0000_00a5;
-/// Зум (метров на пиксель), дальше которого растекание крови не рисуется:
-/// рост лужи укладывается в полтора пикселя, и лужа встаёт полной разом,
-/// а труп сразу в очередь запекания (директива владельца в ходе Ф3 —
-/// «анимация spread blood не нужна, если камера далеко»). Порог тот же, что
-/// у прочих городских отсечек ([`SEPARATION_MAX_ZOOM`](crate::settings::
-/// SEPARATION_MAX_ZOOM)), но константа своя: отсечки крутятся независимо.
-const BLOOD_SPREAD_MAX_ZOOM: f32 = 0.75;
 
 /// Лужа крови под трупом — дочерняя сущность тела, как ореол у демона:
 /// исчезает вместе с ним, своего `DespawnOnExit` не носит.
@@ -330,7 +323,7 @@ pub fn spread_blood(
     }
     // С городского зума анимации нет: лужа встаёт полной разом, труп сразу в
     // очередь запекания. `Viewport` нет (витрина, реплей) — анимация как была.
-    if viewport.is_some_and(|view| view.zoom >= BLOOD_SPREAD_MAX_ZOOM) {
+    if viewport.is_some_and(|view| view.zoom >= CITY_ZOOM) {
         for (entity, child_of, spread, mut silhouette) in &mut pools {
             silhouette.body = spread.full;
             fresh.0.push(entity);
@@ -723,7 +716,7 @@ mod tests {
             .insert_resource(Viewport {
                 centre: Vec2::ZERO,
                 half_extent: Vec2::splat(400.0),
-                zoom: BLOOD_SPREAD_MAX_ZOOM,
+                zoom: CITY_ZOOM,
             });
         let look = blood_look(Entity::from_raw_u32(6).unwrap());
         let body = app.world_mut().spawn(Transform::default()).id();

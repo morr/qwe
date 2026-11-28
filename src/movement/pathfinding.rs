@@ -42,11 +42,12 @@ mod priority {
 /// экран загрузки до таймаута с неподвижным счётчиком — заявки, которых
 /// диспетчер не берёт, не закроются.
 ///
-/// Просит её и камерный LOD людей (`human/lod.rs`): на зуме, где диспетчер не
-/// берёт мирных, полный AI у камеры никому не нужен — весь мир живёт дальним
-/// срезом. Единственная копия правила, LOD лишь спрашивает.
-pub(crate) fn wanderers_dispatched_at_zoom(camera_scale: f32) -> bool {
-    camera_scale < crate::settings::WANDER_DISPATCH_MAX_ZOOM
+/// Просит её и камерный LOD людей (`human/lod.rs`): когда экран показывает
+/// весь город, мирных не берут вовсе и полный AI у камеры никому не нужен —
+/// весь мир живёт дальним срезом. Единственная копия правила, LOD лишь
+/// спрашивает.
+pub(crate) fn shows_whole_city(camera_scale: f32) -> bool {
+    camera_scale >= crate::settings::CITY_ZOOM
 }
 
 /// Ждёт ли пешка, пока камера её увидит — единственная копия правила видимой
@@ -57,7 +58,7 @@ pub(crate) fn wanderers_dispatched_at_zoom(camera_scale: f32) -> bool {
 ///
 /// Срочной (`urgent`) ждать не положено никогда — её диспетчер берёт при
 /// любом зуме и вне кадра. Мирная гуляющая ждёт, если на этом зуме мирных
-/// не берут вовсе ([`wanderers_dispatched_at_zoom`]) или она вне кадра
+/// не берут вовсе ([`shows_whole_city`]) или она вне кадра
 /// с запасом `margin`.
 ///
 /// `margin` — запас к полуразмеру кадра, в тех же экранах, что у
@@ -71,7 +72,7 @@ pub fn waits_for_camera(view: &Viewport, position: Vec2, urgent: bool, margin: f
         return false;
     }
     let view = view.with_margin(margin);
-    !wanderers_dispatched_at_zoom(view.zoom) || !view.contains(position)
+    shows_whole_city(view.zoom) || !view.contains(position)
 }
 
 /// Место заявки в очереди: приоритет, затем удалённость от центра кадра.
@@ -269,7 +270,7 @@ pub fn dispatch_pathfinding_requests(
         })
         .collect();
 
-    if wanderers_dispatched_at_zoom(view.zoom) {
+    if !shows_whole_city(view.zoom) {
         queued.for_each_in_rect(view.min(), view.max(), |entity| {
             let Ok((_, sim_position, request)) = wanderers.get(entity) else {
                 // снятая сущность: запись вычистится её Remove-observer'ом,
@@ -652,7 +653,7 @@ pub fn listen_for_pathfinding_tasks(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::WANDER_DISPATCH_MAX_ZOOM;
+    use crate::settings::CITY_ZOOM;
 
     /// Кадр 1000×600 логических пикселей вокруг начала координат: на зуме 0.1
     /// это ±50×30 метров, на зуме общего плана — на порядок больше. Ровно
@@ -730,12 +731,26 @@ mod tests {
     /// кадра: пешка там точка, а «в кадре» — полкарты.
     #[test]
     fn no_wanderer_is_dispatched_at_the_wide_zoom() {
-        let wide = view(WANDER_DISPATCH_MAX_ZOOM);
+        let wide = view(CITY_ZOOM);
         assert_eq!(wanderer(&wide, Vec2::new(CLOSE, CLOSE)), None);
         assert_eq!(
             demon(&wide, Vec2::new(CLOSE, CLOSE)).map(|(priority, _)| priority),
             Some(priority::URGENT)
         );
+    }
+
+    /// Решение №8 владельца (журнал решений, 2026-11-21): один порог
+    /// городского зума — вопрос «экран показывает весь город?». Граница
+    /// входит в городской зум. Поведение читателей константы на границе
+    /// держат их собственные тесты: диспетчер и лужа крови — ровно на
+    /// `CITY_ZOOM`, расталкивание и камерный LOD — за ним (tests/movement.rs,
+    /// human/lod/tests.rs, human/corpse.rs); отъезд какой-то отсечки на свой
+    /// порог красит её тест.
+    #[test]
+    fn the_city_zoom_is_one_threshold_for_every_cutoff() {
+        assert_eq!(CITY_ZOOM, 0.75);
+        assert!(shows_whole_city(CITY_ZOOM));
+        assert!(!shows_whole_city(CITY_ZOOM - 0.01));
     }
 
     /// Граница видимости у каждого спрашивающего своя: кромка кадра своя и у
@@ -766,7 +781,7 @@ mod tests {
 
         // на общем плане мирная ждёт и в центре кадра: мирных там не берут
         // вовсе, а срочную берут
-        let wide = view(WANDER_DISPATCH_MAX_ZOOM);
+        let wide = view(CITY_ZOOM);
         assert!(waits_for_camera(
             &wide,
             Vec2::new(CLOSE, CLOSE),

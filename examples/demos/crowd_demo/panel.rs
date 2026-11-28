@@ -24,7 +24,7 @@ use qwe::movement::{
     SlotSearch, separation_allowed_by_mode,
 };
 use qwe::navigation::{MeshMode, NavMode, Pathfinder};
-use qwe::settings::{HUMAN_SIZE, SEPARATION_MAX_ZOOM};
+use qwe::settings::{CITY_ZOOM, HUMAN_SIZE};
 use qwe::ui::slider::{SliderRow, quantize, spawn_slider_row};
 use qwe::ui::{
     PANEL_FONT, PANEL_WIDTH_PX, UI_SCREEN_EDGE_PX_OFFSET, panel_background, panel_block_background,
@@ -583,7 +583,7 @@ pub(crate) fn update_overlay(
     mut overlay: Query<&mut Text, With<OverlayText>>,
 ) {
     let zoom = camera.single().map(|camera| camera.scale.x).unwrap_or(0.0);
-    let gated = zoom >= SEPARATION_MAX_ZOOM;
+    let gated = zoom >= CITY_ZOOM;
     // подпись читает то же значение, что и симуляция. Раньше здесь стоял свой
     // `match` по паре сырых ресурсов — потому что `polymesh_build()` отдавал
     // один `None` и на «выключен», и на «ещё строится», а подписи их надо

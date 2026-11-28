@@ -35,7 +35,7 @@ use qwe::movement::{
     on_urgent_path_added, on_urgent_path_removed,
 };
 use qwe::navigation::{Backend, Navmesh};
-use qwe::settings::{MAP_SIZE, MAX_PATHFINDING_IN_FLIGHT, WANDER_DISPATCH_MAX_ZOOM};
+use qwe::settings::{CITY_ZOOM, MAP_SIZE, MAX_PATHFINDING_IN_FLIGHT};
 use qwe::spatial::SpatialGrid;
 
 /// Куча у центра кадра — доля мирных, собранных у портала в шторме.
@@ -47,7 +47,7 @@ const CLUSTER_RADIUS: f32 = 300.0;
 const SEED: u64 = 0xBEEF;
 
 /// (подпись, зум): близкий — шторм у камеры; средний — полгорода в кадре;
-/// дальний — выше отсечки мирных (`WANDER_DISPATCH_MAX_ZOOM`), остаются
+/// дальний — выше отсечки мирных (`CITY_ZOOM`), остаются
 /// только срочные.
 const ZOOMS: [(&str, f32); 3] = [("close 0.1", 0.1), ("mid 0.5", 0.5), ("wide 0.8", 0.8)];
 
@@ -228,7 +228,7 @@ fn print_row(
     };
     let avg = sorted.iter().sum::<f64>() / sorted.len() as f64;
     println!(
-        "{label:<10} p50 {:>8.1} µs | p95 {:>8.1} | max {:>8.1} | avg {:>8.1} | dispatched {:>4}/{:<5} (budget {}) | flush {:>7.1} µs | zoom {zoom:.2} vs cut {WANDER_DISPATCH_MAX_ZOOM}",
+        "{label:<10} p50 {:>8.1} µs | p95 {:>8.1} | max {:>8.1} | avg {:>8.1} | dispatched {:>4}/{:<5} (budget {}) | flush {:>7.1} µs | zoom {zoom:.2} vs cut {CITY_ZOOM}",
         percentile(0.5),
         percentile(0.95),
         sorted.last().copied().unwrap_or_default(),

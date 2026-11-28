@@ -52,7 +52,7 @@ use crate::human::{HUMAN_BODY_RADIUS, Human};
 use crate::loading::WorldStarted;
 use crate::movement::components::{PreviousSimPosition, SimPosition};
 use crate::navigation::ContinuousSpace;
-use crate::settings::{DEMON_BODY_RADIUS, DEMON_MOBILITY, SEPARATION_CELL, SEPARATION_MAX_ZOOM};
+use crate::settings::{CITY_ZOOM, DEMON_BODY_RADIUS, DEMON_MOBILITY, SEPARATION_CELL};
 use crate::spatial::SpatialGrid;
 
 // Дефолты ручек уехали в `tuning`, и константы под ними этот файл больше не
@@ -223,10 +223,10 @@ pub fn separate_pawns(
     // см. [`relaxation_fraction`]
     let fraction = relaxation_fraction(lab.rate, dt);
     state.pending_dt = 0.0;
-    // на таком отдалении пешка — 1–2 пикселя, перекрытие не читается; вместе
+    // городской зум: пешка — 1–2 пикселя, перекрытие не читается; вместе
     // с расталкиванием выключается и придержка — иначе пешки, придержанные
     // последним прогоном перед отзумом, остались бы придержанными навсегда
-    if frame.zoom >= SEPARATION_MAX_ZOOM {
+    if frame.zoom >= CITY_ZOOM {
         out.clear();
         return;
     }

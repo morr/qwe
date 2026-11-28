@@ -128,7 +128,7 @@ fn a_pawn_inside_the_frame_stays_near() {
 /// дальние, без выдержки — на этом зуме мирных не диспетчит никто.
 #[test]
 fn the_city_zoom_empties_near_entirely() {
-    let mut app = lod_yard(0.8); // ≥ WANDER_DISPATCH_MAX_ZOOM
+    let mut app = lod_yard(0.8); // ≥ CITY_ZOOM
     let inside = crate::settings::MAP_SIZE / 2.0;
     let pawn = spawn_pawn(&mut app, 5, inside, false, false);
     app.world_mut()

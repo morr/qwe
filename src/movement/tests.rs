@@ -200,7 +200,7 @@ fn the_rescue_beats_the_dispatcher_to_a_trapped_pawns_request() {
     );
 
     // `UrgentPath` — иначе гейт видимости не пропустит ни ту, ни другую:
-    // масштаб камеры по умолчанию выше `WANDER_DISPATCH_MAX_ZOOM`
+    // масштаб камеры по умолчанию выше `CITY_ZOOM`
     let trapped = spawn_pawn(app, tile_center(IVec2::new(105, 105)));
     request_for(app, trapped, IVec2::new(105, 105), IVec2::new(200, 200));
     let free = spawn_pawn(app, tile_center(IVec2::new(50, 50)));

@@ -31,7 +31,7 @@ pub use self::pathfinding::{
 };
 // зум-половина правила видимости — только для внутренних читателей (LOD
 // людей), заявлять её публичным API движение не готово
-pub(crate) use self::pathfinding::wanderers_dispatched_at_zoom;
+pub(crate) use self::pathfinding::shows_whole_city;
 pub use self::separation::{
     SEPARATION_LEFT_SHARE, SEPARATION_LEFT_SHARE_MAX, SEPARATION_LEFT_SHARE_MIN,
     SEPARATION_LEFT_SHARE_STEP, SEPARATION_PASS_SQUEEZE, SEPARATION_PASS_SQUEEZE_MAX,
