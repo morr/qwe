@@ -288,7 +288,11 @@ toggle `FarTag` is never inserted — pinned by
 
 - **`FarTag` + `FarSlice<0..7>`** — the tier marker and the slice marker (`PawnId % 8`,
   `const`-generic because an archetypal filter is the only way a slice system avoids
-  walking all 200k). `LodDwell(u8)` is the demote hysteresis **as a value**
+  walking all 200k). The slice markers — both families', the demon's
+  `DemonSlice<0..3>` too — are written by **one mechanism** (`src/slices.rs`:
+  `slice_markers!` declares a family — the single marker writer, the all-markers set
+  for `remove_far`, and the `SLICES` list; `slice_gated!` registers the gated copies).
+  `LodDwell(u8)` is the demote hysteresis **as a value**
   (`#[require]`d on `Human`, zero at spawn — the settlement wave goes far without
   waiting — `LodDwell::FULL` after a promote). The sprite is `Visibility::Hidden`;
   `to_corpse` strips the far set and restores a visible sprite. The far pawn is
@@ -306,7 +310,10 @@ toggle `FarTag` is never inserted — pinned by
   `UrgentPath`, re-checks passability (a fleeing straight line owes nothing to the tile
   underfoot) and lets the near `flee` file the real request next tick — no rolls are
   spent on the transition, so a pawn's personality does not depend on its tier.
-- **`far_slice::<S>`** — eight registrations, `run_if(tick % 8 == S)`, one pass over its
+- **`far_slice::<S>`** — eight registrations, `tick % 8 == S`, declared once by
+  `slice_gated!` in `human/mod.rs` (one gate fn per copy, copies serialized
+  `chain_ignore_deferred`; the registration pin — the tick partition and the
+  marker↔gate correspondence — lives in `slices.rs`'s tests), one pass over its
   own eighth: panic **onset** by the shared `panic_pass` (the near `panic` skips far
   pawns by `Without<FarTag>`, `far_onset` asks for them with `With<FarTag>` and no
   urgency); wandering is **stroll only** (no building errands) with `line_of_sight`
@@ -571,10 +578,10 @@ so a fresh demon waits up to 3 ticks for its first target, invisible next to the
 spawner's rate. Exactly one slice per tick also means every pass sees complete
 `ChaseClaims`: a claim made this tick lands before the next quarter runs, so nothing
 overclaims. The slices and the deterministic `acquire_targets` share `acquire_pass`; the
-wiring copies the Ф2 far-slice pattern (`Live`-only, `chain_ignore_deferred`,
-`pick_wander_targets` → slices → `chase`, `demon/mod.rs`), and under the determinism
-toggle the slices don't exist — the whole pass runs every tick, so the replay never
-sees the quartering.
+wiring is the far tier's slice mechanism (`src/slices.rs` — `slice_gated!` in
+`demon/mod.rs`, `Live`-only, `pick_wander_targets` → slices → `chase`), and under the
+determinism toggle the slices don't exist — the whole pass runs every tick, so the replay
+never sees the quartering.
 
 ## Telemetry
 

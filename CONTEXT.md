@@ -1328,7 +1328,9 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   straight line owes nothing to the tile underfoot) — the real flee request is filed by
   `flee` on the next tick from the same stream rolls; **demote cancels a pending request**
   (`to_idle`) and drops urgency. **Far slices** (`far_slice::<S>`, eight registrations,
-  `tick % 8 == S`): one pass over its own eighth per tick — panic onset by demon-cell
+  `tick % 8 == S`, declared by the shared **slice mechanism** — `src/slices.rs`, the one
+  marker writer, gate and registration for both families with one registration pin):
+  one pass over its own eighth per tick — panic onset by demon-cell
   occupancy, the same ladder application as the near tier (`flee_pass` — one mechanism,
   same rolls by construction: period, step, calm-down pause — a pawn's personality does
   not depend on its tier), walking by a straight line
@@ -1382,7 +1384,8 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   same frame the demon goes idle) → **Chase** (nearest human within `DEMON_AGGRO_RADIUS`
   45 m with a free claim slot; give-up at ×1.5 radius hysteresis, 67.5 m) → **Devour** →
   Wander. **Acquisition runs in quarters in the live mode** (plan ×10 Phase 6): a demon
-  carries a **`DemonSlice<S>`** marker (`PawnId % 4`, set at spawn) and takes aggro on
+  carries a **`DemonSlice<S>`** marker (`PawnId % 4`, set at spawn by the same slice
+  mechanism as the far tier — `src/slices.rs`) and takes aggro on
   its slice's tick — a delay of at most 3 ticks, invisible; under the determinism toggle
   the whole pass runs every tick as before (the Ф2 pattern: the deterministic run has no
   slices). **Chase claims** —
