@@ -13,9 +13,8 @@ use crate::determinism::SimTick;
 use crate::movement::components::{
     Movable, PathfindingRequest, PathfindingTask, RequestedAt, RetireAt, UrgentPath,
 };
-use crate::movement::position::{PawnEdit, PreviousSimPosition, SimPosition};
+use crate::movement::position::{PawnEdit, PawnGrids, PreviousSimPosition, SimPosition};
 use crate::navigation::{Backend, PathfindingResult};
-use crate::rng::Species;
 use crate::settings::MAX_PATHFINDING_IN_FLIGHT;
 use crate::spatial::SpatialGrid;
 
@@ -462,7 +461,6 @@ pub fn dispatch_pathfinding_requests_deterministic(
 ///
 /// Порядок обработки — по `PawnId`: обход запроса зависит от порядка спавна и
 /// смертей, а применение ответа шлёт команды и трогает сетку людей.
-#[allow(clippy::too_many_arguments)]
 pub fn apply_pathfinding_results(
     mut commands: Commands,
     mut diagnostics: bevy::diagnostic::Diagnostics,
@@ -472,21 +470,18 @@ pub fn apply_pathfinding_results(
     backend: Res<Backend>,
     mut load: ResMut<crate::sim_time::SimLoad>,
     tick: Res<SimTick>,
-    mut human_grid: Option<ResMut<crate::spatial::SpatialGrid<crate::human::Human>>>,
-    mut demon_grid: Option<ResMut<crate::spatial::SpatialGrid<crate::demon::Demon>>>,
+    mut grids: PawnGrids,
     mut tasks: Query<(
         Entity,
         Option<&crate::rng::PawnId>,
-        // вид — для ключа порядка; `Has<Human>`/`Has<Demon>` ниже — совсем про
-        // другое: про то, надо ли поправить пространственную сетку своего вида
+        // вид — для ключа порядка и для сетки спасения: одна выборка, один
+        // читатель
         Option<&crate::rng::Species>,
         &mut Movable,
         &mut SimPosition,
         &mut PreviousSimPosition,
         &mut PathfindingTask,
         &RetireAt,
-        Has<crate::human::Human>,
-        Has<crate::demon::Demon>,
     )>,
 ) {
     // `<=`, а не `==`: в штатном ходе тики идут подряд и срок совпадает
@@ -502,7 +497,7 @@ pub fn apply_pathfinding_results(
     // `pathfinding/budget.rs`), до хвоста сравнение не доходит
     let mut due: Vec<(u8, u32, Entity)> = tasks
         .iter()
-        .filter(|(.., retire_at, _, _)| retire_at.0 <= tick.0)
+        .filter(|(.., _, retire_at)| retire_at.0 <= tick.0)
         .map(|(entity, pawn_id, pawn_species, ..)| {
             let (species, number) = super::order::pawn_key(pawn_species, pawn_id);
             (species, number, entity)
@@ -519,14 +514,12 @@ pub fn apply_pathfinding_results(
         let Ok((
             entity,
             _,
-            _,
+            species,
             mut movable,
             mut sim_position,
             mut previous,
             mut task,
             _,
-            is_human,
-            is_demon,
         )) = tasks.get_mut(entity)
         else {
             continue;
@@ -549,18 +542,11 @@ pub fn apply_pathfinding_results(
                 sim_position: &mut sim_position,
                 previous: &mut previous,
                 commands: &mut commands,
-                species: if is_human {
-                    Some(Species::Human)
-                } else {
-                    is_demon.then_some(Species::Demon)
-                },
+                species: species.copied(),
             },
-            is_human,
-            is_demon,
             &mut walkable,
             &backend,
-            &mut human_grid,
-            &mut demon_grid,
+            &mut grids,
         );
     }
 }
@@ -593,25 +579,21 @@ pub fn listen_for_pathfinding_tasks(
     mut commands: Commands,
     mut diagnostics: bevy::diagnostic::Diagnostics,
     backend: Res<Backend>,
-    mut human_grid: Option<ResMut<crate::spatial::SpatialGrid<crate::human::Human>>>,
-    mut demon_grid: Option<ResMut<crate::spatial::SpatialGrid<crate::demon::Demon>>>,
+    mut grids: PawnGrids,
     mut tasks: Query<(
         Entity,
         &mut Movable,
         &mut SimPosition,
         &mut PreviousSimPosition,
         &mut PathfindingTask,
-        Has<crate::human::Human>,
-        Has<crate::demon::Demon>,
+        Option<&crate::rng::Species>,
     )>,
 ) {
     let mut tally = AnswerTally::new(&mut diagnostics);
     // взгляд на проходимость берётся лениво и только под спасение: его
     // read-лок во время загрузки на секунды держит на запись поток заливки
     let mut walkable = None;
-    for (entity, mut movable, mut sim_position, mut previous, mut task, is_human, is_demon) in
-        &mut tasks
-    {
+    for (entity, mut movable, mut sim_position, mut previous, mut task, species) in &mut tasks {
         let Some(result) = check_ready(&mut task.task) else {
             // Сторожок второго эшелона: бюджет внутри polymesh-поиска ловит
             // расходящуюся воронку, а этот порог — любой другой способ
@@ -645,18 +627,11 @@ pub fn listen_for_pathfinding_tasks(
                 sim_position: &mut sim_position,
                 previous: &mut previous,
                 commands: &mut commands,
-                species: if is_human {
-                    Some(Species::Human)
-                } else {
-                    is_demon.then_some(Species::Demon)
-                },
+                species: species.copied(),
             },
-            is_human,
-            is_demon,
             &mut walkable,
             &backend,
-            &mut human_grid,
-            &mut demon_grid,
+            &mut grids,
         );
     }
 }

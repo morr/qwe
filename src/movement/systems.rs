@@ -111,17 +111,22 @@ pub fn move_moving_entities(
 /// Переезд ставит и `PreviousSimPosition`: иначе интерполяция протянула бы
 /// пешку через полгорода за один кадр. Старый путь сбрасывается — он ведёт из
 /// места, где сущности больше нет.
-pub(super) fn rescue_from_impassable(walkable: &Walkable, pawn: &mut PawnEdit<'_, '_, '_>) -> bool {
-    if walkable.allows(pawn.sim_position.0) {
+pub(super) fn rescue_from_impassable(
+    walkable: &Walkable,
+    pawn: &mut PawnEdit<'_, '_, '_>,
+    grids: &mut PawnGrids,
+) -> bool {
+    if walkable.allows(pawn.sim_position.get()) {
         return false;
     }
     // не нашлось — оставляем как есть: телепорт за пределы кольца увёл бы
     // пешку дальше, чем она вообще могла бы дойти
-    let Some(free) = walkable.nearest_free_point(pawn.sim_position.0) else {
+    let Some(free) = walkable.nearest_free_point(pawn.sim_position.get()) else {
         return false;
     };
-    pawn.sim_position.0 = free;
-    pawn.previous.0 = pawn.sim_position.0;
+    // спасение — телепорт: оба конца интерполяции на новой точке, сетка вида
+    // узнаёт новое место (`insert`) от двери
+    pawn.teleport(grids, free);
     pawn.movable.to_idle(pawn.entity, pawn.commands, false);
     true
 }
@@ -145,42 +150,29 @@ pub(super) fn rescue_from_impassable(walkable: &Walkable, pawn: &mut PawnEdit<'_
 pub fn rescue_trapped_entities(
     mut commands: Commands,
     backend: Res<Backend>,
-    mut human_grid: Option<ResMut<crate::spatial::SpatialGrid<crate::human::Human>>>,
-    mut demon_grid: Option<ResMut<crate::spatial::SpatialGrid<crate::demon::Demon>>>,
+    mut grids: PawnGrids,
     mut query: Query<(
         Entity,
         &mut SimPosition,
         &mut PreviousSimPosition,
         &mut Movable,
-        Has<crate::human::Human>,
-        Has<crate::demon::Demon>,
+        Option<&Species>,
     )>,
 ) {
     let walkable = backend.walkable();
     let started = std::time::Instant::now();
     let mut rescued = 0;
-    for (entity, mut sim_position, mut previous, mut movable, is_human, is_demon) in &mut query {
+    for (entity, mut sim_position, mut previous, mut movable, species) in &mut query {
         let mut pawn = PawnEdit {
             entity,
             movable: &mut movable,
             sim_position: &mut sim_position,
             previous: &mut previous,
             commands: &mut commands,
-            species: if is_human {
-                Some(Species::Human)
-            } else {
-                is_demon.then_some(Species::Demon)
-            },
+            species: species.copied(),
         };
-        if !rescue_from_impassable(&walkable, &mut pawn) {
-            continue;
-        }
-        rescued += 1;
-        if is_human && let Some(grid) = human_grid.as_mut() {
-            grid.insert(entity, sim_position.0);
-        }
-        if is_demon && let Some(grid) = demon_grid.as_mut() {
-            grid.insert(entity, sim_position.0);
+        if rescue_from_impassable(&walkable, &mut pawn, &mut grids) {
+            rescued += 1;
         }
     }
     if rescued > 0 {
