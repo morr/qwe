@@ -601,7 +601,7 @@ mod tests {
                 GlobalTransform::from_translation(demoted_at.extend(0.0)),
                 crate::human::Human,
                 Attire(Color::hsl(200.0, 0.4, 0.5)),
-                crate::movement::SimPosition(killed_at),
+                crate::movement::SimPosition::new(killed_at),
                 crate::human::FarTag,
             ))
             .id();

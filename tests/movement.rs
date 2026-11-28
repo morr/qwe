@@ -126,7 +126,7 @@ fn sim_position(app: &App, entity: Entity) -> Vec2 {
     app.world()
         .get::<SimPosition>(entity)
         .expect("sim position")
-        .0
+        .get()
 }
 
 /// Один фиксированный шаг проходит столько waypoint'ов, на сколько хватает
@@ -195,7 +195,7 @@ fn time_scale_adds_steps_instead_of_stretching_them() {
         app.add_systems(
             FixedPostUpdate,
             |query: Query<&SimPosition, With<Movable>>, mut positions: ResMut<StepPositions>| {
-                positions.0.extend(query.iter().map(|position| position.0));
+                positions.0.extend(query.iter().map(|position| position.get()));
             },
         );
         // 16 тайлов пути хватает и на восемь шагов ускоренного прогона
@@ -286,7 +286,7 @@ fn repathing_keeps_walking_the_old_path() {
                 let (entity, position, mut movable) = query.into_inner();
                 movable.to_pathfinding(
                     entity,
-                    world_to_tile(position.0),
+                    world_to_tile(position.get()),
                     new_target,
                     &mut commands,
                 );
@@ -327,7 +327,7 @@ fn stopped_entity_transform_settles_on_the_sim_position() {
         app.world()
             .get::<PreviousSimPosition>(entity)
             .expect("previous sim position")
-            .0,
+            .get(),
         destination
     );
     assert_eq!(
@@ -468,7 +468,7 @@ fn separation_pushes_an_overlapping_pair_apart() {
             app.world()
                 .get::<PreviousSimPosition>(pawn)
                 .expect("previous sim position")
-                .0,
+                .get(),
             pushed,
             "концы интерполяции разведённой пешки обязаны стоять на её месте"
         );

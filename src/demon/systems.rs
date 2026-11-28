@@ -332,9 +332,9 @@ pub fn draw_lunge_paths(
         let Ok(target_position) = targets.get(chase_target.0) else {
             continue;
         };
-        let distance = sim_position.get().distance(target_position.0);
+        let distance = sim_position.get().distance(target_position.get());
         gizmos
-            .arrow_2d(sim_position.get(), target_position.0, MOVEPATH_COLOR)
+            .arrow_2d(sim_position.get(), target_position.get(), MOVEPATH_COLOR)
             .with_tip_length(MOVEPATH_ARROW_TIP.min(distance * 0.5));
     }
 }

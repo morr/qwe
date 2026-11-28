@@ -32,11 +32,6 @@
 //! «записал позицию, забыл вид» теперь либо не компилируется, либо видна
 //! в одном месте ([`PawnGrids`]), а не в каждом писателе.
 
-// Временное на время миграции: писатели переезжают за дверь по одному, и пока
-// подключены не все, часть двери никем не используется. Снимается последним
-// коммитом миграции.
-#![allow(dead_code)]
-
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 
@@ -52,15 +47,23 @@ use crate::spatial::SpatialGrid;
 /// между фиксированными шагами.
 ///
 /// Запись — только через [`PawnEdit`] (док модуля): писатель переезда ведёт
-/// и второй конец интерполяции, и сетку вида. Чтение свободно.
+/// и второй конец интерполяции, и сетку вида. Чтение свободно — `get`,
+/// `Deref` (`pos.x`, `*pos`), но не поле: оно закрыто, чтобы запись не
+/// обходила дверь.
 #[derive(Component, Debug, Default, Deref, Reflect)]
 #[reflect(Component)]
-pub struct SimPosition(pub Vec2);
+pub struct SimPosition(Vec2);
 
 impl SimPosition {
-    /// Прочитать позицию целиком. Тот же `[Deref]`-доступ (`*pos`,
-    /// `pos.x`) остаётся для полей и методов `Vec2`; этот метод — для
-    /// чтения «всей позиции», где `Deref`-форма читается как запись.
+    /// Пешка в точке `at`. Конструктор для стендов и тестов: игровые бандлы
+    /// спавна позицию не пишут — её ставит рождение из `Transform`.
+    pub fn new(at: Vec2) -> Self {
+        Self(at)
+    }
+
+    /// Прочитать позицию целиком. `Deref` остаётся для полей и методов
+    /// `Vec2` (`pos.x`, `*pos`); этот метод — для чтения «всей позиции»,
+    /// где `Deref`-форма читается как запись.
     pub fn get(&self) -> Vec2 {
         self.0
     }
@@ -70,9 +73,14 @@ impl SimPosition {
 /// Пишется вместе с [`SimPosition`] и только через [`PawnEdit`].
 #[derive(Component, Debug, Default, Deref, Reflect)]
 #[reflect(Component)]
-pub struct PreviousSimPosition(pub Vec2);
+pub struct PreviousSimPosition(Vec2);
 
 impl PreviousSimPosition {
+    /// Пешка в точке `at`. См. [`SimPosition::new`].
+    pub fn new(at: Vec2) -> Self {
+        Self(at)
+    }
+
     /// См. [`SimPosition::get`].
     pub fn get(&self) -> Vec2 {
         self.0

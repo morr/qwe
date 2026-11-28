@@ -330,8 +330,8 @@ fn row(
     (
         species,
         pawn_id.0,
-        position.0.x.to_bits(),
-        position.0.y.to_bits(),
+        position.get().x.to_bits(),
+        position.get().y.to_bits(),
         state,
     )
 }

@@ -127,7 +127,7 @@ pub(crate) fn on_far_inserted(
     let Ok(at) = pawns.get(event.entity) else {
         return;
     };
-    let chunk = field.cell(chunk_key(at.0));
+    let chunk = field.cell(chunk_key(at.get()));
     chunk.members.insert(event.entity, ());
     chunk.dirty = true;
 }
@@ -158,7 +158,7 @@ pub(crate) fn on_world_started(
 ) {
     let mut fresh: HashMap<IVec2, FarChunkField> = HashMap::default();
     for (entity, at) in &far {
-        let chunk = fresh.entry(chunk_key(at.0)).or_default();
+        let chunk = fresh.entry(chunk_key(at.get())).or_default();
         chunk.members.insert(entity, ());
         chunk.dirty = true;
     }
@@ -304,14 +304,14 @@ fn rebuild_chunk(
                 evict.push(entity);
                 continue;
             };
-            let to = chunk_key(at.0);
+            let to = chunk_key(at.get());
             if to != key {
                 movers.push((entity, to));
                 evict.push(entity);
                 continue;
             }
             quads.push(CorpseQuad {
-                centre: at.0,
+                centre: at.get(),
                 // квад квадратный, полувысота тела — [`HUMAN_SIZE`]/2; пол размера
                 // применяется шейдером, тот же, что у спрайта
                 half: HUMAN_SIZE / 2.0,
@@ -321,8 +321,8 @@ fn rebuild_chunk(
                 flip: false,
                 angle: 0.0,
             });
-            bounds.0 = bounds.0.min(at.0);
-            bounds.1 = bounds.1.max(at.0);
+            bounds.0 = bounds.0.min(at.get());
+            bounds.1 = bounds.1.max(at.get());
         }
         for entity in &evict {
             chunk.members.remove(entity);
@@ -411,7 +411,7 @@ mod tests {
                 Human,
                 Pace(0.0),
                 PawnId(pawn_id),
-                SimPosition(at),
+                SimPosition::new(at),
                 Attire(Color::hsl(200.0, 0.4, 0.5)),
             ))
             .id();
@@ -524,9 +524,13 @@ mod tests {
         rebuild(&mut app);
         assert_eq!(chunk_key(at), IVec2::ZERO, "первая клетка — нулевая");
 
-        // ходок перешёл границу клетки, пока его чанк не перестраивался
+        // ходок перешёл границу клетки, пока его чанк не перестраивался:
+        // компонент заменяется целиком — тест имитирует тик-переезд, у
+        // которого нет системы, чтобы пройти через дверь
         let new_at = Vec2::new(300.0, 10.0);
-        app.world_mut().get_mut::<SimPosition>(pawn).unwrap().0 = new_at;
+        app.world_mut()
+            .entity_mut(pawn)
+            .insert(SimPosition::new(new_at));
         rebuild(&mut app);
 
         let new_key = chunk_key(new_at);

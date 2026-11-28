@@ -170,7 +170,7 @@ pub fn chase(
         let target = targets
             .get(chase_target.0)
             .ok()
-            .map(|(position, _)| position.0)
+            .map(|(position, _)| position.get())
             .filter(|_| !killed_this_tick.contains(&chase_target.0));
         let sense = ChaseSense {
             position: sim_position.get(),
@@ -361,9 +361,9 @@ pub fn on_demon_caught_human(
     // и движение; отсюда видно только, что случилось. Место смерти — из
     // сим-позиции: у трупа её больше не будет, а `Transform` дальней пешки
     // заморожен с demote
-    crate::human::to_corpse(&mut commands, &silhouettes, human, position.0);
+    crate::human::to_corpse(&mut commands, &silhouettes, human, position.get());
     // душа — видимая сторона `killed`: искра над тем местом, где стоял человек
-    crate::human::release_soul(&mut commands, &silhouettes, position.0);
+    crate::human::release_soul(&mut commands, &silhouettes, position.get());
     telemetry.killed += 1;
 
     // демон → Devour; пауза — из личного потока демона, а не общего: убийства
@@ -477,8 +477,8 @@ mod tests {
                 ChaseTarget(target),
                 ChaseRepath::default(),
                 movable,
-                SimPosition(position),
-                PreviousSimPosition(position),
+                SimPosition::new(position),
+                PreviousSimPosition::new(position),
                 PathfindingRequest {
                     start_tile: world_to_tile(position),
                     end_tile: pending_goal,
@@ -511,7 +511,7 @@ mod tests {
         let app = &mut app();
         let human = app
             .world_mut()
-            .spawn((Human, SimPosition(Vec2::new(30.0, 10.0))))
+            .spawn((Human, SimPosition::new(Vec2::new(30.0, 10.0))))
             .id();
         let pending_goal = IVec2::new(5, 5);
         let demon = spawn_chaser(app, human, pending_goal, false);
@@ -539,7 +539,7 @@ mod tests {
         let app = &mut app();
         let human = app
             .world_mut()
-            .spawn((Human, SimPosition(Vec2::new(14.0, 10.0))))
+            .spawn((Human, SimPosition::new(Vec2::new(14.0, 10.0))))
             .id();
         let demon = spawn_chaser_at(app, Vec2::new(10.0, 10.0), human, IVec2::new(5, 5), true);
 
@@ -553,12 +553,12 @@ mod tests {
             .world()
             .get::<SimPosition>(demon)
             .expect("SimPosition")
-            .0;
+            .get();
         assert_eq!(
             app.world()
                 .get::<PreviousSimPosition>(demon)
                 .expect("PreviousSimPosition")
-                .0,
+                .get(),
             landed,
             "концы интерполяции обязаны стоять на точке приземления"
         );
@@ -575,7 +575,7 @@ mod tests {
         let app = &mut app();
         let human = app
             .world_mut()
-            .spawn((Human, SimPosition(Vec2::new(63.9, 10.0))))
+            .spawn((Human, SimPosition::new(Vec2::new(63.9, 10.0))))
             .id();
         let demon = spawn_chaser_at(app, Vec2::new(59.9, 10.0), human, IVec2::new(5, 5), true);
         app.world_mut()
@@ -592,7 +592,7 @@ mod tests {
             .world()
             .get::<SimPosition>(demon)
             .expect("SimPosition")
-            .0;
+            .get();
         assert!(
             landed.x > 60.0,
             "бросок обязан увести демона за границу ячейки, приземлился в {landed}"
@@ -621,7 +621,7 @@ mod tests {
         let target_position = Vec2::new(30.0, 10.0);
         let human = app
             .world_mut()
-            .spawn((Human, SimPosition(target_position)))
+            .spawn((Human, SimPosition::new(target_position)))
             .id();
         let demon = spawn_chaser(app, human, IVec2::new(5, 5), true);
 
@@ -652,7 +652,7 @@ mod tests {
         let target_position = Vec2::new(30.0, 10.0);
         let human = app
             .world_mut()
-            .spawn((Human, SimPosition(target_position)))
+            .spawn((Human, SimPosition::new(target_position)))
             .id();
         let pending_goal = IVec2::new(5, 5);
         let demon = spawn_chaser(app, human, pending_goal, true);
@@ -672,7 +672,7 @@ mod tests {
     }
 
     fn spawn_human(app: &mut App, position: Vec2) -> Entity {
-        let human = app.world_mut().spawn((Human, SimPosition(position))).id();
+        let human = app.world_mut().spawn((Human, SimPosition::new(position))).id();
         app.world_mut()
             .resource_mut::<SpatialGrid<Human>>()
             .insert(human, position);
@@ -700,8 +700,8 @@ mod tests {
                 DemonWanderTag,
                 DemonSlice::<0>,
                 movable,
-                SimPosition(position),
-                PreviousSimPosition(position),
+                SimPosition::new(position),
+                PreviousSimPosition::new(position),
             ))
             .id()
     }
@@ -766,8 +766,8 @@ mod tests {
                 DemonWanderTag,
                 DemonSlice::<0>,
                 movable,
-                SimPosition(position),
-                PreviousSimPosition(position),
+                SimPosition::new(position),
+                PreviousSimPosition::new(position),
                 PathfindingRequest {
                     start_tile: world_to_tile(position),
                     end_tile: wander_goal,
@@ -944,7 +944,7 @@ mod tests {
     #[test]
     fn a_demon_starting_to_devour_drops_its_search_and_parks_its_movable() {
         let app = &mut devour_app();
-        let human = app.world_mut().spawn((Human, SimPosition(Vec2::ZERO))).id();
+        let human = app.world_mut().spawn((Human, SimPosition::new(Vec2::ZERO))).id();
         let pending_goal = IVec2::new(5, 5);
         let mut movable = Movable::new(1.0);
         movable.state = MovableState::Pathfinding(pending_goal);
@@ -957,7 +957,7 @@ mod tests {
                 ChaseRepath::default(),
                 DemonLungeTag,
                 movable,
-                SimPosition(Vec2::ZERO),
+                SimPosition::new(Vec2::ZERO),
                 crate::rng::PawnId(0),
                 crate::rng::WanderIndex::ready(),
                 PathfindingRequest {

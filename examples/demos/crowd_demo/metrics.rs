@@ -267,7 +267,7 @@ pub(crate) fn measure_overlaps(
     let total = pawns.iter().len();
     let bodies: Vec<(Entity, Vec2)> = pawns
         .iter()
-        .map(|(entity, position)| (entity, position.0))
+        .map(|(entity, position)| (entity, position.get()))
         .filter(|(_, position)| position.cmpge(min).all() && position.cmple(max).all())
         .collect();
     let positions: Vec<Vec2> = bodies.iter().map(|(_, position)| *position).collect();
@@ -438,7 +438,7 @@ pub(crate) fn sample_trial(
     let mut axis = 0.0f64;
     let mut population = 0.0f64;
     for (position, _) in &pawns {
-        axis += position.0.y as f64;
+        axis += position.get().y as f64;
         population += 1.0;
     }
     let axis = (axis / population.max(1.0)) as f32;
@@ -448,7 +448,7 @@ pub(crate) fn sample_trial(
     let mut order = 0.0f64;
     let mut counted = 0.0f64;
     for (position, movable) in &pawns {
-        let across = position.0.y - axis;
+        let across = position.get().y - axis;
         spread += across.abs() as f64;
         spread_counted += 1.0;
         // правосторонний порядок: идущий на +x обязан быть НИЖЕ оси, идущий на
@@ -508,15 +508,15 @@ pub(crate) fn sample_travel(
         // окно ещё не открыто: базу всё равно освежаем, иначе первый тик окна
         // получил бы смещение за всю постройку меша разом
         for (position, _, mut last, mut sample, mut origin, _) in &mut pawns {
-            last.0 = position.0;
-            origin.0 = position.0;
+            last.0 = position.get();
+            origin.0 = position.get();
             sample.target = None;
         }
         return;
     }
     for (position, movable, mut last, mut sample, _, mut window) in &mut pawns {
-        let step = position.0.distance(last.0);
-        last.0 = position.0;
+        let step = position.get().distance(last.0);
+        last.0 = position.get();
         trial.travel += step as f64;
         window.travel += step;
         trial.worst_tick_step = trial.worst_tick_step.max(step);
@@ -528,7 +528,7 @@ pub(crate) fn sample_travel(
             sample.target = None;
             continue;
         };
-        let distance = position.0.distance(tile_center(target));
+        let distance = position.get().distance(tile_center(target));
         // цель сменилась — прошлое расстояние про другую точку, прогресса нет
         if sample.target == Some(target) {
             trial.progress += (sample.distance - distance) as f64;
@@ -661,14 +661,14 @@ pub(crate) fn finish_trial(
         if !moving
             && !route
             && let Some(claim) = claim
-            && position.0.distance(tile_center(slot_target(claim.0, side))) <= on_slot_tolerance
+            && position.get().distance(tile_center(slot_target(claim.0, side))) <= on_slot_tolerance
         {
             on_slot += 1;
         }
-        net += position.0.distance(origin.0) as f64;
-        let home = position.0.distance(config.centre) <= reach;
+        net += position.get().distance(origin.0) as f64;
+        let home = position.get().distance(config.centre) <= reach;
         if !moving && !route {
-            foot = foot.max(position.0.distance(config.centre));
+            foot = foot.max(position.get().distance(config.centre));
         }
         match (moving, route, home) {
             (true, ..) => walking += 1,

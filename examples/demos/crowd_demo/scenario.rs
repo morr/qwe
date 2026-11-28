@@ -440,14 +440,14 @@ pub(crate) fn drive_routes(
             // пешка в пакет не входит вовсе — слот занимать рано, и занятым в
             // индексе он числиться не должен
             .filter(|(_, _, route, position, _)| {
-                lab.claim_at <= 0.0 || position.0.distance(route.legs[route.next]) <= lab.claim_at
+                lab.claim_at <= 0.0 || position.get().distance(route.legs[route.next]) <= lab.claim_at
             })
             .map(|(entity, _, route, position, claim)| {
                 (
                     entity,
                     claim.map(|claim| claim.0),
                     world_to_tile(route.legs[route.next]),
-                    position.0,
+                    position.get(),
                 )
             }),
     );
@@ -482,7 +482,7 @@ pub(crate) fn drive_routes(
         let path = match polymesh.as_deref() {
             // путь включает стартовую точку — её и отбрасываем, как это
             // делает приёмник ответа в игре
-            Some(build) => match find_path_polymesh(build, position.0, target) {
+            Some(build) => match find_path_polymesh(build, position.get(), target) {
                 Some(points) => points.into_iter().skip(1).collect(),
                 None => {
                     // цель не села на меш — пешка стоит и пробует снова на
@@ -491,7 +491,7 @@ pub(crate) fn drive_routes(
                     continue;
                 }
             },
-            None => straight_path(position.0, target),
+            None => straight_path(position.get(), target),
         };
 
         if !approaching {
@@ -538,15 +538,15 @@ pub(crate) fn regroup_to_slot(
     for (entity, mut movable, position, claim) in &mut pawns {
         let home = slot_target(claim.0, side);
         let target = tile_center(home);
-        if position.0.distance(target) <= lab.regroup {
+        if position.get().distance(target) <= lab.regroup {
             continue;
         }
         let path: VecDeque<Vec2> = match polymesh.as_deref() {
-            Some(build) => match find_path_polymesh(build, position.0, target) {
+            Some(build) => match find_path_polymesh(build, position.get(), target) {
                 Some(points) => points.into_iter().skip(1).collect(),
                 None => continue,
             },
-            None => straight_path(position.0, target),
+            None => straight_path(position.get(), target),
         };
         if path.is_empty() {
             continue;
@@ -575,7 +575,7 @@ pub(crate) fn interrupt_for_slot_claim(
         return;
     }
     for (entity, mut movable, route, position) in &mut pawns {
-        if position.0.distance(route.legs[route.next]) > lab.claim_at {
+        if position.get().distance(route.legs[route.next]) > lab.claim_at {
             continue;
         }
         // не «дошла»: событие прибытия здесь было бы ложью, идти ей ещё в слот

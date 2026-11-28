@@ -155,7 +155,7 @@ pub fn on_pathfinding_request_added(
         return;
     };
     if !urgent {
-        queued.insert(event.entity, position.0);
+        queued.insert(event.entity, position.get());
     }
 }
 
@@ -194,7 +194,7 @@ pub fn on_urgent_path_removed(
     pawns: Query<&SimPosition, With<PathfindingRequest>>,
 ) {
     if let Ok(position) = pawns.get(event.entity) {
-        queued.insert(event.entity, position.0);
+        queued.insert(event.entity, position.get());
     }
 }
 

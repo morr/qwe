@@ -600,7 +600,7 @@ pub fn assign_destination_slots(
             .map(|(entity, pawn_id, pawn_species, position, _, request, _)| {
                 let (species, number) = super::order::pawn_key(pawn_species, pawn_id);
                 (
-                    (tile_center(request.end_tile) - position.0).length_squared(),
+                    (tile_center(request.end_tile) - position.get()).length_squared(),
                     species,
                     number,
                     entity,
@@ -623,7 +623,7 @@ pub fn assign_destination_slots(
             *entity,
             claim.map(|claim| claim.0),
             request.end_tile,
-            position.0,
+            position.get(),
         ))
     }));
 

@@ -62,7 +62,7 @@ pub fn panic(
     let mut panicked: bevy::platform::collections::HashSet<Entity> =
         bevy::platform::collections::HashSet::default();
     for demon_position in &demons {
-        humans.for_each_in_cells_around(demon_position.0, HUMAN_PANIC_RADIUS, |human| {
+        humans.for_each_in_cells_around(demon_position.get(), HUMAN_PANIC_RADIUS, |human| {
             if panicked.contains(&human) {
                 return;
             }
@@ -70,7 +70,7 @@ pub fn panic(
             let Ok(human_position) = wanderers.get(human) else {
                 return;
             };
-            if human_position.0.distance_squared(demon_position.0)
+            if human_position.get().distance_squared(demon_position.get())
                 <= HUMAN_PANIC_RADIUS * HUMAN_PANIC_RADIUS
             {
                 panicked.insert(human);
@@ -341,7 +341,7 @@ mod tests {
     /// Демон, попадающий и в запрос позиций, и в сетку, — иначе точный поиск
     /// его не найдёт и лестница уйдёт в успокоение.
     fn spawn_demon(app: &mut App, position: Vec2) -> Entity {
-        let demon = app.world_mut().spawn((Demon, SimPosition(position))).id();
+        let demon = app.world_mut().spawn((Demon, SimPosition::new(position))).id();
         app.world_mut()
             .resource_mut::<SpatialGrid<Demon>>()
             .insert(demon, position);
@@ -360,7 +360,7 @@ mod tests {
             .spawn((
                 Human,
                 HumanFleeTag,
-                SimPosition(position),
+                SimPosition::new(position),
                 repath,
                 WanderPause(Timer::from_seconds(1.0, TimerMode::Once)),
                 Movable::new(1.0),
@@ -382,7 +382,7 @@ mod tests {
             .spawn((
                 Human,
                 HumanWanderTag,
-                SimPosition(position),
+                SimPosition::new(position),
                 movable,
                 WanderHeading(Vec2::Y),
                 WanderPause(Timer::from_seconds(1.0, TimerMode::Once)),
@@ -441,7 +441,7 @@ mod tests {
             .spawn((
                 Human,
                 HumanWanderTag,
-                SimPosition(position),
+                SimPosition::new(position),
                 Movable::new(HUMAN_WALK_SPEED),
                 Pace(1.0),
                 PawnId(pawn_id),
@@ -457,7 +457,7 @@ mod tests {
     /// Демон для теста паники — не вставляется в сетку, так как система
     /// читает демонов запросом `Query<&SimPosition, With<Demon>>`.
     fn spawn_demon_entity(app: &mut App, position: Vec2) -> Entity {
-        app.world_mut().spawn((Demon, SimPosition(position))).id()
+        app.world_mut().spawn((Demon, SimPosition::new(position))).id()
     }
 
     /// Проводка того, что решает [`decide`]: запрет, снятый с чистого вектора
@@ -645,7 +645,7 @@ mod tests {
         let position = Vec2::new(110.0, 100.0);
         let incomplete = app
             .world_mut()
-            .spawn((Human, HumanWanderTag, SimPosition(position)))
+            .spawn((Human, HumanWanderTag, SimPosition::new(position)))
             .id();
         // вставим в сетку, иначе система его не найдёт
         app.world_mut()

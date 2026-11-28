@@ -140,7 +140,7 @@ fn generate_pawns(
     let mut urgent_pawns = Vec::with_capacity(urgent);
     for _ in 0..urgent {
         let position = uniform(&mut rng);
-        urgent_pawns.push((SimPosition(position), request_at(position), UrgentPath));
+        urgent_pawns.push((SimPosition::new(position), request_at(position), UrgentPath));
     }
     let mut wanderers = Vec::with_capacity(pending - urgent);
     for index in 0..pending - urgent {
@@ -151,7 +151,7 @@ fn generate_pawns(
         } else {
             uniform(&mut rng)
         };
-        wanderers.push((SimPosition(position), request_at(position)));
+        wanderers.push((SimPosition::new(position), request_at(position)));
     }
     (urgent_pawns, wanderers)
 }

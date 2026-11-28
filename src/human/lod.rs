@@ -653,14 +653,14 @@ pub fn far_onset(
     let mut panicked: bevy::platform::collections::HashSet<Entity> =
         bevy::platform::collections::HashSet::default();
     for demon_position in &demons {
-        humans.for_each_in_cells_around(demon_position.0, HUMAN_PANIC_RADIUS, |human| {
+        humans.for_each_in_cells_around(demon_position.get(), HUMAN_PANIC_RADIUS, |human| {
             if panicked.contains(&human) {
                 return;
             }
             let Ok(human_position) = wanderers.get(human) else {
                 return;
             };
-            if human_position.0.distance_squared(demon_position.0)
+            if human_position.get().distance_squared(demon_position.get())
                 <= HUMAN_PANIC_RADIUS * HUMAN_PANIC_RADIUS
             {
                 panicked.insert(human);

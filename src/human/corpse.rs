@@ -789,7 +789,7 @@ mod tests {
         let mut app = App::new();
         let human = spawn_fleeing_human(&mut app);
         app.world_mut().commands().queue(move |world: &mut World| {
-            let at = world.get::<SimPosition>(human).unwrap().0;
+            let at = world.get::<SimPosition>(human).unwrap().get();
             let mut commands = world.commands();
             to_corpse(&mut commands, &Silhouettes::default(), human, at);
         });
@@ -857,7 +857,7 @@ mod tests {
                 // каким его оставил последний `PostUpdate`
                 GlobalTransform::from_translation(demoted_at.extend(0.0)),
                 Human,
-                SimPosition(killed_at),
+                SimPosition::new(killed_at),
                 crate::rng::PawnId(3),
             ))
             .id();
@@ -905,7 +905,7 @@ mod tests {
         app.add_observer(crate::human::look::on_calm_tint);
         let human = spawn_fleeing_human(&mut app);
         app.world_mut().commands().queue(move |world: &mut World| {
-            let at = world.get::<SimPosition>(human).unwrap().0;
+            let at = world.get::<SimPosition>(human).unwrap().get();
             let mut commands = world.commands();
             to_corpse(&mut commands, &Silhouettes::default(), human, at);
         });

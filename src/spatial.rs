@@ -258,7 +258,7 @@ pub fn pawn_position<F: bevy::ecs::query::QueryFilter>(
     query: &Query<(&SimPosition, Option<&crate::rng::PawnId>), F>,
     candidate: Entity,
 ) -> Option<Vec2> {
-    query.get(candidate).ok().map(|(position, _)| position.0)
+    query.get(candidate).ok().map(|(position, _)| position.get())
 }
 
 /// Номер кандидата — ключ, которым [`SpatialGrid::nearest_in_range_where`]
@@ -538,7 +538,7 @@ mod tests {
             .spawn((
                 Demon,
                 Transform::from_translation((middle - Vec2::X * 10.0).extend(0.0)),
-                SimPosition(middle - Vec2::X * 10.0),
+                SimPosition::new(middle - Vec2::X * 10.0),
                 PawnId(2),
             ))
             .id();
@@ -547,7 +547,7 @@ mod tests {
             .spawn((
                 Demon,
                 Transform::from_translation((middle + Vec2::X * 10.0).extend(0.0)),
-                SimPosition(middle + Vec2::X * 10.0),
+                SimPosition::new(middle + Vec2::X * 10.0),
                 PawnId(9),
             ))
             .id();

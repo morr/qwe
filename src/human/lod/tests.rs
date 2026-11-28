@@ -34,7 +34,7 @@ fn spawn_pawn(app: &mut App, pawn_id: u32, position: Vec2, pause_zero: bool, far
         Transform::from_translation(position.extend(0.0)),
         Human,
         HumanWanderTag,
-        SimPosition(position),
+        SimPosition::new(position),
         Movable::new(1.0),
         Pace(0.0),
         WanderHeading(Vec2::X),
@@ -68,7 +68,7 @@ fn spawn_pawn(app: &mut App, pawn_id: u32, position: Vec2, pause_zero: bool, far
 
 /// Демон, видимый и сетке, и запросу позиций.
 fn spawn_demon(app: &mut App, position: Vec2) {
-    let demon = app.world_mut().spawn((Demon, SimPosition(position))).id();
+    let demon = app.world_mut().spawn((Demon, SimPosition::new(position))).id();
     app.world_mut()
         .resource_mut::<SpatialGrid<Demon>>()
         .insert(demon, position);
@@ -175,9 +175,9 @@ fn promote_returns_the_sprite_and_the_slice() {
     );
     // оба конца интерполяции — на сим-позиции: лерп не дёрнет пешку
     // из устаревшего прошлого
-    let position = app.world().get::<SimPosition>(pawn).unwrap().0;
+    let position = app.world().get::<SimPosition>(pawn).unwrap().get();
     assert_eq!(
-        app.world().get::<PreviousSimPosition>(pawn).unwrap().0,
+        app.world().get::<PreviousSimPosition>(pawn).unwrap().get(),
         position
     );
     assert_eq!(
@@ -299,7 +299,7 @@ fn a_fleeing_pawn_rescued_on_promote_moves_in_the_grid_and_on_screen() {
         .run_system_once(assign_lod_tiers)
         .expect("проход");
 
-    let position = app.world().get::<SimPosition>(pawn).unwrap().0;
+    let position = app.world().get::<SimPosition>(pawn).unwrap().get();
     assert!(
         position.x >= edge,
         "пешка не спасена: {stuck:?} -> {position:?}"
@@ -314,7 +314,7 @@ fn a_fleeing_pawn_rescued_on_promote_moves_in_the_grid_and_on_screen() {
         "спрайт остался в непроходимом"
     );
     assert_eq!(
-        app.world().get::<PreviousSimPosition>(pawn).unwrap().0,
+        app.world().get::<PreviousSimPosition>(pawn).unwrap().get(),
         position
     );
     let grid = app.world().resource::<SpatialGrid<Human>>();
@@ -374,8 +374,12 @@ fn a_walker_entering_the_frame_is_promoted_on_a_standing_camera() {
     assert!(app.world().get::<FarTag>(pawn).is_some(), "ушла в дальние");
 
     // пешка дошла до кадра сама, камера не двигалась: позиция и сетка —
-    // от promote; из трёх проходов два — ранние выходы, третий — сердцебиение
-    app.world_mut().get_mut::<SimPosition>(pawn).unwrap().0 = inside;
+    // от promote; из трёх проходов два — ранние выходы, третий — сердцебиение.
+    // Компонент заменяется целиком — тест имитирует тик-переезд, у которого
+    // нет системы, чтобы пройти через дверь
+    app.world_mut()
+        .entity_mut(pawn)
+        .insert(SimPosition::new(inside));
     app.world_mut()
         .resource_mut::<SpatialGrid<Human>>()
         .insert(pawn, inside);

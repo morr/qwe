@@ -50,14 +50,14 @@ fn spawn_pawn(app: &mut App, position: Vec2) -> Entity {
     app.world_mut()
         .spawn((
             Movable::new(1.0),
-            SimPosition(position),
-            PreviousSimPosition(position),
+            SimPosition::new(position),
+            PreviousSimPosition::new(position),
         ))
         .id()
 }
 
 fn position_of(app: &App, pawn: Entity) -> Vec2 {
-    app.world().get::<SimPosition>(pawn).expect("SimPosition").0
+    app.world().get::<SimPosition>(pawn).expect("SimPosition").get()
 }
 
 fn assert_on_passable_tile(app: &App, pawn: Entity) {
@@ -135,7 +135,7 @@ fn the_rescue_syncs_the_interpolation_and_drops_the_stale_path() {
         .world()
         .get::<PreviousSimPosition>(pawn)
         .expect("PreviousSimPosition")
-        .0;
+        .get();
     assert_eq!(
         previous, position,
         "интерполяция протянет пешку через город"
@@ -465,8 +465,8 @@ fn spawn_request(app: &mut App, pawn_id: u32, requested_at: u64, wander: bool, t
     let start_tile = IVec2::new(10, 10);
     let mut entity = app.world_mut().spawn((
         Movable::new(1.0),
-        SimPosition(tile_center(start_tile)),
-        PreviousSimPosition(tile_center(start_tile)),
+        SimPosition::new(tile_center(start_tile)),
+        PreviousSimPosition::new(tile_center(start_tile)),
         crate::rng::PawnId(pawn_id),
         RequestedAt(requested_at),
         PathfindingRequest {
@@ -628,8 +628,8 @@ fn a_demon_and_a_human_may_share_a_pawn_id() {
         let start_tile = IVec2::new(10, 10);
         app.world_mut().spawn((
             Movable::new(1.0),
-            SimPosition(tile_center(start_tile)),
-            PreviousSimPosition(tile_center(start_tile)),
+            SimPosition::new(tile_center(start_tile)),
+            PreviousSimPosition::new(tile_center(start_tile)),
             crate::rng::PawnId(pawn_id),
             RequestedAt(0),
             PathfindingRequest {
@@ -712,8 +712,8 @@ fn a_retarget_over_a_queued_request_gets_a_fresh_tick_mark() {
         .world_mut()
         .spawn((
             Movable::new(1.0),
-            SimPosition(tile_center(IVec2::new(10, 10))),
-            PreviousSimPosition(tile_center(IVec2::new(10, 10))),
+            SimPosition::new(tile_center(IVec2::new(10, 10))),
+            PreviousSimPosition::new(tile_center(IVec2::new(10, 10))),
         ))
         .id();
 
@@ -772,8 +772,8 @@ fn a_retarget_over_a_queued_request_moves_the_destination_claim() {
         .world_mut()
         .spawn((
             Movable::new(1.0),
-            SimPosition(tile_center(IVec2::new(10, 10))),
-            PreviousSimPosition(tile_center(IVec2::new(10, 10))),
+            SimPosition::new(tile_center(IVec2::new(10, 10))),
+            PreviousSimPosition::new(tile_center(IVec2::new(10, 10))),
         ))
         .id();
 

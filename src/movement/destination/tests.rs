@@ -495,7 +495,7 @@ fn a_slot_is_not_claimed_inside_the_inflated_mesh_contour() {
         .world_mut()
         .spawn((
             movable,
-            SimPosition(tile_center(IVec2::new(10, 10))),
+            SimPosition::new(tile_center(IVec2::new(10, 10))),
             PathfindingRequest {
                 start_tile: IVec2::new(10, 10),
                 end_tile: desired,

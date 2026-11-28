@@ -53,8 +53,8 @@ fn pawn_world(position: Vec2, movable: Movable) -> (World, Entity) {
     let entity = world
         .spawn((
             movable,
-            SimPosition(position),
-            PreviousSimPosition(position),
+            SimPosition::new(position),
+            PreviousSimPosition::new(position),
         ))
         .id();
     world.insert_resource(bevy::diagnostic::DiagnosticsStore::default());

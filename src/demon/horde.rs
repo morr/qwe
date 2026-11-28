@@ -494,7 +494,7 @@ mod tests {
                 // умолчание `#[require]` у `Movable` — нулевая точка; демону
                 // назначено место на карте, откуда оба происхождения смотрят
                 // в разные стороны
-                crate::movement::SimPosition(Vec2::splat(1000.0)),
+                crate::movement::SimPosition::new(Vec2::splat(1000.0)),
             ));
             app.update();
 
