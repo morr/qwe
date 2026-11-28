@@ -262,9 +262,7 @@ pub(crate) fn world_reloading(
     // отметку навтайла читаем до передачи ресурса в разбор: `Res` не Copy,
     // а разбору нужен сам размер — тело `retuned` то же (changed && !added)
     let navtile_retuned = navtile.is_changed() && !navtile.is_added();
-    retuned(Some(city))
-        || navtile_retuned
-        || parse_knobs_diverged(shape, Some(navtile), raw, map)
+    retuned(Some(city)) || navtile_retuned || parse_knobs_diverged(shape, Some(navtile), raw, map)
 }
 
 /// Осевшие ручки разбора разошлись со снимком (`MapData::knobs`,

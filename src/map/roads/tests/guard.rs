@@ -34,7 +34,10 @@ fn a_rebuild_is_skipped_in_the_frame_the_world_reloads() {
     let mut app = guard_yard();
     // осевшая ширина уехала от разобранной: этот кадр отвечает и
     // перезагрузкой, и (без стража) пересборкой
-    app.world_mut().resource_mut::<RoadShapeOnMap>().0.lane_width += 0.2;
+    app.world_mut()
+        .resource_mut::<RoadShapeOnMap>()
+        .0
+        .lane_width += 0.2;
     app.update();
     assert_eq!(
         app.world().resource::<RebuildRan>().0,
@@ -49,7 +52,10 @@ fn a_rebuild_is_skipped_in_the_frame_the_world_reloads() {
 #[test]
 fn a_rebuild_runs_when_the_width_moves_without_a_reload() {
     let mut app = guard_yard();
-    app.world_mut().resource_mut::<RoadShapeOnMap>().0.lane_width += 0.2;
+    app.world_mut()
+        .resource_mut::<RoadShapeOnMap>()
+        .0
+        .lane_width += 0.2;
     app.world_mut().resource_mut::<MapData>().knobs.lane_width += 0.2;
     app.update();
     assert_eq!(

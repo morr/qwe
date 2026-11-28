@@ -592,12 +592,12 @@ fn the_osm_id_prints_as_a_tail() {
         id: Some(179102449),
         feature: FeatureRef::Road(0),
     };
-    assert_eq!(hit_line(&hit), "z    1.0  road residential 8.0 m #179102449");
+    assert_eq!(
+        hit_line(&hit),
+        "z    1.0  road residential 8.0 m #179102449"
+    );
     // у находки без элемента хвоста нет
-    let bare = Hit {
-        id: None,
-        ..hit
-    };
+    let bare = Hit { id: None, ..hit };
     assert!(hit_line(&bare).ends_with("road residential 8.0 m"));
 }
 
