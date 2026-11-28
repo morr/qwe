@@ -50,10 +50,10 @@ use crate::demon::{Demon, DemonDevourTag, DemonLungeTag};
 use crate::grid::world_to_tile;
 use crate::human::{HUMAN_BODY_RADIUS, Human};
 use crate::loading::WorldStarted;
-use crate::movement::position::{PreviousSimPosition, SimPosition};
+use crate::movement::position::{PawnEdit, PawnGrids, PreviousSimPosition, SimPosition};
 use crate::navigation::ContinuousSpace;
+use crate::rng::Species;
 use crate::settings::{CITY_ZOOM, DEMON_BODY_RADIUS, DEMON_MOBILITY, SEPARATION_CELL};
-use crate::spatial::SpatialGrid;
 
 // Дефолты ручек уехали в `tuning`, и константы под ними этот файл больше не
 // читает — а `tests.rs` их через `use super::*` читает по-прежнему (пин
@@ -188,16 +188,16 @@ pub fn separate_pawns(
     frames: Res<FrameCount>,
     time: Res<Time>,
     navmesh: Res<crate::navigation::ArcNavmesh>,
-    mut humans: ResMut<SpatialGrid<Human>>,
-    mut demons: ResMut<SpatialGrid<Demon>>,
+    mut grids: PawnGrids,
     frame: Res<Viewport>,
     mut out: SeparationOutput,
+    mut commands: Commands,
     mut pawns: Query<
         (
             &mut SimPosition,
             &mut PreviousSimPosition,
             &crate::rng::PawnId,
-            &crate::movement::Movable,
+            &mut crate::movement::Movable,
             Has<crate::movement::MovableStateMovingTag>,
             Has<Demon>,
             Has<DemonDevourTag>,
@@ -288,8 +288,14 @@ pub fn separate_pawns(
                 stuck: stuck_seen.get(&entity).copied().unwrap_or(0.0),
             });
         };
-        humans.for_each_in_rect(view.min(), view.max(), &mut collect);
-        demons.for_each_in_rect(view.min(), view.max(), &mut collect);
+        // сетки внутри `PawnGrids` — `Option`: в стендах без `SpatialPlugin`
+        // расталкиванию просто нечего собирать
+        if let Some(grid) = grids.humans.as_deref() {
+            grid.for_each_in_rect(view.min(), view.max(), &mut collect);
+        }
+        if let Some(grid) = grids.demons.as_deref() {
+            grid.for_each_in_rect(view.min(), view.max(), &mut collect);
+        }
     }
 
     resolve_pushes(
@@ -346,29 +352,33 @@ pub fn separate_pawns(
         if !navmesh.is_passable(tile.x, tile.y) {
             continue;
         }
-        let Ok((mut sim_position, mut previous, _, _, moving, is_demon, _)) =
+        let Ok((mut sim_position, mut previous, _, mut movable, moving, is_demon, _)) =
             pawns.get_mut(pawn.entity)
         else {
             continue;
         };
-        sim_position.0 = target;
-        // прошлую позицию ведут писатели `SimPosition`: ходившая этим тиком
-        // пешка уже поставлена шагом на начало тика — её интерполяционный
-        // охват не трогаем; стоячей сводим концы на новом месте, иначе толчок
-        // дрожал бы вокруг новой точки до следующего события
-        if !moving {
-            previous.0 = target;
-        }
         let length = step.length();
         stats.push_metres += length as f64;
         stats.worst_push = stats.worst_push.max(length);
-        // обе пешечные сетки инкрементальны; толчки мелкие, но стоячую пешку
-        // они могут за много прогонов увести через границу 60-метровой ячейки
-        if is_demon {
-            demons.moved(pawn.entity, pawn.position, target);
-        } else {
-            humans.moved(pawn.entity, pawn.position, target);
-        }
+        // прошлую позицию ведёт дверь (`PawnEdit::push`): ходившая этим тиком
+        // пешка уже поставлена шагом на начало тика — её интерполяционный
+        // охват не трогаем; стоячей сводим концы на новом месте, иначе толчок
+        // дрожал бы вокруг новой точки до следующего события. Сетки при этом
+        // инкрементальны: толчки мелкие, но стоячую пешку они могут за много
+        // прогонов увести через границу 60-метровой ячейки
+        let mut pawn = PawnEdit {
+            entity: pawn.entity,
+            movable: &mut movable,
+            sim_position: &mut sim_position,
+            previous: &mut previous,
+            commands: &mut commands,
+            species: if is_demon {
+                Some(Species::Demon)
+            } else {
+                Some(Species::Human)
+            },
+        };
+        pawn.push(&mut grids, target, moving);
     }
     stats.runs += 1;
     // счёт снят проходом толчков, а не отдельным обходом `pairs`: обход стоил бы
