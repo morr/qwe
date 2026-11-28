@@ -400,7 +400,14 @@ going through the curb pin tests
   `rebuild_*` respawns them on a style or bucket change. The trigger is the **number of
   callers, not the number of tags**: without the door `spawn.rs` would have to know the
   layer's tag and the "spawn, then `info!`" order. A module with one caller (the surfaces)
-  needs none.
+  needs none. **The road world enters by one tail** (`roads.rs::adopt_road_build`): the
+  door takes the split build (`RoadStepsBuild`), what is handed — `AllSteps` (world
+  entry), `CurrentStep` (the rebuild) or `MissingStep(step)` (the completion at a
+  crossing) — and what it replaces (nothing, or everything with `RoadLayerTag`), and
+  inside spawns the common layers, the handed steps and the paint through
+  `spawn_road_meshes`/`spawn_road_common_layers`, which stay open for the `roads`
+  gallery. All three callers (`spawn_map`, `rebuild_roads`, `show_road_steps`) go
+  through it alone.
   **At world entry the builds run in the load thread, not in the systems** —
   `map/prepare.rs` calls the same pure functions under a `StyleSnapshot` and `Done` ships
   the lists through the `PreparedMeshes` resource (world-lifecycle skill); `spawn_map` and
