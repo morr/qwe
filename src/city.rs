@@ -249,7 +249,9 @@ impl Plugin for CityPlugin {
 /// перезагрузки (`reload_world`) и страж стилевых пересборок
 /// (`map::roads::rebuilds_on`, `map::cars::rebuilds_on`): переход в
 /// `Loading` вступает со следующего кадра, и пересборка, запущенная тем же
-/// кадром, выбрасывается вместе со сценой — дорога стоит секунд.
+/// кадром, выбрасывается вместе со сценой — дорога стоит сотни миллисекунд
+/// (замер звена №78: road meshing 228.9 мс + inspect 44.9 мс + машины,
+/// Тула, зум 4.5).
 pub(crate) fn world_reloading(
     city: Res<City>,
     navtile: Res<NavtileBase>,
