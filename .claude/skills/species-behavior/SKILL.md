@@ -109,7 +109,8 @@ Three things deliberately stay outside `decide`:
   a `SwitchRule` the ladder returned.
 - **RNG rolls** stay in `behavior.rs` — the decision stream must advance on exactly the ticks
   it advanced on before (`determinism`). Not every roll hangs off a rung: the flee repath
-  period (`human::panic`) and the devour pause (`demon::on_demon_caught_human`, an
+  period (`panic_pass`, the shared Wander → Flee record) and the devour pause
+  (`demon::on_demon_caught_human`, an
   **observer**) are rolled on a *transition*, and each still costs the pawn one decision
   number.
 
@@ -128,6 +129,16 @@ that tail is left. `WANDER_MAP_MARGIN` is the one map inset, in `settings.rs`.
 
 States in `human/behavior.rs`, rules in `human/decide.rs`: **Wander** ⇄ **Flee**, plus
 **Escape** and the terminal **Corpse**.
+
+**The ladder application is one mechanism for both tiers** (plan К3): the transition
+records — panic onset (`panic_pass`), the flee rungs (`flee_pass`), the accepted wander
+target's tail (`accept_wander_target`) and the escape ( `escape_at_border`) — live in
+`human/behavior.rs`, and the near systems and the far slice (`human/lod.rs`) only supply
+their own query, tempo (`dt`), route (request vs direct path) and urgency (`UrgentPath`).
+The tiers therefore roll identical dice by construction; the cross-tier pin
+`the_same_pawn_rolls_the_same_dice_in_both_tiers` (`human/lod/tests.rs`) holds it.
+The wander target choice itself stays per-tier by design: the near pawn takes building
+errands (`choose_target`), the far one strolls only.
 
 ### Population size and the batched spawn
 
@@ -220,15 +231,18 @@ of a radius drag.
 The panic radius, the repath period, the hysteresis, the inverted `panic` check and the
 flee fan are `CONTEXT.md`'s. What lives here:
 
-- **The first repath happens on the panic tick itself** — `panic` inserts `FleeRepath`
-  already due (`Timer::almost_finish`), so `flee`, chained right after it, takes the decision
+- **The first repath happens on the panic tick itself** — `panic_pass` inserts
+  `FleeRepath`
+  already due (`Timer::almost_finish`), so `flee_pass`, chained right after it, takes the decision
   rung on that same tick; otherwise a walking human (`Moving`, so no `needs_path`) would
   keep its stroll path at flee speed for up to a full repath period.
 - **The exact nearest-demon search runs only on a fleeing human's decision ticks** — between
   them it only checks demon-grid *cell occupancy* (`any_in_cells_around`). The every-tick
   exact search used to cost 40 % of the sim tick.
-- A fleeing human carries **`UrgentPath`** (it comes and goes with `HumanFleeTag`) — the
-  dispatcher's "may not wait for the camera" marker; see `navigation-deep`.
+- A fleeing near human carries **`UrgentPath`** (it comes and goes with `HumanFleeTag`) — the
+  dispatcher's "may not wait for the camera" marker; see `navigation-deep`. The far
+  pawn never carries it — no request to make urgent; the calm-down record removes the
+  marker unconditionally, which on the far tier is a no-op command.
 
 **Escape** — a fleeing human within `ESCAPE_MARGIN` of the map border despawns,
 `telemetry.escaped += 1`. It is a despawn inside `FixedUpdate`, where the chained stage
@@ -293,14 +307,18 @@ toggle `FarTag` is never inserted — pinned by
   underfoot) and lets the near `flee` file the real request next tick — no rolls are
   spent on the transition, so a pawn's personality does not depend on its tier.
 - **`far_slice::<S>`** — eight registrations, `run_if(tick % 8 == S)`, one pass over its
-  own eighth: panic **onset** by `any_in_cells_around` on the demon grid (the near
-  `panic` skips far pawns by `Without<FarTag>`); wandering is **stroll only** (no
-  building errands) with `line_of_sight` gating the target — path `[target]`, no
-  request, no direct line → re-roll next slice; flight is the same pure `decide` with
-  the **same stream rolls in the same order** (repath period, flee step, calm-down
-  pause — timers tick slice-time `dt = 8 ticks`); the step is `step_along_path` with
-  `dt = 8 ticks` and no separation modifiers; escape at the border is checked on the
-  slice into the same telemetry. The per-pawn passes drop far pawns by
+  own eighth: panic **onset** by the shared `panic_pass` (the near `panic` skips far
+  pawns by `Without<FarTag>`, `far_onset` asks for them with `With<FarTag>` and no
+  urgency); wandering is **stroll only** (no building errands) with `line_of_sight`
+  gating the target — path `[target]`, no request, no direct line → re-roll next
+  slice, the accepted-target tail shared as `accept_wander_target`; flight is the
+  **same application** as the near ladder — `flee_pass`, one mechanism for both tiers
+  (`human/behavior.rs`), so the same stream rolls in the same order by construction,
+  not by two kept-in-sync copies (repath period, flee step, calm-down pause — timers
+  tick slice-time `dt = 8 ticks`); the step is `step_along_path` with
+  `dt = 8 ticks` and no separation modifiers; escape at the border is the shared
+  `escape_at_border` checked on the slice into the same telemetry. The per-pawn
+  passes drop far pawns by
   `Without<FarTag>`: `interpolate_movable_transforms`, `move_moving_entities`,
   `pick_wander_targets`, `panic`, `flee`, `escape` (under the toggle the filters cut
   nobody). On promote, `Transform` and `PreviousSimPosition` are both written from
