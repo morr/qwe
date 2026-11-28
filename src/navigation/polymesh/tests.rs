@@ -6,6 +6,7 @@ use crate::settings::{
     MAP_SIZE, POLYMESH_CHUNK_TARGET_METERS, POLYMESH_FLAT_CHUNK_METERS, POLYMESH_SEARCH_DELTA,
     POLYMESH_SEARCH_STEPS,
 };
+use bevy::app::TaskPoolPlugin;
 
 /// Сторона чанка для тестов иерархии — продакшн-цель (`CHUNK_TARGET_METERS`):
 /// тесты иерархии и швов обязаны мерить тот размер, который собирает мир.
@@ -509,4 +510,115 @@ fn a_snapped_start_stays_in_the_path_as_its_own_waypoint() {
         straight[1].distance(free) > tolerance,
         "дубля стартовой точки быть не должно: {straight:?}"
     );
+}
+
+/// Панель потока загрузки и панель на входе в мир — для тестов радиусы 0.2 и
+/// 0.4: ключи обязаны различаться, иначе пины ниже ничего не отличают.
+fn thread_panel() -> PolymeshDebug {
+    PolymeshDebug {
+        agent_radius: 0.2,
+        ..Default::default()
+    }
+}
+
+fn live_panel() -> PolymeshDebug {
+    PolymeshDebug {
+        agent_radius: 0.4,
+        ..Default::default()
+    }
+}
+
+/// Ключ едет с артефактом: меш, построенный потоком под панелью A, штампуется
+/// ключом A — даже когда живая панель к входу в мир уже B (план углубления К7,
+/// шаг 1; до фикса штамп читался с живой панели, и мир уезжал на геометрии
+/// чужого радиуса).
+#[test]
+fn the_thread_mesh_stamps_the_panel_it_was_built_under() {
+    let map = fixture::tiny_city().map;
+    let panel_a = thread_panel();
+    let panel_b = live_panel();
+
+    let mut poly = PolyNavmesh::default();
+    poly.set_ready(build_polymesh_for(&map, panel_a.radius(), panel_a.chunks).expect("built"));
+
+    assert_eq!(
+        poly.built_for,
+        BuildKey::new(&panel_a),
+        "штамп — панель, под которой строили"
+    );
+    assert_ne!(
+        poly.built_for,
+        BuildKey::new(&panel_b),
+        "живая панель B штамп не переписывает"
+    );
+}
+
+/// Построено под ключом A, панель теперь B → не готово: `sync_polymesh_build`
+/// не удовлетворяется готовым мешем A и запускает обычную асинхронную
+/// пересборку под B, пока старый меш держится.
+#[test]
+fn a_thread_mesh_built_for_panel_a_does_not_satisfy_panel_b() {
+    let mut app = App::new();
+    app.add_plugins(TaskPoolPlugin::default());
+    let map = fixture::tiny_city().map;
+    let panel_a = thread_panel();
+    let panel_b = live_panel();
+
+    let mut poly = PolyNavmesh::default();
+    poly.set_ready(build_polymesh_for(&map, panel_a.radius(), panel_a.chunks).expect("built"));
+    let key_a = BuildKey::new(&panel_a);
+    let key_b = BuildKey::new(&panel_b);
+    app.insert_resource(poly);
+    app.insert_resource(map);
+    app.insert_resource(panel_b);
+    app.add_systems(Update, sync_polymesh_build);
+
+    app.update();
+
+    let poly = app.world().resource::<PolyNavmesh>();
+    assert!(
+        poly.is_building(),
+        "панель B не удовлетворена готовым мешем A — пересборка запущена"
+    );
+    assert_eq!(
+        poly.task.as_ref().map(|(key, _)| *key),
+        Some(key_b),
+        "пересборка идёт под живую панель B"
+    );
+    assert_eq!(
+        poly.built_for, key_a,
+        "штамп не переписался живой панелью: старый меш честно числится под A"
+    );
+    assert_eq!(
+        poly.built_for,
+        BuildKey::new(&panel_a),
+        "штамп не переписался живой панелью: старый меш честно числится под A"
+    );
+}
+
+/// Обратная сторона того же контракта: меш, построенный под живую панель,
+/// пересборки на входе не запускает — иначе каждый вход в мир платил бы за
+/// постройку зря.
+#[test]
+fn the_thread_mesh_built_under_the_live_panel_does_not_rebuild() {
+    let mut app = App::new();
+    app.add_plugins(TaskPoolPlugin::default());
+    let map = fixture::tiny_city().map;
+    let panel_a = thread_panel();
+
+    let mut poly = PolyNavmesh::default();
+    poly.set_ready(build_polymesh_for(&map, panel_a.radius(), panel_a.chunks).expect("built"));
+    app.insert_resource(poly);
+    app.insert_resource(map);
+    app.insert_resource(panel_a);
+    app.add_systems(Update, sync_polymesh_build);
+
+    app.update();
+
+    let poly = app.world().resource::<PolyNavmesh>();
+    assert!(
+        !poly.is_building(),
+        "меш, построенный под живую панель, пересборку не запускает"
+    );
+    assert!(poly.build.is_some(), "готовый меш на месте");
 }
