@@ -7,7 +7,7 @@ use crate::diagnostics::{SIM_MOVE_MS, SimMeasure};
 use crate::human::FarTag;
 use crate::map::z::unit_z;
 use crate::movement::components::{BodyScale, Movable, MovableStateMovingTag};
-use crate::movement::position::{PawnEdit, PreviousSimPosition, SimPosition};
+use crate::movement::position::{PawnEdit, PawnGrids, PreviousSimPosition, SimPosition};
 use crate::navigation::{Backend, Walkable};
 use crate::rng::Species;
 
@@ -25,16 +25,17 @@ use crate::rng::Species;
 /// видимое «бежит — замер — бежит» исчезает. Пришедший ответ (`to_moving`)
 /// или `PathfindingError` завершают докат штатно.
 ///
-/// Заодно ведёт обе пешечные сетки: где именно проходит граница «сдвинулся» и
-/// «переехал», решает `SpatialGrid::moved`, а не эта система. `Option` —
-/// плагин движения используется в тестах без `SpatialPlugin`.
+/// Заодно ведёт обе пешечные сетки — через хвост шага
+/// ([`PawnEdit::apply_step`]): где именно проходит граница «сдвинулся» и
+/// «переехал», решает `SpatialGrid::moved`, а не эта система. Сетки в
+/// [`PawnGrids`] — `Option`: плагин движения используется в тестах без
+/// `SpatialPlugin`.
 #[allow(clippy::too_many_arguments)]
 pub fn move_moving_entities(
     mut commands: Commands,
     mut diagnostics: bevy::diagnostic::Diagnostics,
     backend: Res<Backend>,
-    mut human_grid: Option<ResMut<crate::spatial::SpatialGrid<crate::human::Human>>>,
-    mut demon_grid: Option<ResMut<crate::spatial::SpatialGrid<crate::demon::Demon>>>,
+    mut grids: PawnGrids,
     separation: Res<super::separation::SeparationStyle>,
     pushes: super::separation::SeparationInput,
     lab: Res<super::separation::SeparationLab>,
@@ -46,10 +47,8 @@ pub fn move_moving_entities(
             &mut SimPosition,
             &mut PreviousSimPosition,
             &BodyScale,
-            // только ради сеток видов: они сами решают, что считать переездом,
-            // а шаг про вид больше не спрашивает
-            Has<crate::human::Human>,
-            Has<crate::demon::Demon>,
+            // вид решает, в какую из сеток шаг отчётится; пишет его дверь
+            Option<&Species>,
         ),
         // дальняя пешка шагает своим срезом (`human/lod.rs`) с dt = K тиков;
         // шаг тика её не трогает
@@ -75,14 +74,9 @@ pub fn move_moving_entities(
     let pushes = pushes.reader(separation.hold, lab.experiments.slide);
     let dt = time.delta_secs();
 
-    for (entity, mut movable, mut sim_position, mut previous, body, is_human, is_demon) in
-        &mut query
-    {
-        let was_at = sim_position.0;
-        // позиция пишется обратно только если шаг её и правда сдвинул:
-        // безусловная запись притворилась бы шагом на стоящих в приходе и в
-        // упёршемся докате
-        let mut position = sim_position.0;
+    for (entity, mut movable, mut sim_position, mut previous, body, species) in &mut query {
+        let was_at = sim_position.get();
+        let mut position = was_at;
         let outcome = super::step::step_along_path(
             &mut movable,
             &mut position,
@@ -91,36 +85,15 @@ pub fn move_moving_entities(
             tuning_for(body.rest(human_radius)),
             &walkable,
         );
-        if position != sim_position.0 {
-            // шаг — первый писатель тика: прошлой позицией становится точка на
-            // начало шага, и интерполяция доводит шаг до экрана
-            previous.0 = was_at;
-            sim_position.0 = position;
-        } else {
-            // стоишь — оба конца интерполяции сходятся на текущей точке
-            // (стоящая пешка не дрожит вокруг последнего шага)
-            previous.0 = sim_position.0;
+        PawnEdit {
+            entity,
+            movable: &mut movable,
+            sim_position: &mut sim_position,
+            previous: &mut previous,
+            commands: &mut commands,
+            species: species.copied(),
         }
-        match outcome {
-            super::step::StepOutcome::Moved => {}
-            super::step::StepOutcome::Arrived {
-                destination_reached,
-            } => {
-                previous.0 = sim_position.0;
-                movable.to_idle(entity, &mut commands, destination_reached);
-            }
-            super::step::StepOutcome::Halted => {
-                previous.0 = sim_position.0;
-                commands.entity(entity).remove::<MovableStateMovingTag>();
-            }
-        }
-
-        if is_human && let Some(grid) = human_grid.as_mut() {
-            grid.moved(entity, was_at, sim_position.0);
-        }
-        if is_demon && let Some(grid) = demon_grid.as_mut() {
-            grid.moved(entity, was_at, sim_position.0);
-        }
+        .apply_step(&mut grids, position, outcome);
     }
 }
 

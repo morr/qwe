@@ -88,7 +88,7 @@ impl PreviousSimPosition {
 /// «какая именно» сделан в [`PawnGrids::moved`]/[`PawnGrids::relocated`]
 /// один раз, а не в каждом писателе.
 #[derive(SystemParam)]
-pub(crate) struct PawnGrids<'w> {
+pub struct PawnGrids<'w> {
     pub humans: Option<ResMut<'w, SpatialGrid<Human>>>,
     pub demons: Option<ResMut<'w, SpatialGrid<Demon>>>,
 }

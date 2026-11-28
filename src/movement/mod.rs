@@ -22,7 +22,7 @@ pub use self::components::{
     NeedsWanderTarget, PathfindingRequest, PathfindingTask, RequestedAt, RetireAt, UrgentPath,
     strip_movement,
 };
-pub use self::position::{PreviousSimPosition, SimPosition};
+pub use self::position::{PawnGrids, PreviousSimPosition, SimPosition};
 pub use self::destination::{
     CLAIM_SEARCH_MAX, CLAIM_SEARCH_METERS, CLAIM_SEARCH_MIN, CLAIM_SEARCH_STEP, DestinationClaim,
     DestinationClaims, SlotLab, SlotMatching, SlotSearch, assign_destination_slots, claim_batch,

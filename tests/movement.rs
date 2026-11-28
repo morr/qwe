@@ -428,6 +428,7 @@ fn spawn_overlapping_pair(app: &mut App) -> (Entity, Entity) {
             .spawn((
                 qwe::human::Human,
                 qwe::rng::PawnId(id),
+                qwe::rng::Species::Human,
                 Movable::new(1.0),
                 Transform::from_translation((centre + offset).extend(0.0)),
             ))
@@ -540,6 +541,7 @@ fn a_held_pawn_within_rest_distance_arrives() {
     app.world_mut().spawn((
         qwe::human::Human,
         qwe::rng::PawnId(1),
+        qwe::rng::Species::Human,
         Movable::new(1.0),
         Transform::from_translation(target.extend(0.0)),
     ));
@@ -548,6 +550,7 @@ fn a_held_pawn_within_rest_distance_arrives() {
         .spawn((
             qwe::human::Human,
             qwe::rng::PawnId(2),
+            qwe::rng::Species::Human,
             Movable {
                 speed: 1.0,
                 path: VecDeque::from([target]),
@@ -627,6 +630,7 @@ fn app_with_a_blocked_walker() -> (App, Entity) {
     app.world_mut().spawn((
         qwe::human::Human,
         qwe::rng::PawnId(1),
+        qwe::rng::Species::Human,
         Movable::new(1.0),
         Transform::from_translation(centre.extend(0.0)),
     ));
@@ -637,6 +641,7 @@ fn app_with_a_blocked_walker() -> (App, Entity) {
         .spawn((
             qwe::human::Human,
             qwe::rng::PawnId(2),
+            qwe::rng::Species::Human,
             Movable {
                 speed: 1.0,
                 path: (1..=8)

@@ -17,7 +17,7 @@ use qwe::movement::{
     SlotSearch, slot_side_with_slack, slot_target,
 };
 use qwe::navigation::{ArcNavmesh, Pathfinder, PolyNavmesh, PolymeshDebug, find_path_polymesh};
-use qwe::rng::{PawnId, RngDomain, WanderIndex, decision_stream, stream};
+use qwe::rng::{PawnId, RngDomain, Species, WanderIndex, decision_stream, stream};
 use qwe::settings::{HUMAN_SIZE, HUMAN_WALK_SPEED};
 use rand::RngExt;
 
@@ -293,6 +293,7 @@ pub(crate) fn spawn_pawn(
         Movable::new(pace.speed(HUMAN_WALK_SPEED, HUMAN_SPEED_SPREAD)),
         pace,
         PawnId(pawn_id),
+        Species::Human,
         WanderIndex::ready(),
         LastSample(position),
         WindowOrigin(position),
