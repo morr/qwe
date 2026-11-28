@@ -431,10 +431,16 @@ pub fn measure_roads(map: &MapData) -> Vec<LayerCost> {
 /// деспавн второй копии идёт по данным, снятым до применения команд первой.
 /// Поэтому условия складываются через `or_else`, а не разносятся по
 /// регистрациям.
+///
+/// **Страж перезагрузки** ([`world_reloading`](crate::city::world_reloading)):
+/// кадр, в котором мир уезжает в `Loading` (осевшая ширина полосы — тот же
+/// триггер, что у этого условия), выбрасывает пересборку вместе со сценой на
+/// следующем кадре — секундная работа впустую.
 pub fn rebuilds_on() -> impl SystemCondition<()> {
     retuned::<RoadStyle>
         .or_else(retuned::<RoadShapeOnMap>)
         .or_else(retuned::<SunOnMap>)
+        .and_then(not(crate::city::world_reloading))
 }
 
 /// Пересборка дорожных слоёв по стилю, форме или солнцу: деспавн всех слоёв

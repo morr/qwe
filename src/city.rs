@@ -239,15 +239,30 @@ impl Plugin for CityPlugin {
             Update,
             reload_world
                 .run_if(in_state(AppState::Playing))
-                // `retuned` по каждому: ресурс числится изменённым и в
-                // кадре, где его вставили настройки
-                .run_if(
-                    retuned::<City>
-                        .or_else(retuned::<NavtileBase>)
-                        .or_else(parse_knobs_diverged),
-                ),
+                .run_if(world_reloading),
         );
     }
+}
+
+/// Кадр уезжает в перезагрузку мира: смена города, размера навтайла или
+/// разошедшиеся со снимком осевшие ручки разбора. Условие самой
+/// перезагрузки (`reload_world`) и страж стилевых пересборок
+/// (`map::roads::rebuilds_on`, `map::cars::rebuilds_on`): переход в
+/// `Loading` вступает со следующего кадра, и пересборка, запущенная тем же
+/// кадром, выбрасывается вместе со сценой — дорога стоит секунд.
+pub(crate) fn world_reloading(
+    city: Res<City>,
+    navtile: Res<NavtileBase>,
+    shape: Option<Res<RoadShapeOnMap>>,
+    raw: Option<Res<RawOsm>>,
+    map: Option<Res<MapData>>,
+) -> bool {
+    // отметку навтайла читаем до передачи ресурса в разбор: `Res` не Copy,
+    // а разбору нужен сам размер — тело `retuned` то же (changed && !added)
+    let navtile_retuned = navtile.is_changed() && !navtile.is_added();
+    retuned(Some(city))
+        || navtile_retuned
+        || parse_knobs_diverged(shape, Some(navtile), raw, map)
 }
 
 /// Осевшие ручки разбора разошлись со снимком (`MapData::knobs`,

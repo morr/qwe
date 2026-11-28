@@ -1,4 +1,5 @@
 mod corners;
+mod guard;
 mod junctions;
 mod layers;
 mod lots;

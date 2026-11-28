@@ -255,11 +255,14 @@ pub fn measure_cars(map: &MapData) -> (usize, Vec<LayerCost>) {
 /// на самой дороге (`pockets::kerb_parking`), не тумблер тротуаров.
 ///
 /// **Условие одно, регистрация одна** (см. `crate::map::roads::rebuilds_on`).
+/// Страж перезагрузки — там же: кадр, уезжающий в `Loading`, выбрасывает
+/// пересборку вместе со сценой.
 pub fn rebuilds_on() -> impl SystemCondition<()> {
     retuned::<CarZoomBucket>
         .or_else(retuned::<CarStyle>)
         .or_else(retuned::<RoadShapeOnMap>)
         .or_else(retuned::<SunOnMap>)
+        .and_then(not(crate::city::world_reloading))
 }
 
 /// Пересборка слоя машин: на входе в мир и на пересечении порога зума.
