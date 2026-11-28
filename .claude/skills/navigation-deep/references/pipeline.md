@@ -11,10 +11,12 @@ navigation-deep skill; the terms in `CONTEXT.md` (Navigation, Determinism).
 **PathfindingAlgorithm** (`navigation/astar.rs`) — runtime-switchable resource, cycled
 in the Nav tab (the six algorithms are a `CONTEXT.md` term). IDA*/IDDFS are deliberately
 excluded (never finish on open grids).
-**Default is HPA\*** — 45× cheaper than flat A* per `examples/bench/pathfinding_bench.rs`
+**Its default is HPA\*** — 45× cheaper than flat A* per `examples/bench/pathfinding_bench.rs`
 (10.1 ms vs 458 ms mean, 365 ms vs 4.8 s worst case, 2026-11-23 on the current Tula map;
 28× on the 5600 × 3700 map before it) at ~15% longer paths. The other
-five stay switchable for comparison.
+five stay switchable for comparison. **But the default backend is the polymesh, not
+HPA\***: `PolymeshDebug` is on by default and overrides the grid branch entirely —
+HPA* answers only while the mesh is off or not yet built.
 
 ## NorthstarGrid
 

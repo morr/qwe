@@ -159,8 +159,11 @@ inserts the resource instead.
 ## Backends & the pipeline
 
 - **PathfindingAlgorithm** (`navigation/astar.rs`) — runtime-switchable resource, cycled
-  in the Nav tab; **default is HPA\***, the rest stay switchable for comparison; IDA*/IDDFS
-  are deliberately excluded (never finish on open grids). The numbers and the fallback —
+  in the Nav tab; **its default is HPA\***, the rest stay switchable for comparison; IDA*/IDDFS
+  are deliberately excluded (never finish on open grids). **The default backend is the
+  polymesh, not HPA\***: `PolymeshDebug` is on by default and overrides the grid branch
+  entirely — HPA* answers only while the mesh is off or not yet built. The numbers and the
+  fallback —
   `references/pipeline.md`.
 - **NorthstarGrid** (`navigation/northstar.rs`) — `bevy_northstar` `OrdinalGrid` built
   once from the final navmesh, wrapped in `Arc`, called directly from async tasks — the

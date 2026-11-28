@@ -137,7 +137,9 @@ the world). **At world entry the build comes from the load thread's polymesh lan
 `Done` branch — the async build never starts); in-game rebuilds (the radius slider)
 still run on `AsyncComputeTaskPool`
 (`PolyNavmesh` resource: `PolymeshBuild` + generation counter + in-flight task,
-cleared by `city.rs::reload_world` alongside `NorthstarGrid`). `PolymeshBuild`
+cleared by `navigation::clear_map_backends` on `OnExit(AppState::Playing)` alongside
+`NorthstarGrid` — map-derived state leaves with the scene, the world-lifecycle skill).
+`PolymeshBuild`
 carries the obstacle contours next to the mesh on purpose: polyanya stores only
 **walkable** polygons, so without them the overlay could not paint what is blocked.
 Those contours are the **inflated** ones, kept after the offset-and-union step, so the

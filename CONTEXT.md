@@ -174,7 +174,7 @@ Summary; the mechanism — **world-lifecycle skill** (states and the warmup hold
 - **WorldStarted** (`loading.rs`, event) — "the world begins a new run", the single seam
   both lifecycle paths share, fired on entering `PlayPhase::Live` and on every restart. All
   run state (`SimClock` + `TickDebt`, `SimTick` + the frozen `Backend`, `Telemetry`,
-  `DemonSpawner` + `HordeSchedule`, `SeparationStats`) is reset by observers of it, each in its owning
+  `DemonSpawner` + `HordeSchedule`, `SeparationStats`, `BakeQueue`) is reset by observers of it, each in its owning
   module (`grep "On<WorldStarted>"`), and two of them also despawn entities — the far crowd
   chunks and the baked corpse chunks with their storage (a restart passes no `Loading`, so
   `DespawnOnExit` cannot reach them). The two announcements do not hold the same world: a
