@@ -1,3 +1,4 @@
+mod adopt;
 mod corners;
 mod guard;
 mod junctions;

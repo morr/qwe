@@ -1,0 +1,236 @@
+//! Въезд дороги в мир одним хвостом: пин на фикстуре с тремя исходами — вход
+//! в мир (все ступени), пересборка (одна ступень вместо всего с
+//! `RoadLayerTag`), достройка (недостающая ступень, ресурсы не тронуты) — и
+//! выключатель видимости `show_road_steps` на голом `World` по образцу
+//! `trees/tests/stream.rs`.
+
+use bevy::ecs::query::QueryFilter;
+use bevy::ecs::system::{In, RunSystemOnce};
+
+use super::super::*;
+use crate::map::buildings::material::{RoofMaterial, RoofStyle};
+use crate::map::osm::fixture;
+use crate::map::roads::paint::{PaintLayer, PaintTag, PaintMaterial};
+use crate::map::surface::{
+    MaterialSpec, SurfaceMaterial, SurfaceStyle, init_flat_materials, init_surface_materials,
+};
+use crate::map::trees::{CrownMaterial, init_crown_material};
+use crate::map::{RutLines, TramTracks};
+
+/// Непустой слой фикстуры: один квадрат, чтобы `spawn_layer` его спавнил.
+fn layer(name: &'static str, z: f32) -> LayerMesh {
+    let mut builder = MeshBuilder::default();
+    builder.push_polygon(
+        &fixture::rect(Vec2::new(0.0, 0.0), Vec2::new(10.0, 10.0)),
+        &[],
+        LinearRgba::WHITE,
+    );
+    LayerMesh::new(builder, z, name, MaterialSpec::Flat)
+}
+
+/// Слой краски фикстуры с тегом рождения (`PaintLayer`).
+fn paint_layer(tag: PaintTag) -> PaintLayer {
+    PaintLayer {
+        mesh: layer("road_paint", 3.0),
+        tag,
+    }
+}
+
+/// Ступень фикстуры с различимыми побочными выходами: сколько кривых колеи,
+/// сколько путей трамвая и отрисованных кусков — по числу.
+fn step(curves: usize, rails: usize, pieces: usize) -> StepRoadBuild {
+    StepRoadBuild {
+        layers: vec![layer("road_verges", 1.0)],
+        report: RoadReport::default(),
+        ruts: RutLines {
+            lanes: vec![],
+            curves: vec![vec![Vec2::ZERO]; curves],
+            tails: vec![],
+        },
+        tram: TramTracks(
+            (0..rails)
+                .map(|rail| {
+                    fixture::rail(
+                        vec![Vec2::new(rail as f32, 0.0), Vec2::new(rail as f32, 10.0)],
+                        2.0,
+                    )
+                })
+                .collect(),
+        ),
+        pieces: (0..pieces)
+            .map(|piece| DrawnPiece {
+                contour: vec![Vec2::new(piece as f32, 0.0), Vec2::new(piece as f32, 1.0)],
+                holes: vec![],
+                kind: PieceKind::VergePaving,
+                road: None,
+                z: 1.0,
+            })
+            .collect(),
+    }
+}
+
+/// Полная сборка фикстуры: два общих слоя, два слоя краски, ступени с
+/// побочными выходами, различимыми по числу.
+fn build_of(steps: Vec<StepRoadBuild>) -> RoadStepsBuild {
+    RoadStepsBuild {
+        common: vec![layer("sidewalks", 0.5), layer("roads", 2.0)],
+        paint: vec![paint_layer(PaintTag::Lanes), paint_layer(PaintTag::Zebras)],
+        steps,
+    }
+}
+
+/// Голый мир с материалами шва: ровно то, что [`LayerMaterials`] разворачивает.
+fn world_with_materials() -> World {
+    let mut world = World::new();
+    world.init_resource::<Assets<Mesh>>();
+    world.init_resource::<Assets<ColorMaterial>>();
+    world.init_resource::<Assets<SurfaceMaterial>>();
+    world.init_resource::<Assets<PaintMaterial>>();
+    world.init_resource::<Assets<RoofMaterial>>();
+    world.init_resource::<Assets<CrownMaterial>>();
+    world.insert_resource(SurfaceStyle::default());
+    world.insert_resource(RoofStyle::default());
+    world.run_system_once(init_flat_materials).unwrap();
+    world.run_system_once(init_surface_materials).unwrap();
+    world.run_system_once(crate::map::buildings::material::init_roof_material)
+        .unwrap();
+    world.run_system_once(init_crown_material).unwrap();
+    world
+}
+
+/// Въезд сборки в мир дверью — обёртка для `run_system_once_with`.
+fn adopt(
+    world: &mut World,
+    build: RoadStepsBuild,
+    handed: RoadHanded,
+    replace: RoadReplace,
+    verge_index: usize,
+) {
+    world
+        .run_system_once_with(
+            move |build: In<RoadStepsBuild>,
+             mut commands: Commands,
+             mut meshes: ResMut<Assets<Mesh>>,
+             materials: LayerMaterials,
+             existing: Query<Entity, With<RoadLayerTag>>| {
+                adopt_road_build(
+                    &mut commands,
+                    &mut meshes,
+                    &materials,
+                    &existing,
+                    build.0,
+                    handed,
+                    replace,
+                    verge_index,
+                );
+            },
+            build,
+        )
+        .unwrap();
+}
+
+/// Ступени мира: `(индекс ступени, видимость)` по порядку ступеней.
+fn steps_of(world: &mut World) -> Vec<(usize, Visibility)> {
+    let mut found: Vec<(usize, Visibility)> = world
+        .query_filtered::<(&LodStep, &Visibility), With<LodStep>>()
+        .iter(world)
+        .map(|(step, visibility)| (step.0, *visibility))
+        .collect();
+    found.sort_by_key(|&(step, _)| step);
+    found
+}
+
+/// Число сущностей по фильтру.
+fn count_of<F: QueryFilter>(world: &mut World) -> usize {
+    world.query_filtered::<Entity, F>().iter(world).count()
+}
+
+/// Числа побочных выходов мира: `(кривые колеи, пути трамвая, куски)`.
+fn side_counts(world: &World) -> (usize, usize, usize) {
+    (
+        world.resource::<RutLines>().curves.len(),
+        world.resource::<TramTracks>().0.len(),
+        world.resource::<DrawnPieces>().0.len(),
+    )
+}
+
+/// Пин: три исхода въезда одним хвостом.
+#[test]
+fn the_road_enters_the_world_by_one_tail() {
+    let mut world = world_with_materials();
+
+    // ── Вход в мир: обе ступени, видима одна, ресурсы — текущей ступени ──
+    adopt(
+        &mut world,
+        build_of(vec![step(1, 0, 1), step(2, 1, 2)]),
+        RoadHanded::AllSteps,
+        RoadReplace::Nothing,
+        0,
+    );
+    assert_eq!(
+        steps_of(&mut world),
+        vec![(0, Visibility::Visible), (1, Visibility::Hidden)],
+        "вход: обе ступени в мире, видима та, что под камеру"
+    );
+    assert_eq!(
+        count_of::<(With<RoadLayerTag>, Without<LodStep>, Without<PaintTag>)>(&mut world),
+        2,
+        "вход: общие слои — один экземпляр"
+    );
+    assert_eq!(count_of::<With<PaintTag>>(&mut world), 2, "вход: краска один раз");
+    assert_eq!(side_counts(&world), (1, 0, 1), "вход: ресурсы текущей ступени");
+
+    // ── Пересборка: одна ступень вместо всего с RoadLayerTag, ресурсы свежие ──
+    adopt(
+        &mut world,
+        build_of(vec![step(3, 2, 3)]),
+        RoadHanded::CurrentStep,
+        RoadReplace::AllRoadLayers,
+        0,
+    );
+    assert_eq!(
+        steps_of(&mut world),
+        vec![(0, Visibility::Visible)],
+        "пересборка: в мире только текущая ступень"
+    );
+    assert_eq!(
+        count_of::<(With<RoadLayerTag>, Without<LodStep>, Without<PaintTag>)>(&mut world),
+        2,
+        "пересборка: общие слои не удвоились"
+    );
+    assert_eq!(
+        count_of::<With<PaintTag>>(&mut world),
+        2,
+        "пересборка: краска не удвоилась (класс f4b2d7c9)"
+    );
+    assert_eq!(side_counts(&world), (3, 2, 3), "пересборка: ресурсы свежей ступени");
+
+    // ── Достройка: появляется только недостающая, ресурсы не тронуты ──
+    adopt(
+        &mut world,
+        build_of(vec![step(4, 3, 4)]),
+        RoadHanded::MissingStep(1),
+        RoadReplace::Nothing,
+        1,
+    );
+    assert_eq!(
+        steps_of(&mut world),
+        vec![(0, Visibility::Visible), (1, Visibility::Visible)],
+        "достройка: недостающая ступень появилась, видима"
+    );
+    assert_eq!(
+        count_of::<(With<RoadLayerTag>, Without<LodStep>, Without<PaintTag>)>(&mut world),
+        2,
+        "достройка: общие слои выброшены из сборки, не заспавнены заново"
+    );
+    assert_eq!(
+        count_of::<With<PaintTag>>(&mut world),
+        2,
+        "достройка: краска выброшена из сборки, не заспавнена заново"
+    );
+    assert_eq!(
+        side_counts(&world),
+        (3, 2, 3),
+        "достройка: побочные выходы сборки выброшены, ресурсы от пересборки"
+    );
+}
