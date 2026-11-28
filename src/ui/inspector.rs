@@ -433,6 +433,18 @@ fn render_inspector_ui(
 /// теряла хвост и не выглядела обрезанной. Над UI-панелью — тоже прочерк:
 /// точка под панелью миру не адресуется, и читать её координаты — то же, что
 /// панорамировать карту сквозь панель.
+/// Тело строки камеры `zoom/x/y cx/cy` — вторая половина линейки
+/// [`tools/shot_coords`]: его регексы CAMERA/CURSOR читают зум с тремя знаками
+/// и пару координат, чтобы перевести пиксели скриншота в метры (зачем три
+/// знака — в доке системы ниже). Пин — в `tests` ниже.
+fn camera_line(zoom: f32, center: Vec2, cursor: Option<Vec2>) -> String {
+    let cursor = match cursor {
+        Some(c) => format!("{:.0}/{:.0}", c.x, c.y),
+        None => "-/-".to_string(),
+    };
+    format!("{zoom:.3}/{:.0}/{:.0} {cursor}", center.x, center.y)
+}
+
 fn update_camera_text(
     text: Single<&mut Text, With<InspectorCameraText>>,
     camera: Single<(&Transform, &PanCamera), With<Camera2d>>,
@@ -443,21 +455,19 @@ fn update_camera_text(
     origin: Res<InspectOrigin>,
 ) {
     let (transform, controller) = camera.into_inner();
-    let world_center = transform.translation.truncate();
     let zoom = controller.zoom_factor;
 
     let cursor = match cursor_position(&window, &virtual_cursor) {
         Some(cursor) if !pointer_over_ui(&hover_map, &ui_nodes) => {
-            let world = cursor_world(&window, cursor, transform, zoom) - origin.0;
-            format!("{:.0}/{:.0}", world.x, world.y)
+            Some(cursor_world(&window, cursor, transform, zoom) - origin.0)
         }
-        _ => "-/-".to_string(),
+        _ => None,
     };
 
-    text.into_inner().set_if_neq(Text(format!(
-        "{zoom:.3}/{:.0}/{:.0} {cursor}",
-        world_center.x - origin.0.x,
-        world_center.y - origin.0.y
+    text.into_inner().set_if_neq(Text(camera_line(
+        zoom,
+        transform.translation.truncate() - origin.0,
+        cursor,
     )));
 }
 
@@ -1120,5 +1130,26 @@ mod tests {
         // список короче окна — окно всегда в голове, как бы ни съехал prev_start
         assert_eq!(hits_window(4, 2, 5, INSPECTOR_MAX_LINES), 0);
         assert_eq!(hits_window(15, 2, 5, INSPECTOR_MAX_LINES), 0);
+    }
+
+    /// Точный пин строки камеры: её читает `tools/shot_coords` (регексы
+    /// CAMERA/CURSOR), зум с тремя знаками — его линейка перевода пикселей в
+    /// метры. Поменял формат — перемерь регексы скрипта и подправь пин одним
+    /// изменением.
+    #[test]
+    fn the_camera_line_holds_the_shot_coords_ruler() {
+        assert_eq!(
+            camera_line(
+                0.110,
+                Vec2::new(2374.0, 2703.0),
+                Some(Vec2::new(2510.0, 2880.0)),
+            ),
+            "0.110/2374/2703 2510/2880"
+        );
+        // курсор вне окна или над панелью — прочерк, хвост строки не пропадает
+        assert_eq!(
+            camera_line(0.110, Vec2::new(2374.0, 2703.0), None),
+            "0.110/2374/2703 -/-"
+        );
     }
 }

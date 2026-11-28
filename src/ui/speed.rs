@@ -299,6 +299,32 @@ fn update_speed_button(
         .set_if_neq(Text(format_speed_label(&time, &speed)));
 }
 
+/// Тело pathfinding-строки телеметрии. Выравнивание цифр по правому краю,
+/// чтобы строка не «плясала»; знаменатель доли отказов показан рядом с ней:
+/// «100 % отказов» на ручейке в один ответ за кадр и на сотне ответов — разные
+/// новости, а само число одинаковое.
+///
+/// Формат — половина линейки [`tools/shot_coords`]: его `COLUMNS` ищет якоря
+/// `pathfinding:` / `answers:` / `entities:` в OCR панели, и паддинги здесь —
+/// часть геометрии, по которой скрипта переводит пиксели скриншота в метры.
+/// Поменял строку — перемерь константы шапки скрипта; пин в `tests` ниже.
+#[allow(clippy::too_many_arguments)]
+fn pathfinding_line(
+    in_flight: f64,
+    queued: f64,
+    duration_ms: f64,
+    answered: f64,
+    failed: f64,
+    entities: f64,
+    tick_ms: f64,
+    wait_ms: f64,
+    peak_ms: f64,
+) -> String {
+    format!(
+        "pathfinding: {in_flight:>4.0} in flight, {queued:>5.0} queued, {duration_ms:>5.2} ms avg\nanswers: {answered:>6.1}/frame, {failed:>5.1}% failed\nentities: {entities:>6.0}, tick {tick_ms:>5.2} + {wait_ms:>5.2} ms wait (pk {peak_ms:>5.2})"
+    )
+}
+
 /// Строка pathfinding-диагностики: в полёте, среднее время поиска, доля
 /// отказов со своим знаменателем, сущности. Сглаженные значения в ней меняются
 /// каждый кадр — троттлинг общего периода телеметрии держит каскад
@@ -364,12 +390,16 @@ fn update_pathfinding_text(
         .and_then(|diagnostic| diagnostic.value())
         .unwrap_or_default();
 
-    // выравнивание цифр по правому краю, чтобы строка не «плясала»;
-    // знаменатель доли отказов показан рядом с ней: «100 % отказов» на
-    // ручейке в один ответ за кадр и на сотне ответов — разные новости, а
-    // само число одинаковое
-    text.into_inner().set_if_neq(Text(format!(
-        "pathfinding: {in_flight:>4.0} in flight, {queued:>5.0} queued, {duration_ms:>5.2} ms avg\nanswers: {answered:>6.1}/frame, {failed:>5.1}% failed\nentities: {entities:>6.0}, tick {tick_ms:>5.2} + {wait_ms:>5.2} ms wait (pk {peak_ms:>5.2})"
+    text.into_inner().set_if_neq(Text(pathfinding_line(
+        in_flight,
+        queued,
+        duration_ms,
+        answered,
+        failed,
+        entities,
+        tick_ms,
+        wait_ms,
+        peak_ms,
     )));
 }
 
@@ -418,5 +448,19 @@ mod tests {
     fn sim_clock_counts_whole_seconds() {
         assert_eq!(format_sim_clock(0.0), "T+0");
         assert_eq!(format_sim_clock(8130.4), "T+8130");
+    }
+
+    /// Точный пин строки телеметрии: `tools/shot_coords` ищет в ней якоря
+    /// колонок (`pathfinding:`, `answers:`, `entities:`) и паддинги — часть
+    /// его линейки. Поменял формат — перемерь константы шапки скрипта и
+    /// подправь пин одним изменением.
+    #[test]
+    fn the_pathfinding_line_holds_the_shot_coords_anchors() {
+        assert_eq!(
+            pathfinding_line(259., 19268., 0.16, 31.0, 1.4, 23272., 1.2, 3.5, 8.1),
+            "pathfinding:  259 in flight, 19268 queued,  0.16 ms avg\n\
+             answers:   31.0/frame,   1.4% failed\n\
+             entities:  23272, tick  1.20 +  3.50 ms wait (pk  8.10)"
+        );
     }
 }
