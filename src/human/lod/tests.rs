@@ -3,7 +3,11 @@ use std::time::Duration;
 use bevy::ecs::system::RunSystemOnce;
 
 use super::*;
+use crate::grid::world_to_tile;
+use crate::human::behavior::{flee as near_flee, panic as near_panic};
 use crate::human::components::HumanFirstWanderTag;
+use crate::movement::PathfindingRequest;
+use crate::rng::decision_stream;
 
 /// Кадр двора: центр карты, зум внутрь города, полкадра 300 м. Пешки
 /// дальше ~360 м (300 · VIEW_MARGIN) — вне кадра с запасом.
@@ -608,5 +612,314 @@ fn no_far_tag_appears_in_a_deterministic_run() {
     assert_eq!(
         far, 0,
         "детерминированный прогон завёл {far} дальних: LOD обязан жить только в Live"
+    );
+}
+
+// ── характеристический пин К3 (docs/deepening-plan.md, «К3», шаг 1) ─────────
+
+/// Характеристический пин К3: та же пешка — тот же `PawnId`, тот же сид, тот
+/// же номер решения — делает в обоих ярусах одинаковые броски. Накрыты три
+/// общие ступени: сбор паники (период перепрокладки), бегство (шаг до цели),
+/// успокоение (пауза). Оракул каждого броска — тот же вывод потока из номера
+/// решения, каким его берут обе копии: `decision_stream(seed, Human,
+/// pawn_id, номер)` с тем же диапазоном; он ловит и лишний, и пропущенный
+/// бросок на любой из копий.
+///
+/// Красный на нынешнем коде — находка для владельца (какая из копий права);
+/// объединение двух копий в один механизм без его слова не начинается.
+/// Зелёный обязан пережить объединение бит-в-бит: там те же числа снимаются
+/// с одного механизма, и пин его держит.
+///
+/// Мирная ветка (выбор цели прогулки) пином не накрыта: дальний гуляет без
+/// поручений и перебрасывает остылкой — различие по задумке, на объединении
+/// она станет тестом различий яруса.
+#[test]
+fn the_same_pawn_rolls_the_same_dice_in_both_tiers() {
+    let center = crate::settings::MAP_SIZE / 2.0;
+    let demon_at = center - Vec2::X * 20.0;
+    const PAWN: u32 = 3;
+    let seed = WorldSeed::default().0;
+
+    // ── сбор паники: период перепрокладки из потока паникующего ────────
+    let mut near = lod_yard(0.2);
+    let pawn_near = spawn_pawn(&mut near, PAWN, center, false, false);
+    near.world_mut()
+        .resource_mut::<SpatialGrid<Human>>()
+        .insert(pawn_near, center);
+    spawn_demon(&mut near, demon_at);
+
+    let mut far = lod_yard(0.2);
+    let pawn_far = spawn_pawn(&mut far, PAWN, center, false, true);
+    far.world_mut()
+        .resource_mut::<SpatialGrid<Human>>()
+        .insert(pawn_far, center);
+    spawn_demon(&mut far, demon_at);
+
+    near.world_mut()
+        .run_system_once(near_panic)
+        .expect("ближний сбор");
+    far.world_mut()
+        .run_system_once(far_onset)
+        .expect("дальний сбор");
+
+    let period_oracle =
+        decision_stream(seed, RngDomain::Human, PAWN, 1).random_range(FLEE_REPATH_PERIOD);
+    let near_period = near
+        .world()
+        .get::<FleeRepath>(pawn_near)
+        .expect("ближний паникует")
+        .0
+        .duration()
+        .as_secs_f32();
+    let far_period = far
+        .world()
+        .get::<FleeRepath>(pawn_far)
+        .expect("дальний паникует")
+        .0
+        .duration()
+        .as_secs_f32();
+    assert_eq!(
+        near_period, period_oracle,
+        "ближний сбор взял не решение №1"
+    );
+    assert_eq!(far_period, period_oracle, "дальний сбор взял не решение №1");
+    assert_eq!(
+        near.world().get::<WanderIndex>(pawn_near),
+        Some(&WanderIndex(2)),
+        "ближний сбор сдвинул счётчик не на одно решение"
+    );
+    assert_eq!(
+        far.world().get::<WanderIndex>(pawn_far),
+        Some(&WanderIndex(2)),
+        "дальний сбор сдвинул счётчик не на одно решение"
+    );
+    assert_eq!(
+        near.world().get::<Movable>(pawn_near).unwrap().speed,
+        far.world().get::<Movable>(pawn_far).unwrap().speed,
+        "скорость бегства на сборе у ярусов разная"
+    );
+
+    // ── ступень бегства: бросок один, маршрут разный (заявка / путь-прямая)
+    let tick = Duration::from_secs_f32(1.0 / 64.0);
+    near.world_mut().resource_mut::<Time>().advance_by(tick);
+    far.world_mut().resource_mut::<Time>().advance_by(tick);
+    near.world_mut()
+        .run_system_once(near_flee)
+        .expect("ближнее бегство");
+    far.world_mut()
+        .run_system_once(far_slice::<3>)
+        .expect("дальний срез");
+
+    assert_eq!(
+        near.world().get::<WanderIndex>(pawn_near),
+        Some(&WanderIndex(3)),
+        "ближнее бегство израсходовало не одно решение"
+    );
+    assert_eq!(
+        far.world().get::<WanderIndex>(pawn_far),
+        Some(&WanderIndex(3)),
+        "дальнее бегство израсходовало не одно решение"
+    );
+    let away = far.world().get::<WanderHeading>(pawn_far).unwrap().0;
+    assert_eq!(
+        near.world().get::<WanderHeading>(pawn_near).unwrap().0,
+        away,
+        "курс прочь от демона у ярусов разный"
+    );
+    let step_oracle =
+        decision_stream(seed, RngDomain::Human, PAWN, 2).random_range(FLEE_STEP.0..FLEE_STEP.1);
+    let expected_target = flee_target(center, away, step_oracle);
+    let far_path = far.world().get::<Movable>(pawn_far).unwrap().path.clone();
+    assert_eq!(far_path.len(), 1, "путь-прямая — одна точка");
+    assert_eq!(
+        far_path[0], expected_target,
+        "дальний взял шаг не из решения №2"
+    );
+    let near_request = near
+        .world()
+        .get::<PathfindingRequest>(pawn_near)
+        .expect("ближний беглец подал заявку");
+    assert_eq!(
+        near_request.end_tile,
+        world_to_tile(expected_target),
+        "просев ближнего ушёл с жребия дальней копии"
+    );
+
+    // ── успокоение: пауза из того же потока, решение №3 (двор заново, как
+    // в живом мире — через тики и ответы, а не подряд в одном кадре) ──────
+    let mut near_calm = lod_yard(0.2);
+    let calm_near = spawn_pawn(&mut near_calm, PAWN, center, false, false);
+    let mut repath = FleeRepath::default();
+    repath.0.set_duration(Duration::from_secs_f32(near_period));
+    repath.0.almost_finish();
+    near_calm
+        .world_mut()
+        .entity_mut(calm_near)
+        .remove::<HumanWanderTag>()
+        .insert((HumanFleeTag, repath, WanderIndex(3)));
+    near_calm
+        .world_mut()
+        .resource_mut::<Time>()
+        .advance_by(tick);
+    near_calm
+        .world_mut()
+        .run_system_once(near_flee)
+        .expect("ближнее успокоение");
+
+    let mut far_calm = lod_yard(0.2);
+    let calm_far = spawn_pawn(&mut far_calm, PAWN, center, false, true);
+    let mut repath = FleeRepath::default();
+    repath.0.set_duration(Duration::from_secs_f32(far_period));
+    repath.0.almost_finish();
+    far_calm
+        .world_mut()
+        .entity_mut(calm_far)
+        .remove::<HumanWanderTag>()
+        .insert((HumanFleeTag, repath, WanderIndex(3)));
+    far_calm.world_mut().resource_mut::<Time>().advance_by(tick);
+    far_calm
+        .world_mut()
+        .run_system_once(far_slice::<3>)
+        .expect("дальнее успокоение");
+
+    let pause_oracle = decision_stream(seed, RngDomain::Human, PAWN, 3)
+        .random_range(HUMAN_WANDER_PAUSE.0..HUMAN_WANDER_PAUSE.1);
+    let near_pause = near_calm
+        .world()
+        .get::<WanderPause>(calm_near)
+        .expect("пауза успокоения")
+        .0
+        .duration()
+        .as_secs_f32();
+    let far_pause = far_calm
+        .world()
+        .get::<WanderPause>(calm_far)
+        .expect("пауза успокоения")
+        .0
+        .duration()
+        .as_secs_f32();
+    assert_eq!(
+        near_pause, pause_oracle,
+        "ближнее успокоение взяло не решение №3"
+    );
+    assert_eq!(
+        far_pause, pause_oracle,
+        "дальнее успокоение взяло не решение №3"
+    );
+    assert_eq!(
+        near_calm.world().get::<WanderIndex>(calm_near),
+        Some(&WanderIndex(4)),
+        "ближнее успокоение израсходовало не одно решение"
+    );
+    assert_eq!(
+        far_calm.world().get::<WanderIndex>(calm_far),
+        Some(&WanderIndex(4)),
+        "дальнее успокоение израсходовало не одно решение"
+    );
+    assert!(
+        near_calm.world().get::<HumanWanderTag>(calm_near).is_some()
+            && far_calm.world().get::<HumanWanderTag>(calm_far).is_some(),
+        "успокоение обязано вернуть тег прогулки обоим ярусам"
+    );
+    assert!(
+        near_calm.world().get::<FleeRepath>(calm_near).is_none()
+            && far_calm.world().get::<FleeRepath>(calm_far).is_none(),
+        "успокоение обязано снять таймер перепрокладки обоим ярусам"
+    );
+    assert_eq!(
+        near_calm.world().get::<Movable>(calm_near).unwrap().speed,
+        far_calm.world().get::<Movable>(calm_far).unwrap().speed,
+        "скорость прогулки на успокоении у ярусов разная"
+    );
+}
+
+/// Та же пешка, сменившая ярус посреди бегства, продолжает свой поток: сбор
+/// паники снял ближний, ступень бегства — дальний срез, и цель та же, что у
+/// пешки, прожившей обе ступени целиком в дальних. Личность пешки не зависит
+/// от яруса — бросок определяется номером решения, а не тем, чья система его
+/// сняла; объединение обязано это сохранить.
+#[test]
+fn a_pawn_switching_tiers_mid_flee_keeps_its_dice() {
+    let center = crate::settings::MAP_SIZE / 2.0;
+    let demon_at = center - Vec2::X * 20.0;
+
+    // пешка паникует ближним сбором и уходит в дальние: маркер яруса и срез
+    // ставит demote, срочность уходит вместе с ярусом
+    let mut switched = lod_yard(0.2);
+    let switch_pawn = spawn_pawn(&mut switched, 3, center, false, false);
+    switched
+        .world_mut()
+        .resource_mut::<SpatialGrid<Human>>()
+        .insert(switch_pawn, center);
+    spawn_demon(&mut switched, demon_at);
+    switched
+        .world_mut()
+        .run_system_once(near_panic)
+        .expect("ближний сбор");
+    switched
+        .world_mut()
+        .entity_mut(switch_pawn)
+        .remove::<UrgentPath>()
+        .insert((FarTag, FarSlice::<3>));
+
+    // контроль: та же пешка с тем же сидом делает обе ступени в дальних
+    let mut plain = lod_yard(0.2);
+    let plain_pawn = spawn_pawn(&mut plain, 3, center, false, true);
+    plain
+        .world_mut()
+        .resource_mut::<SpatialGrid<Human>>()
+        .insert(plain_pawn, center);
+    spawn_demon(&mut plain, demon_at);
+    plain
+        .world_mut()
+        .run_system_once(far_onset)
+        .expect("дальний сбор");
+
+    let tick = Duration::from_secs_f32(1.0 / 64.0);
+    switched.world_mut().resource_mut::<Time>().advance_by(tick);
+    plain.world_mut().resource_mut::<Time>().advance_by(tick);
+    switched
+        .world_mut()
+        .run_system_once(far_slice::<3>)
+        .expect("дальний срез переключённой пешки");
+    plain
+        .world_mut()
+        .run_system_once(far_slice::<3>)
+        .expect("дальний срез контрольной пешки");
+
+    assert_eq!(
+        switched
+            .world()
+            .get::<WanderHeading>(switch_pawn)
+            .unwrap()
+            .0,
+        plain.world().get::<WanderHeading>(plain_pawn).unwrap().0,
+        "курс бегства после смены яруса разъехался с контрольной пешкой"
+    );
+    assert_eq!(
+        switched
+            .world()
+            .get::<Movable>(switch_pawn)
+            .unwrap()
+            .path
+            .clone()
+            .iter()
+            .copied()
+            .collect::<Vec<_>>(),
+        plain
+            .world()
+            .get::<Movable>(plain_pawn)
+            .unwrap()
+            .path
+            .clone()
+            .iter()
+            .copied()
+            .collect::<Vec<_>>(),
+        "цель бегства после смены яруса разъехалась с контрольной пешкой"
+    );
+    assert_eq!(
+        switched.world().get::<WanderIndex>(switch_pawn),
+        plain.world().get::<WanderIndex>(plain_pawn),
+        "счётчик решений после смены яруса разъехался с контрольной пешкой"
     );
 }
