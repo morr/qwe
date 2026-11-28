@@ -126,11 +126,11 @@ occupancy, the polymesh panel, the **entry zoom** (`camera::next_entry_zoom`, th
 decision `place_camera_on_world_ready` makes at entry: the fences lane must know the
 bucket the camera will open on) — arrive as a `StyleSnapshot` taken at thread start
 (`loading.rs::MeshInputs`); a knob changed mid-load is picked up by the regular `rebuilds_on`
-rebuild on the first Playing frame, exactly like a change after entry — **except the
-polymesh radius**: the lane builds under the snapshot but `PolyNavmesh::set_ready` stamps
-`built_for` from the live panel at entry, so a mid-load radius change is *not* picked up by
-the rebuild (deferred as К7 step 1 in the deepening plan — the fix is the key riding with
-the build). The thread writes the
+rebuild on the first Playing frame, exactly like a change after entry — the polymesh panel
+included: its key rides with the build (`PolymeshBuild::built_for`, stamped by the lane and
+by the panel task, `set_ready` copies it verbatim), so a radius changed mid-load is stamped
+with the snapshot key and the first Playing frame's `sync_polymesh_build` starts the regular
+async rebuild (pinned in `polymesh::tests`). The thread writes the
 lane-width global itself (from `MapData::knobs`, the same value `adopt_lane_width` writes at
 entry) and chunks the opaque layers (`into_chunks`) — the old entry-frame cost, split 15.7 s,
 lives here now. The polymesh lane follows the Navmesh panel's toggle and hands its build to

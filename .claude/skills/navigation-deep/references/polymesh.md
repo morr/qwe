@@ -134,7 +134,11 @@ Paris, +0.3 % on Berlin).
 (`PolymeshDebug`, persisted — on by default, so the usual path *is* a build on entering
 the world). **At world entry the build comes from the load thread's polymesh lane**
 (`map/prepare.rs::build_polymesh_for`, handed to `PolyNavmesh::set_ready` in the
-`Done` branch — the async build never starts); in-game rebuilds (the radius slider)
+`Done` branch — the async build never starts). **The panel key rides with the build**
+(`PolymeshBuild::built_for` — stamped by the lane under the snapshot panel, by the panel
+task under its own key; `set_ready` copies it verbatim, so a panel radius changed mid-load
+is *not* satisfied by the ready mesh and the first Playing frame starts the regular async
+rebuild — pinned in `polymesh::tests`); in-game rebuilds (the radius slider)
 still run on `AsyncComputeTaskPool`
 (`PolyNavmesh` resource: `PolymeshBuild` + generation counter + in-flight task,
 cleared by `navigation::clear_map_backends` on `OnExit(AppState::Playing)` alongside
