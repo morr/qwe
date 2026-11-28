@@ -1276,7 +1276,11 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   pathfinding load — and 20 % a 20–40 m stroll) ⇄ **Flee** (a demon within
   `HUMAN_PANIC_RADIUS` 60 m; the first repath on the panic tick itself, then every
   0.7–1.2 s, stepping 40–60 m away), calm-down at ×1.5
-  radius hysteresis. The Wander → Flee
+  radius hysteresis. The application of the ladder is **one mechanism for both tiers** —
+  `panic_pass` / `flee_pass` / `accept_wander_target` / `escape_at_border` in
+  `human/behavior.rs`; the near systems and the far slice supply only their own query,
+  tempo, route and urgency, so both tiers roll identical dice by construction. The
+  Wander → Flee
   check is **inverted** — demons collect neighbours from the human grid, so its cost tracks
   the crowd near demons, not the city population. **Flee fan** — a non-chased fleeing human
   rotates its away-vector by a deterministic per-entity angle (±0.6 rad) so crowds spread;
@@ -1325,8 +1329,9 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   `flee` on the next tick from the same stream rolls; **demote cancels a pending request**
   (`to_idle`) and drops urgency. **Far slices** (`far_slice::<S>`, eight registrations,
   `tick % 8 == S`): one pass over its own eighth per tick — panic onset by demon-cell
-  occupancy, the same pure `decide` for flight (same rolls: period, step, calm-down pause
-  — a pawn's personality does not depend on its tier), walking by a straight line
+  occupancy, the same ladder application as the near tier (`flee_pass` — one mechanism,
+  same rolls by construction: period, step, calm-down pause — a pawn's personality does
+  not depend on its tier), walking by a straight line
   (`line_of_sight` → path `[target]`, no request; no direct line → re-roll next slice),
   the step is `step_along_path` with `dt = 8 ticks`, escape at the border is checked on the
   slice into the same telemetry. The per-pawn passes drop far pawns by filter —

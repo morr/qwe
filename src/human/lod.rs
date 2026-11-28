@@ -23,27 +23,23 @@ use rand::RngExt;
 use crate::camera::Viewport;
 use crate::demon::Demon;
 use crate::diagnostics::{SIM_FAR_MS, SIM_PANIC_MS, SimMeasure};
-use crate::human::behavior::FLEE_REPATH_PERIOD;
+use crate::human::behavior::{
+    FleeingPawn, accept_wander_target, escape_at_border, flee_pass, panic_pass,
+};
 use crate::human::components::{
     CorpseTag, FleeRepath, Human, HumanFirstWanderTag, HumanFleeTag, HumanStyle, HumanWanderTag,
     Pace, PanicRecoil, WanderHeading, WanderPause,
 };
-use crate::human::decide::{
-    FLEE_STEP, FleeAction, FleeSense, Threat, ThreatProbe, decide, escaped, flee_target,
-};
-use crate::human::systems::{in_recoil_cone, roll_wander_pause};
+use crate::human::systems::in_recoil_cone;
 use crate::map::z::unit_z;
 use crate::movement::{
     DeferredRelocations, Movable, MovableState, MovableStateMovingTag, NeedsWanderTarget, PawnEdit,
     PawnGrids, PreviousSimPosition, SimPosition, StepTuning, UrgentPath, VIEW_MARGIN,
-    heading_towards, point_in_cone, shows_whole_city, step_along_path, waits_for_camera,
+    point_in_cone, shows_whole_city, step_along_path, waits_for_camera,
 };
 use crate::navigation::Backend;
 use crate::rng::{PawnId, RngDomain, Species, WanderIndex, WorldSeed};
-use crate::settings::{
-    HUMAN_FLEE_SPEED, HUMAN_PANIC_RADIUS, HUMAN_WALK_SPEED, HUMAN_WANDER_PAUSE, HUMAN_WANDER_RANGE,
-    RADIUS_HYSTERESIS, WANDER_CONE,
-};
+use crate::settings::{HUMAN_WANDER_RANGE, WANDER_CONE};
 use crate::spatial::SpatialGrid;
 use crate::telemetry::Telemetry;
 
@@ -357,20 +353,16 @@ pub fn assign_lod_tiers(
 /// шаг раз в [`FAR_SLICE_TICKS`] тиков, с `dt = K · тик` (движение за срез
 /// оплачивается одним вызовом `step_along_path`, а не восемью).
 ///
-/// Дальнее поведение — те же чистые правила, что у ближних, с тремя
-/// отличиями, и все три про цену:
+/// Дальнее поведение — те же правила, что у ближних, тем же механизмом
+/// ([`flee_pass`], [`accept_wander_target`], [`escape_at_border`] — см.
+/// `human/behavior.rs`), с отличиями, и все про цену:
 /// - **блуждание** — только прогулка в конусе курса ([`point_in_cone`]), без
 ///   «дел» у зданий; цель годится, если до неё прямая
 ///   ([`line_of_sight`](Backend::walkable)) — путь `[target]`, без заявки на
 ///   поиск; нет прямой — переброс на следующем срезе;
-/// - **паника** — грубая проверка занятости ячеек сетки демонов
-///   (`any_in_cells_around`, O(1)); переход в бегство пишет те же записи, что
-///   ближний `panic`, минус `UrgentPath` и минус заявка;
-/// - **бегство** — та же чистая [`decide`] и те же броски потока решений в том
-///   же порядке (период, шаг): «личность» пешки не зависит от того, в каком
-///   ярусе её застала паника. Применение — вектор от угрозы и путь-прямая,
-///   как у блуждания. Спасение за краем карты — та же проверка `escaped`,
-///   на срезе: инвариант телеметрии (`escaped`) не различает ярусов.
+/// - **бегство** — общий [`flee_pass`] с срезным `dt` и маршрутом-прямой
+///   вместо заявки: броски потока решений те же по построению, «личность»
+///   пешки не зависит от того, в каком ярусе её застала паника.
 ///
 /// `WanderIndex` дальнего сдвигается только на решениях — срез, в котором
 /// решения нет (идёт по прямой, пауза не кончилась), потока не касается, как и
@@ -441,84 +433,44 @@ pub fn far_slice<const S: u8>(
     {
         // ── поведение: бегство или мирное ─────────────────────────────────
         if fleeing && let Some(repath) = repath.as_deref_mut() {
-            // таймер перепрокладки тикает срезным временем: периоды те же,
-            // что у ближнего, просто тикает раз в K тиков. Паузу бегущий не
-            // тикает — её тикает выбор цели, как у ближних
-            repath.0.tick(dt_duration);
-            let sense = FleeSense {
-                position: sim_position.get(),
-                pawn_id: pawn_id.0,
+            // та же лестница, что у ближних, тем же [`flee_pass`]: таймер
+            // перепрокладки тикает срезным временем (периоды те же, тик раз
+            // в K тиков), броски потока решений те же — «личность» пешки не
+            // зависит от того, в каком ярусе её застала паника. Паузу бегущий
+            // не тикает — её тикает выбор цели, как у ближних
+            if let Some(target) = flee_pass(
+                &mut commands,
+                dt_duration,
+                grids.demons.as_deref(),
+                &demon_positions,
                 // за дальней пешкой не гоняется никто: демоны, чья жертва
                 // ушла за кадр, рано или поздно `LostTarget`/`GaveUp`
-                chased: false,
-                repath_due: repath.0.just_finished(),
-                needs_path: movable.state.needs_path(),
-            };
-            let action = decide(&sense, |probe| match probe {
-                ThreatProbe::Cells => {
-                    let Some(demons) = grids.demons.as_deref() else {
-                        return Threat::None;
-                    };
-                    if demons.any_in_cells_around(
-                        sim_position.get(),
-                        HUMAN_PANIC_RADIUS * RADIUS_HYSTERESIS,
-                    ) {
-                        Threat::Near
-                    } else {
-                        Threat::None
-                    }
-                }
-                ThreatProbe::Nearest => grids
-                    .demons
-                    .as_deref()
-                    .and_then(|demons| {
-                        demons.nearest_in_range(
-                            sim_position.get(),
-                            HUMAN_PANIC_RADIUS * RADIUS_HYSTERESIS,
-                            |demon| crate::spatial::pawn_position(&demon_positions, demon),
-                            |demon| crate::spatial::pawn_order(&demon_positions, demon),
-                        )
-                    })
-                    .map_or(Threat::None, |(_, position)| Threat::At(position)),
-            });
-
-            match action {
-                FleeAction::CalmDown => {
-                    movable.speed = pace.speed(HUMAN_WALK_SPEED, style.spread);
-                    movable.to_idle(entity, &mut commands, false);
-                    pause.0.set_duration(std::time::Duration::from_secs_f32(
-                        wander_index
-                            .next(seed.0, RngDomain::Human, pawn_id.0)
-                            .random_range(HUMAN_WANDER_PAUSE.0..HUMAN_WANDER_PAUSE.1),
-                    ));
-                    pause.0.reset();
-                    // `UrgentPath` у дальнего не было — снимать нечего
-                    commands
-                        .entity(entity)
-                        .remove::<(HumanFleeTag, FleeRepath)>()
-                        .insert(HumanWanderTag);
-                }
-                FleeAction::Hold => {}
-                FleeAction::Flee { away, ban } => {
-                    // запрет — значением на месте, как у ближнего: компонент
-                    // постоянный, перенос архетипа не нужен
-                    recoil.0 = Some(ban);
-                    heading.0 = away;
-                    let step = wander_index
-                        .next(seed.0, RngDomain::Human, pawn_id.0)
-                        .random_range(FLEE_STEP.0..FLEE_STEP.1);
-                    let target = flee_target(sim_position.get(), away, step);
-                    direct_path(
-                        &walkable,
-                        entity,
-                        &mut movable,
-                        sim_position.get(),
-                        target,
-                        &mut commands,
-                    );
-                    // нет прямой — переброс: следующий срез спросит угрозу
-                    // заново (`needs_path` у стоящего держит тик решения)
-                }
+                false,
+                &style,
+                &seed,
+                FleeingPawn {
+                    entity,
+                    position: sim_position.get(),
+                    repath,
+                    pause: &mut pause,
+                    movable: &mut movable,
+                    heading: &mut heading,
+                    pace,
+                    pawn_id,
+                    wander_index: &mut wander_index,
+                    recoil: &mut recoil,
+                },
+            ) {
+                direct_path(
+                    &walkable,
+                    entity,
+                    &mut movable,
+                    sim_position.get(),
+                    target,
+                    &mut commands,
+                );
+                // нет прямой — переброс: следующий срез спросит угрозу
+                // заново (`needs_path` у стоящего держит тик решения)
             }
         } else {
             // onset паники дальних — НЕ здесь: прямой опрос сетки демонов
@@ -554,15 +506,19 @@ pub fn far_slice<const S: u8>(
                             &mut commands,
                         )
                     {
-                        if let Some(direction) = heading_towards(sim_position.get(), target_tile) {
-                            heading.0 = direction;
-                        }
-                        if first_wander {
-                            commands.entity(entity).remove::<HumanFirstWanderTag>();
-                        }
-                        recoil.0 = None;
-                        pause.0.set_duration(roll_wander_pause(rng));
-                        pause.0.reset();
+                        // хвост принятой цели — общий [`accept_wander_target`]:
+                        // курс, тег первой прогулки, запрет, пауза
+                        accept_wander_target(
+                            &mut commands,
+                            entity,
+                            target_tile,
+                            sim_position.get(),
+                            &mut heading,
+                            first_wander,
+                            &mut recoil,
+                            &mut pause,
+                            rng,
+                        );
                     } else {
                         // запретная или непрямая цель — остылка, а не холостой
                         // переброс: пешка в кармане двора билась бы в стену
@@ -615,21 +571,19 @@ pub fn far_slice<const S: u8>(
         }
         .apply_step(&mut grids, position, outcome);
 
-        // спасение за краем — та же проверка, на срезе: телеметрия не
-        // различает ярусов
-        if fleeing && escaped(sim_position.get()) {
-            commands.entity(entity).despawn();
-            telemetry.escaped += 1;
+        // спасение за краем — та же операция, на срезе после шага
+        if fleeing {
+            escape_at_border(&mut commands, &mut telemetry, entity, sim_position.get());
         }
     }
 }
 
-/// Onset паники дальних — инвертированный сбор, зеркально ближнему `panic`:
+/// Onset паники дальних — общий [`panic_pass`], зеркально ближнему `panic`;
 /// не каждая мирная пешка опрашивает сетку демонов (25k × O(1) на тик —
 /// 4.5 мс на 200k, живой замер звена №47), а каждый демон собирает соседей
-/// по сетке людей. Дальние мирные попадают в тот же сбор дважды-нет — ближний
-/// `panic` отсекает их `Without<FarTag>`, здесь наоборот `With<FarTag>`; запись
-/// перехода та же, что у ближнего, минус `UrgentPath` (заявки у дальних нет).
+/// по сетке людей. Здесь остаётся свой состав: дальние мирные (`With<FarTag>`
+/// против ближнего `Without<FarTag>`) и без срочности — `urgent = false`
+/// (заявки у дальних нет и не будет).
 #[allow(clippy::too_many_arguments)]
 pub fn far_onset(
     mut commands: Commands,
@@ -650,46 +604,16 @@ pub fn far_onset(
     mut movables: Query<(&mut Movable, &Pace, &PawnId, &mut WanderIndex)>,
 ) {
     let _measure = SimMeasure::new(&mut diagnostics, &SIM_PANIC_MS);
-    // дедуп между демонами: дальнего в двух радиусах паникуем один раз
-    let mut panicked: bevy::platform::collections::HashSet<Entity> =
-        bevy::platform::collections::HashSet::default();
-    for demon_position in &demons {
-        humans.for_each_in_cells_around(demon_position.get(), HUMAN_PANIC_RADIUS, |human| {
-            if panicked.contains(&human) {
-                return;
-            }
-            let Ok(human_position) = wanderers.get(human) else {
-                return;
-            };
-            if human_position.get().distance_squared(demon_position.get())
-                <= HUMAN_PANIC_RADIUS * HUMAN_PANIC_RADIUS
-            {
-                panicked.insert(human);
-            }
-        });
-    }
-    for &entity in &panicked {
-        // промах запроса невозможен по построению (сущность из `wanderers`);
-        // `expect`, а не молчаливый дефолт — тот же довод, что у `panic`
-        let (mut movable, pace, pawn_id, mut wander_index) = movables
-            .get_mut(entity)
-            .expect("у дальнего гуляющего нет Movable/Pace/PawnId/WanderIndex");
-        movable.speed = pace.speed(HUMAN_FLEE_SPEED, style.spread);
-        let period = wander_index
-            .next(seed.0, RngDomain::Human, pawn_id.0)
-            .random_range(FLEE_REPATH_PERIOD);
-        let mut repath = FleeRepath::default();
-        repath
-            .0
-            .set_duration(std::time::Duration::from_secs_f32(period));
-        repath.0.almost_finish();
-        commands
-            .entity(entity)
-            .remove::<HumanWanderTag>()
-            // без `UrgentPath`: заявки у дальнего нет и не будет, а срочность
-            // без заявки — маркер, который никто не прочтёт
-            .insert((HumanFleeTag, repath));
-    }
+    panic_pass(
+        &mut commands,
+        &humans,
+        &demons,
+        &wanderers,
+        &mut movables,
+        &style,
+        &seed,
+        false,
+    );
 }
 
 /// Путь-прямая: цель видима с текущей точки — путь из неё одной, состояние

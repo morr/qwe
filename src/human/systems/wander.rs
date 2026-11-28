@@ -2,13 +2,14 @@ use bevy::prelude::*;
 use rand::RngExt;
 
 use super::in_recoil_cone;
+use crate::human::behavior::accept_wander_target;
 use crate::human::components::{
     Human, HumanFirstWanderTag, HumanWanderTag, PanicRecoil, WanderHeading, WanderPause,
 };
 use crate::human::lod::FarTag;
 use crate::map::osm::{MapData, PolyArea};
 use crate::movement::{
-    Movable, NeedsWanderTarget, SimPosition, assert_ready_to_pick, heading_towards, point_in_cone,
+    Movable, NeedsWanderTarget, SimPosition, assert_ready_to_pick, point_in_cone,
     request_wander_path,
 };
 use crate::navigation::Backend;
@@ -83,7 +84,8 @@ fn pick_building_ahead(
 
 /// Куда человек хочет попасть на этом шаге — вся видовая политика мирного
 /// блуждания; обвязка (заявка на путь, курс, снятие тегов, пауза) остаётся в
-/// [`pick_wander_targets`].
+/// [`pick_wander_targets`], её удачный хвост — общий
+/// [`accept_wander_target`](crate::human::behavior::accept_wander_target).
 ///
 /// 80% идят «по делам» к случайному зданию города (длинные маршруты, настоящая
 /// нагрузка на pathfinding), 20% гуляют в 20–40 м от себя. Первая цель после
@@ -287,21 +289,17 @@ pub fn pick_wander_targets(
         ) else {
             continue;
         };
-        // курс — по фактически выбранной цели, следующая пойдёт от него
-        if let Some(direction) = heading_towards(sim_position.get(), target_tile) {
-            heading.0 = direction;
-        }
 
-        if is_first_wander {
-            commands.entity(entity).remove::<HumanFirstWanderTag>();
-        }
-        // запрет живёт ровно до первой удачной цели — гасится записью на
-        // месте: компонент постоянный (`#[require]` у `Human`), и снятие
-        // командой перегоняло бы человека между архетипами на каждом выборе
-        recoil.0 = None;
-
-        // следующая пауза — уже после прибытия
-        pause.0.set_duration(roll_wander_pause(rng));
-        pause.0.reset();
+        accept_wander_target(
+            &mut commands,
+            entity,
+            target_tile,
+            sim_position.get(),
+            &mut heading,
+            is_first_wander,
+            &mut recoil,
+            &mut pause,
+            rng,
+        );
     }
 }

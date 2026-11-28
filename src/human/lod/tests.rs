@@ -4,10 +4,12 @@ use bevy::ecs::system::RunSystemOnce;
 
 use super::*;
 use crate::grid::world_to_tile;
-use crate::human::behavior::{flee as near_flee, panic as near_panic};
+use crate::human::behavior::{FLEE_REPATH_PERIOD, flee as near_flee, panic as near_panic};
 use crate::human::components::HumanFirstWanderTag;
+use crate::human::decide::{FLEE_STEP, flee_target};
 use crate::movement::PathfindingRequest;
 use crate::rng::decision_stream;
+use crate::settings::{HUMAN_FLEE_SPEED, HUMAN_WALK_SPEED, HUMAN_WANDER_PAUSE};
 
 /// Кадр двора: центр карты, зум внутрь города, полкадра 300 м. Пешки
 /// дальше ~360 м (300 · VIEW_MARGIN) — вне кадра с запасом.
@@ -466,8 +468,9 @@ fn a_slice_system_touches_only_its_own_slice() {
     );
 }
 
-/// Дальнее бегство: тот же вектор «от демона» и путь-прямая, но БЕЗ
-/// `UrgentPath` — срочность имеет смысл только у заявки, которой нет.
+/// Тест различий яруса (план К3, «повторные пины»): бегство ступенью общее
+/// ([`flee_pass`]), маршрутом ярусы расходятся — путь-прямая без заявки — и
+/// БЕЗ `UrgentPath`: срочность имеет смысл только у заявки, которой нет.
 #[test]
 fn a_far_runner_flees_along_a_direct_path() {
     let mut app = lod_yard(0.2);
@@ -499,8 +502,9 @@ fn a_far_runner_flees_along_a_direct_path() {
     );
 }
 
-/// Дальняя пешка паникует от демона в ячейках — теми же записями, что
-/// ближняя паника, минус срочность и заявка.
+/// Тест различий яруса (план К3, «повторные пины»): сбор паники ступенью
+/// общий ([`panic_pass`]), записью перехода ярусы расходятся только
+/// срочностью — у дальнего заявки нет, и `UrgentPath` не вставляется.
 #[test]
 fn a_far_wanderer_panics_from_a_demon_in_the_cells() {
     let mut app = lod_yard(0.2);
