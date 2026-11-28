@@ -279,3 +279,523 @@ impl PawnEdit<'_, '_, '_> {
         grids.moved(self.entity, self.species, was_at, to);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    //! Дверь проверяется значениями, без `App`: мир с сетками обоих видов,
+    //! компоненты пешки — запросом, метод двери применяется, команды
+    //! применяются обратно. Содержание сетки проверяется публичным поиском по
+    //! одной ячейке (`holds`) — поля сетки закрыты её модулю, и побайтовое
+    //! сравнение с эталонной вставкой по живым позициям остаётся пином самой
+    //! сетки (`spatial.rs`); здесь проверяется дверь — каждый вид переезда
+    //! ведёт и концы интерполяции, и сетку вида.
+
+    use bevy::ecs::system::SystemState;
+
+    use super::*;
+    use crate::movement::components::{MovableState, NeedsWanderTarget};
+    use crate::spatial::CELL_SIZE;
+
+    /// Пустой мир с обеими сетками.
+    fn yard() -> World {
+        let mut world = World::new();
+        world.insert_resource(SpatialGrid::<Human>::default());
+        world.insert_resource(SpatialGrid::<Demon>::default());
+        world
+    }
+
+    /// Пешка вида `species` в точке `at`, уже вставленная в свою сетку —
+    /// сетка в игре встречает пешку на спавне (observer `On<Add>`).
+    fn spawn_pawn(world: &mut World, at: Vec2, species: Species) -> Entity {
+        let entity = world
+            .spawn((
+                Movable::new(1.0),
+                SimPosition::new(at),
+                PreviousSimPosition::new(at),
+                species,
+            ))
+            .id();
+        match species {
+            Species::Human => {
+                world
+                    .resource_mut::<SpatialGrid<Human>>()
+                    .insert(entity, at);
+            }
+            Species::Demon => {
+                world
+                    .resource_mut::<SpatialGrid<Demon>>()
+                    .insert(entity, at);
+            }
+        }
+        entity
+    }
+
+    /// Прогон одного метода двери: компоненты пешки — запросом, метод
+    /// применяется к [`PawnEdit`] и обеим сеткам, команды применяются обратно
+    /// в мир.
+    fn edit(
+        world: &mut World,
+        entity: Entity,
+        species: Option<Species>,
+        apply: impl FnOnce(&mut PawnEdit, &mut PawnGrids),
+    ) {
+        let mut params = SystemState::<(
+            Commands,
+            Option<ResMut<SpatialGrid<Human>>>,
+            Option<ResMut<SpatialGrid<Demon>>>,
+            Query<(&mut Movable, &mut SimPosition, &mut PreviousSimPosition)>,
+        )>::new(world);
+        let (mut commands, humans, demons, mut pawns) = params.get_mut(world).unwrap();
+        let Ok((mut movable, mut sim_position, mut previous)) = pawns.get_mut(entity) else {
+            panic!("пешка {entity} потеряла компоненты движения");
+        };
+        let mut grids = PawnGrids { humans, demons };
+        apply(
+            &mut PawnEdit {
+                entity,
+                movable: &mut movable,
+                sim_position: &mut sim_position,
+                previous: &mut previous,
+                commands: &mut commands,
+                species,
+            },
+            &mut grids,
+        );
+        params.apply(world);
+    }
+
+    /// Вылить накопленное в сетки — отдельным прогоном, как `assign_lod_tiers`
+    /// делает после своего обхода.
+    fn flush(world: &mut World, deferred: &mut DeferredRelocations) {
+        let mut params = SystemState::<(
+            Option<ResMut<SpatialGrid<Human>>>,
+            Option<ResMut<SpatialGrid<Demon>>>,
+        )>::new(world);
+        let (humans, demons) = params.get_mut(world).unwrap();
+        let mut grids = PawnGrids { humans, demons };
+        deferred.flush(&mut grids);
+        params.apply(world);
+    }
+
+    /// Ведёт ли сетка вида `T` кого-нибудь в ячейке точки `pos` (радиус 0 —
+    /// ровно одна ячейка).
+    fn holds<T: Send + Sync + 'static>(world: &World, pos: Vec2) -> bool {
+        world
+            .resource::<SpatialGrid<T>>()
+            .any_in_cells_around(pos, 0.0)
+    }
+
+    fn position_of(world: &World, entity: Entity) -> Vec2 {
+        world.get::<SimPosition>(entity).unwrap().get()
+    }
+
+    fn previous_of(world: &World, entity: Entity) -> Vec2 {
+        world.get::<PreviousSimPosition>(entity).unwrap().get()
+    }
+
+    // --- шаг ---
+
+    /// Шаг ставит прошлой позицией точку на начало шага (интерполяция довозит
+    /// шаг до экрана) и отчётит сетке вида переезд.
+    #[test]
+    fn a_step_moves_both_ends_and_reports_the_grid() {
+        let mut world = yard();
+        let at = Vec2::new(90.0, 90.0);
+        let stepped_to = at + Vec2::X * (CELL_SIZE * 3.0);
+        let pawn = spawn_pawn(&mut world, at, Species::Human);
+
+        edit(&mut world, pawn, Some(Species::Human), |pawn, grids| {
+            pawn.apply_step(grids, stepped_to, StepOutcome::Moved);
+        });
+
+        assert_eq!(position_of(&world, pawn), stepped_to);
+        assert_eq!(
+            previous_of(&world, pawn),
+            at,
+            "прошлой позицией стала точка на начало шага"
+        );
+        assert!(
+            holds::<Human>(&world, stepped_to),
+            "сетка ведёт новое место"
+        );
+        assert!(!holds::<Human>(&world, at), "старая ячейка опустела");
+    }
+
+    /// Шаг, не сдвинувший пешку, не притворяется шагом: оба конца стоят на
+    /// месте и сеточная запись не роняется.
+    #[test]
+    fn a_step_that_moved_nowhere_leaves_the_world_as_it_stood() {
+        let mut world = yard();
+        let at = Vec2::new(90.0, 90.0);
+        let pawn = spawn_pawn(&mut world, at, Species::Human);
+
+        edit(&mut world, pawn, Some(Species::Human), |pawn, grids| {
+            pawn.apply_step(grids, at, StepOutcome::Moved);
+        });
+
+        assert_eq!(position_of(&world, pawn), at);
+        assert_eq!(
+            previous_of(&world, pawn),
+            at,
+            "оба конца — одна точка: пешка стоит"
+        );
+        assert!(
+            holds::<Human>(&world, at),
+            "сетка не потеряла стоящую пешку"
+        );
+    }
+
+    /// Приход сводит оба конца на итоговой точке и снимает движение:
+    /// состояние — простой, следующую цель выбирает поведение.
+    #[test]
+    fn an_arrived_step_collapses_both_ends_and_drops_to_idle() {
+        let mut world = yard();
+        let at = Vec2::new(90.0, 90.0);
+        let stepped_to = at + Vec2::X * (CELL_SIZE * 3.0);
+        let pawn = spawn_pawn(&mut world, at, Species::Human);
+
+        edit(&mut world, pawn, Some(Species::Human), |pawn, grids| {
+            pawn.apply_step(
+                grids,
+                stepped_to,
+                StepOutcome::Arrived {
+                    destination_reached: true,
+                },
+            );
+        });
+
+        assert_eq!(position_of(&world, pawn), stepped_to);
+        assert_eq!(
+            previous_of(&world, pawn),
+            position_of(&world, pawn),
+            "оба конца сходятся: пешка больше не движется"
+        );
+        assert_eq!(
+            world.get::<Movable>(pawn).unwrap().state,
+            MovableState::Idle
+        );
+        assert!(world.get::<NeedsWanderTarget>(pawn).is_some());
+    }
+
+    /// Докат, упёршийся в непроходимое (`Halted`), сводит оба конца и снимает
+    /// маркер движения — у этого останова состояние меняет не `Movable`, а
+    /// тег.
+    #[test]
+    fn a_halted_step_collapses_both_ends_and_drops_the_moving_tag() {
+        let mut world = yard();
+        let at = Vec2::new(90.0, 90.0);
+        let stepped_to = at + Vec2::X * (CELL_SIZE * 3.0);
+        let pawn = world
+            .spawn((
+                Movable::new(1.0),
+                SimPosition::new(at),
+                PreviousSimPosition::new(at),
+                MovableStateMovingTag,
+                Species::Human,
+            ))
+            .id();
+        world.resource_mut::<SpatialGrid<Human>>().insert(pawn, at);
+
+        edit(&mut world, pawn, Some(Species::Human), |pawn, grids| {
+            pawn.apply_step(grids, stepped_to, StepOutcome::Halted);
+        });
+
+        assert_eq!(position_of(&world, pawn), stepped_to);
+        assert_eq!(previous_of(&world, pawn), position_of(&world, pawn));
+        assert!(
+            world.get::<MovableStateMovingTag>(pawn).is_none(),
+            "маркер движения снят"
+        );
+    }
+
+    // --- телепорт ---
+
+    /// Телепорт (спасение) сводит оба конца на новой точке и переставляет
+    /// пешку в сетке вида: место сменилось скачком, старую ячейку надо найти
+    /// и вычистить — `insert`, не `moved`.
+    #[test]
+    fn a_teleport_moves_both_ends_into_the_grid() {
+        let mut world = yard();
+        let at = Vec2::new(90.0, 90.0);
+        let free = at + Vec2::new(CELL_SIZE * 3.0, CELL_SIZE * 2.0);
+        let pawn = spawn_pawn(&mut world, at, Species::Human);
+
+        edit(&mut world, pawn, Some(Species::Human), |pawn, grids| {
+            pawn.teleport(grids, free);
+        });
+
+        assert_eq!(position_of(&world, pawn), free);
+        assert_eq!(
+            previous_of(&world, pawn),
+            free,
+            "оба конца сходятся на новом месте"
+        );
+        assert!(holds::<Human>(&world, free));
+        assert!(!holds::<Human>(&world, at), "старая ячейка вычищена");
+    }
+
+    /// Телепорт на месте (смена яруса LOD не двигает пешку) не переезжает:
+    /// сетка остаётся при своём — даже когда ей приписали пешку заново.
+    #[test]
+    fn a_teleport_in_place_is_not_a_move_for_the_grid() {
+        let mut world = yard();
+        let at = Vec2::new(90.0, 90.0);
+        let pawn = spawn_pawn(&mut world, at, Species::Human);
+        // без вычистки проверка была бы бессильной: и insert, и пропуск
+        // оставили бы сетку с пешкой
+        world.resource_mut::<SpatialGrid<Human>>().remove(pawn);
+
+        edit(&mut world, pawn, Some(Species::Human), |pawn, grids| {
+            pawn.teleport(grids, at);
+        });
+
+        assert_eq!(position_of(&world, pawn), at);
+        assert_eq!(previous_of(&world, pawn), at);
+        assert!(
+            !holds::<Human>(&world, at),
+            "телепорт на месте не вставляет пешку заново"
+        );
+    }
+
+    /// Отложенный телепорт пишет концы сразу (экран не ждёт конца прохода),
+    /// но в сетку попадает только после [`DeferredRelocations::flush`] —
+    /// promote держит сетку занятой своим обходом.
+    #[test]
+    fn a_deferred_teleport_reaches_the_grid_only_on_flush() {
+        let mut world = yard();
+        let at = Vec2::new(90.0, 90.0);
+        let free = at + Vec2::new(CELL_SIZE * 3.0, CELL_SIZE * 2.0);
+        let pawn = spawn_pawn(&mut world, at, Species::Human);
+        let mut deferred = DeferredRelocations::default();
+
+        edit(&mut world, pawn, Some(Species::Human), |pawn, _| {
+            pawn.teleport_deferred(&mut deferred, free);
+        });
+
+        assert_eq!(position_of(&world, pawn), free, "концы написаны сразу");
+        assert_eq!(previous_of(&world, pawn), free);
+        assert!(
+            holds::<Human>(&world, at),
+            "до flush сетка держит старое место"
+        );
+        assert!(
+            !holds::<Human>(&world, free),
+            "до flush сетка не знает нового"
+        );
+
+        flush(&mut world, &mut deferred);
+
+        assert!(
+            holds::<Human>(&world, free),
+            "после flush сетка знает новое место"
+        );
+        assert!(!holds::<Human>(&world, at));
+    }
+
+    // --- толчок ---
+
+    /// Толчок стоящей пешки сводит оба конца на новом месте — интерполяция не
+    /// тянет её к точке прошлого тика.
+    #[test]
+    fn a_push_of_a_pawn_that_did_not_step_collapses_both_ends() {
+        let mut world = yard();
+        let at = Vec2::new(90.0, 90.0);
+        let pushed_to = at + Vec2::X * (CELL_SIZE * 2.0);
+        let pawn = spawn_pawn(&mut world, at, Species::Human);
+
+        edit(&mut world, pawn, Some(Species::Human), |pawn, grids| {
+            pawn.push(grids, pushed_to, false);
+        });
+
+        assert_eq!(position_of(&world, pawn), pushed_to);
+        assert_eq!(
+            previous_of(&world, pawn),
+            pushed_to,
+            "стоящая пешка не тянется к точке тика назад"
+        );
+        assert!(holds::<Human>(&world, pushed_to));
+        assert!(!holds::<Human>(&world, at));
+    }
+
+    /// Толчок пешки, ходившей этим тиком, не трогает её прошлую позицию:
+    /// шаг — первый писатель тика, интерполяция доедет от точки на начало
+    /// шага (Move идёт раньше Separation).
+    #[test]
+    fn a_push_keeps_the_past_of_a_pawn_that_stepped_this_tick() {
+        let mut world = yard();
+        let at = Vec2::new(90.0, 90.0);
+        let stepped_to = at + Vec2::Y * (CELL_SIZE * 2.0);
+        let pushed_to = stepped_to + Vec2::X * (CELL_SIZE * 2.0);
+        let pawn = spawn_pawn(&mut world, at, Species::Human);
+
+        edit(&mut world, pawn, Some(Species::Human), |pawn, grids| {
+            pawn.apply_step(grids, stepped_to, StepOutcome::Moved);
+        });
+        edit(&mut world, pawn, Some(Species::Human), |pawn, grids| {
+            pawn.push(grids, pushed_to, true);
+        });
+
+        assert_eq!(position_of(&world, pawn), pushed_to);
+        assert_eq!(
+            previous_of(&world, pawn),
+            at,
+            "прошлая позиция осталась точкой на начало шага"
+        );
+        assert!(holds::<Human>(&world, pushed_to));
+        assert!(
+            !holds::<Human>(&world, stepped_to),
+            "толчок переотчитал сетку"
+        );
+    }
+
+    // --- вид ---
+
+    /// Пешка без вида (`None`) в сетки не попадает — семантика отладочного
+    /// ходока, только теперь в одном месте двери.
+    #[test]
+    fn a_pawn_without_a_species_reports_no_grid() {
+        let mut world = yard();
+        let at = Vec2::new(90.0, 90.0);
+        let stepped_to = at + Vec2::X * (CELL_SIZE * 3.0);
+        let walker = world
+            .spawn((
+                Movable::new(1.0),
+                SimPosition::new(at),
+                PreviousSimPosition::new(at),
+            ))
+            .id();
+
+        edit(&mut world, walker, None, |pawn, grids| {
+            pawn.apply_step(grids, stepped_to, StepOutcome::Moved);
+        });
+
+        assert_eq!(position_of(&world, walker), stepped_to);
+        assert!(!holds::<Human>(&world, stepped_to));
+        assert!(!holds::<Demon>(&world, stepped_to));
+    }
+
+    /// Демон отчётит свою сетку — сеток две, и вид решает, в какую.
+    #[test]
+    fn a_demon_step_reports_the_demon_grid() {
+        let mut world = yard();
+        let at = Vec2::new(90.0, 90.0);
+        let stepped_to = at + Vec2::X * (CELL_SIZE * 3.0);
+        let pawn = spawn_pawn(&mut world, at, Species::Demon);
+
+        edit(&mut world, pawn, Some(Species::Demon), |pawn, grids| {
+            pawn.apply_step(grids, stepped_to, StepOutcome::Moved);
+        });
+
+        assert!(
+            holds::<Demon>(&world, stepped_to),
+            "демон в демонской сетке"
+        );
+        assert!(!holds::<Demon>(&world, at));
+        assert!(
+            !holds::<Human>(&world, stepped_to),
+            "демон не попадает в людскую сетку"
+        );
+    }
+
+    /// Тест-двор «сетка ≡ мир»: пешки ведутся дверью через один тик — шаг,
+    /// приход, толчок и спасение-телепорт — и обе сетки совпадают с миром:
+    /// каждая живая пешка вида найдена у живой точки, ни одна покинутая
+    /// ячейка не держит призрака, пешка без вида в сетках не числится.
+    /// Эталон — сетка, собранная вставками по живым позициям, — сверяется
+    /// публичным поиском по ячейкам; пин побайтового эквивалентности — в
+    /// `spatial.rs`, где поле сетки доступно.
+    #[test]
+    fn the_grids_keep_up_with_the_world_through_a_step_a_push_and_a_rescue() {
+        let mut world = yard();
+        // старты — по разным ячейкам, чтобы поиск по одной ячейке был точным
+        let start = Vec2::new(90.0, 90.0);
+        let spots = [
+            start,
+            start + Vec2::new(CELL_SIZE * 2.0, CELL_SIZE * 4.0),
+            start + Vec2::new(CELL_SIZE * 6.0, CELL_SIZE * 1.0),
+            start + Vec2::new(CELL_SIZE * 3.0, CELL_SIZE * 7.0),
+            start + Vec2::new(CELL_SIZE * 1.0, CELL_SIZE * 7.0),
+        ];
+        let stepper = spawn_pawn(&mut world, spots[0], Species::Human);
+        let fleer = spawn_pawn(&mut world, spots[1], Species::Human);
+        let demon = spawn_pawn(&mut world, spots[2], Species::Demon);
+        let walker = world
+            .spawn((
+                Movable::new(1.0),
+                SimPosition::new(spots[3]),
+                PreviousSimPosition::new(spots[3]),
+            ))
+            .id();
+        let promoted = spawn_pawn(&mut world, spots[4], Species::Human);
+
+        // один тик двери: шаг, приход, толчок, отложенное спасение
+        let steppers_end = spots[0] + Vec2::X * (CELL_SIZE * 2.0);
+        edit(&mut world, stepper, Some(Species::Human), |pawn, grids| {
+            pawn.apply_step(grids, steppers_end, StepOutcome::Moved);
+        });
+        let fleers_end = spots[1] + Vec2::Y * (CELL_SIZE * 2.0);
+        edit(&mut world, fleer, Some(Species::Human), |pawn, grids| {
+            pawn.apply_step(
+                grids,
+                fleers_end,
+                StepOutcome::Arrived {
+                    destination_reached: true,
+                },
+            );
+        });
+        let demons_end = spots[2] - Vec2::X * (CELL_SIZE * 2.0);
+        edit(&mut world, demon, Some(Species::Demon), |pawn, grids| {
+            pawn.push(grids, demons_end, false);
+        });
+        let rescue_spot = spots[3] + Vec2::new(CELL_SIZE * 2.0, -CELL_SIZE * 2.0);
+        let mut deferred = DeferredRelocations::default();
+        edit(&mut world, promoted, Some(Species::Human), |pawn, _| {
+            pawn.teleport_deferred(&mut deferred, rescue_spot);
+        });
+        flush(&mut world, &mut deferred);
+
+        // мир: каждая живая пешка вида — у живой точки
+        assert!(holds::<Human>(&world, steppers_end));
+        assert!(holds::<Human>(&world, fleers_end));
+        assert!(holds::<Demon>(&world, demons_end));
+        assert!(holds::<Human>(&world, rescue_spot));
+        // …и только у живой: покинутые ячейки пусты
+        assert!(!holds::<Human>(&world, spots[0]));
+        assert!(!holds::<Human>(&world, spots[1]));
+        assert!(!holds::<Demon>(&world, spots[2]));
+        assert!(!holds::<Human>(&world, spots[4]));
+        // пешка без вида нигде не числится — ни на месте, ни в приписке
+        assert!(!holds::<Human>(&world, spots[3]));
+        assert!(!holds::<Demon>(&world, spots[3]));
+        assert_eq!(
+            position_of(&world, walker),
+            spots[3],
+            "пешка без вида не тронута"
+        );
+
+        // концы интерполяции согласованы с каждым видом переезда
+        assert_eq!(
+            previous_of(&world, stepper),
+            spots[0],
+            "шаг тянет интерполяцию от точки на начало шага"
+        );
+        assert_eq!(position_of(&world, fleer), fleers_end);
+        assert_eq!(
+            previous_of(&world, fleer),
+            fleers_end,
+            "приход сводит концы"
+        );
+        assert_eq!(position_of(&world, demon), demons_end);
+        assert_eq!(
+            previous_of(&world, demon),
+            demons_end,
+            "толчок стоящего сводит концы"
+        );
+        assert_eq!(position_of(&world, promoted), rescue_spot);
+        assert_eq!(
+            previous_of(&world, promoted),
+            rescue_spot,
+            "спасение сводит концы"
+        );
+    }
+}
