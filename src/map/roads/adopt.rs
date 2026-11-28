@@ -9,7 +9,10 @@
 
 use bevy::prelude::*;
 
-use super::{DrawnPieces, RoadLayerTag, RoadStepsBuild, StepRoadBuild, spawn_road_common_layers, spawn_road_meshes};
+use super::{
+    DrawnPieces, RoadLayerTag, RoadStepsBuild, StepRoadBuild, spawn_road_common_layers,
+    spawn_road_meshes,
+};
 use crate::map::surface::LayerMaterials;
 
 /// Сколько сборки въезд принимает в руках у вызывающего: от этого зависит,
@@ -51,6 +54,7 @@ pub enum RoadReplace {
 /// `verge_index` — ступень обочины, которая сейчас под камеру: её слои видны,
 /// её побочные выходы становятся ресурсами; у остальных ступеней они
 /// выбрасываются.
+#[allow(clippy::too_many_arguments)]
 pub fn adopt_road_build(
     commands: &mut Commands,
     meshes: &mut Assets<Mesh>,
@@ -68,7 +72,11 @@ pub fn adopt_road_build(
             commands.entity(entity).despawn();
         }
     }
-    let RoadStepsBuild { common, paint, steps } = build;
+    let RoadStepsBuild {
+        common,
+        paint,
+        steps,
+    } = build;
     if full {
         spawn_road_common_layers(commands, meshes, materials, common, paint);
     }
@@ -77,7 +85,17 @@ pub fn adopt_road_build(
         RoadHanded::CurrentStep => vec![(verge_index, one_step(steps, "пересборка"))],
         RoadHanded::MissingStep(step) => vec![(step, one_step(steps, "достройка"))],
     };
-    for (step, StepRoadBuild { layers, report, ruts, tram, pieces }) in steps {
+    for (
+        step,
+        StepRoadBuild {
+            layers,
+            report,
+            ruts,
+            tram,
+            pieces,
+        },
+    ) in steps
+    {
         let current = step == verge_index;
         if current && full {
             // линии колеи — ресурсом: по нему строится оверлей колеи; пути
