@@ -1,9 +1,11 @@
 //! Полигональный navmesh (polyanya): CDT по векторной геометрии карты вместо
 //! растеризации в тайлы. `PolymeshDebug::enabled` включён по умолчанию, поэтому
-//! обычный путь — постройка на входе в мир (`OnEnter(AppState::Playing)`,
-//! `WorldInitSet::Spawn`), асинхронная, по образцу постройки
-//! northstar-иерархии; тумблер, радиус и чанки в панели Polymesh
-//! (`ui/navigation/`) её только перезапускают из `Update`. Готовый меш и
+//! обычный путь — постройка в лейне потока загрузки (`build_polymesh_for`:
+//! ключ панели едет с артефактом), и на входе в мир меш уже готов
+//! (`set_ready`); панель, выключенная при старте загрузки, стартует постройку
+//! на входе в мир — асинхронно, по образцу постройки northstar-иерархии.
+//! Тумблер, радиус и чанки в панели Polymesh (`ui/navigation/`) перезапускают
+//! её из `Update`. Готовый меш и
 //! рисуется оверлеем, и водит пешек ([`find_path_polymesh`]), пока панель
 //! включена; пока он строится или его выключили руками, пешек водит сетка.
 //!
@@ -249,6 +251,13 @@ pub struct PolymeshBuild {
     /// без зазора. В `add_obstacle` уходят они же, но клипнутые по чанку и
     /// упрощённые.
     pub obstacles: Vec<Vec<Vec2>>,
+    /// Ключ панели, под которую строили. Прикрепляет тот, кто панель знает:
+    /// `build_polymesh_for` (лейн потока загрузки) и таск панели
+    /// (`sync_polymesh_build`) — сама постройка панель не читает. Ключ едет
+    /// с артефактом, и [`PolyNavmesh::set_ready`] штампует его, а не живую
+    /// панель: меш, построенный под радиусом A, не выдаёт себя за меш
+    /// радиуса B, каким панель стала к входу в мир.
+    built_for: BuildKey,
     grid: UVec2,
     chunk_size: Vec2,
     components: Vec<ChunkComponents>,
@@ -258,7 +267,7 @@ pub struct PolymeshBuild {
 /// Под что построен меш: всё, что меняет геометрию и потому требует
 /// перестройки. Радиус — по битам, а не по `f32`: ключ сравнивается на
 /// равенство, а не на близость.
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct BuildKey {
     radius_bits: u32,
     chunked: bool,
@@ -332,13 +341,15 @@ impl PolyNavmesh {
 
     /// Готовый меш из потока загрузки (`map/prepare.rs`): постройка отыграла
     /// до входа в мир, и `sync_polymesh_build` на входе видит `built_for`
-    /// совпадающим — таск панели не запускается. Ключ — панель, снятая на
-    /// входе в мир: смена радиуса во время загрузки разъедется с ним и
-    /// запустит обычную асинхронную пересборку.
-    pub fn set_ready(&mut self, build: PolymeshBuild, debug: &PolymeshDebug) {
+    /// совпадающим — таск панели не запускается. Штамп — артефактный: ключ
+    /// едет с мешем (`PolymeshBuild::built_for` — та панель, под которой
+    /// строили), а не читается с живой панели, какой та стала к входу в мир.
+    /// Смена радиуса во время загрузки разъедется со штампом и запустит
+    /// обычную асинхронную пересборку (пин в `tests`).
+    pub fn set_ready(&mut self, build: PolymeshBuild) {
         self.cancel_task();
+        self.built_for = build.built_for;
         self.build = Some(Arc::new(build));
-        self.built_for = BuildKey::new(debug);
         self.generation = self.generation.wrapping_add(1);
     }
 
@@ -354,7 +365,8 @@ impl PolyNavmesh {
 
 /// Постройка в потоке загрузки (`map/prepare.rs`): та же геометрия, что у
 /// таска панели, — без ECS и без отмены (отменять нечего: поток один, и его
-/// результат всегда нужен). `chunked` — тумблер чанков панели.
+/// результат всегда нужен). `chunked` — тумблер чанков панели. Радиус и
+/// тумблер здесь и есть панель потока — артефакт получает её ключ.
 pub fn build_polymesh_for(
     map: &MapData,
     agent_radius: f32,
@@ -362,7 +374,13 @@ pub fn build_polymesh_for(
 ) -> Option<PolymeshBuild> {
     let input = PolymeshInput::from_map(map);
     let chunk_meters = (!chunked).then_some(POLYMESH_FLAT_CHUNK_METERS);
-    build_polymesh(&input, agent_radius, None, chunk_meters)
+    build_polymesh(&input, agent_radius, None, chunk_meters).map(|mut built| {
+        built.built_for = BuildKey {
+            radius_bits: agent_radius.to_bits(),
+            chunked,
+        };
+        built
+    })
 }
 
 /// Постройка меша прямо из карты, без ECS и без таска — вход для офлайн-
@@ -429,7 +447,11 @@ pub fn sync_polymesh_build(
     poly.task = Some((
         key,
         AsyncComputeTaskPool::get().spawn(async move {
-            let built = build_polymesh(&input, radius, Some(&cancelled), chunk_meters);
+            let built = build_polymesh(&input, radius, Some(&cancelled), chunk_meters)
+                .map(|mut built| {
+                    built.built_for = key;
+                    built
+                });
             match &built {
                 Some(built) => {
                     let polygons: usize = built
@@ -458,10 +480,9 @@ pub fn sync_polymesh_build(
 /// эта запись (не опрос) даёт `resource_changed` оверлею.
 pub fn poll_polymesh_build(mut poly: ResMut<PolyNavmesh>) {
     let silent = poly.bypass_change_detection();
-    let Some((key, task)) = silent.task.as_mut() else {
+    let Some((_, task)) = silent.task.as_mut() else {
         return;
     };
-    let key = *key;
     let Some(built) = check_ready(task) else {
         return;
     };
@@ -471,8 +492,9 @@ pub fn poll_polymesh_build(mut poly: ResMut<PolyNavmesh>) {
     let Some(built) = built else {
         return;
     };
+    // штамп — артефактный ключ (таск прикрепил свой), не отдельная копия
+    poly.built_for = built.built_for;
     poly.build = Some(Arc::new(built));
-    poly.built_for = key;
     poly.generation = poly.generation.wrapping_add(1);
 }
 

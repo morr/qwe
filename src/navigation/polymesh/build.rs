@@ -11,7 +11,7 @@ use i_overlay::float::single::SingleFloatOverlay;
 
 use super::seams::{SeamPoints, chunk_outline, node_world, quantized, seam_points};
 use super::stitch::{components_of, stitch_chunks};
-use super::{ChunkComponents, PolymeshBuild, PolymeshInput, chunk_cell, chunk_grid};
+use super::{BuildKey, ChunkComponents, PolymeshBuild, PolymeshInput, chunk_cell, chunk_grid};
 use crate::map::footprint::{CurbCoverage, JOIN_EPSILON, fence_gaps};
 use crate::map::osm::model::{signed_ring_area, water_line_caps};
 use crate::map::parallel::in_parallel;
@@ -211,6 +211,9 @@ pub(super) fn build_polymesh(
     Some(PolymeshBuild {
         mesh,
         obstacles,
+        // ключ прикрепляет тот, кто панель знает (`build_polymesh_for`, таск
+        // панели) — сама постройка ключа не получает
+        built_for: BuildKey::default(),
         grid,
         chunk_size,
         components,

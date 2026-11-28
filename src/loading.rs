@@ -453,7 +453,6 @@ fn poll_job(
     mut texts: Query<(&mut Text, &mut TextColor), With<LoaderText>>,
     mut retry_buttons: Query<&mut Visibility, With<RetryButton>>,
     mut poly: ResMut<PolyNavmesh>,
-    debug: Res<PolymeshDebug>,
 ) {
     let mut state = job
         .0
@@ -565,11 +564,12 @@ fn poll_job(
             // пересборка из warmup-окна ушла
             commands.insert_resource(inspect);
             // полимеш построен потоком: бэкенд готов до входа в мир, и таск
-            // панели на входе не запустится — `built_for` совпадает. Смена
-            // радиуса во время загрузки разъедется с ключом и пересоберёт
-            // как раньше — асинхронно с первого кадра мира
+            // панели на входе не запустится — ключ едет с артефактом, штамп
+            // той панели, под которой строили. Смена радиуса во время
+            // загрузки разъедется со штампом и пересоберёт как раньше —
+            // асинхронно с первого кадра мира
             if let Some(build) = meshes.polymesh.take() {
-                poly.set_ready(build, &debug);
+                poly.set_ready(build);
             }
             commands.insert_resource(PreparedMeshes(meshes));
             *connecting_since = None;
