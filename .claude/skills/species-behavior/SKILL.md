@@ -61,15 +61,20 @@ own, and plan Phase 6 switched it over — pinned by the content-equivalence tes
   `SpatialGrid::moved`, which relocates only across a cell boundary — the cost scales
   with crossings, not population, **and the rule lives in the grid rather than in each
   mover**.
-- **Every `SimPosition` writer reports, for both species.** The near step
-  (`move_moving_entities`), the far slice step (`far_slice`) and the separation push go
-  through the same `moved`; a rescue is always a teleport and goes through `insert`. Of
-  the four rescue sites the full scan on a polymesh rebuild and the two on the answer
-  path thread both grids directly; the fourth — a far fleer lifted out of impassable
-  ground on promote (`assign_lod_tiers`) — cannot write during its rect walk, because
-  the walk holds the grid shared, so it collects the teleports and reports them right
-  after (pinned by `a_fleeing_pawn_rescued_on_promote_moves_in_the_grid_and_on_screen`).
-  The lunge, which moves demon `SimPosition` outside the mover system, reports in
+- **Every `SimPosition` move goes through the `PawnEdit` door (`movement/position.rs`),
+  and the door reports, for both species.** The fields are private, so a writer that
+  bypasses the door does not compile; the door has three moves — step (`apply_step`),
+  teleport (`teleport`, a rescue or a LOD tier change — `insert`, both ends collapsed)
+  and push (`push`, separation and the lunge; the past survives only for a pawn that
+  stepped this tick). The near step (`move_moving_entities`), the far slice step
+  (`far_slice`) and the separation push take the same door. Of the four rescue sites the
+  full scan on a polymesh rebuild and the two on the answer path teleport through the
+  door; the fourth — a far fleer lifted out of impassable ground on promote
+  (`assign_lod_tiers`) — cannot write during its rect walk, because the walk holds the
+  grid shared, so the door collects the teleports (`DeferredRelocations`) and the system
+  flushes them right after (pinned by
+  `a_fleeing_pawn_rescued_on_promote_moves_in_the_grid_and_on_screen`). The lunge,
+  which moves demon `SimPosition` outside the mover system, is a push and reports in
   `chase` itself.
 - **A radius wider than a cell widens the ring by itself.** The panic radius walks
   3 × 3 cells, the calm-down ring (×1.5) walks 5 × 5 — "the cell is at least the

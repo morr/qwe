@@ -1191,12 +1191,16 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   `escape`** — a human is never counted both killed and escaped in one tick.
 - **SimPosition / PreviousSimPosition** — simulation-space positions; `Transform` is
   interpolated between them in `RunFixedMainLoop`. Systems mutate `SimPosition`, **never
-  `Transform.translation.xy`**. **Each `SimPosition` writer maintains
-  `PreviousSimPosition` itself**: the step writes the tick-start point (a walker's
-  interpolation span), and collapses both ends onto the new spot when it stands, stops or
-  is pushed while standing; the demon lunge collapses onto its landing point. The
-  spawner runs in `Spawner`, before `DemonGrid`, and the step in `Move`, after
-  `HumanBehavior`, because behavior may move `SimPosition` itself (the demon lunge).
+  `Transform.translation.xy`**. **Both fields are private — position is written only
+  through the `PawnEdit` door (`movement/position.rs`)**: a move is one of three door
+  methods that maintain the interpolation ends and the species grid together. The *step*
+  writes the tick-start point (a walker's interpolation span) and collapses both ends
+  when the pawn stands, stops or is pushed while standing; the *teleport* (rescue, LOD
+  tier change) collapses both ends onto the landing point; the *push* (separation, the
+  demon lunge) writes the position whole and collapses the past only for a pawn that
+  did not step this tick. Reading stays free (`get`, `Deref`). The spawner runs in
+  `Spawner`, before `DemonGrid`, and the step in `Move`, after `HumanBehavior`, because
+  behavior may move `SimPosition` itself (the demon lunge).
 - **Movable** — `{speed, path: VecDeque<Vec2>, state, last_direction}` with `MovableState:
   Idle | Pathfinding(goal) | Moving(goal) | PathfindingError(goal)`. **Waypoints are in
   world metres, the goal is a tile** (*Polygonal routing*); `last_direction` is the heading
@@ -1217,9 +1221,10 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   broken by `PawnId`, not by traversal order** (`order_of`, called only on exact equality).
   **Both pawn grids are incremental** (observers + `SpatialGrid::moved` across cell
   boundaries) — the demon grid kept a full rebuild per tick while its population was
-  ~100, and went incremental with the ×10 cap of 3500 (plan Phase 6; **every writer of
-  `SimPosition` reports** — the step near or by far slice, the separation push, each of
-  the four rescue sites, the lunge). **The queued-wanderer grid is
+  ~100, and went incremental with the ×10 cap of 3500 (plan Phase 6; **every move goes
+  through the `PawnEdit` door, which reports to the species grid** — the step near or by
+  far slice and the separation push through `moved`, the lunge as a push, each rescue
+  teleport through `insert`). **The queued-wanderer grid is
   maintained by request-lifecycle observers alone** — a queued wanderer stands until
   dispatch and may drive away before acceptance (repath on the move), so its cell can
   go stale; that is fine, because the grid decides **whom** to read, not where they

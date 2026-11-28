@@ -29,9 +29,9 @@ turns the run off, or pawns held by the last run would stay slowed forever.
 Then: the toggle; **once per rendered frame** (it lives in `FixedUpdate`
 right after `move_moving_entities` — the only point where the tick's positions are
 final, so the push reaches the screen through interpolation; `PreviousSimPosition`
-is maintained by the writers themselves: a pawn that stepped this tick keeps the
-step's tick-start snapshot, a standing pawn gets both ends collapsed onto the
-pushed spot — but at 30x that schedule runs ~1920 ticks/s and even 0.03 ms per tick
+is written by the `PawnEdit` door (`movement/position.rs`): a pawn that stepped this
+tick keeps the step's tick-start snapshot, a standing pawn gets both ends collapsed
+onto the pushed spot — but at 30x that schedule runs ~1920 ticks/s and even 0.03 ms per tick
 would eat ~6% of a real second; ticks between runs only accumulate virtual dt, and the
 run's outputs — holds, steer, block — serve every tick until the next run: freshness is
 per-frame by charter, the one residual speed dependence, bounded at one frame of
@@ -142,9 +142,10 @@ symptom that was visible on screen:
 
 Coincident positions split along a deterministic per-entity hash axis (the
 `personal_spread` trick). A push into an impassable tile is dropped (`rescue_*` only
-catches failed path searches, it would never find a pawn squeezed into a wall); a push
-that crosses a 60 m cell boundary re-inserts the human into its grid. **Lunging demons
-(`DemonLungeTag`) are exempt entirely** — the lunge writes `SimPosition` itself and
+catches failed path searches, it would never find a pawn squeezed into a wall); the
+push reports through the `PawnEdit` door (`movement/position.rs`), and the grid's
+`moved` does the cell-boundary re-insert itself. **Lunging demons
+(`DemonLungeTag`) are exempt entirely** — the lunge is a door push and
 must close to `KILL_DISTANCE`, which is *smaller* than the demon+human radius sum;
 separation fighting it would starve kills. Corpses are outside by construction (no
 `SimPosition`). The sim is knowingly camera-dependent — the user's viewport-only
