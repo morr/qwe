@@ -8,7 +8,8 @@ mod systems;
 
 use bevy::prelude::*;
 
-use self::behavior::{
+// `acquire_slice` — наружу (crate) для пина механизма срезов
+pub(crate) use self::behavior::{
     acquire_slice, acquire_targets, chase, devour, on_demon_caught_human, pulse_devouring,
 };
 pub use self::components::{
@@ -22,6 +23,10 @@ pub use self::components::{
     WAVE_EVERY_STEP, WAVE_LEN_DEFAULT, WAVE_LEN_MAX, WAVE_LEN_MIN, WAVE_LEN_STEP,
     WAVE_SIZE_DEFAULT, WAVE_SIZE_MAX, WAVE_SIZE_MIN, WAVE_SIZE_STEP, WarpOrigin,
 };
+// `acquire_slice`/`insert_slice`/`SLICES` — для пина механизма срезов
+// (crate); SLICES существует только под тестами
+#[cfg(test)]
+pub(crate) use self::components::{SLICES, insert_slice};
 use self::horde::play_waves;
 pub use self::horde::{HORDE_WAVE_KEY, HordeSchedule};
 pub use self::look::DemonHalo;
@@ -136,24 +141,11 @@ impl Plugin for DemonPlugin {
                         .in_set(SimPipeline::Deterministic)
                         .after(pick_wander_targets)
                         .before(chase),
-                    (
-                        acquire_slice::<0>.run_if(|tick: Res<crate::determinism::SimTick>| {
-                            tick.0.is_multiple_of(ACQUIRE_SLICE_TICKS)
-                        }),
-                        acquire_slice::<1>.run_if(|tick: Res<crate::determinism::SimTick>| {
-                            tick.0 % ACQUIRE_SLICE_TICKS == 1
-                        }),
-                        acquire_slice::<2>.run_if(|tick: Res<crate::determinism::SimTick>| {
-                            tick.0 % ACQUIRE_SLICE_TICKS == 2
-                        }),
-                        acquire_slice::<3>.run_if(|tick: Res<crate::determinism::SimTick>| {
-                            tick.0 % ACQUIRE_SLICE_TICKS == 3
-                        }),
-                    )
-                        // срезы не читают писем друг друга (между собой на тике
-                        // работает один), точка синхронизации одна — перед
-                        // `chase`, читающим `ChaseTarget`
-                        .chain_ignore_deferred()
+                    // четверти acquisition — одним вызовом механизма
+                    // (`src/slices.rs`: гейты, порядок копий и список там);
+                    // точка синхронизации одна — перед `chase`, читающим
+                    // `ChaseTarget`
+                    crate::slices::slice_gated!(acquire_slice, ACQUIRE_SLICE_TICKS, [0, 1, 2, 3])
                         .in_set(SimPipeline::Live)
                         .after(pick_wander_targets)
                         .before(chase),

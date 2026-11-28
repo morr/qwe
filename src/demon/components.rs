@@ -65,11 +65,12 @@ pub const ACQUIRE_SLICE_TICKS: u64 = 4;
 
 /// Срез acquisition демона: `PawnId % ACQUIRE_SLICE_TICKS`, ставится в
 /// `spawn_demon` и живёт на демоне до конца. Маркеров K, взаимоисключающих
-/// по построению (срез пишет один сайт), и срезная система фильтруется своим:
-/// на тике `t` работает система `t % K` и обходит только свою четверть
-/// блуждающих. Const-generic, а не значение в одном компоненте, по той же
-/// причине, что у [`crate::human::lod::FarSlice`] — фильтр «равен текущему
-/// тику» не архетипен.
+/// по построению (срез пишет один сайт — вставка маркера из
+/// [`crate::slices`]), и срезная система фильтруется своим: на тике `t`
+/// работает система `t % K` и обходит только свою четверть блуждающих.
+/// Const-generic, а не значение в одном компоненте, по той же причине, что у
+/// [`crate::human::lod::FarSlice`] — фильтр «равен текущему тику» не
+/// архетипен.
 ///
 /// Под тумблером детерминизма срезов не существует — там acquisition идёт
 /// целиком каждый тик ([`crate::demon::behavior::acquire_targets`]); маркер в
@@ -77,9 +78,12 @@ pub const ACQUIRE_SLICE_TICKS: u64 = 4;
 #[derive(Component, Default)]
 pub struct DemonSlice<const S: u8>;
 
-/// Срез демона по его номеру — тот же остаток, что и у дальних людей.
-pub fn acquire_slice_of(pawn_id: u32) -> u8 {
-    (pawn_id % ACQUIRE_SLICE_TICKS as u32) as u8
+crate::slices::slice_markers! {
+    DemonSlice,
+    DemonSliceSet,
+    insert_slice,
+    ACQUIRE_SLICE_TICKS,
+    [0, 1, 2, 3],
 }
 
 /// Точка, от которой демон блуждает «наоборот» — `demon::systems::pick_wander_targets`

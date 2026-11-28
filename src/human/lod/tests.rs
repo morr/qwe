@@ -55,20 +55,15 @@ fn spawn_pawn(app: &mut App, pawn_id: u32, position: Vec2, pause_zero: bool, far
     if !far {
         return app.world_mut().spawn(bundle).id();
     }
-    // дальняя: ярус и срез ставятся по номеру
+    // дальняя: срез — тем же единственным писателем, что и на demote
+    // (механизм срезов), ярус рукой
     let id = app.world_mut().spawn(bundle).id();
-    let mut entity = app.world_mut().entity_mut(id);
-    match slice_of(pawn_id) {
-        0 => entity.insert(FarSlice::<0>),
-        1 => entity.insert(FarSlice::<1>),
-        2 => entity.insert(FarSlice::<2>),
-        3 => entity.insert(FarSlice::<3>),
-        4 => entity.insert(FarSlice::<4>),
-        5 => entity.insert(FarSlice::<5>),
-        6 => entity.insert(FarSlice::<6>),
-        _ => entity.insert(FarSlice::<7>),
+    {
+        let mut commands = app.world_mut().commands();
+        insert_slice(&mut commands, id, pawn_id);
+        commands.entity(id).insert(FarTag);
     }
-    .insert(FarTag);
+    app.world_mut().flush();
     id
 }
 

@@ -4,8 +4,8 @@ use bevy::prelude::*;
 use rand::RngExt;
 
 use crate::demon::components::{
-    ChaseTarget, Demon, DemonLungeTag, DemonSlice, DemonSpawner, DemonStyle, DemonWanderTag,
-    WarpOrigin,
+    ChaseTarget, Demon, DemonLungeTag, DemonSpawner, DemonStyle, DemonWanderTag, WarpOrigin,
+    insert_slice,
 };
 use crate::demon::horde::HordeSchedule;
 use crate::demon::look::{demon_body, halo};
@@ -215,19 +215,10 @@ pub fn spawn_demon(
         // `DespawnOnExit`
         .with_child(halo(birth.silhouettes))
         .id();
-    insert_acquire_slice(commands, demon, index as u32);
-}
-
-/// Срез acquisition ([`DemonSlice`]) ставится вместе с демоном: `PawnId`
-/// уже посчитан, маркеров K — вставка выбором, как у дальних людей
-/// (`human/lod.rs::insert_slice`).
-fn insert_acquire_slice(commands: &mut Commands, demon: Entity, pawn_id: u32) {
-    match crate::demon::components::acquire_slice_of(pawn_id) {
-        0 => commands.entity(demon).insert(DemonSlice::<0>),
-        1 => commands.entity(demon).insert(DemonSlice::<1>),
-        2 => commands.entity(demon).insert(DemonSlice::<2>),
-        _ => commands.entity(demon).insert(DemonSlice::<3>),
-    };
+    // срез acquisition ([`DemonSlice`]) ставится вместе с демоном: `PawnId`
+    // уже посчитан, маркер — единственным писателем механизма срезов
+    // (`demon/components.rs`, [`insert_slice`])
+    insert_slice(commands, demon, index as u32);
 }
 
 /// Гейт [`sync_demon_speed`]: только поле `speed`, а не весь ресурс —

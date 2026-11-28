@@ -60,8 +60,9 @@ pub struct FarTag;
 
 /// Срез дальней пешки: `PawnId % FAR_SLICE_TICKS`, ставится на demote, снимается
 /// на promote. Маркеров восемь, взаимоисключающих по построению (срез пишет
-/// один сайт — [`slice_of`]), и срезная система фильтруется своим: на тике
-/// `t` работает система `t % K` и обходит только свою восьмую дальних.
+/// один сайт — вставка маркера из [`crate::slices`]), и срезная система
+/// фильтруется своим: на тике `t` работает система `t % K` и обходит только
+/// свою восьмую дальних.
 ///
 /// const-generic, а не значение в одном компоненте, потому что фильтр «равен
 /// текущему тику» не архетипен — значение пришлось бы перебирать всем дальним
@@ -110,26 +111,12 @@ pub const LOD_TRANSITION_BATCH: usize = 2048;
 /// (тысячи) и прямоугольник кадра по людской сетке (те же тысячи).
 pub const LOD_HEARTBEAT: u32 = 4;
 
-/// Срез пешки — по её номеру, не по месту в обходе: какие пешки обрабатывает
-/// тик, не зависит от порядка спавна и смертей.
-fn slice_of(pawn_id: u32) -> u8 {
-    (pawn_id % FAR_SLICE_TICKS as u32) as u8
-}
-
-/// Поставить маркер среза — единственный писатель срезов, взаимоисключаемость
-/// маркеров держится здесь.
-fn insert_slice(commands: &mut Commands, entity: Entity, pawn_id: u32) {
-    let mut entity = commands.entity(entity);
-    match slice_of(pawn_id) {
-        0 => entity.insert(FarSlice::<0>),
-        1 => entity.insert(FarSlice::<1>),
-        2 => entity.insert(FarSlice::<2>),
-        3 => entity.insert(FarSlice::<3>),
-        4 => entity.insert(FarSlice::<4>),
-        5 => entity.insert(FarSlice::<5>),
-        6 => entity.insert(FarSlice::<6>),
-        _ => entity.insert(FarSlice::<7>),
-    };
+crate::slices::slice_markers! {
+    FarSlice,
+    FarSliceSet,
+    insert_slice,
+    FAR_SLICE_TICKS,
+    [0, 1, 2, 3, 4, 5, 6, 7],
 }
 
 /// Снять дальний набор: ярус и срез. Зовут promote и `to_corpse` — труп
@@ -137,17 +124,7 @@ fn insert_slice(commands: &mut Commands, entity: Entity, pawn_id: u32) {
 /// никто, кроме promote, не снимет. `LodDwell` не трогает: выдержка нужна и
 /// ближнему (её снимает только `to_corpse`, вместе с остальным людским).
 pub fn remove_far(commands: &mut Commands, entity: Entity) {
-    commands.entity(entity).remove::<(
-        FarTag,
-        FarSlice<0>,
-        FarSlice<1>,
-        FarSlice<2>,
-        FarSlice<3>,
-        FarSlice<4>,
-        FarSlice<5>,
-        FarSlice<6>,
-        FarSlice<7>,
-    )>();
+    commands.entity(entity).remove::<(FarTag, FarSliceSet)>();
 }
 
 /// Назначение ярусов: promote в кадр, demote за кадр, живой режим, `Update`.

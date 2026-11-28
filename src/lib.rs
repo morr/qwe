@@ -26,6 +26,7 @@ pub mod sim_time;
 // интеграционные тесты двор не собирается
 #[cfg(test)]
 pub mod sim_yard;
+pub mod slices;
 pub mod spatial;
 pub mod telemetry;
 pub mod tick_stage;

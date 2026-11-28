@@ -30,8 +30,12 @@ pub(crate) use self::corpse::{corpse_quads, reset_bake_queue};
 use self::look::{on_calm_tint, on_panic_tint};
 // камерный LOD: `FarTag`/`FAR_SLICE_TICKS` наружу — их спрашивают поштучные
 // проходы движения (`interpolate`, шаг тика) и регистрация срезных систем
-pub use self::lod::{FAR_SLICE_TICKS, FarTag, LodDwell};
-use self::lod::{assign_lod_tiers, far_onset, far_slice};
+pub use self::lod::{FAR_SLICE_TICKS, FarTag, LodDwell, far_slice};
+// `insert_slice`/`SLICES` — для пина механизма срезов (crate); SLICES
+// существует только под тестами
+#[cfg(test)]
+pub(crate) use self::lod::{SLICES, insert_slice};
+use self::lod::{assign_lod_tiers, far_onset};
 use self::soul::rise_souls;
 pub use self::soul::{SoulMote, release_soul};
 // `pick_wander_targets` наружу — им пользуется демо-сцена расталкивания
@@ -191,11 +195,9 @@ impl Plugin for HumanPlugin {
             // Дальний конвейер (onset + срезы) — отдельно от ближних, но с
             // полным порядком: расписание этого проекта не оставляет
             // конфликтующих систем без порядка («кто первый» у исполнителя —
-            // скрытое состояние; пин в tests ниже). Общий `chain` из дюжины
-            // систем ставил auto-sync-пойнт между каждой парой — до девяти
-            // применений буферов за тик; `chain_ignore_deferred` даёт тот же
-            // порядок без пойнтов: конфликт доступов и так сериализует
-            // копии. Единственный sync-пойнт — после `far_onset` (обычный
+            // скрытое состояние; пин в tests ниже). Срезы — одним вызовом
+            // механизма (`src/slices.rs`: гейты, порядок копий и список
+            // там); единственный sync-пойнт — после `far_onset` (обычный
             // `chain` наружной пары): срез обязан видеть вставленный этим
             // тиком `FleeRepath` и убегает тем же тиком, зеркально паре
             // `panic` → `flee` ближних. `.after(escape)` — порядок против
@@ -209,33 +211,11 @@ impl Plugin for HumanPlugin {
                     // onset паники дальних — инвертированный сбор (демоны ×
                     // соседи), зеркально `panic`; только `Live` — см. lod.rs
                     far_onset,
-                    (
-                        far_slice::<0>.run_if(|tick: Res<crate::determinism::SimTick>| {
-                            tick.0.is_multiple_of(FAR_SLICE_TICKS)
-                        }),
-                        far_slice::<1>.run_if(|tick: Res<crate::determinism::SimTick>| {
-                            tick.0 % FAR_SLICE_TICKS == 1
-                        }),
-                        far_slice::<2>.run_if(|tick: Res<crate::determinism::SimTick>| {
-                            tick.0 % FAR_SLICE_TICKS == 2
-                        }),
-                        far_slice::<3>.run_if(|tick: Res<crate::determinism::SimTick>| {
-                            tick.0 % FAR_SLICE_TICKS == 3
-                        }),
-                        far_slice::<4>.run_if(|tick: Res<crate::determinism::SimTick>| {
-                            tick.0 % FAR_SLICE_TICKS == 4
-                        }),
-                        far_slice::<5>.run_if(|tick: Res<crate::determinism::SimTick>| {
-                            tick.0 % FAR_SLICE_TICKS == 5
-                        }),
-                        far_slice::<6>.run_if(|tick: Res<crate::determinism::SimTick>| {
-                            tick.0 % FAR_SLICE_TICKS == 6
-                        }),
-                        far_slice::<7>.run_if(|tick: Res<crate::determinism::SimTick>| {
-                            tick.0 % FAR_SLICE_TICKS == 7
-                        }),
-                    )
-                        .chain_ignore_deferred(),
+                    crate::slices::slice_gated!(
+                        far_slice,
+                        FAR_SLICE_TICKS,
+                        [0, 1, 2, 3, 4, 5, 6, 7]
+                    ),
                 )
                     .chain()
                     .after(escape)
