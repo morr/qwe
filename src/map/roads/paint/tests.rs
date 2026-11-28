@@ -1,4 +1,5 @@
 use super::*;
+use bevy::ecs::system::RunSystemOnce;
 use i_overlay::mesh::float::outline::offset::OutlineOffset;
 use i_overlay::mesh::float::style::{LineJoin, OutlineStyle};
 
@@ -1263,4 +1264,46 @@ fn a_wear_segment_whose_rut_leaves_the_asphalt_is_dropped() {
         point.y < 0.5
     });
     assert!(pieces.is_empty());
+}
+
+/// Краска прячется по порогу **своего вида** (`PaintTag::max_zoom`), а не по
+/// номеру строки таблицы: lanes до `LANE_ZOOM_MAX`, зебры до
+/// `ZEBRA_ZOOM_MAX`, осевые с колеёй до `AXIS_ZOOM_MAX`. Сущности спавнятся с
+/// `Visibility` вручную: в голом мире нет плагина видимости bevy, который
+/// регистрирует её обязательной у `Mesh2d`.
+#[test]
+fn paint_hides_past_its_own_kind_threshold() {
+    let mut world = World::new();
+    let tags = [
+        PaintTag::Lanes,
+        PaintTag::Zebras,
+        PaintTag::Axes,
+        PaintTag::Wear,
+    ];
+    let ids: Vec<(PaintTag, Entity)> = tags
+        .into_iter()
+        .map(|tag| (tag, world.spawn((tag, Visibility::Inherited)).id()))
+        .collect();
+
+    for bucket in 0..=3usize {
+        world.insert_resource(PaintZoomBucket::at(bucket));
+        world.run_system_once(show_paint).unwrap();
+        for &(tag, id) in &ids {
+            let shown = bucket
+                <= match tag {
+                    PaintTag::Lanes => 0,
+                    PaintTag::Zebras => 1,
+                    PaintTag::Axes | PaintTag::Wear => 2,
+                };
+            assert_eq!(
+                world.get::<Visibility>(id).copied(),
+                Some(if shown {
+                    Visibility::Inherited
+                } else {
+                    Visibility::Hidden
+                }),
+                "{tag:?} на ступени {bucket}"
+            );
+        }
+    }
 }

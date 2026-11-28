@@ -4,13 +4,14 @@
 //! выключатель видимости `show_road_steps` на голом `World` по образцу
 //! `trees/tests/stream.rs`.
 
+use bevy::app::{App, Update};
 use bevy::ecs::query::QueryFilter;
 use bevy::ecs::system::{In, RunSystemOnce};
 
 use super::super::*;
 use crate::map::buildings::material::{RoofMaterial, RoofStyle};
 use crate::map::osm::fixture;
-use crate::map::roads::paint::{PaintLayer, PaintTag, PaintMaterial};
+use crate::map::roads::paint::{PaintLayer, PaintMaterial, PaintTag};
 use crate::map::surface::{
     MaterialSpec, SurfaceMaterial, SurfaceStyle, init_flat_materials, init_surface_materials,
 };
@@ -82,6 +83,12 @@ fn build_of(steps: Vec<StepRoadBuild>) -> RoadStepsBuild {
 /// Голый мир с материалами шва: ровно то, что [`LayerMaterials`] разворачивает.
 fn world_with_materials() -> World {
     let mut world = World::new();
+    seed_materials(&mut world);
+    world
+}
+
+/// Те же материалы в чужой мир — тест-двор на `App`.
+fn seed_materials(world: &mut World) {
     world.init_resource::<Assets<Mesh>>();
     world.init_resource::<Assets<ColorMaterial>>();
     world.init_resource::<Assets<SurfaceMaterial>>();
@@ -92,10 +99,21 @@ fn world_with_materials() -> World {
     world.insert_resource(RoofStyle::default());
     world.run_system_once(init_flat_materials).unwrap();
     world.run_system_once(init_surface_materials).unwrap();
-    world.run_system_once(crate::map::buildings::material::init_roof_material)
+    world
+        .run_system_once(crate::map::buildings::material::init_roof_material)
         .unwrap();
     world.run_system_once(init_crown_material).unwrap();
-    world
+}
+
+/// Улица с обочинами уже [`VERGE_MID_MAX`] (5 м): на дальней ступени широкие
+/// обочины сбрасываются, узкие остаются — у фикстуры `fixture::street` вергы
+/// нулевые, им ширина присваивается руками.
+fn narrow_street() -> MapData {
+    let mut road = fixture::street(vec![Vec2::new(100.0, 100.0), Vec2::new(600.0, 100.0)], 12.0);
+    road.verges = [3.0; 2];
+    let mut map = MapData::default();
+    map.roads.push(road);
+    map
 }
 
 /// Въезд сборки в мир дверью — обёртка для `run_system_once_with`.
@@ -109,10 +127,10 @@ fn adopt(
     world
         .run_system_once_with(
             move |build: In<RoadStepsBuild>,
-             mut commands: Commands,
-             mut meshes: ResMut<Assets<Mesh>>,
-             materials: LayerMaterials,
-             existing: Query<Entity, With<RoadLayerTag>>| {
+                  mut commands: Commands,
+                  mut meshes: ResMut<Assets<Mesh>>,
+                  materials: LayerMaterials,
+                  existing: Query<Entity, With<RoadLayerTag>>| {
                 adopt_road_build(
                     &mut commands,
                     &mut meshes,
@@ -177,8 +195,16 @@ fn the_road_enters_the_world_by_one_tail() {
         2,
         "вход: общие слои — один экземпляр"
     );
-    assert_eq!(count_of::<With<PaintTag>>(&mut world), 2, "вход: краска один раз");
-    assert_eq!(side_counts(&world), (1, 0, 1), "вход: ресурсы текущей ступени");
+    assert_eq!(
+        count_of::<With<PaintTag>>(&mut world),
+        2,
+        "вход: краска один раз"
+    );
+    assert_eq!(
+        side_counts(&world),
+        (1, 0, 1),
+        "вход: ресурсы текущей ступени"
+    );
 
     // ── Пересборка: одна ступень вместо всего с RoadLayerTag, ресурсы свежие ──
     adopt(
@@ -203,7 +229,11 @@ fn the_road_enters_the_world_by_one_tail() {
         2,
         "пересборка: краска не удвоилась (класс f4b2d7c9)"
     );
-    assert_eq!(side_counts(&world), (3, 2, 3), "пересборка: ресурсы свежей ступени");
+    assert_eq!(
+        side_counts(&world),
+        (3, 2, 3),
+        "пересборка: ресурсы свежей ступени"
+    );
 
     // ── Достройка: появляется только недостающая, ресурсы не тронуты ──
     adopt(
@@ -232,5 +262,106 @@ fn the_road_enters_the_world_by_one_tail() {
         side_counts(&world),
         (3, 2, 3),
         "достройка: побочные выходы сборки выброшены, ресурсы от пересборки"
+    );
+}
+
+// TEMP-PROBE снят: проба отделила пустые верги фикстуры от change detection —
+// ширины обочин задаются руками, достройка гоняется расписанием (ниже)
+
+/// Выключатель ступеней (`show_road_steps`): пересечение порога перекрашивает
+/// видимость ступеней и не строит ничего — обе уже в мире от входа, побочные
+/// выходы не трогаются.
+#[test]
+fn the_step_crossing_toggles_visibility_without_a_rebuild() {
+    let mut world = world_with_materials();
+    world.insert_resource(MapData::default());
+    world.insert_resource(RoadStyle::default());
+    world.insert_resource(RoadShapeOnMap::default());
+    world.insert_resource(VergeZoomBucket::at(0));
+
+    adopt(
+        &mut world,
+        build_of(vec![step(1, 0, 1), step(2, 1, 2)]),
+        RoadHanded::AllSteps,
+        RoadReplace::Nothing,
+        0,
+    );
+
+    world.run_system_once(show_road_steps).unwrap();
+    assert_eq!(
+        steps_of(&mut world),
+        vec![(0, Visibility::Visible), (1, Visibility::Hidden)],
+        "вход: видима ступень под камеру"
+    );
+
+    world.insert_resource(VergeZoomBucket::at(1));
+    world.run_system_once(show_road_steps).unwrap();
+    assert_eq!(
+        steps_of(&mut world),
+        vec![(0, Visibility::Hidden), (1, Visibility::Visible)],
+        "пересечение: обе ступени перекрашены"
+    );
+    assert_eq!(
+        count_of::<With<LodStep>>(&mut world),
+        2,
+        "переключение не достраивает ступень"
+    );
+    assert_eq!(
+        side_counts(&world),
+        (1, 0, 1),
+        "переключение не трогало ресурсы"
+    );
+}
+
+/// Достройка на пересечении: мир после пересборки несёт одну ступень, кадр
+/// пересечения собирает недостающую здесь же и уже видимую — она и есть
+/// ступень под камеру. Побочные выходы сборки выбрасываются: ресурсы
+/// остаются от пересборки. Система гоняется настоящим расписанием (`App`):
+/// между `run_system_once` в голом мире тик не двигается, и вставка бакета
+/// никогда не оказывается новее последнего прогона системы.
+#[test]
+fn the_crossing_completes_the_missing_step() {
+    let mut app = App::new();
+    {
+        let world = app.world_mut();
+        seed_materials(world);
+        world.insert_resource(narrow_street());
+        world.insert_resource(RoadStyle::default());
+        world.insert_resource(RoadShapeOnMap::default());
+        world.insert_resource(VergeZoomBucket::at(0));
+    }
+    app.add_systems(Update, show_road_steps);
+    // прогрев: в живом мире система бегает каждый кадр задолго до пересечения
+    app.update();
+
+    adopt(
+        app.world_mut(),
+        build_of(vec![step(1, 0, 1)]),
+        RoadHanded::CurrentStep,
+        RoadReplace::AllRoadLayers,
+        0,
+    );
+    assert_eq!(
+        count_of::<With<LodStep>>(app.world_mut()),
+        1,
+        "после пересборки в мире одна ступень"
+    );
+
+    app.world_mut().insert_resource(VergeZoomBucket::at(1));
+    app.update();
+    assert_eq!(
+        count_of::<With<LodStep>>(app.world_mut()),
+        2,
+        "пересечение достроило недостающую ступень"
+    );
+    assert_eq!(
+        steps_of(app.world_mut()),
+        vec![(0, Visibility::Hidden), (1, Visibility::Visible)],
+        "достроенная ступень — ступень под камеру, прежняя погашена"
+    );
+    assert_eq!(
+        side_counts(app.world()),
+        (1, 0, 1),
+        "побочные выходы достройки выброшены, ресурсы от пересборки"
     );
 }

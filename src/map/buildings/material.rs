@@ -476,3 +476,48 @@ pub fn show_roof_clutter(
         material.params.clutter = shown;
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::BuildingZoomBucket;
+    use super::*;
+    use bevy::ecs::system::RunSystemOnce;
+
+    /// Куча на крыше живёт только на ближней ступени зданий: пересечение
+    /// порога гасит юниформ `params.clutter` материала — треугольники
+    /// оборудования схлопывает шейдер, пересборки нет.
+    #[test]
+    fn roof_clutter_fades_past_the_near_bucket() {
+        let mut world = World::new();
+        world.init_resource::<Assets<RoofMaterial>>();
+        world.insert_resource(RoofStyle::default());
+        world.run_system_once(init_roof_material).unwrap();
+        let handle = world.resource::<RoofMaterialHandle>().handle();
+
+        world.insert_resource(BuildingZoomBucket::at(0));
+        world.run_system_once(show_roof_clutter).unwrap();
+        assert_eq!(
+            world
+                .resource::<Assets<RoofMaterial>>()
+                .get(&handle)
+                .unwrap()
+                .params
+                .clutter,
+            1.0,
+            "ближняя ступень: оборудование на крышах включено"
+        );
+
+        world.insert_resource(BuildingZoomBucket::at(1));
+        world.run_system_once(show_roof_clutter).unwrap();
+        assert_eq!(
+            world
+                .resource::<Assets<RoofMaterial>>()
+                .get(&handle)
+                .unwrap()
+                .params
+                .clutter,
+            0.0,
+            "дальняя ступень: юниформ погашен"
+        );
+    }
+}

@@ -1,4 +1,5 @@
 use super::*;
+use bevy::ecs::system::RunSystemOnce;
 
 /// Таблица из трёх ступеней — достаточно, чтобы увидеть все три исхода
 /// выбора: до первой границы, между границами и за последней.
@@ -34,4 +35,32 @@ fn buckets_compare_by_index() {
         ZoomBucket::<Three>::for_zoom(0.5),
         ZoomBucket::<Three>::for_zoom(1.0)
     );
+}
+
+/// `show_lod_layers` красит видимость по ступени: видна ровно та, чей индекс
+/// равен индексу бакета, остальные погашены. Сущности заходят с неверной
+/// видимостью — система правит её каждый кадр, идемпотентно.
+#[test]
+fn lod_layers_show_the_current_step() {
+    let mut world = World::new();
+    let ids: Vec<Entity> = [0usize, 1, 2]
+        .into_iter()
+        .map(|step| world.spawn((LodStep(step), Visibility::Hidden)).id())
+        .collect();
+
+    for bucket in 0..=2usize {
+        world.insert_resource(ZoomBucket::<Three>::at(bucket));
+        world.run_system_once(show_lod_layers::<Three, ()>).unwrap();
+        for (step, &id) in [0usize, 1, 2].into_iter().zip(&ids) {
+            assert_eq!(
+                world.get::<Visibility>(id).copied(),
+                Some(if step == bucket {
+                    Visibility::Visible
+                } else {
+                    Visibility::Hidden
+                }),
+                "ступень {step} при бакете {bucket}"
+            );
+        }
+    }
 }
