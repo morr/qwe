@@ -15,8 +15,8 @@ use super::*;
 use crate::human::Human;
 use crate::movement::components::{Movable, MovableReachedDestinationEvent, NeedsWanderTarget};
 use crate::movement::position::{PawnEdit, PreviousSimPosition, SimPosition};
-use crate::rng::Species;
 use crate::navigation::{Backend, Navmesh};
+use crate::rng::Species;
 use crate::spatial::SpatialGrid;
 
 /// Бэкенд с перечисленными непроходимыми тайлами; навмеш возвращается рядом —
@@ -175,11 +175,13 @@ fn a_failed_search_rescues_a_pawn_standing_on_impassable() {
     );
 
     assert_ne!(
-        sim_position.get(), stuck,
+        sim_position.get(),
+        stuck,
         "пешка вытащена с непроходимого тайла"
     );
     assert_eq!(
-        previous.get(), sim_position.get(),
+        previous.get(),
+        sim_position.get(),
         "оба конца интерполяции поправлены"
     );
     assert!(
