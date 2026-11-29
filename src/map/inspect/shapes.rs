@@ -168,13 +168,17 @@ const PIN_BORDER_ALPHA: f32 = 0.85;
 
 /// Заливка запиненных элементов одним слоем: каждый — своим цветом. Там,
 /// где элементы накрыли друг друга, заливка идёт штриховкой под 45°, полосы
-/// которой чередуют цвета накрывших элементов: перекрытие и читается как
-/// «здесь оба», и говорит, какой строке панели какой цвет принадлежит.
-/// Сплошные части поэтому вычитаются — каждый элемент рисует только то, чего
-/// не касаются другие, — полупрозрачный слой нигде не складывается вдвое.
-/// Перекрытия трёх и более штрихует первая пара, до них дотянувшаяся: полосы
-/// чередуют два из накрывших цветов, для отладочной подсветки достаточно, а
-/// полный расклад регионов по подмножествам дороже самого индекса.
+/// которой идут по кругу по цветам **всех** накрывших элементов: в тройном
+/// перекрытии три цвета, и перекрытие и читается как «здесь все трое», и
+/// говорит, каким строкам панели какие цвета принадлежат.
+///
+/// Карта делится на регионы по наборам: точка региона накрыта ровно
+/// элементами одного набора и никакими другими. Регион одного элемента —
+/// сплошной, его цветом; двух и более — штриховка. Регионы не пересекаются,
+/// поэтому полупрозрачный слой нигде не складывается вдвое. Наборов до
+/// 2ⁿ−1, но пины ставятся руками и перекрываются немногие, а ветку обрывает
+/// пустое пересечение и непересекающиеся охваты — так что обход стоит по
+/// числу наборов, которые действительно есть.
 ///
 /// `stripe` — ширина полосы, м; её считает [`pin_stripe`] из зума, поэтому
 /// пересборка слоёв при смене зума ([`sync_pinned_highlights`]) держит полосу
@@ -197,76 +201,22 @@ pub fn mesh_pins(fills: &[PinnedFill], stripe: f32, border: f32) -> MeshBuilder 
             all
         })
         .collect();
+    let bounds: Vec<(Vec2, Vec2)> = contours.iter().map(|set| box_of(set)).collect();
+    let colors: Vec<LinearRgba> = fills.iter().map(|fill| fill.color).collect();
 
-    // сплошные части: свой цвет минус все прочие пины
-    for (i, fill) in fills.iter().enumerate() {
-        let others: Vec<Contour> = contours
-            .iter()
-            .enumerate()
-            .filter(|(j, _)| *j != i)
-            .flat_map(|(_, set)| set.iter().cloned())
-            .collect();
-        if others.is_empty() {
-            for shape in &fill.shapes {
-                builder.push_polygon(&shape.outer, &shape.holes, fill.color);
-            }
-            continue;
-        }
-        for shape in
-            contours[i]
-                .clone()
-                .overlay(&others, OverlayRule::Difference, FillRule::NonZero)
-        {
-            push_shape(&mut builder, shape, fill.color);
-        }
-    }
-
-    // перекрытия парами: пересечение, минус уже заштрихованное, штрихами
-    let bounds: Vec<(Vec2, Vec2)> = contours
-        .iter()
-        .map(|set| {
-            set.iter().map(contour_bounds).fold(
-                (Vec2::INFINITY, Vec2::NEG_INFINITY),
-                |(a0, a1), (b0, b1)| (a0.min(b0), a1.max(b1)),
-            )
-        })
-        .collect();
-    let mut hatched: Vec<Contour> = Vec::new();
-    for i in 0..fills.len() {
-        for j in (i + 1)..fills.len() {
-            let (a_low, a_high) = bounds[i];
-            let (b_low, b_high) = bounds[j];
-            if a_high.x < b_low.x || b_high.x < a_low.x || a_high.y < b_low.y || b_high.y < a_low.y
-            {
-                continue;
-            }
-            let overlap: Vec<Shape> = contours[i].clone().overlay(
-                &contours[j],
-                OverlayRule::Intersect,
-                FillRule::NonZero,
-            );
-            if overlap.is_empty() {
-                continue;
-            }
-            let overlap: Vec<Shape> = if hatched.is_empty() {
-                overlap
-            } else {
-                overlap
-                    .into_iter()
-                    .flatten()
-                    .collect::<Vec<Contour>>()
-                    .overlay(&hatched, OverlayRule::Difference, FillRule::NonZero)
-            };
-            for shape in &overlap {
-                if shape_area(shape) < MIN_HATCH_AREA {
-                    // клякса без своей полосы — сплошным цветом пары
-                    push_shape(&mut builder, shape.clone(), fills[i].color);
-                } else {
-                    hatch_shape(&mut builder, shape, stripe, fills[i].color, fills[j].color);
-                }
-            }
-            hatched.extend(overlap.into_iter().flatten());
-        }
+    // регионы «ровно этот набор»: для каждого элемента — набор из него одного,
+    // оттуда ветки с элементами, чьи охваты соприкасаются с уже набранным
+    let walk = RegionWalk {
+        contours: &contours,
+        bounds: &bounds,
+        colors: &colors,
+        stripe,
+    };
+    let mut members = Vec::new();
+    for (i, set) in contours.iter().enumerate() {
+        members.push(i);
+        walk.regions(set.clone(), i + 1, &mut members, &mut builder);
+        members.pop();
     }
 
     // рамки: у каждого пина своя, по его полным контурам — и пересечение
@@ -283,7 +233,88 @@ pub fn mesh_pins(fills: &[PinnedFill], stripe: f32, border: f32) -> MeshBuilder 
     builder
 }
 
-/// Рамка пина: обводка всех колец его формы плотным цветом заливки. Полоса
+/// Охват набора контуров: `(мин, макс)`.
+fn box_of(contours: &[Contour]) -> (Vec2, Vec2) {
+    contours.iter().map(contour_bounds).fold(
+        (Vec2::INFINITY, Vec2::NEG_INFINITY),
+        |(a0, a1), (b0, b1)| (a0.min(b0), a1.max(b1)),
+    )
+}
+
+/// Соприкасаются ли два охвата (включая общий край).
+fn boxes_touch(a: (Vec2, Vec2), b: (Vec2, Vec2)) -> bool {
+    a.1.x >= b.0.x && b.1.x >= a.0.x && a.1.y >= b.0.y && b.1.y >= a.0.y
+}
+
+/// Обход регионов [`mesh_pins`] по наборам элементов: для каждого набора —
+/// его регион, точки, накрытые ровно элементами этого набора.
+struct RegionWalk<'a> {
+    contours: &'a [Vec<Contour>],
+    bounds: &'a [(Vec2, Vec2)],
+    colors: &'a [LinearRgba],
+    stripe: f32,
+}
+
+impl RegionWalk<'_> {
+    /// Один узел обхода. `acc` — пересечение контуров элементов из `members`
+    /// (растущий стек обхода); элементы для продолжения ищутся с индекса
+    /// `start`, так что каждый набор строится один раз, в порядке индексов.
+    /// Регион узла — `acc` минус все элементы вне набора. Пустой регион узла
+    /// ветку не обрывает: при двух одинаковых формах оба одиночных региона
+    /// пусты, а их общий набор строится именно продолжением этой ветки;
+    /// обрывает только пустое пересечение.
+    fn regions(
+        &self,
+        acc: Vec<Contour>,
+        start: usize,
+        members: &mut Vec<usize>,
+        builder: &mut MeshBuilder,
+    ) {
+        let acc_box = box_of(&acc);
+        let outside: Vec<Contour> = (0..self.contours.len())
+            .filter(|j| !members.contains(j) && boxes_touch(acc_box, self.bounds[*j]))
+            .flat_map(|j| self.contours[j].iter().cloned())
+            .collect();
+        let region = if outside.is_empty() {
+            vec![acc.clone()]
+        } else {
+            acc.clone()
+                .overlay(&outside, OverlayRule::Difference, FillRule::NonZero)
+        };
+        let set_colors: Vec<LinearRgba> = members.iter().map(|&i| self.colors[i]).collect();
+        for shape in region {
+            if members.len() == 1 {
+                // сплошная часть: свой цвет минус все прочие пины
+                push_shape(builder, shape, set_colors[0]);
+            } else if shape_area(&shape) < MIN_HATCH_AREA {
+                // клякса без своей полосы — сплошным первым цветом набора
+                push_shape(builder, shape, set_colors[0]);
+            } else {
+                hatch_shape(builder, &shape, self.stripe, &set_colors);
+            }
+        }
+
+        for j in start..self.contours.len() {
+            if !boxes_touch(acc_box, self.bounds[j]) {
+                continue;
+            }
+            let intersection: Vec<Shape> =
+                acc.overlay(&self.contours[j], OverlayRule::Intersect, FillRule::NonZero);
+            if intersection.is_empty() {
+                continue;
+            }
+            members.push(j);
+            self.regions(
+                intersection.into_iter().flatten().collect(),
+                j + 1,
+                members,
+                builder,
+            );
+            members.pop();
+        }
+    }
+}
+
 /// обводки вокруг замкнутого кольца — аннулус: `stroke` возвращает внешнее
 /// кольцо и дырку, дырка идёт в полигон дыркой, а не второй сплошной
 /// заливкой. Кольцо замыкается повтором первой точки: `stroke` с
@@ -306,17 +337,11 @@ fn push_border(builder: &mut MeshBuilder, contours: &[Contour], border: f32, col
 /// Один регион перекрытия — штрихами: полосы под 45° **экранно** — из
 /// левого нижнего края в правый верхний (карта рисуется y вверх, так что это
 /// линии `y − x = const`), ширина полосы одинаковая, каждая — пересечение с
-/// регионом и своим цветом из пары. И полосы, и регион режутся в
+/// регионом и цветом из `colors` по кругу. И полосы, и регион режутся в
 /// повёрнутом на +45° пространстве; куски возвращаются в координаты карты до
 /// укладки в меш. Фаза привязана к нулю карты, а не к региону: куски одного
 /// перекрытия сходятся в одну штриховку.
-fn hatch_shape(
-    builder: &mut MeshBuilder,
-    shape: &Shape,
-    stripe: f32,
-    even: LinearRgba,
-    odd: LinearRgba,
-) {
+fn hatch_shape(builder: &mut MeshBuilder, shape: &Shape, stripe: f32, colors: &[LinearRgba]) {
     // поворот на +45°: вдоль штриха идёт диагональ (1,1), поперёк — (1,−1)
     let rotate = |p: [f32; 2]| [(p[1] - p[0]) * COS_45, (p[0] + p[1]) * COS_45];
     let unrotate = |p: [f32; 2]| [(p[1] - p[0]) * COS_45, (p[1] + p[0]) * COS_45];
@@ -334,7 +359,7 @@ fn hatch_shape(
     let last = (high.x / stripe).floor() as i64;
     for k in first..=last {
         let (a, b) = (k as f32 * stripe, (k + 1) as f32 * stripe);
-        let color = if k.rem_euclid(2) == 0 { even } else { odd };
+        let color = colors[k.rem_euclid(colors.len() as i64) as usize];
         let band: Contour = [[a, v0], [b, v0], [b, v1], [a, v1]].into_iter().collect();
         for piece in vec![band].overlay(&rotated, OverlayRule::Intersect, FillRule::NonZero) {
             let piece: Shape = piece
@@ -501,6 +526,72 @@ mod tests {
         assert!(
             reds > 0 && greens > 0,
             "the whole shape must carry both stripe colors"
+        );
+    }
+
+    #[test]
+    fn a_triple_overlap_cycles_all_three_colors() {
+        // три квадрата с общим центром: в тройном перекрытии полосы идут по
+        // кругу красный → зелёный → синий, парные перекрытия — своей парой
+        let red = LinearRgba::RED;
+        let green = LinearRgba::rgb(0.0, 1.0, 0.0);
+        let blue = LinearRgba::rgb(0.0, 0.0, 1.0);
+        let builder = mesh_pins(
+            &[
+                PinnedFill {
+                    shapes: vec![square(Vec2::new(0.0, 0.0), Vec2::new(30.0, 30.0))],
+                    color: red,
+                },
+                PinnedFill {
+                    shapes: vec![square(Vec2::new(10.0, 5.0), Vec2::new(40.0, 25.0))],
+                    color: green,
+                },
+                PinnedFill {
+                    shapes: vec![square(Vec2::new(15.0, 0.0), Vec2::new(25.0, 30.0))],
+                    color: blue,
+                },
+            ],
+            2.0,
+            0.0,
+        );
+        let seen = |points: &[Vec2]| {
+            let mut set = Vec::new();
+            for point in points {
+                match color_at(&builder, *point) {
+                    Some(color) if !set.contains(&color) => set.push(color),
+                    Some(_) => {}
+                    other => panic!("point {point:?} uncovered: {other:?}"),
+                }
+            }
+            set
+        };
+        // тройное перекрытие: x 15..25, y 5..25
+        let triple = seen(
+            &(0..38)
+                .map(|k| Vec2::new(15.5 + k as f32 * 0.25, 15.0))
+                .collect::<Vec<_>>(),
+        );
+        assert_eq!(
+            triple.len(),
+            3,
+            "triple overlap must carry all three: {triple:?}"
+        );
+        // красный + зелёный: x 10..15, y 5..25; синий там не появляется
+        let red_green = seen(
+            &(0..18)
+                .map(|k| Vec2::new(10.25 + k as f32 * 0.25, 15.0))
+                .collect::<Vec<_>>(),
+        );
+        assert_eq!(
+            red_green.len(),
+            2,
+            "pair overlap carries its pair: {red_green:?}"
+        );
+        assert!(!red_green.contains(&blue));
+        // только красный: x 0..10
+        assert_eq!(
+            seen(&[Vec2::new(2.0, 15.0), Vec2::new(8.0, 15.0)]),
+            vec![red]
         );
     }
 

@@ -195,16 +195,18 @@ panel** with four tabs (`ui/shell.rs`).
   picked-row search. **All pins mesh into one layer** (`mesh_pins`, entity
   `inspector_pins`, markers `InspectorHighlightMarker` + `InspectorPinnedMarker`
   — the hover system's despawn excludes the second, and the gallery's `place_new`
-  keeps skipping by the public first): each pin's solid part is drawn **minus the
-  other pins**, and where two overlap the fill is a **45° hatch** — screen-relative,
-  stripes running from the bottom-left to the top-right — whose stripes alternate
-  the pair's colours. The stripe width is **zoom-adaptive**: `pin_stripe` targets
+  keeps skipping by the public first): the map is cut into **regions by pin set**
+  — a point of a region is covered by exactly the pins of one set and by no
+  other — and each pin's solid part is drawn **minus the
+  other pins**; where two or more overlap the fill is a **45° hatch** — screen-relative,
+  stripes running from the bottom-left to the top-right — whose stripes cycle
+  **all** the covering pins' colours (three overlapping — three colours in the
+  rotation). The stripe width is **zoom-adaptive**: `pin_stripe` targets
   `PIN_STRIPE_PX` (logical px) metres-per-pixel-wise, clamped, and
   `sync_pinned_highlights` rebuilds when the zoom shifts the width by more than a
   tolerance (`last_stripe`) — the stripes read the same at any zoom and never thin below
-  legibility. Phase is anchored to the map origin; three or more overlapping — the
-  first pair to reach the region hatches it, its stripes cycling two of the covering
-  colours; a sliver under 1 m² is a solid pair colour.
+  legibility. Phase is anchored to the map origin; a sliver under 1 m² is a
+  solid first colour of its set.
   The translucent layer therefore never doubles over itself, and `sync_pinned_highlights`
   redraws only on a pin/checkbox change, an index rebuild, a road-style change or a
   stripe-width shift.
