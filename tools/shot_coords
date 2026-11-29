@@ -111,7 +111,8 @@ def window_size(explicit):
         w, h = explicit.lower().split("x")
         return float(w), float(h), "--window"
     brp = os.path.join(ROOT, ".claude/skills/live-app/scripts/brp")
-    for port in ("15702", "15703"):
+    # 15703 is every qwe's render-world BRP server (Bevy 0.20), no Window there
+    for port in ("15702", "15704"):
         try:
             out = subprocess.run(
                 [brp, "window"],

@@ -1,6 +1,6 @@
 {
   "process": "target/debug/qwe",
-  "port": 15703,
+  "port": 15704,
   "shot": {
     "event": "TakeScreenshotEvent",
     "path": "screenshot.png",

@@ -7,10 +7,10 @@ next to it configures `brp shot` / `brp speed` / `brp raise`.
 
 Shorthand below: `b=.claude/skills/live-app/scripts/brp`.
 
-## Launch: port 15703, always
+## Launch: port 15704, always
 
 ```
-Bash(command: "caffeinate -i env BRP_PORT=15703 cargo run 2>&1", run_in_background: true)
+Bash(command: "caffeinate -i env BRP_PORT=15704 cargo run 2>&1", run_in_background: true)
 ```
 
 **`caffeinate -i` — обязательная обёртка, не украшение** (найдено охотой 11.2026): процесс,
@@ -25,40 +25,53 @@ Bash(command: "caffeinate -i env BRP_PORT=15703 cargo run 2>&1", run_in_backgrou
 
 The user keeps his own qwe open on the default 15702 most of the time, and a
 second app on the same port does not fail loudly — it just makes every `brp` call
-answer from *his* window. `main.rs::brp_port` reads `BRP_PORT` (default 15702),
-`.claude/live-app.json` points the client at 15703, and the port is in the window
-title (`qwe :15703`) so the two windows are told apart on screen.
+answer from *his* window (`main.rs::brp_port` reads `BRP_PORT`, default 15702).
 
-If 15703 is taken too — a parallel agent session in the same repo — the launch
+**15703 is not an app port any more — it is every qwe's render world.** Since
+Bevy 0.20 `RemoteHttpPlugin` starts a *second* BRP server, for the render
+sub-app, on the engine's fixed `DEFAULT_RENDER_PORT` 15703 (`with_port` does not
+touch it and 0.20.1 has no setter). So every running qwe — the user's on 15702
+included — also listens on 15703 (`lsof -iTCP:15703` shows the same pid), and the
+world behind it has no game in it: `rpc.discover` and `types` answer as if the
+app were fine, while `Human`, `SimSpeed`, `LayerProbe` are all "not registered"
+(2026-11-29: a session read that as a missing registration and went offline for
+a `probe` the user's running app could have answered). `brp alive` / `wait` now
+die on that port with a line saying so — the main world has no `RenderGraph`
+schedule, the render one does.
+
+`.claude/live-app.json` points the client at 15704, and the port is in the window
+title (`qwe :15704`) so the two windows are told apart on screen.
+
+If 15704 is taken too — a parallel agent session in the same repo — the launch
 panics on the first lines of the task output instead of running BRP-less:
 
 ```
-BRP port 15703 is busy (Address already in use) — another qwe already holds it;
+BRP port 15704 is busy (Address already in use) — another qwe already holds it;
 pick a free BRP_PORT
 ```
 
-Then launch on 15704 and prefix every client call with the same port, because the
-config still points at 15703: `BRP_PORT=15704 $b count Human`. A busy *default*
+Then launch on 15705 and prefix every client call with the same port, because the
+config still points at 15704: `BRP_PORT=15705 $b count Human`. A busy *default*
 port only warns and disables BRP (`qwe (no brp)` in the title) — a second window
 started by hand still runs.
 
 **The parallel session is often the previous you.** A session continued after a
 compaction gets a new id, and the background task that launched the app belongs
 to the old one: `TaskStop` answers `Task … is not running` or `No task found with
-ID`, while the app itself is very much alive and holding 15703 — so the relaunch
+ID`, while the app itself is very much alive and holding 15704 — so the relaunch
 panics with the lines above. Stop it the way the app can hear: `$b quit`, then
 `pgrep -f 'target/debug/qwe'` to confirm nothing is left. Same at the end of a
 session: the task list is not the inventory of running apps, `$b procs` is.
 
 ```bash
-$b alive     # alive: qwe 0.1.0 on http://127.0.0.1:15703/ (pid 40321) — pid must be the task's
+$b alive     # alive: qwe 0.1.0 on http://127.0.0.1:15704/ (pid 40321) — pid must be the task's
 $b procs     # both copies, with their ports and start times
 ```
 
 **A refused connection is an instruction to launch, not to go offline.** When the
 question is about a specific place on the map — a screenshot the user sent, a
 suspicious frame — and no app answers on either port, do not fall back to reading
-code and sampling screenshot pixels by hand: launch your own copy on 15703 (the
+code and sampling screenshot pixels by hand: launch your own copy on 15704 (the
 command above; a minute on a warm `target/`), `brp cam x y` to bring it to the
 place, `brp probe` for the layers and features there, `brp shot` to compare against
 the screenshot. One session met `ConnectionRefusedError` on both ports, declared it
@@ -264,7 +277,7 @@ the image (it may be outside the crop, a negative pixel — that is fine). Pixel
 of the png it was given; `brp shot` captures and their `.small.png` work the same way.
 
 What the image cannot carry is the window's logical size: the script asks a running app
-(`brp window` on 15702, then 15703) and else assumes 1920×1080 — say `--window WxH` when the
+(`brp window` on 15702, then 15704) and else assumes 1920×1080 — say `--window WxH` when the
 user's window is a different size, since the centre is placed half a window from the panel.
 The cursor coordinate is exact and needs none of that; when the user pointed at the thing,
 it is the best anchor. The zoom is printed to 3 decimals, so pixel → metre carries up to
@@ -337,7 +350,7 @@ to fall back to when the wrapper's assumptions are in the way.
 Two ways exist to get a png of the map, and picking the wrong one is how a session burns
 an hour on relaunches:
 
-- **The live app** (`BRP_PORT=15703 cargo run`, then `cam` / `shot-at` / `probe` /
+- **The live app** (`BRP_PORT=15704 cargo run`, then `cam` / `shot-at` / `probe` /
   `hide`) — the world loads in ~2 s, every frame is a second, and hiding layers or probing
   points costs one call. **This is the default** for looking at anything, and the only way
   to ask the world questions (counts, telemetry, layers).
