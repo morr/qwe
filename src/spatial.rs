@@ -258,7 +258,10 @@ pub fn pawn_position<F: bevy::ecs::query::QueryFilter>(
     query: &Query<(&SimPosition, Option<&crate::rng::PawnId>), F>,
     candidate: Entity,
 ) -> Option<Vec2> {
-    query.get(candidate).ok().map(|(position, _)| position.get())
+    query
+        .get(candidate)
+        .ok()
+        .map(|(position, _)| position.get())
 }
 
 /// Номер кандидата — ключ, которым [`SpatialGrid::nearest_in_range_where`]

@@ -10,8 +10,8 @@ use super::components::{
     Movable, MovableReachedDestinationEvent, MovableState, NeedsWanderTarget, PathfindingRequest,
     PathfindingTask, RequestedAt,
 };
-use super::position::{PreviousSimPosition, SimPosition};
 use super::pathfinding::{listen_for_pathfinding_tasks, stamp_pathfinding_requests};
+use super::position::{PreviousSimPosition, SimPosition};
 use super::systems::rescue_trapped_entities;
 use crate::grid::{tile_center, world_to_tile};
 use crate::navigation::{ArcNavmesh, Backend, Navmesh, PathfindingResult};
@@ -57,7 +57,10 @@ fn spawn_pawn(app: &mut App, position: Vec2) -> Entity {
 }
 
 fn position_of(app: &App, pawn: Entity) -> Vec2 {
-    app.world().get::<SimPosition>(pawn).expect("SimPosition").get()
+    app.world()
+        .get::<SimPosition>(pawn)
+        .expect("SimPosition")
+        .get()
 }
 
 fn assert_on_passable_tile(app: &App, pawn: Entity) {
