@@ -377,8 +377,8 @@ to infer from the species. The look — the `Ember` glyph and the halo — is
 
 **A point in the `DEMON_WANDER_CONE` around the away-from-**`WarpOrigin`**
 vector, `DEMON_WANDER_RANGE` out** — the policy is `CONTEXT.md`'s. The origin
-rides on the demon (`WarpOrigin`, `#[require]`d by `Demon`): the portal for a
-portal-born one, the horde wave's hearth for a wave-born one — the whole species
+rides on the demon (`WarpOrigin`, `#[require]`d by `Demon`): the portal for every demon
+since the waves of 2026-11-29 left the random hearth — the whole species
 policy is "away from where you came from". At the map
 edge `clamp_to_map` turns the direction inward — that is all there is to the border, there
 is no separate border rule. Against the human's stroll: a wider
@@ -534,30 +534,39 @@ reduced count), and the timer's period is re-synced inside `tick_spawner`, becau
 and city switch rebuild `DemonSpawner` whole. **A portal-born demon gets no passability
 check of its own**: it appears on the rim (`PORTAL_DIAMETER / 2 + PORTAL_RIM_MARGIN`), and
 the ground under that circle is vouched for by the portal snap's clearance, not here — the
-mechanism and its pin are `navigation-deep`'s ("prune_unreachable and the portal snap"). **The background pace** is a phase-4 ×10
-decision: the default interval fills the default cap in ~1–2 sim-minutes (owner's
-directive, plan review 2026-11-21) instead of the old ~1 demon/sim-hour trickle.
+mechanism and its pin are `navigation-deep`'s ("prune_unreachable and the portal snap"). **The background pace** is the
+owner's revision of 2026-11-29: the waves are the main source, the background is a slow
+trickle — one demon per sim-second — that only seeps between them. (Until then the
+interval was 0.03 s, the phase-4 ×10 decision that filled the cap in ~110 sim-seconds and
+drowned the waves; the wave hearth was drawn anywhere on the map at the same time.) A
+persisted `settings.toml` written before that revision still carries the old interval —
+the default moves only for a fresh file or after the Debug tab's `reset`.
 
 ### The horde
 
 **`demon/horde.rs`** — waves over the background, the plan ×10's phase 4.
 `HordeStyle { wave_size, wave_every, wave_len }` is a persisted settings group (three more
 rows of the Demon section); zero `wave_size` is waves off — the background-only world.
-`HordeSchedule { next_wave_tick, wave_index, release, release_origin }` is run state,
+`HordeSchedule { next_wave_tick, wave_index, release }` is run state,
 reset by `WorldStarted`; it lives in the same `TickStage::Spawner` chain, after
 `tick_spawner` — burst, background and wave are one order class. The rhythm: when
 `SimTick` reaches `next_wave_tick`, the wave plays from the **clean stream of its number**
 (`stream(seed, Demon, HORDE_WAVE_KEY + wave_index)` — created and dropped in one call,
-`determinism`), drawing hearth tile (rejection-sampled passable, scan fallback), release
-positions (rejection-sampled around the hearth, hearth fallback) and the lull
-(`wave_every × (1 ± 0.25)`); then the schedule advances. The release spills `wave_len`
+`determinism`), drawing release positions (rejection-sampled passable within
+`WAVE_SCATTER` 50 m of **the portal**, portal centre fallback) and the lull
+(`wave_every × (1 ± 0.25)`); then the schedule advances. The portal position is an input
+of `plan_wave` beside the navmesh, not a draw: the owner's revision of 2026-11-29 moved
+the wave out of the random map-wide hearth it had under plan ×10, so the stream no longer
+draws a hearth tile (a replay-breaking change — the wave stream's draw count changed).
+A wave stands as a patch rather than on the portal rim because a hundred-odd demons on one
+circle are crushed by separation on their first tick. The release spills `wave_len`
 demons per tick through the same `spawn_demon` — the command burst is spread. **The cap is
 common to both sources** (owner's decision): a wave commits `min(wave_size, free)`, the
 release queue counts against the cap (`HordeSchedule::pending()` — `tick_spawner` checks
 `spawned + pending`), a partial wave is legal, a full cap turns waves into empty lulls.
-A wave-born demon carries the hearth as its **`WarpOrigin`** (the component every demon
-has, `#[require]`d by `Demon`; portal-born carry `PortalPos`), so its wandering is away
-from its own district. The first wave goes out with the initial burst (`next_wave_tick`
+Every demon carries the portal as its **`WarpOrigin`** (the component every demon has,
+`#[require]`d by `Demon`), so a wave disperses away from the portal like the background.
+The first wave goes out with the initial burst (`next_wave_tick`
 starts at 0). Diagnostics: `sim/horde_ms`; `Census.wave` is the waves-so-far count, also
 printed in the tick-spike line.
 

@@ -2,15 +2,17 @@
 //!
 //! Фон ([`tick_spawner`](crate::demon::systems::tick_spawner)) разливает
 //! демонов из портала по таймеру; волны — его вторая половина: раз в затишье
-//! на карте открывается очаг, из которого за несколько тиков выходит
-//! [`HordeStyle::wave_size`] демонов. Общий потолок живых демонов у источников
-//! один — [`DemonStyle::cap`](crate::demon::DemonStyle::cap): волна выпускает
+//! тот же портал за несколько тиков выпускает [`HordeStyle::wave_size`]
+//! демонов (решение владельца, 2026-11-29 — пересмотр пункта 1 плана ×10,
+//! `docs/decisions.md`: до него очаг волны разыгрывался по всей карте, а фон
+//! был быстрым). Общий потолок живых демонов у источников один —
+//! [`DemonStyle::cap`](crate::demon::DemonStyle::cap): волна выпускает
 //! `min(wave_size, свободное место)`, частичная волна легальна, при полном
 //! капе волны вырождаются в пустые затишья (трейд принят владельцем при ревью
 //! плана ×10).
 //!
 //! Детерминизм: расписание — функция `(seed, SimTick)`, и каждый параметр
-//! волны — очаг, разброс позиций выпуска, затишье — разыгрывается из **чистого
+//! волны — разброс позиций выпуска, затишье — разыгрывается из **чистого
 //! потока** её номера [`stream`](crate::rng::stream)`(seed, Demon,
 //! HORDE_WAVE_KEY + wave_index)`. Поток заводится и умирает внутри одного
 //! вызова — как поток размещения населения; никаких «живых» ГПСЧ-ресурсов
@@ -39,18 +41,16 @@ use crate::silhouette::Silhouettes;
 /// тысяч раз), столкновение невозможно.
 pub const HORDE_WAVE_KEY: u64 = 0x8000_0000_0000_0000;
 
-/// Радиус разброса выпуска вокруг очага, м. Теснее — стая давится
-/// расталкиванием на первом же тике, шире — волна перестаёт читаться как
-/// событие в одном районе.
+/// Радиус разброса выпуска вокруг портала, м. Волна выходит не по кромке, как
+/// одиночки фона: полторы сотни демонов на окружности кромки давятся
+/// расталкиванием на первом же тике, поэтому волна встаёт пятном вокруг
+/// портала.
 const WAVE_SCATTER: f32 = 50.0;
 /// Попыток найти проходимую точку внутри разброса, после чего демон ставится
-/// на очаг (он проходим по построению). Лимит — та же страховка, что у
-/// расселения населения (`PLACEMENT_TRIES`): сплошь закрытый район не вешает
-/// выпуск.
+/// в центр портала (землю под ним ручается привязка портала —
+/// `navigation-deep`, «prune_unreachable and the portal snap»). Лимит — та же
+/// страховка, что у расселения населения (`PLACEMENT_TRIES`).
 const WAVE_SCATTER_TRIES: u32 = 16;
-/// Попыток разыграть проходимый тайл очага по всей карте, после чего тайл
-/// берётся сканом ([`Navmesh::passable_from`]) — как у расселения населения.
-const WAVE_HEARTH_TRIES: u32 = 64;
 /// Разброс затишья: волна выходит через `wave_every × (1 ± jitter)` — ритм
 /// не метроном, очередная волна не предсказуема до секунды.
 const WAVE_LULL_JITTER: f32 = 0.25;
@@ -69,9 +69,6 @@ pub struct HordeSchedule {
     /// Точки выпуска идущей волны, FIFO: за тик вычитывается
     /// [`HordeStyle::wave_len`] — всплеск команд размазан по тикам.
     pub release: Vec<Vec2>,
-    /// Очаг идущей волны — происхождение ([`WarpOrigin`](crate::demon::WarpOrigin))
-    /// её демонов.
-    pub release_origin: Vec2,
 }
 
 impl HordeSchedule {
@@ -88,10 +85,8 @@ impl HordeSchedule {
 /// капа делает система; поэтому «то же зерно — то же расписание» проверяется
 /// без приложения ([`tests::the_same_seed_plays_the_same_wave`]).
 struct WavePlan {
-    /// Очаг — центр проходимого тайла.
-    origin: Vec2,
-    /// Точки выпуска; длиной всегда `wave_size` — усечение до свободного
-    /// места на стороне системы.
+    /// Точки выпуска вокруг портала; длиной всегда `wave_size` — усечение до
+    /// свободного места на стороне системы.
     positions: Vec<Vec2>,
     /// Затишье до следующей волны, сек.
     lull_secs: f32,
@@ -101,48 +96,23 @@ struct WavePlan {
 ///
 /// Обход — фиксированный счётчик (`for _ in 0..n`), как у размещения
 /// населения: потребление потока не зависит ни от мира, ни от порядка запросов.
-fn plan_wave(world_seed: u64, wave_index: u64, style: &HordeStyle, navmesh: &Navmesh) -> WavePlan {
+/// Положение портала — вход наравне с навмешем: в поток оно не входит.
+fn plan_wave(
+    world_seed: u64,
+    wave_index: u64,
+    style: &HordeStyle,
+    navmesh: &Navmesh,
+    portal: Vec2,
+) -> WavePlan {
     let mut rng = stream(world_seed, RngDomain::Demon, HORDE_WAVE_KEY + wave_index);
-
-    // ни одного проходимого тайла — очаг ставить некуда (упавший OSM-экстракт,
-    // регрессия заливки); та же отсекающая проверка, что у расселения
-    if navmesh.passable_from(IVec2::ZERO).is_none() {
-        warn!(
-            "horde: navmesh {}x{} has no passable tile, wave {wave_index} is empty",
-            navmesh.grid_size.x, navmesh.grid_size.y
-        );
-        return WavePlan {
-            origin: Vec2::ZERO,
-            positions: Vec::new(),
-            lull_secs: style.wave_every(),
-        };
-    }
-
-    let mut hearth_tile = IVec2::ZERO;
-    let mut drawn = None;
-    for _ in 0..WAVE_HEARTH_TRIES {
-        hearth_tile = IVec2::new(
-            rng.random_range(0..navmesh.grid_size.x),
-            rng.random_range(0..navmesh.grid_size.y),
-        );
-        if navmesh.is_passable(hearth_tile.x, hearth_tile.y) {
-            drawn = Some(hearth_tile);
-            break;
-        }
-    }
-    // `passable_from` не может вернуть `None`: пустую сетку отсекла проверка
-    // выше, и с тех пор навмеш никто не менял
-    let hearth_tile =
-        drawn.unwrap_or_else(|| navmesh.passable_from(hearth_tile).unwrap_or(hearth_tile));
-    let hearth = navmesh.tile_center(hearth_tile);
 
     let mut positions = Vec::with_capacity(style.wave_size());
     for _ in 0..style.wave_size() {
-        let mut position = hearth;
+        let mut position = portal;
         for _ in 0..WAVE_SCATTER_TRIES {
             let angle = rng.random_range(0.0..std::f32::consts::TAU);
             let radius = rng.random_range(0.0..WAVE_SCATTER);
-            let candidate = hearth + Vec2::from_angle(angle) * radius;
+            let candidate = portal + Vec2::from_angle(angle) * radius;
             let tile = navmesh.to_tile(candidate);
             if navmesh.is_passable(tile.x, tile.y) {
                 position = candidate;
@@ -156,7 +126,6 @@ fn plan_wave(world_seed: u64, wave_index: u64, style: &HordeStyle, navmesh: &Nav
         * (1.0 - WAVE_LULL_JITTER + 2.0 * WAVE_LULL_JITTER * rng.random_range(0.0..1.0));
 
     WavePlan {
-        origin: hearth,
         positions,
         lull_secs,
     }
@@ -202,13 +171,12 @@ pub fn play_waves(
     // как 1 — иначе очередь никогда не кончилась бы
     if !schedule.release.is_empty() {
         let portion = style.wave_len.max(1).min(schedule.release.len());
-        let origin = schedule.release_origin;
         for position in schedule.release.drain(..portion) {
             spawn_demon(
                 &mut commands,
                 &mut spawner,
                 &birth,
-                DemonArrival::Wave { position, origin },
+                DemonArrival::Wave { position },
             );
         }
         return;
@@ -220,14 +188,13 @@ pub fn play_waves(
 
     // жребий волны — целиком из её потока, независимо от состояния мира
     let guard = navmesh.read();
-    let plan = plan_wave(seed.0, schedule.wave_index, &style, &guard);
+    let plan = plan_wave(seed.0, schedule.wave_index, &style, &guard, portal_pos.0);
     drop(guard);
 
     // свободное место: общий кап минус вышедшие минус обязательства очереди
     let free = demon_style
         .cap()
         .saturating_sub(spawner.spawned + schedule.pending());
-    schedule.release_origin = plan.origin;
     schedule.release = plan.positions.into_iter().take(free).collect();
     schedule.wave_index += 1;
     schedule.next_wave_tick = tick.0 + secs_to_ticks(plan.lull_secs, fixed.timestep());
@@ -257,27 +224,49 @@ mod tests {
     /// Пин расписания: то же зерно и номер волны — тот же жребий целиком.
     /// Расписание — чистая функция `(seed, номер)`, поэтому проверяется без
     /// приложения: мир не входит в её входы. Навмеш — пустой, всюду
-    /// проходимый, на полный размер карты: в дворе фикстуры проходимых тайлов
-    /// мало, и скан-фолбэк сводит очаг соседних волн к одному тайлу, тогда как
-    /// здесь разница жребия видна прямо в очаге.
+    /// проходимый: в дворе фикстуры проходимых тайлов мало, и фолбэк свёл бы
+    /// точки соседних волн к центру портала, тогда как здесь разница жребия
+    /// видна прямо в точках.
     #[test]
     fn the_same_seed_plays_the_same_wave() {
         let navmesh = Navmesh::default();
         let style = HordeStyle::default();
+        let portal = Vec2::splat(100.0);
 
-        let a = plan_wave(1, 0, &style, &navmesh);
-        let b = plan_wave(1, 0, &style, &navmesh);
-        assert_eq!(a.origin, b.origin);
+        let a = plan_wave(1, 0, &style, &navmesh, portal);
+        let b = plan_wave(1, 0, &style, &navmesh, portal);
         assert_eq!(a.positions, b.positions);
         assert_eq!(a.lull_secs, b.lull_secs);
 
         // соседняя волна и чужое зерно — разные жребии
-        let c = plan_wave(1, 1, &style, &navmesh);
-        let d = plan_wave(2, 0, &style, &navmesh);
-        assert_ne!(a.origin, c.origin, "волна 1 легла на очаг волны 0");
-        assert_ne!(a.origin, d.origin, "чужое зерно сыграло тот же очаг");
-        assert_ne!(a.positions, c.positions);
+        let c = plan_wave(1, 1, &style, &navmesh, portal);
+        let d = plan_wave(2, 0, &style, &navmesh, portal);
+        assert_ne!(a.positions, c.positions, "волна 1 повторила точки волны 0");
+        assert_ne!(a.positions, d.positions, "чужое зерно сыграло те же точки");
         assert_ne!(a.lull_secs, c.lull_secs);
+    }
+
+    /// Пин: волна выходит из портала — вся её площадь выпуска лежит пятном
+    /// разброса вокруг [`PortalPos`], куда бы ни смотрел жребий.
+    #[test]
+    fn a_wave_releases_around_the_portal() {
+        let yard = crate::map::osm::fixture::crowded_yard();
+        let mut navmesh = Navmesh::default();
+        navmesh.fill_from_mapdata(&yard.map);
+        navmesh.prune_unreachable(yard.portal);
+        let style = HordeStyle::default();
+
+        for wave_index in 0..8 {
+            let plan = plan_wave(7, wave_index, &style, &navmesh, yard.portal);
+            assert_eq!(plan.positions.len(), style.wave_size());
+            for position in &plan.positions {
+                assert!(
+                    position.distance(yard.portal) <= WAVE_SCATTER,
+                    "волна {wave_index}: точка {position} вне пятна у портала {:?}",
+                    yard.portal
+                );
+            }
+        }
     }
 
     /// Пин: позиции выпуска не ставят демонов в стены. Навмеш с настоящими
@@ -291,7 +280,7 @@ mod tests {
         navmesh.prune_unreachable(yard.portal);
         let style = HordeStyle::default();
 
-        let plan = plan_wave(7, 3, &style, &navmesh);
+        let plan = plan_wave(7, 3, &style, &navmesh, yard.portal);
         assert!(!plan.positions.is_empty());
         for position in &plan.positions {
             let tile = navmesh.to_tile(*position);
@@ -348,7 +337,7 @@ mod tests {
         }
     }
 
-    /// Нулевой размер волны — сегодняшний мир: расписание молчит и очередь
+    /// Нулевой размер волны — мир одного фона: расписание молчит и очередь
     /// выпуска снимает, недовыпущенная волна не доигрывается.
     #[test]
     fn zero_wave_size_silences_the_horde_and_drops_the_release() {
@@ -361,7 +350,6 @@ mod tests {
             next_wave_tick: 0,
             wave_index: 0,
             release: vec![Vec2::new(500.0, 500.0), Vec2::new(600.0, 600.0)],
-            release_origin: Vec2::splat(550.0),
         });
         go_live(app);
 
@@ -371,18 +359,12 @@ mod tests {
             "выключенная орда доиграла очередь: {:?}",
             schedule.release
         );
-        // демонов фон тоже выпускает (интервал 0.03 с), поэтому проверяется
-        // не общий счёт, а отсутствие именно волновых: у каждого живого
-        // демона происхождение — портал
-        let portal = app.world().resource::<PortalPos>().0;
-        let mut query = app.world_mut().query_filtered::<&WarpOrigin, With<Demon>>();
-        for origin in query.iter(app.world()) {
-            assert_eq!(
-                origin.0, portal,
-                "выключенная орда выпустила своего демона: очаг {:?}",
-                origin.0
-            );
-        }
+        // залп у фоновой половины остался
+        assert_eq!(
+            app.world().resource::<DemonSpawner>().spawned,
+            DEMON_INITIAL_BURST,
+            "выключенная орда выпустила демона сверх стартового залпа"
+        );
     }
 
     /// Частичная волна легальна: свободного места меньше волны — выходят
@@ -444,35 +426,43 @@ mod tests {
         );
     }
 
-    /// Пин эквивалентности: у рождённого порталом демона происхождение — сам
-    /// портал. Именно «прочь от портала» и было видовой политикой до орды;
-    /// вектор `away` строится тем же выражением от той же точки
-    /// (`pick_wander_targets`), число бросков не меняется.
+    /// Пин: у всякого демона — фонового и волнового — происхождение сам
+    /// портал. Волна включена, чтобы волновые в выборке были обязаны. Положение
+    /// здесь не проверяется: `SimPosition` новорождённого заполняет observer
+    /// плагина движения, которого в этом дворе нет, — точки выпуска держит
+    /// `a_wave_releases_around_the_portal`.
     #[test]
-    fn a_portal_demon_carries_the_portal_as_its_warp_origin() {
+    fn every_demon_carries_the_portal_as_its_warp_origin() {
         let app = &mut app(HordeStyle {
-            wave_size: 0,
-            ..Default::default()
+            wave_size: 20,
+            wave_every: 600.0,
+            wave_len: 5,
         });
         tick_through_a_moving_warmup(app);
         go_live(app);
 
         let portal = app.world().resource::<PortalPos>().0;
         let mut query = app.world_mut().query_filtered::<&WarpOrigin, With<Demon>>();
+        let mut seen = 0;
         for origin in query.iter(app.world()) {
+            seen += 1;
             assert_eq!(
                 origin.0, portal,
-                "порталовый демон блуждает не от портала: {:?} против {:?}",
+                "демон блуждает не от портала: {:?} против {:?}",
                 origin.0, portal
             );
         }
+        assert_eq!(
+            seen,
+            app.world().resource::<DemonSpawner>().spawned,
+            "выборка пропала — проверка пуста"
+        );
     }
 
-    /// Пин эквивалентности, другая половина: происхождение уводит блуждание
-    /// от очага, а не от портала — один и тот же жребий одного и того же
-    /// демона в одном и том же месте даёт разные цели при разных
-    /// происхождениях. Система зовётся напрямую, без плагина: проверяется
-    /// формула выбора цели, а не цепочка спавна.
+    /// Пин формулы: происхождение уводит блуждание прочь от себя — один и
+    /// тот же жребий одного и того же демона в одном и том же месте даёт
+    /// разные цели при разных происхождениях. Система зовётся напрямую, без
+    /// плагина: проверяется формула выбора цели, а не цепочка спавна.
     #[test]
     fn the_warp_origin_stears_the_first_wander_target() {
         let navmesh = Navmesh::default();
@@ -506,12 +496,12 @@ mod tests {
             request.end_tile
         };
 
-        // демон в (1000, 1000): «прочь» от портала (100, 100) — на северо-восток,
-        // от очага (100, 1900) — на юго-восток
+        // демон в (1000, 1000): «прочь» от (100, 100) — на северо-восток,
+        // от (100, 1900) — на юго-восток
         let from_portal = first_target(Vec2::splat(100.0));
-        let from_hearth = first_target(Vec2::new(100.0, 1900.0));
+        let from_elsewhere = first_target(Vec2::new(100.0, 1900.0));
         assert_ne!(
-            from_portal, from_hearth,
+            from_portal, from_elsewhere,
             "происхождение не влияет на первую цель: политика «от происхождения» мертва"
         );
     }

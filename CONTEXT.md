@@ -1377,8 +1377,8 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   is **baked** into a chunk mesh and its three entities despawn — see Look's **corpse
   baking**; `Census.corpses` counts only the fresh ones, `Telemetry.baked` the total.
 - **Demon** states (`demon/behavior.rs`): **Wander** (a point in the `DEMON_WANDER_CONE`
-  (1.3 rad half-angle) around the away-from-**origin** vector (`WarpOrigin`: the portal
-  for a portal-born demon, the horde wave's hearth for a wave-born one),
+  (1.3 rad half-angle) around the away-from-**origin** vector (`WarpOrigin`: the portal —
+  for every demon, background and wave alike),
   `DEMON_WANDER_RANGE` 40–120 m;
   no `WanderPause` analogue and no stored `WanderHeading` — the next target is picked the
   same frame the demon goes idle) → **Chase** (nearest human within `DEMON_AGGRO_RADIUS`
@@ -1412,20 +1412,23 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   in `Spawner`, **before `DemonBehavior`**, and the spawn commands flush on the stage edge —
   the grid observer seats the newborn demon, so it is in the grid and acts on the
   tick it is born on.
-- **Horde** (`demon/horde.rs`) — waves on top of the background trickle: every lull a
-  **hearth** opens somewhere on the map and releases `HordeStyle::wave_size` demons over
-  the next ticks, `wave_len` per tick. Zero `wave_size` is waves off — the background-only
-  world. **The cap is common to both sources** (owner's decision, plan ×10): a wave
+- **Horde** (`demon/horde.rs`) — waves on top of the background trickle: every lull the
+  **portal itself** releases `HordeStyle::wave_size` demons over the next ticks, `wave_len`
+  per tick, as a patch of rejection-sampled passable ground within 50 m of the portal
+  (owner's decision 2026-11-29, revising plan ×10's point 1: the hearth used to be drawn
+  anywhere on the map). The waves are the main source; the background is a slow trickle
+  (1 demon/sim-second) that only seeps between them. Zero `wave_size` is waves off — the
+  background-only world. **The cap is common to both sources** (owner's decision, plan ×10): a wave
   releases `min(wave_size, free room)`, a partial wave is legal, and at a full cap waves
   degenerate into empty lulls — an accepted trade. The release queue counts against the
   cap too (the background does not fill the room a pending wave has committed). The
   schedule — **`HordeSchedule`**, run state `WorldStarted` resets — is a pure function of
-  `(seed, SimTick)`: every wave parameter (hearth tile, release scatter, lull) is drawn
+  `(seed, SimTick)`: every wave parameter (release scatter, lull) is drawn
   from the **clean stream** of its number, `stream(seed, Demon, HORDE_WAVE_KEY +
   wave_index)`, keys in the upper half of the key space; created and dropped inside one
-  call, like the population placement stream. A wave-born demon carries the hearth as its
-  **`WarpOrigin`** and wanders away from it; a portal-born one carries the portal, so the
-  away vector and the draw count are unchanged for it. The first wave goes out together
+  call, like the population placement stream. Every demon — wave-born or background —
+  carries the portal as its **`WarpOrigin`**, so the away vector and the draw count are
+  the same for both. The first wave goes out together
   with the initial burst (`next_wave_tick` starts at 0). A demon is born only through the
   one `spawn_demon`, so `PawnId`s stay consecutive across sources
   (`every_spawned_demon_advances_the_counter_exactly_once`).
@@ -1618,7 +1621,8 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   Overlapping pins mesh
   into **one layer** with a **45° hatch** over the overlaps (screen-relative, stripes
   from the bottom-left to the top-right, a **zoom-adaptive width** — `pin_stripe`
-  targets 14 logical px), its stripes alternating the pair's colours; each pin
+  targets 14 logical px), its stripes cycling the colours of **all** the pins
+  covering the region — three overlapping rotate three colours; each pin
   carries its **own dense border** (`PIN_BORDER_ALPHA` 0.85, `stripe * 0.25` wide,
   along its full contour), so an intersection reads as the borders crossing; a
   `MapData` change (city switch, gallery sample crossing) clears all

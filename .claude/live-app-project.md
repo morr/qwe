@@ -419,8 +419,7 @@ cells of the corpse field; `count CorpseChunk` is how many pieces of baked corps
 world carries, `CorpseTag` counts only the fresh, sprite ones), `FarCrowdChunk` (the far
 crowd's 250 m dot-mesh cells — the far-LOD counterpart of `CorpseChunk`; `count
 FarCrowdChunk` is how many pieces the far crowd is drawn in), `WarpOrigin` (where
-a demon wanders away from — the portal for portal-born, the horde wave's hearth for
-wave-born; `get` on a demon entity prints it).
+a demon wanders away from — the portal, for every demon; `get` on a demon entity prints it).
 
 Resources — `City`, `SimSpeed`, `SimLoad` (the regulator's tick/wait totals;
 `res get SimLoad` is the tick total at any moment), `TickDebt` (the frame-budget
@@ -439,7 +438,7 @@ virtual cursor, written by `brp hover` / `click`), `VirtualKey` (the agent's
 virtual keypress, written by `brp key`), `PortalPos`, `PathfindingAlgorithm`,
 `DemonStyle`, `DemonSpawner`, `HordeStyle` (the horde waves' settings group) +
 `HordeSchedule` (run state: `next_wave_tick`, `wave_index`, the pending release
-queue `release`/`release_origin` — the wave's progress over BRP; a write to it
+queue `release` — the wave's progress over BRP; a write to it
 by hand would hand out uncommitted spawns, treat it read-only), `HumanStyle`,
 `SeparationStyle`,
 `BuildingHeightMode`, `TreeStyle` (its `.shape` field is the `TreeShape` enum — the

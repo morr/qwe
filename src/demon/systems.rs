@@ -136,9 +136,9 @@ pub enum DemonArrival {
     /// Кромка портала; `None` — угол выхода разыгрывается из потока самого
     /// нового демона (фон), залп задаёт угол сам, рассаживая демонов по кромке.
     Portal(Option<f32>),
-    /// Волна: точка выпуска и очаг уже посчитаны расписанием орды из её
-    /// чистого потока (`demon::horde`), здесь только применяются.
-    Wave { position: Vec2, origin: Vec2 },
+    /// Волна: точка выпуска вокруг портала уже посчитана расписанием орды из
+    /// её чистого потока (`demon::horde`), здесь только применяется.
+    Wave { position: Vec2 },
 }
 
 /// Демон появляется в точке своего прибытия и с первого же тика идёт по своим
@@ -165,7 +165,9 @@ pub fn spawn_demon(
     let index = spawner.spawned;
     spawner.spawned += 1;
 
-    let (position, origin) = match arrival {
+    // происхождение одно у обоих источников: от портала демон уходит блуждать
+    let origin = birth.portal_pos;
+    let position = match arrival {
         DemonArrival::Portal(angle) => {
             let angle = match angle {
                 Some(angle) => angle,
@@ -177,13 +179,9 @@ pub fn spawn_demon(
                 )
                 .random_range(0.0..std::f32::consts::TAU),
             };
-            (
-                birth.portal_pos
-                    + Vec2::from_angle(angle) * (PORTAL_DIAMETER / 2.0 + PORTAL_RIM_MARGIN),
-                birth.portal_pos,
-            )
+            birth.portal_pos + Vec2::from_angle(angle) * (PORTAL_DIAMETER / 2.0 + PORTAL_RIM_MARGIN)
         }
-        DemonArrival::Wave { position, origin } => (position, origin),
+        DemonArrival::Wave { position } => position,
     };
 
     let (sprite, silhouette) = demon_body(birth.silhouettes, index);
@@ -246,8 +244,8 @@ pub fn sync_demon_speed(style: Res<DemonStyle>, mut demons: Query<&mut Movable, 
 }
 
 /// Блуждающий демон без пути выбирает случайную проходимую точку «от своего
-/// происхождения» ([`WarpOrigin`]: портал — у born-у-портала, очаг волны — у
-/// волнового) и запрашивает путь. У края карты направление естественно
+/// происхождения» ([`WarpOrigin`] — у обоих источников портал) и запрашивает
+/// путь. У края карты направление естественно
 /// заворачивает внутрь из-за клампа цели в границы.
 pub fn pick_wander_targets(
     mut commands: Commands,

@@ -157,7 +157,7 @@ pub const DEMON_MIN_PX: f32 = 5.0;
 /// `DemonStyle::speed` (ползунок панели Demon).
 pub const DEMON_SPEED: f32 = HUMAN_FLEE_SPEED * 1.35;
 /// Блуждание: случайная точка в 40–120 м, направление — «от происхождения»
-/// демона (`WarpOrigin`: портал или очаг волны орды).
+/// демона (`WarpOrigin`: для обоих источников — портал).
 pub const DEMON_WANDER_RANGE: (f32, f32) = (40.0, 120.0);
 /// Полуугол конуса вокруг направления «от происхождения», радианы.
 pub const DEMON_WANDER_CONE: f32 = 1.3;

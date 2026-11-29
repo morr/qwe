@@ -68,10 +68,12 @@ golden value. `examples/demos/crowd_demo/scenario.rs` drains the same `(Populati
 stream under the same fixed-count loops — the same idiom, not a second exception.
 
 **The horde's wave stream is the same shape** (`demon/horde.rs::plan_wave`, phase 4 of
-the ×10 plan): `stream(seed, Demon, HORDE_WAVE_KEY + wave_index)` draws the hearth tile,
-the release scatter and the lull of one wave inside one `plan_wave` call — a fixed
+the ×10 plan): `stream(seed, Demon, HORDE_WAVE_KEY + wave_index)` draws the release
+scatter and the lull of one wave inside one `plan_wave` call — a fixed
 `0..n` counter over a plain loop, no world state in the inputs (the cap truncation happens
-in the system, after the pure plan). The wave keys sit in the **upper half of the key
+in the system, after the pure plan; the portal position is an input since 2026-11-29, when
+the wave left its random map-wide hearth — that revision changed the stream's draw count,
+a replay-breaking change). The wave keys sit in the **upper half of the key
 space** (from 2⁶³): decision-stream keys are `(pawn_id << 32) | decision`, and real
 pawn ordinals stay orders of magnitude below 2³¹, so the two families cannot collide.
 Pinned by `horde::tests::the_same_seed_plays_the_same_wave` (pure schedule, no app) and
