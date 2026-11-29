@@ -163,7 +163,14 @@ panel** with four tabs (`ui/shell.rs`).
   pattern
   at `Z_INSPECTOR_HIGHLIGHT` (`map/z.rs`), rebuilt only when the selection changes, the pins
   change, the index is rebuilt or the gallery's
-  `InspectOrigin`/`InspectViewport` move). **`\` pins the selected hit** — and
+  `InspectOrigin`/`InspectViewport` move). **The two highlight layers sit on different
+  depths, and that is not a ladder nicety**: the hover layer at `Z_INSPECTOR_HIGHLIGHT`,
+  the pinned layer (`inspector_pins`) one notch below at `Z_INSPECTOR_PINS`. Bevy sorts
+  transparent items by z alone, ties in extraction order — and that order drifts from
+  frame to frame while the simulation runs. On one depth, a hovered shape overlapping a
+  pin flipped between "hover on top" and "pin on top" every few frames while the game
+  ran and stood still on pause; a third layer meant to stack against either gets its
+  own depth too, never a shared one. **`\` pins the selected hit** — and
   pressed again on the same selection, un-pins it (`pin_inspector_selection`, a
   toggle by `FeatureRef`; works only with the highlight checkbox on — pin is part
   of the highlight, with the checkbox off the panel hides the pinned block too, the
