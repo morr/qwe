@@ -41,7 +41,7 @@ use super::garages::GarageRun;
 use super::{HouseFootprint, temples};
 use crate::map::meshing::{ATTRIBUTE_ROOF, Roof};
 use crate::map::osm::buildings::{building_seed, classify};
-use crate::map::osm::{BuildingUse, PolyArea};
+use crate::map::osm::{BuildingUse, PolyArea, Rgb};
 use crate::map::{SunOnMap, sun_light};
 use crate::prefs::retuned;
 
@@ -53,6 +53,13 @@ use self::kinds::{
 };
 
 const SHADER_PATH: &str = "shaders/roof.wesl";
+
+/// Цвет дома из его тегов (три байта sRGB, `crate::map::osm::Rgb`) как
+/// `Srgba`: его читают только стены, кровли и главы, так что перевод живёт
+/// в отрисовке, а не в модели.
+pub fn srgba_of(rgb: Rgb) -> Srgba {
+    Srgba::rgb_u8(rgb[0], rgb[1], rgb[2])
+}
 
 /// Дефолт и границы ползунка Texture секции Buildings
 /// ([`RoofStyle::texture`]) — множитель амплитуд фактуры крыш: 0 — плоская

@@ -1,7 +1,6 @@
 //! Площадные субъекты карты (зоны, здания, храмы) и линейные сооружения вне
 //! дорог: рельсы, стены, ограды, промышленные цилиндры, трубопроводы, водотоки.
 
-use bevy::color::Srgba;
 use bevy::math::Vec2;
 use serde::{Deserialize, Serialize};
 
@@ -273,11 +272,6 @@ pub struct Colours {
     pub wall: Option<Rgb>,
     /// `roof:colour`. У части храма с `roof:shape=onion|dome` это цвет главы.
     pub roof: Option<Rgb>,
-}
-
-/// Цвет из разметки как `Srgba`.
-pub fn srgba_of(rgb: Rgb) -> Srgba {
-    Srgba::rgb_u8(rgb[0], rgb[1], rgb[2])
 }
 
 /// Род пути — он же способ отрисовки.

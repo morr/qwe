@@ -57,7 +57,7 @@ fn brand_band(builder: &MeshBuilder) -> Vec<(Vec2, LinearRgba)> {
 fn the_brand_band_is_lit_like_the_wall_under_it_at_any_winding() {
     let _sun = crate::map::default_sun();
     let luminance = |color: LinearRgba| color.red + color.green + color.blue;
-    let base = luminance(crate::map::osm::model::srgba_of(BRAND).into());
+    let base = luminance(crate::map::buildings::material::srgba_of(BRAND).into());
     let ccw = rect(Vec2::ZERO, Vec2::new(60.0, 40.0));
     // обратная закрутка с той же первой вершиной: посев дома — от неё, и
     // сменись он, коробка разыграла бы себе другую облицовку

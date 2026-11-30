@@ -9,10 +9,10 @@ use bevy::color::Mix;
 use bevy::prelude::*;
 
 use super::{Crown, DOME_SIDES, HouseFootprint, Lean, Light, Plan, TowerTop, up};
-use crate::map::buildings::material::look_seed;
+use crate::map::buildings::material::{look_seed, srgba_of};
 use crate::map::meshing::MeshBuilder;
 use crate::map::osm::buildings::height_of;
-use crate::map::osm::{BuildingUse, Faith, PolyArea, Sacred, SacredForm, srgba_of};
+use crate::map::osm::{BuildingUse, Faith, PolyArea, Sacred, SacredForm};
 
 /// Главы: золото у половины — как в Туле, где золотом крыты кремлёвский
 /// собор, Всехсвятский и Николо-Зарецкая, — дальше зелень, синева и чернь

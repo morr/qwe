@@ -7,11 +7,11 @@ use bevy::color::Mix;
 use bevy::prelude::*;
 
 use crate::map::buildings::arches::{ArchOpening, WallCells};
-use crate::map::buildings::material::{DOOR_CODE, WallKind, WallLook};
+use crate::map::buildings::material::{DOOR_CODE, WallKind, WallLook, srgba_of};
 use crate::map::buildings::shade_by_light;
 use crate::map::meshing::{MeshBuilder, PARAPET_CELLS, WallFrame, WallMark};
 use crate::map::osm::buildings::{BALCONY_STOREYS_MIN, HouseFootprint, building_seed};
-use crate::map::osm::model::{STOREY_HEIGHT, srgba_of};
+use crate::map::osm::model::STOREY_HEIGHT;
 use crate::map::osm::{AreaKind, BuildingUse, PolyArea};
 use crate::map::seed::seed_from_point;
 

@@ -31,7 +31,7 @@ pub use self::model::{
     RailLine, Rgb, RoadArea, RoadAreaKind, RoadClass, RoadLine, RoadNode, RoadNodeKind, RowTrees,
     Sacred, SacredForm, ServiceTrack, SidewalkSide, Structure, StructureKind, TrafficSide,
     TreeCompose, TreeRow, TreeRowLayout, TreeRowPlacement, WallLine, WaterKind, WaterLine,
-    srgba_of, water_line_caps,
+    water_line_caps,
 };
 // диапазон плотности считается от посадки (потолок — от минимального зазора),
 // поэтому живёт рядом с ней, а не в `settings.rs`
