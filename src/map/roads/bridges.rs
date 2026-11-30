@@ -15,9 +15,9 @@ use super::network::pairs::BandPiece;
 use super::ribbons::{DECK_SEAM_APRON, SEAM_DASH_GAP, push_sidewalk};
 use super::tapers::Taper;
 use super::{ROAD_COLOR, ROAD_JOIN, RoadJoin};
-use crate::ease::smoothstep;
 use crate::map::SHADOW_COLOR;
 use crate::map::along::densify;
+use crate::map::ease::smoothstep;
 use crate::map::footprint::{JOIN_EPSILON, bridge_curb_width};
 use crate::map::meshing::{
     Break, MeshBuilder, RibbonCap, RibbonJoin, merge_close_points, miter_offsets,

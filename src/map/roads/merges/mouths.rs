@@ -22,8 +22,8 @@ use std::borrow::Cow;
 use bevy::prelude::*;
 
 use super::{away, merges};
-use crate::ease::smoothstep;
 use crate::map::along::densify;
+use crate::map::ease::smoothstep;
 use crate::map::osm::RoadLine;
 use crate::map::osm::model::polyline_length;
 use crate::map::roads::is_carriageway;

@@ -44,7 +44,7 @@ use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 use super::network::RoadNetwork;
 use super::node_paint::{STOP_WIDTH, StopLine, Throat, ZEBRA_LENGTH, Zebra};
 use super::shape::lane_width;
-use crate::ease::smoothstep;
+use crate::map::ease::smoothstep;
 
 use crate::map::grid::Grid;
 use crate::map::meshing::{Break, LaneFrame};

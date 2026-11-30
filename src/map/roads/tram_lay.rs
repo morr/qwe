@@ -32,8 +32,8 @@
 use bevy::prelude::*;
 
 use super::network::pairs::Median;
-use crate::ease::smoothstep;
 use crate::map::along::{arclengths, densify, nearest_on_path, simplify};
+use crate::map::ease::smoothstep;
 use crate::map::grid::Grid;
 use crate::map::osm::model::{RailKind, RailLine, closest_on_segment};
 use crate::map::osm::{RoadClass, RoadLine};

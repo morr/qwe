@@ -33,7 +33,7 @@ use super::network::{RoadNetwork, RoadNodes};
 use super::paint::{MergeRamp, lane_frame};
 use super::shape::lane_width;
 use super::{ROAD_COLOR, SIDEWALK_COLOR, is_carriageway, lane_count};
-use crate::ease::smoothstep;
+use crate::map::ease::smoothstep;
 use crate::map::meshing::{LaneFrame, MeshBuilder, miter_offsets};
 use crate::map::osm::model::{point_at_arc_length, polyline_length};
 use crate::map::osm::{MapData, RoadLine};

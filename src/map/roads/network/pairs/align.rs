@@ -11,8 +11,8 @@ use super::{
     ALIGN_TRANSITION, PairRun, Pairs, RUN_BRIDGE, SIMPLIFY_TOLERANCE, facing_half, lay_median,
     point_bits,
 };
-use crate::ease::smoothstep;
 use crate::map::along::{arclengths, nearest_on_path, place_on_path, simplify};
+use crate::map::ease::smoothstep;
 use crate::map::osm::model::polyline_length;
 use crate::map::osm::{RoadClass, RoadLine};
 use crate::map::roads::junctions::node_key;
