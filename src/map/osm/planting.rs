@@ -20,7 +20,6 @@ mod index;
 pub(super) use self::index::near_area_edge;
 use self::index::{Obstacles, Occupied};
 use crate::map::grid::Grid;
-use crate::map::trees::TREE_DENSITY_STEP;
 use crate::settings::MAP_SIZE;
 
 /// Плотность деревьев при `TreeStyle::density == 1`: одно дерево на столько м²
@@ -87,6 +86,17 @@ const TREE_PLANTING_DENSITY: f32 = {
     saturation_per_m2 * TREE_AREA_PER_TREE * TREE_DENSITY_HEADROOM
 };
 
+/// Низ и шаг ползунка плотности (`TreeStyle::density` в `map::trees`) — множитель
+/// к базовой плотности посадки. Диапазон лежит здесь, у посадки, а не у ресурса:
+/// потолок **считается** от минимального зазора между деревьями (`TREE_MIN_SPACING`)
+/// — [`TREE_DENSITY_MAX`] ниже, — и низ с шагом едут вместе с ним, чтобы ползунок
+/// не разошёлся с тем, что посадка умеет.
+pub const TREE_DENSITY_MIN: f32 = 0.25;
+pub const TREE_DENSITY_STEP: f32 = 0.25;
+/// Умолчание плотности — названо константой, чтобы диапазон и оно лежали
+/// рядом и проверялись ассертом ниже.
+pub const TREE_DENSITY_DEFAULT: f32 = 4.0;
+
 /// Потолок ползунка плотности — та же посадочная плотность, вверх до шага
 /// ползунка, чтобы на верхнем шаге лес был виден **весь**.
 ///
@@ -98,6 +108,12 @@ const TREE_PLANTING_DENSITY: f32 = {
 pub const TREE_DENSITY_MAX: f32 = {
     let steps = (TREE_PLANTING_DENSITY / TREE_DENSITY_STEP) as u32 + 1;
     steps as f32 * TREE_DENSITY_STEP
+};
+
+// Умолчание ползунка — внутри его же диапазона: иначе бегунок при первом же
+// касании прыгает к границе, меняя настройку, которую никто не трогал.
+const _: () = {
+    assert!(TREE_DENSITY_DEFAULT >= TREE_DENSITY_MIN && TREE_DENSITY_DEFAULT <= TREE_DENSITY_MAX);
 };
 
 /// Шаг аллеи на такой плотности, м — **типичное расстояние между деревьями в

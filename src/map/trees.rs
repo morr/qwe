@@ -17,9 +17,9 @@ use self::crown::{
     CROWN_COLOR, INK_COLOR, crown_builder, crown_geometry, far_crown, shadow_templates, variant_rng,
 };
 use crate::map::SunOnMap;
-use crate::map::TREE_DENSITY_MAX;
 use crate::map::WorldMap;
 use crate::map::meshing::MeshBuilder;
+use crate::map::osm::TREE_DENSITY_DEFAULT;
 use crate::map::osm::model::TreeSet;
 use crate::map::osm::{TreeRowLayout, TreeRowPlacement};
 use crate::map::prepare::PreparedMeshes;
@@ -115,8 +115,10 @@ pub struct TreeStyle {
     /// сплошные массивы; долю хвои примесь не сдвигает (квантиль считается по
     /// значениям с примесью).
     pub noise_mix: f32,
-    /// Плотность посадки, множитель к базовой (`TREE_DENSITY_MIN..MAX`):
-    /// `1` — одно дерево на `TREE_AREA_PER_TREE` (410 м²) леса.
+    /// Плотность посадки, множитель к базовой. Диапазон и умолчание —
+    /// `TREE_DENSITY_{MIN,STEP,MAX,DEFAULT}` в `map::osm::planting`, у самой
+    /// посадки, чью густоту они задают. `1` — одно дерево на `TREE_AREA_PER_TREE`
+    /// (410 м²) леса.
     /// `map::osm::planting` засаживает лес сразу по `TREE_DENSITY_MAX`, а спавн
     /// показывает префикс набора (см. [`TreeSet::visible_count`]) — деревья при движении
     /// ползунка не пересаживаются, а появляются и исчезают.
@@ -127,16 +129,6 @@ pub struct TreeStyle {
     /// Одиночные деревья из OSM-нод (`natural=tree`) включены.
     pub standalone: bool,
 }
-
-/// Низ и шаг ползунка плотности (`TreeStyle::density`) — множитель к базовой
-/// плотности посадки. Потолок здесь не лежит: он **считается** от минимального
-/// зазора между деревьями — [`TREE_DENSITY_MAX`](crate::map::TREE_DENSITY_MAX)
-/// в `map/osm/planting.rs`, рядом с `TREE_MIN_SPACING`, от которого зависит.
-pub const TREE_DENSITY_MIN: f32 = 0.25;
-pub const TREE_DENSITY_STEP: f32 = 0.25;
-/// Умолчание плотности — названо константой, чтобы диапазон и оно лежали
-/// рядом и проверялись ассертом ниже.
-pub(crate) const TREE_DENSITY_DEFAULT: f32 = 4.0;
 
 /// Границы и шаг ползунка доли хвои (`TreeStyle::conifer_share`) при форме
 /// `Mixed`. Доля точная: порог поля берётся квантилем, а не фиксированным
@@ -166,7 +158,6 @@ const TREE_VARIANCE_DEFAULT: f32 = 0.35;
 // записаны в `settings.rs`, в хвосте файла, там, где раньше стоял общий блок
 // ассертов.
 const _: () = {
-    assert!(TREE_DENSITY_DEFAULT >= TREE_DENSITY_MIN && TREE_DENSITY_DEFAULT <= TREE_DENSITY_MAX);
     assert!(
         TREE_CONIFER_SHARE_DEFAULT >= TREE_CONIFER_SHARE_MIN
             && TREE_CONIFER_SHARE_DEFAULT <= TREE_CONIFER_SHARE_MAX

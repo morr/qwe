@@ -88,10 +88,9 @@ stand, how density works, and which resources restyle them.
     buildings and every road — which is far too expensive for a UI toggle; four passes
     over a few hundred rows are not. The load log prints all four counts.
 - **Tree density** — base density is 1 / `TREE_AREA_PER_TREE` (410 m² of wood outline) at
-  `TreeStyle::density == 1`; the slider multiplies it, `TREE_DENSITY_MIN` (0.25, in
-  `map/trees.rs` beside `TreeStyle`, per `CLAUDE.md`'s tuning-constants rule — `TreeStyle`
-  does not clamp on read) …
-  `TREE_DENSITY_MAX` (in `map/osm/planting.rs`, where it is computed), step 0.25. Planting runs once at the ceiling, so
+  `TreeStyle::density == 1`; the slider multiplies it, `TREE_DENSITY_MIN` (0.25) …
+  `TREE_DENSITY_MAX`, step 0.25 — the whole range, default included, lives in `map/osm/planting.rs`,
+  where the ceiling is computed from the planting; the resource only renders it. Planting runs once at the ceiling, so
   `MapData::trees` holds the densest forest and the slider only **shows a prefix** of it —
   never a replant, which would reshuffle every position and make the whole forest jump on
   each step.

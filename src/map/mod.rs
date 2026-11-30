@@ -80,7 +80,7 @@ pub use self::geometry::min_area_rect;
 // `RibbonCap`/`RibbonJoin` наружу — витринам, которые кладут ленту сами
 // (`car_gallery` рисует под рядами саму проезжую часть)
 pub use self::meshing::{MeshBuilder, RibbonCap, RibbonJoin, merge_close_points};
-pub use self::osm::{TREE_DENSITY_MAX, TreeRowPlacement};
+pub use self::osm::TreeRowPlacement;
 // карта в мире — ресурс-носитель: системы принимают `Res<WorldMap>`
 pub use self::world_map::WorldMap;
 // `ROAD_COLOR` наружу по той же причине: ряд машин витрины обязан стоять на

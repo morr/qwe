@@ -30,6 +30,8 @@ pub use self::model::{
     TreeCompose, TreeRow, TreeRowLayout, TreeRowPlacement, WallLine, WaterKind, WaterLine,
     srgba_of, water_line_caps,
 };
-// потолок плотности считается от минимального зазора посадки, поэтому живёт
-// рядом с ним, а не в `settings.rs`
-pub use self::planting::TREE_DENSITY_MAX;
+// диапазон плотности считается от посадки (потолок — от минимального зазора),
+// поэтому живёт рядом с ней, а не в `settings.rs`
+pub use self::planting::{
+    TREE_DENSITY_DEFAULT, TREE_DENSITY_MAX, TREE_DENSITY_MIN, TREE_DENSITY_STEP,
+};
