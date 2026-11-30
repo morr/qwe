@@ -9,10 +9,6 @@
 use bevy::prelude::*;
 
 use super::{MapData, PolyArea};
-use crate::map::z::{
-    Z_BUILDING, Z_GRASS, Z_LANDUSE, Z_LANDUSE_YARD, Z_PARK, Z_PARKING, Z_PITCH, Z_POND, Z_SAND,
-    Z_WOOD,
-};
 
 /// Вид площадного слоя — одно из полей `Vec<PolyArea>` в [`MapData`]. Вектор
 /// говорит, в каком **слое** полигон нарисован, а [`super::AreaKind`] в нём —
@@ -61,10 +57,57 @@ pub struct AreaLayerDesc {
     pub contours: bool,
     /// Полигоны слоя отвечают пробе точки (`InspectIndex::prebuild`).
     pub index: bool,
-    /// Слой находки (z, где слой рисуется) и её подпись — от вида полигона:
-    /// у кварталов и карманов вид решает и то и другое, у стоянки вид чужой
-    /// полигона означает «не находка». `None` — находки нет.
-    pub hit: fn(&PolyArea) -> Option<(f32, String)>,
+    /// Находка пробы — чем площадка лежит на карте ([`AreaTag`]) и её
+    /// подпись — от вида полигона: у кварталов и карманов вид решает и то и
+    /// другое, у стоянки вид чужой полигона означает «не находка». `None` —
+    /// находки нет.
+    pub hit: fn(&PolyArea) -> Option<AreaHit>,
+}
+
+/// Чем площадная находка лежит на карте — слой, в котором она рисуется.
+///
+/// Высоту слою ставит игра (`map/inspect.rs`: таблица «тег → Z»), а не
+/// модель: где что рисуется — порядок отрисовки, а не знание о городе.
+/// Варианты повторяют [`AreaLayer`], кроме двух: у квартала и кармана слой
+/// решает вид члена ([`super::AreaKind`]) — промзона лежит сама по себе,
+/// карман-луг — в слое газона, прочие — двором.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum AreaTag {
+    /// Здание.
+    Building,
+    /// Площадная вода.
+    Water,
+    /// Парк.
+    Park,
+    /// Лесной массив.
+    Wood,
+    /// Луг, газон и карман-луг.
+    Grass,
+    /// Песок.
+    Sand,
+    /// Квартал промзоны — лежит своим слоем.
+    Industrial,
+    /// Двор: прочий квартал и прочий карман.
+    Yard,
+    /// Стоянка.
+    Parking,
+    /// Площадка.
+    Pitch,
+}
+
+/// Находка пробы площади: чем она лежит на карте и чем подписывается.
+pub struct AreaHit {
+    pub tag: AreaTag,
+    pub label: String,
+}
+
+impl AreaHit {
+    fn new(tag: AreaTag, label: impl Into<String>) -> Self {
+        Self {
+            tag,
+            label: label.into(),
+        }
+    }
 }
 
 impl AreaLayer {
@@ -158,56 +201,59 @@ impl AreaLayer {
 }
 
 /// Находка здания: назначение и высота.
-fn hit_building(area: &PolyArea) -> Option<(f32, String)> {
-    Some((Z_BUILDING, building_label(area)))
+fn hit_building(area: &PolyArea) -> Option<AreaHit> {
+    Some(AreaHit::new(AreaTag::Building, building_label(area)))
 }
 
-/// Слои с постоянным слоем и подписью: вода, парк, лес, луг, песок.
-fn hit_water(_: &PolyArea) -> Option<(f32, String)> {
-    Some((Z_POND, "water".to_string()))
+/// Слои с постоянным тегом и подписью: вода, парк, лес, луг, песок.
+fn hit_water(_: &PolyArea) -> Option<AreaHit> {
+    Some(AreaHit::new(AreaTag::Water, "water"))
 }
-fn hit_park(_: &PolyArea) -> Option<(f32, String)> {
-    Some((Z_PARK, "park".to_string()))
+fn hit_park(_: &PolyArea) -> Option<AreaHit> {
+    Some(AreaHit::new(AreaTag::Park, "park"))
 }
-fn hit_wood(_: &PolyArea) -> Option<(f32, String)> {
-    Some((Z_WOOD, "wood".to_string()))
+fn hit_wood(_: &PolyArea) -> Option<AreaHit> {
+    Some(AreaHit::new(AreaTag::Wood, "wood"))
 }
-fn hit_grass(_: &PolyArea) -> Option<(f32, String)> {
-    Some((Z_GRASS, "grass".to_string()))
+fn hit_grass(_: &PolyArea) -> Option<AreaHit> {
+    Some(AreaHit::new(AreaTag::Grass, "grass"))
 }
-fn hit_sand(_: &PolyArea) -> Option<(f32, String)> {
-    Some((Z_SAND, "sand".to_string()))
+fn hit_sand(_: &PolyArea) -> Option<AreaHit> {
+    Some(AreaHit::new(AreaTag::Sand, "sand"))
 }
 
 /// Находка квартала: промзона лежит своим слоем, всё прочее — двором.
-fn hit_landuse(area: &PolyArea) -> Option<(f32, String)> {
-    let z = match area.kind {
-        super::AreaKind::Industrial => Z_LANDUSE,
-        _ => Z_LANDUSE_YARD,
+fn hit_landuse(area: &PolyArea) -> Option<AreaHit> {
+    let tag = match area.kind {
+        super::AreaKind::Industrial => AreaTag::Industrial,
+        _ => AreaTag::Yard,
     };
-    Some((z, format!("landuse {}", lower(area.kind))))
+    Some(AreaHit::new(tag, format!("landuse {}", lower(area.kind))))
 }
 
 /// Находка кармана: карман-луг лежит в слое газона, прочие — двором.
-fn hit_pocket(area: &PolyArea) -> Option<(f32, String)> {
-    let z = match area.kind {
-        super::AreaKind::Grass => Z_GRASS,
-        _ => Z_LANDUSE_YARD,
+fn hit_pocket(area: &PolyArea) -> Option<AreaHit> {
+    let tag = match area.kind {
+        super::AreaKind::Grass => AreaTag::Grass,
+        _ => AreaTag::Yard,
     };
-    Some((z, format!("pocket {}", lower(area.kind))))
+    Some(AreaHit::new(tag, format!("pocket {}", lower(area.kind))))
 }
 
 /// Находка стоянки: вид чужой полигона — не находка.
-fn hit_parking(area: &PolyArea) -> Option<(f32, String)> {
+fn hit_parking(area: &PolyArea) -> Option<AreaHit> {
     let super::AreaKind::Parking(kind) = area.kind else {
         return None;
     };
-    Some((Z_PARKING, format!("parking lot {}", lower(kind))))
+    Some(AreaHit::new(
+        AreaTag::Parking,
+        format!("parking lot {}", lower(kind)),
+    ))
 }
 
 /// Находка площадки: покрытие подписывает вид спорта.
-fn hit_pitch(area: &PolyArea) -> Option<(f32, String)> {
-    Some((Z_PITCH, pitch_label(area.kind)))
+fn hit_pitch(area: &PolyArea) -> Option<AreaHit> {
+    Some(AreaHit::new(AreaTag::Pitch, pitch_label(area.kind)))
 }
 
 /// Имя варианта в нижнем регистре — для подписей (`Residential` →

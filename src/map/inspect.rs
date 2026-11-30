@@ -44,14 +44,15 @@ use crate::map::RoadStyle;
 use crate::map::footprint::{FENCE_BAND_WIDTH, distance_to_polyline};
 use crate::map::grid::Grid;
 use crate::map::osm::model::{
-    AreaLayer, FenceKind, MapData, PolyArea, RailKind, RoadAreaKind, RoadLine, RoadShape, lower,
-    point_in_polygon, ring_bounds,
+    AreaLayer, AreaTag, FenceKind, MapData, PolyArea, RailKind, RoadAreaKind, RoadLine, RoadShape,
+    lower, point_in_polygon, ring_bounds,
 };
 use crate::map::roads::pockets::kerb_pocket_outlines;
 use crate::map::roads::{DrawnPiece, DrawnPieces, PieceKind};
 use crate::map::z::{
-    Z_FENCE, Z_INDUSTRY, Z_PIPE, Z_RAIL, Z_RAIL_BRIDGE, Z_ROAD, Z_ROAD_ISLANDS, Z_ROAD_PAINT,
-    Z_SIDEWALK, Z_TRAM, Z_TREE, Z_WALL, Z_WATERWAY,
+    Z_BUILDING, Z_FENCE, Z_GRASS, Z_INDUSTRY, Z_LANDUSE, Z_LANDUSE_YARD, Z_PARK, Z_PARKING, Z_PIPE,
+    Z_PITCH, Z_POND, Z_RAIL, Z_RAIL_BRIDGE, Z_ROAD, Z_ROAD_ISLANDS, Z_ROAD_PAINT, Z_SAND,
+    Z_SIDEWALK, Z_TRAM, Z_TREE, Z_WALL, Z_WATERWAY, Z_WOOD,
 };
 
 #[cfg(test)]
@@ -89,6 +90,26 @@ pub struct Hit {
     pub src: HitSource,
     pub id: Option<u64>,
     pub feature: FeatureRef,
+}
+
+/// Высота площадной находки — таблица «тег → Z». Разбор знает, чем площадка
+/// лежит на карте ([`AreaTag`]), а где какой слой рисуется, знает игра:
+/// модель отдаёт находку без высоты, и лестница `z.rs` остаётся по эту
+/// сторону. У квартала и кармана тег уже учёл вид члена (`Industrial`,
+/// `Yard`), так что таблица — по одному тегу.
+fn area_z(tag: AreaTag) -> f32 {
+    match tag {
+        AreaTag::Building => Z_BUILDING,
+        AreaTag::Water => Z_POND,
+        AreaTag::Park => Z_PARK,
+        AreaTag::Wood => Z_WOOD,
+        AreaTag::Grass => Z_GRASS,
+        AreaTag::Sand => Z_SAND,
+        AreaTag::Industrial => Z_LANDUSE,
+        AreaTag::Yard => Z_LANDUSE_YARD,
+        AreaTag::Parking => Z_PARKING,
+        AreaTag::Pitch => Z_PITCH,
+    }
 }
 
 /// Ссылка находки на свой элемент карты — индекс в векторе [`MapData`].
@@ -438,9 +459,10 @@ impl InspectIndex {
                     }
                     _ => continue,
                 },
-                // прочие площади — по перечню видов: слой находки и подпись
+                // прочие площади — по перечню видов: тег слоя и подпись
                 // даёт дескриптор, у кварталов и карманов их решает вид
-                // полигона внутри его `hit`
+                // полигона внутри его `hit`; высоту тегу ставит таблица
+                // (`area_z`)
                 AreaSrc::Area(layer, i) => {
                     let Some(area) = layer.field(map).get(i as usize) else {
                         continue;
@@ -448,12 +470,12 @@ impl InspectIndex {
                     if !inside(area) {
                         continue;
                     }
-                    let Some((z, label)) = (layer.desc().hit)(area) else {
+                    let Some(hit) = (layer.desc().hit)(area) else {
                         continue;
                     };
                     Hit {
-                        z,
-                        label,
+                        z: area_z(hit.tag),
+                        label: hit.label,
                         src: HitSource::Osm,
                         id: area.osm_id,
                         feature: FeatureRef::Area(layer, i),
