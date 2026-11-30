@@ -43,7 +43,7 @@ pub use trees::{
 
 /// По какой стороне дороги идёт поток — тег `driving_side` на границе страны
 /// (`parse::ways::driving_side`). Решает, у какого бордюра стоит ряд односторонней
-/// улицы и куда смотрят носы припаркованных машин (`map::cars`).
+/// улицы и куда смотрят носы припаркованных машин (`qwe::map::cars`).
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 pub enum TrafficSide {
     #[default]
@@ -65,12 +65,12 @@ impl TrafficSide {
 
 /// Распарсенная карта — обычная структура: значением с ней работают и игра,
 /// и тесты, и офлайн-замеры. В мире игры её держит ресурс-носитель
-/// `WorldMap` (`map/world_map.rs`), и после спавна он остаётся — для
+/// `WorldMap` (`map/world_map.rs` игры), и после спавна он остаётся — для
 /// отладки.
 ///
-/// `PartialEq` и serde — под бинарный снапшот (`osm/snapshot.rs` игры): тест
+/// `PartialEq` и serde — под бинарный снапшот (`map/osm/snapshot.rs` игры): тест
 /// равенства проверяет, что снапшот даёт ту же карту, что разбор. `Clone` —
-/// под клоны перекрытой загрузки (`prepare::build_overlapped_world`):
+/// под клоны перекрытой загрузки (`qwe::map::prepare::build_overlapped_world`):
 /// навмеш-дорожка заливает копию, пока лейны мешат оригинал, а лейны
 /// второй волны (полимеш, заборы) строятся по копии с уже открытыми
 /// калитками.
@@ -82,9 +82,10 @@ pub struct MapData {
     pub traffic_side: TrafficSide,
     /// С какими входами разобрана карта — снимок [`ParseKnobs`](crate::parse::ParseKnobs),
     /// которые получил разбор. С ним условие перезагрузки мира сравнивает
-    /// осевшие ручки (`city::parse_knobs_diverged`, сравнение полей —
-    /// [`ParseKnobs::diverged`]), и из него же на входе в мир пишется глобаль
-    /// краски (`roads::shape::adopt_lane_width`). У карты, собранной тестом
+    /// осевшие ручки (`qwe::city::parse_knobs_diverged`, сравнение полей —
+    /// [`ParseKnobs::diverged`](crate::parse::ParseKnobs::diverged)), и из него же
+    /// на входе в мир пишется глобаль краски
+    /// (`qwe::map::roads::shape::adopt_lane_width`). У карты, собранной тестом
     /// руками, — входы по умолчанию.
     pub knobs: crate::parse::ParseKnobs,
     /// **Контуры OSM** — геометрия, какой её прочёл элементный цикл, до
@@ -105,11 +106,11 @@ pub struct MapData {
     /// парками; на навмеш и посадку деревьев не влияют.
     pub landuse: Vec<PolyArea>,
     /// **Карманы земли** — замкнутые нарисованным клочки у дорог, которые
-    /// никакой тег не описал, засеянные травой (`osm/ground_pockets.rs`): вид —
+    /// никакой тег не описал, засеянные травой (`map/osm/ground_pockets.rs` игры): вид —
     /// вид соседнего квартала, `Grass` у замапленного газона или сквера
     /// (рисуется лугом в слое газонов), иначе `Residential` — трава двора.
     /// Рисуются слоями кварталов, но ни кварталом, ни газоном не считаются:
-    /// луг обочины спрашивает замапленную зелень (`roads.rs::Meadows`), а
+    /// луг обочины спрашивает замапленную зелень (`qwe::map::roads::Meadows`), а
     /// карман рядом — не повод красить её лугом.
     pub pockets: Vec<PolyArea>,
     /// Стоянки (`amenity=parking`) — асфальт с разметкой мест; по ним же
@@ -117,7 +118,7 @@ pub struct MapData {
     /// ([`LotKind`]) в её `kind`.
     pub parking: Vec<PolyArea>,
     /// Спортивные и детские площадки (`leisure=*`) — покрытие своего цвета и
-    /// разметка (`map::pitch`). Навмеш не трогают: по площадке ходят.
+    /// разметка (`qwe::map::pitch`). Навмеш не трогают: по площадке ходят.
     pub pitches: Vec<PolyArea>,
     pub roads: Vec<RoadLine>,
     /// Дорожные узлы (`highway=crossing|traffic_signals|…`) — см. [`RoadNode`].
@@ -125,7 +126,7 @@ pub struct MapData {
     /// Площади дорог, нарисованные контуром, — см. [`RoadArea`].
     pub road_areas: Vec<RoadArea>,
     /// Дороги, склеенные в улицы, — собирается проходом сечений при разборе
-    /// (`map::roads::network::sections`) по окончательному [`MapData::roads`].
+    /// (`network::sections`) по окончательному [`MapData::roads`].
     /// Пуста у карты, собранной тестом руками: тогда клиньев между сечениями
     /// нет, а всё остальное рисуется как прежде.
     pub network: crate::network::RoadNetwork,
@@ -175,7 +176,7 @@ impl MapData {
     /// и дворовые проезды, не мосты и не арки. Одно правило на двоих: переезд
     /// ищет пересечение пути с такой дорогой (`parse/rails.rs` при сшивке
     /// разрывов), стоянка дотягивает места до кромки такой дороги
-    /// (`map::parking`).
+    /// (`qwe::map::parking`).
     pub fn at_grade_roads(&self) -> impl Iterator<Item = &RoadLine> + '_ {
         self.roads.iter().filter(|road| road.is_at_grade())
     }

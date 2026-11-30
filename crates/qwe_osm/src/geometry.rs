@@ -69,7 +69,7 @@ pub fn min_area_rect(ring: &[Vec2]) -> Option<[Vec2; 4]> {
 /// периметр» как на толщину контура опирается зажим каймы
 /// (`MeshBuilder::push_inset_band`, `map/meshing.rs` игры).
 ///
-/// Та же величина, что даёт `osm::model::signed_ring_area`; копия здесь ровно
+/// Та же величина, что даёт `model::signed_ring_area`; копия здесь ровно
 /// потому, что геометрия не должна зависеть от OSM-модели — это чистые точки.
 pub fn signed_area(ring: &[Vec2]) -> f32 {
     let count = ring.len();
@@ -96,7 +96,7 @@ pub fn ring_perimeter(ring: &[Vec2]) -> f32 {
 ///
 /// Одна копия на обоих читателей — ширину полосы парковочного кармана
 /// (`parking::strip_width`, где `2·A/P` занижает ширину на торцах полосы) и
-/// короткую сторону плана дома с дворами (`osm::buildings::classify::equivalent_width`,
+/// короткую сторону плана дома с дворами (`buildings::classify::equivalent_width`,
 /// у каре и буквы Г — ширина крыла), — по той же причине, что и
 /// [`ring_perimeter`]: чистая геометрия, одна на всю карту.
 pub fn equivalent_width(perimeter: f32, area: f32) -> f32 {

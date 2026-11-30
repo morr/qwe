@@ -3,7 +3,7 @@ use crate::camera::{MAX_ZOOM, MIN_ZOOM};
 use qwe_osm::fixture;
 use qwe_osm::geometry::distance_to_path;
 
-/// Ширины балласта из OSM (`osm/parse/tags.rs`): магистральный путь,
+/// Ширины балласта из OSM (`qwe_osm::parse::tags`): магистральный путь,
 /// light_rail / метро, заброшенный. Экранные пороги обязаны держаться на
 /// **каждой** — колея одна, а шпала и штрих считаются от балласта.
 const BEDS: [f32; 3] = [5.0, 4.0, 3.5];

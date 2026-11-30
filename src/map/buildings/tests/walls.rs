@@ -278,7 +278,7 @@ fn a_door_is_drawn_where_the_entrance_stands() {
     );
 }
 
-/// Дома без размеченного входа — а это дом до `osm::entrances` и всякий дом
+/// Дома без размеченного входа — а это дом до `qwe_osm::entrances` и всякий дом
 /// витрины — не носят дверей вовсе: рисовать нечего.
 #[test]
 fn a_building_without_entrances_gets_no_doors() {

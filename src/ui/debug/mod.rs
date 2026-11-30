@@ -2,7 +2,7 @@
 //! стейтов): строки grid / doors / movepath в секции Overlays вкладки Debug.
 //!
 //! - grid — сетка navtiles гизмо-линиями;
-//! - doors — входы в здания, свои и досочинённые (`map/osm/entrances/`);
+//! - doors — входы в здания, свои и досочинённые (`qwe_osm::entrances`);
 //! - movepath — существующий `DrawMovePaths` (он же на клавише M);
 //! - noise — поле хвои (`map/trees/conifer.rs`) текстурой на всю карту:
 //!   серым — значение поля, зелёным — будущие хвойные массивы;

@@ -106,7 +106,7 @@ const PITCH_RIM: Rim = Rim {
 /// Простой слой поверхности: одна заливка на вид, с каймой или без, и то,
 /// чем слой становится в мире. Поле даёт перечень видов ([`AreaLayer::field`]),
 /// стиль — строка здесь: добавить площадной слой «как все» — поле в `MapData`,
-/// строка в перечне (`osm::model`) и строка тут. Особые слои — кварталы
+/// строка в перечне (`qwe_osm::model`) и строка тут. Особые слои — кварталы
 /// с карманами, вода, площадки с цветом по виду спорта — мешятся ниже по-своему.
 struct PlainLayer {
     layer: AreaLayer,
@@ -401,7 +401,7 @@ pub fn mesh_surfaces(
     // стоянка — асфальт своим слоем, того же тона, что проезжая часть; по
     // нему идёт разметка мест (`map::parking`)
     // сырой OSM, второй уровень: стоянка и площадка — своими полигонами, без
-    // раскладки мест и разметки поля (`osm::parse::RawOsm`)
+    // раскладки мест и разметки поля (`qwe_osm::parse::RawOsm`)
     let mut parking_lines = MeshBuilder::default();
     if !disables(map.knobs.raw, DrawBuildout::LotMarkings) {
         for (area, stalls) in AreaLayer::Parking.field(map).iter().zip(&parking_layout.0) {

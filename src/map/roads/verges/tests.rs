@@ -7,7 +7,7 @@ use qwe_osm::{AreaKind, LotKind, MapData, RoadLine, fixture};
 
 /// Обочина до дорожки на рисунке: узкая — плиткой целиком, широкая — газоном
 /// до дорожки с полосой плитки у бордюра (дворы Фрунзе, районный кадр d2).
-/// Сам закон ширины (`osm::model::paved_verge`) проверен у модели.
+/// Сам закон ширины (`qwe_osm::model::paved_verge`) проверен у модели.
 #[test]
 fn a_wide_verge_is_a_lawn_with_a_paved_kerb_strip() {
     let verged = |verge: f32| {

@@ -39,9 +39,9 @@ pub fn arclengths(points: &[Vec2]) -> (Vec<f32>, f32) {
 /// месте (как есть, без `lerp` — по их точному месту узел находят соседи),
 /// между ними встают промежуточные. Нужна там, где вдоль линии меняется не
 /// только направление, но и величина: высота настила моста
-/// (`roads/bridges.rs`), пробы этажности вдоль улицы
-/// (`osm/parse.rs::infer_sidewalks`). У выравнивания половин пары
-/// (`roads/network/pairs.rs`) своя копия — с длиной дуги, считанной по
+/// (`roads/bridges.rs` игры), пробы этажности вдоль улицы
+/// (`parse::infer_sidewalks`). У выравнивания половин пары
+/// (`network::pairs`) своя копия — с длиной дуги, считанной по
 /// звеньям OSM; почему она не эта, сказано там.
 pub fn densify(points: &[Vec2], step: f32) -> Vec<Vec2> {
     let Some((last, rest)) = points.split_last() else {
@@ -126,8 +126,8 @@ pub fn nearest_on_path(points: &[Vec2], point: Vec2) -> Option<(Vec2, f32)> {
 }
 
 /// Кусок ломаной между длинами дуги `from..to`. Им режется путь под клинья
-/// (`roads/tapers.rs::split`) и тротуар у разделённой улицы
-/// (`roads::push_sidewalk`).
+/// (`tapers::split`) и тротуар у разделённой улицы
+/// (`roads::push_sidewalk` игры).
 pub fn cut(path: &[Vec2], from: f32, to: f32) -> Vec<Vec2> {
     let mut piece = Vec::new();
     let mut run = 0.0;

@@ -87,7 +87,7 @@ pub fn merge_close_points(points: &[Vec2], closed: bool, merge_distance: f32) ->
 /// [`merge_close_points`] для ленты: у разомкнутой ломаной конец остаётся на
 /// месте, а сливается с ним предпоследняя точка. Иначе лента, срезанная в
 /// сантиметрах за вершиной, кончалась бы на вершине и не доходила до шва с
-/// соседним куском (клин смены сечения и тело улицы, `roads/tapers.rs`) — щель
+/// соседним куском (клин смены сечения и тело улицы, `qwe_osm::tapers`) — щель
 /// поперёк проезжей части.
 pub fn merge_ribbon_points(points: &[Vec2], closed: bool, merge_distance: f32) -> Vec<Vec2> {
     ribbon_vertices(points, closed, merge_distance)

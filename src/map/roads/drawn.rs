@@ -64,7 +64,7 @@ pub struct Drawn<'m> {
     /// Ось со стежками — только у дорог, которых стежок коснулся; прочие
     /// рисуются по своей оси ([`Axis::Ribbon`]).
     stitched: Vec<Option<Vec<Vec2>>>,
-    /// Клинья между сечениями улиц (`roads/tapers.rs`) — **единственный**
+    /// Клинья между сечениями улиц (`qwe_osm::tapers`) — **единственный**
     /// расчёт на слой: карманы и ряд машин берут его же.
     tapers: Tapers,
     /// Слияния разделённой улицы в обычную (`roads/merges.rs`).
@@ -98,11 +98,11 @@ pub struct DrawnStats {
     pub seams: usize,
     /// Изломы, на которые звеньев не хватило для радиуса в полуширину.
     pub tight: usize,
-    /// Клинья между сечениями улиц (`roads/tapers.rs`).
+    /// Клинья между сечениями улиц (`qwe_osm::tapers`).
     pub tapers: usize,
     /// Слияния разделённой улицы в обычную (`roads/merges.rs`).
     pub merges: usize,
-    /// Разделительные парных половин (`roads/network/pairs.rs`): асфальтом,
+    /// Разделительные парных половин (`qwe_osm::network::pairs`): асфальтом,
     /// газоном и из асфальтовых — трамвайных полотен.
     pub medians: [usize; 3],
     /// Кольца, нарисованные гладкой фигурой (`roads/rings.rs`), и щели
@@ -132,7 +132,7 @@ impl<'m> Drawn<'m> {
         // разделённая улица, сходящаяся в обычную: узел не перекрёсток
         let merges = merges::merges(&roads, paths, nodes, pairs, &map.network);
         // стежок до дороги, до которой OSM торец не довёл
-        // (`roads/network/mod.rs`)
+        // (`qwe_osm::network`)
         let stitched = paths
             .iter()
             .enumerate()

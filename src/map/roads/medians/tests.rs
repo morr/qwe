@@ -842,7 +842,7 @@ fn the_median_loop_lays_the_same_vertices() {
     assert_eq!(median_loop_counts(&map), (vec![132, 108, 36, 0], 16));
 }
 
-/// Полотно шире [`network::pairs::TRAM_BED_MAX_GAP`] — обособленное, на
+/// Полотно шире [`qwe_osm::network::pairs::TRAM_BED_MAX_GAP`] — обособленное, на
 /// траве: газон остаётся.
 #[test]
 fn a_tram_on_a_wide_median_keeps_the_lawn() {

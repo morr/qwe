@@ -60,7 +60,6 @@ use super::{ALLEY_COLOR, Meadows, ROAD_COLOR, SIDEWALK_COLOR, UNPAVED_ROAD_COLOR
 use crate::map::meshing::MeshBuilder;
 use qwe_osm::network::node_key;
 use qwe_osm::network::pairs::PROBE_STEP;
-use qwe_osm::tapers;
 
 mod arm;
 
@@ -95,7 +94,7 @@ const MIN_RADIUS: f32 = 0.5;
 /// Тупой угол — от [`MAX_ANGLE`](qwe_osm::network::MAX_ANGLE) до этого — на
 /// перекрёстке со сменой ширины получает клин широкой кромки
 /// ([`obtuse_corner`]); почти соосные плечи — продолжение дороги, их уступ —
-/// дело клина сечений (`roads/tapers.rs`).
+/// дело клина сечений (`qwe_osm::tapers`).
 const OBTUSE_MAX: f32 = 178.0 * PI / 180.0;
 /// Острее [`MIN_ANGLE`](qwe_osm::network::MIN_ANGLE) (и до [`NOSE_MAX_ANGLE`],
 /// где скругление не легло) угол между лучами не скругляется, а получает **нос**:

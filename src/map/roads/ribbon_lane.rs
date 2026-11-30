@@ -216,7 +216,7 @@ impl<'a, 'm> RibbonLane<'a, 'm> {
                 continue;
             }
             // клинья у швов со сменой сечения: торцы, срезанные под них, и сами
-            // клинья от ширины узкого соседа (`roads/tapers.rs`)
+            // клинья от ширины узкого соседа (`qwe_osm::tapers`)
             let ends = self.prepared.taper_ends(index);
             let [head, body, tail] = if ends == [None; 2] {
                 [None, None, None]
@@ -281,7 +281,7 @@ impl<'a, 'm> RibbonLane<'a, 'm> {
                         butt: banded,
                     });
                 }
-                // клин тротуара — по сторонам, как у асфальта (`roads/tapers.rs`)
+                // клин тротуара — по сторонам, как у асфальта (`qwe_osm::tapers`)
                 taper_mesh::push_sidewalks(
                     &mut part.sidewalks,
                     &wedges,

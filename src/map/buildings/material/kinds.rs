@@ -199,7 +199,7 @@ impl WallKind {
 /// стены, со своей рамой в клетку `[0, 1]²` ([`WallFrame::opening`]), и код ей
 /// нужен ровно затем, чтобы шейдер узнал полотно и не искал в нём ни этажей,
 /// ни панельных швов. Ставит её `buildings::layers::walls::push_doors` по входам из
-/// `osm::entrances` — там же, где их видит гизмо дверей и куда идут пешки.
+/// `qwe_osm::entrances` — там же, где их видит гизмо дверей и куда идут пешки.
 ///
 /// [`WallFrame::opening`]: crate::map::meshing::WallFrame::opening
 pub const DOOR_CODE: u32 = WallKind::CODES + 1;

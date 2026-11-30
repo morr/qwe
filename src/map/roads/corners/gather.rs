@@ -14,6 +14,7 @@ use qwe_osm::along::{arclengths, place_on_path};
 use qwe_osm::model::{RoadLine, VERGE_PAVED_MAX, polyline_length};
 use qwe_osm::network::{MAX_ANGLE, MIN_ANGLE};
 use qwe_osm::parallel::in_parallel;
+use qwe_osm::tapers;
 
 use super::{
     ALLEY_COLOR, Arm, Drawn, FarTaper, KERB_PAD_RUN, KerbLayers, MIN_ARM, Meadows, PROBE_STEP,
@@ -369,9 +370,9 @@ impl<'a> KerbStreets<'a> {
 /// осевые (`Axis::Nodal` — после сглаживания, до стежков; мост и арка не
 /// участвуют, [`rounded`]); тротуар по стороне, если он рисуется
 /// (`Drawn::sidewalk_on`); лежит ли рядом вторая половина разделённой
-/// улицы и слева ли (`Pairs::beside`, `roads/network/pairs.rs`) — с её
+/// улицы и слева ли (`Pairs::beside`, `qwe_osm::network::pairs`) — с её
 /// стороны тротуара нет, и угол по нему не скругляется; клинья у торцов
-/// (`Drawn::taper_ends`, `roads/tapers.rs`) — в клине кромка уже ближе к
+/// (`Drawn::taper_ends`, `qwe_osm::tapers`) — в клине кромка уже ближе к
 /// оси, и прямой пробег луча с другого конца кончается там, где клин
 /// начинается, а торец под клином стоит в узле на полуширине узкого соседа с
 /// сужаемых сторон — по ней и считаются его углы; торец плечо слияния
@@ -443,7 +444,7 @@ fn road_arms<'d>(
     let [head, tail] = wedges.map(|wedge| wedge.map_or(0.0, |wedge| wedge.length));
     let total = polyline_length(path);
     // клинья так, как их нарежет лента
-    let fitted = super::tapers::fit(total, [head, tail].map(Some));
+    let fitted = tapers::fit(total, [head, tail].map(Some));
     let closed = path[0] == path[path.len() - 1];
     let last = path.len() - 1;
     // вершины, которые оставит лента (`meshing::ribbon_vertices`): край

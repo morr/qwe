@@ -68,7 +68,7 @@ pub use self::world_map::WorldMap;
 pub use self::roads::{CrossingMode, ROAD_COLOR, RoadJoin, RoadStyle};
 // ручки формы дорог (панель игры и витрины `roads`) с их осевшей копией и
 // глобаль ширины полосы, которую витрина ставит перед разбором сама; сами
-// данные формы — модельные (`osm::model::RoadShape`)
+// данные формы — модельные (`qwe_osm::model::RoadShape`)
 pub use self::roads::shape::{
     RoadShapeKnobs, RoadShapeOnMap, lane_width, set_lane_width, settle_road_shape,
 };

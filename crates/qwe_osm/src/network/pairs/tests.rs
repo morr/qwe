@@ -408,7 +408,7 @@ fn a_seam_of_the_partner_half_does_not_let_the_axes_go() {
 #[test]
 fn a_widening_seam_of_the_own_half_meets_and_keeps_the_inner_kerb_straight() {
     // своя половина — две полосы до x = 150, дальше четыре: у шва клин
-    // (`roads/tapers.rs`); встречная — один way в две полосы. Ось широкой
+    // (`tapers.rs`); встречная — один way в две полосы. Ось широкой
     // части OSM уходит наружу на полразницы ширин, и зазор между кромками по
     // всей длине один — 1.4 м
     let shift = (4.0 - 2.0) * 3.3 / 2.0;

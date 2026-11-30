@@ -25,7 +25,7 @@ pub(super) struct Arm<'d> {
     /// [`RoadLine::is_unpaved_street`]: qwe_osm::RoadLine::is_unpaved_street
     pub(super) unpaved: bool,
     /// Полуширина слева и справа по ходу луча. Они разные под клином на
-    /// одну сторону (`roads/tapers.rs`): сужаемая кромка в узле стоит между
+    /// одну сторону (`qwe_osm::tapers`): сужаемая кромка в узле стоит между
     /// полуширинами узкого соседа и своей — у шва на соседской, — а
     /// сохранённая на своей.
     pub(super) half: [f32; 2],

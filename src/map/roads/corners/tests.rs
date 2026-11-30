@@ -390,7 +390,7 @@ fn no_tile_overlap_where_the_yard_wedge_is_shallower_than_the_strip() {
     assert!(found.overlaps.is_empty(), "клин мельче полосы — наезда нет");
 }
 
-/// Тротуар улицы 8 м — как его считает `osm::model::sidewalk_band`.
+/// Тротуар улицы 8 м — как его считает `qwe_osm::model::sidewalk_band`.
 fn sidewalk() -> f32 {
     sidewalk_band(8.0)
 }
