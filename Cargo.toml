@@ -144,6 +144,11 @@ polyanya = { version = "0.18", default-features = false, features = ["async"] }
 rand = "0.10"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+# прямая зависимость ради сообщения об ошибке в `map/grid.rs`: рамка не из
+# этого мира пропускается с записью в лог, модуль готовится уехать в крейт
+# разбора OSM без Bevy и пишет через `tracing::error!` сам. Версия та же, что
+# bevy уже тянет, — отдельной копии в дереве нет
+tracing = "0.1"
 ureq = "3"
 # типы wgpu (QuerySet, timestamp_writes) под GPU-разрез кадра
 # (src/gpu_cut.rs, QWE_PERF_GPU_CUT). Дефолтных фич не добавляет —

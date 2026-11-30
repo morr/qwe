@@ -136,7 +136,9 @@ impl<T: Copy> Grid<T> {
         let cells =
             (i64::from(high.x) - i64::from(low.x) + 1) * (i64::from(high.y) - i64::from(low.y) + 1);
         if !(min.is_finite() && max.is_finite()) || cells > MAX_INSERT_CELLS {
-            error!("grid: box {min}..{max} ({cells} cells) skipped — broken geometry upstream");
+            tracing::error!(
+                "grid: box {min}..{max} ({cells} cells) skipped — broken geometry upstream"
+            );
             return;
         }
         for x in low.x..=high.x {
