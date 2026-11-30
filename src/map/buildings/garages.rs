@@ -34,9 +34,9 @@
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 
-use super::material::building_seed;
 use crate::map::grid::Grid;
 use crate::map::meshing::min_area_rect;
+use crate::map::osm::buildings::building_seed;
 use crate::map::osm::model::{distance_to_segment, ring_area, ring_bounds, signed_ring_area};
 use crate::map::osm::{BuildingUse, PolyArea};
 

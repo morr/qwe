@@ -1,7 +1,6 @@
 //! Стены: тон по свету, фриз вывески, рамы и целость ячеек, фронтоны, двери
 //! по входам, балконы и обшивка глубокого корпуса.
 
-use super::super::classify::{BuildingKind, classify};
 use super::super::fixtures::{building, detail, extruded_mesh, is_wall, oblong, rect};
 use super::super::layers::{door_size, wall_colors};
 use super::super::material::*;
@@ -9,6 +8,7 @@ use super::super::roofs::*;
 use super::super::*;
 use super::support::{BRAND, big_box, door_vertices, wall_marks};
 use crate::map::meshing::{MeshBuilder, unpack_material};
+use crate::map::osm::buildings::{BuildingKind, classify};
 use crate::map::osm::{AreaKind, BuildingUse};
 
 /// Сколько этажей записано в слоте.

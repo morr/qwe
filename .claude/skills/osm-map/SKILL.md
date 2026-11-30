@@ -528,21 +528,30 @@ going through the curb pin tests
   per-step layer set, the `sidewalk_scraps` tail appended back into
   `sidewalks` (`merged_picture`) — and its report lines remain the bit-for-bit
   control.
-- **Buildings** (`map/buildings/`) — the layer set a house is drawn as; the mechanism,
-  the measurements and the rationale are in the `references/buildings-*.md` files (the
-  header index names them), and the module names in `map/buildings/` say what each
-  file builds (`order.rs` is the painter's order, `classify.rs` is the one match that
-  names the building). The **`HouseFootprint`** — the
+- **What a building turned out to be is a fact of the city, not a way to draw it** —
+  it lives in `map/osm/buildings/`, and the drawing layer reads it without owning it:
+  **`BuildingClass`** (`classify.rs`) is what the building turned out to be — one
+  match over use × footprint × thresholds, with the height (the tag, else the kind's
+  table), the facade storeys and the pitched-cohort flag settled in the same pass;
+  heights, roof and wall material and roof clutter read the class, and their branching
+  may not re-derive the conditions. The **`HouseFootprint`** (`footprint.rs`) — the
   minimum-area bounding rectangle of the outline — is computed **once per building**
   at the start of `mesh_buildings` and handed down to every builder that used to run
   its own `min_area_rect` on the same vertices (roof axis, ridge rectangle, the class's
   shape branch and deep-hull test, balcony long axis, temple plan); rings cut out of
   the outline (garage pieces, temple west pieces, cross-gable pieces) still measure
   their own. Callers outside the assembly (the car layer, tests, galleries) pass no
-  footprint and the lazy path computes one on the spot. **`BuildingClass`**
-  (`classify.rs`) is what the building turned out to be — one match over use ×
-  footprint × thresholds; heights, roof and wall material and roof clutter read it,
-  and their branching may not re-derive the conditions. The build's shared city inputs
+  footprint and the lazy path computes one on the spot. The **inferred heights**
+  (`heights.rs`) answer the class, and `map::cars` measures a quarter's storeys with
+  the same `height_or_default` the building is drawn with. The module owns the borders
+  the drawing used to declare on its own: the shed and the private-house footprint
+  (`SHED_FOOTPRINT_MAX`, `SMALL_FOOTPRINT_MAX`), the balcony storey
+  (`BALCONY_STOREYS_MIN` — also the classifier's private-house guard and the walls'
+  `LOW_RISE_STOREYS`) and the building seed (`building_seed`).
+- **Buildings** (`map/buildings/`) — the layer set a house is drawn as; the mechanism,
+  the measurements and the rationale are in the `references/buildings-*.md` files (the
+  header index names them), and the module names in `map/buildings/` say what each
+  file builds (`order.rs` is the painter's order). The build's shared city inputs
   ride **`CityContext`** (`mod.rs`): the `Sanctuary`, the garage runs and the arch
   passages, computed once per build and passed to the builders. Which of
   the layers exist at all is **`BuildingHeightMode`**

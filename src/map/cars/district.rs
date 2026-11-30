@@ -32,9 +32,9 @@
 
 use bevy::math::Vec2;
 
-use crate::map::buildings::height_or_default;
 use crate::map::grid::Grid;
 use crate::map::osm::PolyArea;
+use crate::map::osm::buildings::height_or_default;
 use crate::map::osm::model::{ring_vertex_mean, signed_ring_area};
 use crate::settings::STOREY_HEIGHT;
 
@@ -49,7 +49,7 @@ const CELL: f32 = REACH;
 
 /// Этажность, ниже которой квартал читается как частный сектор, и выше
 /// которой — как микрорайон. Два этажа — это дом с мансардой и сарай рядом
-/// (`buildings::heights` даёт частному дому в основном один этаж); пять —
+/// (`height_or_default` даёт частному дому в основном один этаж); пять —
 /// панельная секция, самая населённая ветка вывода этажей.
 const LOW_STOREYS: f32 = 2.0;
 const HIGH_STOREYS: f32 = 5.0;

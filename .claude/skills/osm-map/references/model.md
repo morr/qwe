@@ -102,7 +102,7 @@ Parking(LotKind) | Pitch(PitchKind)`.
   only, **without** `roof:levels`, which by S3DB describes the roof and not the floors;
   the height alone cannot be asked how many floors a building has — a four-storey mall
   and a two-level retail box are both about twelve metres — and `is_big_box` is what
-  reads it. Not to be confused with the *inferred* storeys of `buildings/heights.rs`,
+  reads it. Not to be confused with the *inferred* storeys of `osm/buildings/heights.rs`,
   which invent a height where OSM is silent.
 - `building_use: BuildingUse` — the drawing class (`Other` on everything that is not a
   building), see `references/parse-buildings.md`.

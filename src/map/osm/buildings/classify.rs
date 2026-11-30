@@ -7,31 +7,33 @@
 //! назначения верила пятну, стены — ещё и этажам, и девятиэтажка на 200 м²
 //! выходила с панельными стенами под черепичной двускатной. Теперь развилки
 //! разобраны **один** раз — [`classify`] — и каждый вопрос читает готовый
-//! ответ: высотные таблицы — [`heights`], палитры стен и крыш —
-//! [`material`], оборудование кровли — [`clutter`].
+//! ответ: высотные таблицы — `heights`, палитры стен и крыш, оборудование
+//! кровли — слой зданий.
+//!
+//! Это факт о городе, а не способ рисовать: слой зданий класс лишь читает, и
+//! всякий, кому нужна этажность дома, спрашивает **тот же** вывод, каким дом
+//! нарисован.
 //!
 //! Вариант [`BuildingKind`] называет то, что видно на аэрофото: частный
 //! сектор, панельная секция, гипермаркет, цех, храм, крепость. Данные, которых
 //! у вида нет (вера храма, тегированная высота), остаются в
 //! [`PolyArea`](crate::map::osm::PolyArea) — класс несёт развилки, а не
 //! содержимое; вера и форма храма живут в `BuildingUse::Church` и читаются
-//! владельцем ([`temples`]).
+//! владельцем (храмы слоя зданий).
 
 use bevy::math::Vec2;
 
 use super::HouseFootprint;
 use super::heights::inferred_height;
-use super::layers::BALCONY_STOREYS_MIN;
-use super::material::building_seed;
-use super::roofs::{SHED_FOOTPRINT_MAX, SMALL_FOOTPRINT_MAX};
 use crate::map::meshing::min_area_rect;
 use crate::map::osm::model::{is_big_box, is_fortress_tower, signed_ring_area};
 use crate::map::osm::{AreaKind, BuildingUse, PolyArea, Sacred, SacredForm};
+use crate::map::seed::seed_from_point;
 use crate::settings::STOREY_HEIGHT;
 
 /// Чем здание оказалось, когда все развилки разобраны.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum BuildingKind {
+pub enum BuildingKind {
     /// Крепость: башня под шатром или прясло стены. Назначение у башни —
     /// `building=yes`, поэтому развилка по [`AreaKind::Kremlin`] и форме.
     Fortress {
@@ -44,7 +46,8 @@ pub(super) enum BuildingKind {
     /// Гаражный бокс — отдельный или кусок прогона; прогон решает выше.
     Garage,
     /// Частный дом: `building=house`, любого размера и любой тегированной
-    /// высоты — балконам он запрещён отдельно ([`layers::walls::balcony_house`]).
+    /// высоты — балконам он запрещён отдельно, проверкой назначения на стенах
+    /// слоя зданий.
     House,
     /// Сарай частного сектора — мелкая коробка без назначения.
     Shed,
@@ -52,7 +55,7 @@ pub(super) enum BuildingKind {
     Housing(Shape),
     /// Корпус без назначения глубже жилого ([`DEEP_HULL_MIN`]) — склад, НИИ,
     /// а не жильё, какой бы высоты он ни был: ни панели, ни кирпича, а с ними
-    /// и балконов ([`layers::walls::balcony_house`]).
+    /// и балконов.
     DeepHull(Shape),
     /// Контора: мелкая коммерция. Облицовка и кровля по назначению, высота —
     /// по форме пятна, как у жилья.
@@ -74,7 +77,7 @@ pub(super) enum BuildingKind {
 /// его читает глаз на аэрофото; у тегированного здания форма не читается —
 /// высоту несёт тег.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Shape {
+pub enum Shape {
     /// Длинная узкая лента — панельная секция.
     Section,
     /// Компактное крупное пятно — башня.
@@ -90,7 +93,7 @@ pub(super) enum Shape {
 /// Высота и этажность считаются при классификации один раз — тег из OSM,
 /// когда он есть, иначе вывод вида, — и дальше читаются готовыми: высоту
 /// берут тени и слой машин, этажность — стены со своими рядами окон.
-pub(super) struct BuildingClass {
+pub struct BuildingClass {
     kind: BuildingKind,
     height: f32,
     storeys: f32,
@@ -99,30 +102,30 @@ pub(super) struct BuildingClass {
 
 impl BuildingClass {
     /// Чем здание оказалось.
-    pub(super) fn kind(&self) -> BuildingKind {
+    pub fn kind(&self) -> BuildingKind {
         self.kind
     }
 
     /// Высота дома для отрисовки: тег из OSM, иначе вывод вида.
-    pub(super) fn height(&self) -> f32 {
+    pub fn height(&self) -> f32 {
         self.height
     }
 
     /// Этажность фасада — высота, поделённая на ярус вида и округлённая. Та
     /// же, которой стены считают свои ряды окон.
-    pub(super) fn storeys(&self) -> f32 {
+    pub fn storeys(&self) -> f32 {
         self.storeys
     }
 
     /// Скатная когорта: частный сектор без двора. На дворе конёк не встаёт —
     /// двускатная крыша рисуется над прямоугольником пятна, и двор его рвёт.
-    pub(super) fn is_pitched(&self) -> bool {
+    pub fn is_pitched(&self) -> bool {
         self.pitched
     }
 
     /// Ландмарк — крепость или храм: над ними стоит своё (главы, зубцы,
     /// шатры), и оборудование кровли генератора на них не сажают.
-    pub(super) fn is_landmark(&self) -> bool {
+    pub fn is_landmark(&self) -> bool {
         matches!(
             self.kind,
             BuildingKind::Fortress { .. } | BuildingKind::Temple
@@ -131,13 +134,13 @@ impl BuildingClass {
 
     /// Крупноформат: решётка зенитных фонарей по колоннам, машинное
     /// помещение и удвоенный потолок вентшахт.
-    pub(super) fn is_big_box(&self) -> bool {
+    pub fn is_big_box(&self) -> bool {
         matches!(self.kind, BuildingKind::BigBox)
     }
 
     /// Блоки кондиционеров — торговля и казённые здания: на жилом доме и цехе
     /// их на снимке не видно.
-    pub(super) fn carries_ac(&self) -> bool {
+    pub fn carries_ac(&self) -> bool {
         matches!(
             self.kind,
             BuildingKind::BigBox
@@ -149,6 +152,22 @@ impl BuildingClass {
     }
 }
 
+/// С какого этажа дом — уже не малоэтажка: в классификаторе — граница, выше
+/// которой тегированная мелкая коробка без назначения перестаёт быть частным
+/// домом и становится корпусом; стене слоя зданий по ней достаются балконы и
+/// облицовка панелью или кирпичом (`LOW_RISE_STOREYS` у материалов). Одно
+/// число на оба правила, а не два совпадающих: правка одного молча развела бы
+/// их.
+pub const BALCONY_STOREYS_MIN: f32 = 4.0;
+
+/// Посев дома — от его первой вершины ([`seed_from_point`]): додуманная
+/// этажность и, в слое зданий, материал кровли и стен и оборудование на
+/// кровле держатся на одном числе, и оно не зависит ни от порядка домов в
+/// выгрузке, ни от пересборки слоя.
+pub fn building_seed(building: &PolyArea) -> u32 {
+    seed_from_point(building.outer.first().copied().unwrap_or(Vec2::ZERO))
+}
+
 /// Класс здания — единственный разбор развилок «назначение × пятно × пороги».
 ///
 /// `fp` — пятно дома ([`HouseFootprint`]), посчитанное сборщиком слоя один
@@ -157,7 +176,7 @@ impl BuildingClass {
 /// так зовут класс вне сборки слоя (слой машин, тесты). Значение класс
 /// **не** зависит от `fp`: и форма, и глубина отвечают то же самое по своему
 /// перебору.
-pub(super) fn classify(building: &PolyArea, fp: Option<HouseFootprint>) -> BuildingClass {
+pub fn classify(building: &PolyArea, fp: Option<HouseFootprint>) -> BuildingClass {
     // вид по назначению и пятну — без высоты: у нетегированного частного
     // сектора вывод и так малоэтажный (частный дом — один этаж с чердаком),
     // и гвард этажности ниже решает только тегированные коробки
@@ -221,9 +240,8 @@ fn kind_of(building: &PolyArea, fp: Option<HouseFootprint>) -> BuildingKind {
         BuildingUse::Commercial if area >= STORE_FOOTPRINT_MIN => BuildingKind::Store,
         BuildingUse::Public => BuildingKind::Public,
         // мелочь без назначения — постройки частного сектора: сарай во дворе
-        // и сам дом, а не старая двух-трёхэтажка. Граница дома — та же, по
-        // которой `roofs` кроет его двускатной, а `material` одевает стенами
-        // дома: одна граница, один смысл
+        // и сам дом, а не старая двух-трёхэтажка. Ей же пользуются кровля и
+        // стены слоя зданий: одна граница, один смысл
         BuildingUse::Other if area <= SHED_FOOTPRINT_MAX => BuildingKind::Shed,
         BuildingUse::Other if area <= SMALL_FOOTPRINT_MAX => BuildingKind::House,
         // корпус без назначения глубже любой жилой секции — не жильё, какой
@@ -277,7 +295,7 @@ fn shape_of(building: &PolyArea, fp: Option<HouseFootprint>) -> Shape {
 
 /// Длина и ширина пятна по его кольцу — для тех, кому пятно не передали:
 /// стороны минимального описанного прямоугольника, длинная первой. Тот же
-/// `min_area_rect`, что считает [`super::HouseFootprint`] для сборки слоя.
+/// `min_area_rect`, что считает [`HouseFootprint`] для сборки слоя.
 fn footprint_size(ring: &[Vec2]) -> (f32, f32) {
     let Some(rect) = min_area_rect(ring) else {
         return (0.0, 0.0);
@@ -298,6 +316,14 @@ const TOWER_FOOTPRINT_MIN: f32 = 500.0;
 const TOWER_MAX_RATIO: f32 = 1.7;
 /// Пятно, выше которого «торговое» здание — это зал, а не контора, м².
 const STORE_FOOTPRINT_MIN: f32 = 800.0;
+/// Пятно, до которого дом без назначения считается сараем, баней или летней
+/// кухней, м²: такой кроется одним скатом и стоит в один низкий этаж.
+pub const SHED_FOOTPRINT_MAX: f32 = 40.0;
+/// Здание без назначения не крупнее этого, м², считается частным домом:
+/// в Туле `building=yes` стоит на 4004 контурах из 7465, и за окраины
+/// отвечает именно эта половина. Одна граница на класс, высоту, крышу и
+/// стены дома — кровля слоя зданий читает её здесь.
+pub const SMALL_FOOTPRINT_MAX: f32 = 250.0;
 
 /// Ярус колокольни, м: семидесятиметровая колокольня в шестиметровых ярусах
 /// носила двенадцать рядов окон, как башня-жильё.

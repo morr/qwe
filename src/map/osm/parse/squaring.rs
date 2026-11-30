@@ -4,11 +4,12 @@
 use bevy::math::Vec2;
 
 use super::{vertex_key, vertex_uses};
+use crate::map::osm::buildings::SMALL_FOOTPRINT_MAX;
 use crate::map::osm::model::{AreaKind, BuildingUse, MapData, signed_ring_area};
 
 /// Какой площади здание без класса, м², ещё выпрямляется в прямоугольник. Тот же
-/// порог, что у скатной когорты (`roofs::SMALL_FOOTPRINT_MAX`): частный дом.
-const SQUARE_AREA_MAX: f32 = 250.0;
+/// порог, что у частного дома в классификаторе ([`SMALL_FOOTPRINT_MAX`]).
+const SQUARE_AREA_MAX: f32 = SMALL_FOOTPRINT_MAX;
 /// Какой площади `building=house`, м², ещё выпрямляется. Тег уже сказал, что это
 /// частный дом, и в скатную когорту он входит любого размера; большой дом частного
 /// сектора обводят так же на глаз (Тула, way 968378335: 348 м², перекос 21°).

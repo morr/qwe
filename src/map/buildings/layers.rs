@@ -17,7 +17,6 @@ use super::arches::{
     ArchOpening, TunnelWall, arch_openings, push_arches, push_tunnel_walls,
     push_wall_with_openings, tunnel_walls,
 };
-use super::classify::classify;
 use super::garages::BAY;
 use super::material::{RoofLook, WallKind, WallLook, wall_look};
 use super::order::wall_order;
@@ -27,6 +26,7 @@ use super::{
     CityContext, HouseFootprint, Lean, RoofDetail, building_center, height_of, lift_of_footprint,
 };
 use crate::map::meshing::MeshBuilder;
+use crate::map::osm::buildings::classify;
 use crate::map::osm::model::signed_ring_area;
 use crate::map::osm::{AreaKind, PolyArea};
 
@@ -39,7 +39,7 @@ use self::roofing::{HouseLook, house_look, push_roofing};
 use self::walls::{balcony_house, plan_long_axis, push_brand_band, push_doors, wall_cells};
 #[cfg(test)]
 pub(super) use walls::door_size;
-pub(super) use walls::{BALCONY_STOREYS_MIN, WallSpan, wall_colors};
+pub(super) use walls::{WallSpan, wall_colors};
 
 /// Доля реальной высоты, уходящая в полосу фасада. Рисовать все 60 м башни —
 /// значит закрасить полквартала: карта сверху, а не изометрия. При 0.2

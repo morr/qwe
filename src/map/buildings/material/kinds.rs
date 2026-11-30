@@ -6,8 +6,8 @@
 
 use bevy::prelude::*;
 
-use crate::map::buildings::classify::{BuildingClass, BuildingKind};
 use crate::map::buildings::{fortress, temples};
+use crate::map::osm::buildings::{BALCONY_STOREYS_MIN, BuildingClass, BuildingKind};
 use crate::map::osm::{BuildingUse, PolyArea, Sacred};
 
 /// Чем крыша покрыта. Код материала (`code`) едет в вершинный атрибут и
@@ -586,10 +586,10 @@ pub(super) fn wall_kind_of(class: &BuildingClass, seed: u32) -> WallKind {
 }
 
 /// Ниже скольких этажей дом считается малоэтажным, чем бы он ни был по тегу.
-/// Тот же порог, по которому `layers.rs` не даёт стене балконов, — и это одна
-/// константа, а не совпадающее число: одна граница, один смысл «панельного
-/// дома тут нет».
-const LOW_RISE_STOREYS: f32 = crate::map::buildings::layers::BALCONY_STOREYS_MIN;
+/// Тот же порог, по которому стене не дают балконов, а классификатор — частного
+/// дома; и это одна константа, а не совпадающее число: одна граница, один
+/// смысл «панельного дома тут нет».
+const LOW_RISE_STOREYS: f32 = BALCONY_STOREYS_MIN;
 
 /// Таблицы материалов стен — по десять слотов, чтобы читались как проценты,
 /// ровно как кровельные.

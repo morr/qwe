@@ -11,9 +11,9 @@ use super::{
     CONE_RISE, CORNICE_LIGHTEN, Crown, HouseFootprint, Lean, OPENING_COLOR, Plan, SHAFT_SIDES,
     TIERS_MAX, TowerTop, disc, push_shaft, rect, shade_by_light, tagged_roof, up,
 };
-use crate::map::buildings::heights::height_of;
 use crate::map::buildings::layers::wall_colors;
 use crate::map::meshing::MeshBuilder;
+use crate::map::osm::buildings::height_of;
 use crate::map::osm::model::signed_ring_area;
 use crate::map::osm::{Faith, PolyArea, Sacred};
 

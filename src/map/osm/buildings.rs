@@ -1,11 +1,19 @@
 //! Факты о здании, которые выводятся из данных OSM без отрисовки: как дом
-//! лежит на земле ([`HouseFootprint`]) и каких он размеров.
+//! лежит на земле (`footprint`), чем он оказался (`classify`) и сколько в нём
+//! этажей, когда тега высоты нет (`heights`).
 //!
-//! Эти факты читают с трёх сторон — слой зданий (`crate::map::buildings`:
-//! ось фактуры кровли, конёк двускатной крыши, торец фасада у балконов и план
-//! храма читают готовое пятно), разбор (`parse`) и слой машин
-//! (`crate::map::cars`), — и все обязаны видеть один и тот же ответ.
+//! Их читают и рисующие слои — слой зданий (ось фактуры кровли, конёк и торец
+//! фасада, план храма читают пятно; палитры и оборудование кровли — класс;
+//! тени и стены — высоту), и слой машин (этажность квартала вокруг точки), —
+//! и все обязаны видеть один и тот же ответ.
 
-pub mod footprint;
+mod classify;
+mod footprint;
+mod heights;
 
+pub use self::classify::{
+    BALCONY_STOREYS_MIN, BuildingClass, BuildingKind, SHED_FOOTPRINT_MAX, SMALL_FOOTPRINT_MAX,
+    Shape, building_seed, classify,
+};
 pub use self::footprint::HouseFootprint;
+pub use self::heights::{height_mix, height_of, height_or_default};

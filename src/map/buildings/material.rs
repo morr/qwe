@@ -37,12 +37,11 @@ use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 use bevy::shader::ShaderRef;
 use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dKey, Material2dPipeline};
 
-use super::classify::classify;
 use super::garages::GarageRun;
 use super::{HouseFootprint, temples};
 use crate::map::meshing::{ATTRIBUTE_ROOF, Roof};
+use crate::map::osm::buildings::{building_seed, classify};
 use crate::map::osm::{BuildingUse, PolyArea};
-use crate::map::seed::seed_from_point;
 use crate::map::{SunOnMap, sun_light};
 use crate::prefs::retuned;
 
@@ -245,7 +244,7 @@ impl WallLook {
 /// панельные дома окажутся ещё и все под одним битумом.
 ///
 /// Рост, назначение и пятно уже разобраны классификатором
-/// ([`super::classify`]) — развилка по этажам, которая раньше жила здесь
+/// ([`classify`]) — развилка по этажам, которая раньше жила здесь
 /// (`LOW_RISE_STOREYS`), теперь часть его гварда частного сектора, и стены
 /// читают класс, а не дом второй раз. Пятно приходит готовым, как у
 /// [`roof_look`]: без него классификатор для жилья считает `min_area_rect`
@@ -277,13 +276,6 @@ pub(super) fn wall_look(building: &PolyArea, fp: Option<HouseFootprint>) -> Wall
 /// теперь выбирает [`temples::roof_palette`], и православная из них — та, что
 /// стояла здесь раньше, зелёный металл.
 pub const CHURCH_ROOF_COLORS: [Color; 5] = temples::ORTHODOX_ROOFS;
-
-/// Посев дома — от его первой вершины ([`seed_from_point`]): материал кровли,
-/// оборудование на ней и додуманная этажность держатся на одном числе, и оно
-/// не зависит ни от порядка домов в выгрузке, ни от пересборки слоя.
-pub(super) fn building_seed(building: &PolyArea) -> u32 {
-    seed_from_point(building.outer.first().copied().unwrap_or(Vec2::ZERO))
-}
 
 /// Посев, которым дому выбираются материал и цвета. У части храма — посев
 /// **храма** ([`crate::map::osm::Sacred::complex`]): барабаны, колокольня и

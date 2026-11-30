@@ -9,21 +9,20 @@
 //! `building_passage` сквозь стены, [`roofs`] ставит скатные крыши
 //! (двускатные во всех видах, изредка вальмовые) на малые дома, [`layers`]
 //! собирает меши фасадов, кровель и экструзии, [`shadows`] — оба теневых
-//! слоя (на земле и на кровлях соседей), [`classify`] разбирает развилки
-//! «назначение × пятно × пороги» один раз на дом, [`material`] решает, чем
-//! крыша крыта, [`heights`] — сколько у него этажей, когда OSM молчит, — и
-//! фактуру кровли рисует шейдер её материала. Храмы и крепость — не дома:
+//! слоя (на земле и на кровлях соседей), [`material`] решает, чем крыта
+//! крыша и облицована стена, — и фактуру кровли рисует шейдер её материала.
+//! Чем дом оказался, сколько в нём этажей и как он повёрнут — факты о городе,
+//! их разбирает модель (`crate::map::osm::buildings`) один раз на дом, а слой
+//! читает готовыми. Храмы и крепость — не дома:
 //! [`temples`] ставит над храмом главы, шпили и минареты по его вере,
 //! [`fortress`] кроет башни кремля шатрами и снимает с его стен окна.
 
 mod arches;
-mod classify;
 mod clutter;
 #[cfg(test)]
 mod fixtures;
 mod fortress;
 mod garages;
-mod heights;
 mod layers;
 pub mod material;
 mod order;
@@ -42,8 +41,6 @@ use bevy::platform::collections::HashMap;
 
 use self::arches::{ArchOpenings, arches_by_building};
 use self::garages::{GarageRun, garage_runs};
-pub(crate) use self::heights::height_or_default;
-use self::heights::{height_mix, height_of};
 use self::layers::{extrusion_builder, facade_and_roof_builders};
 pub use self::layers::{push_house, wall_of};
 use self::order::draw_order;
@@ -52,7 +49,7 @@ pub(crate) use self::shadows::clamped_length;
 use self::shadows::{ShadowSweeps, roof_shadow_builder, shadow_builder};
 use self::temples::Sanctuary;
 use crate::map::meshing::MeshBuilder;
-use crate::map::osm::buildings::HouseFootprint;
+use crate::map::osm::buildings::{HouseFootprint, height_mix, height_of, height_or_default};
 use crate::map::osm::{MapData, PolyArea, RoadLine};
 use crate::map::surface::{self, LayerCost, LayerMaterials, LayerMesh, MaterialSpec};
 use crate::map::z::Z_BUILDING;

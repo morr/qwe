@@ -489,7 +489,8 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   **A pocket is not a block** — a verge next to it does not turn to yard grass. A
   **green apron** (`Scene::green_aprons`) asks the same question of strips that are
   never holes. Detail — `parse-geometry.md`.
-- **Inferred storeys** (`map/buildings/heights.rs`) — what a building without a `height`
+- **Inferred storeys** (`map/osm/buildings/heights.rs`) — a fact of the city: what a
+  building without a `height`
   tag is drawn as: **the shape of the footprint decides**, the way an eye reads an
   aerial photo (a long thin box a panel section, a compact large one a tower, a small
   one an old low building, the rest a generic block; industrial/commercial/church
@@ -532,8 +533,9 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   measures its own rings: garage cut pieces, a temple's west pieces, cross-gable pieces.
   Callers outside the layer build (the car layer, tests, galleries) pass no footprint
   and the lazy path computes one on the spot.
-- **Building class** (`map/buildings/classify.rs::classify`) — **what the building
-  turned out to be**, decided **once per building**: one match over `BuildingUse` ×
+- **Building class** (`map/osm/buildings/classify.rs::classify`) — **what the building
+  turned out to be**, a fact of the city decided **once per building**: one match over
+  `BuildingUse` ×
   footprint × thresholds names a **`BuildingKind`** (Fortress wall/tower, Temple,
   Garage, House, Shed, Housing/DeepHull/Office by **`Shape`** — Section | Tower |
   Block | Low, BigBox, Shop, Store, Hall, Public) and computes with it the **height**
@@ -545,7 +547,9 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   rule**: a small untagged box is a private house only while it stays low — the tag's
   height outranks the footprint, and roof, walls and pitched cohort agree with it. A
   hull **deeper than housing** (`DEEP_HULL_MIN`, by both the bounding-box and the
-  equivalent-rectangle span) is its own class. Detail — `classify.rs`,
+  equivalent-rectangle span) is its own class. The class, the heights and the footprint
+  live with the OSM model (`map/osm/buildings/`) — the drawing layer reads them, it does
+  not own them. Detail — `classify.rs`,
   `buildings-heights.md`, `buildings-material.md`.
 - **City context** (`map/buildings/mod.rs::CityContext`) — the layer build's shared
   inputs, computed **once per build** in `mesh_buildings` and handed to every builder:

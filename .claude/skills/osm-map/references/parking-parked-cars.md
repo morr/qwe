@@ -394,7 +394,7 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
     reads off the photo, and a kremlin tower really does make its surroundings not a
     private sector. Each exclusion would need its own argument and is worth fractions
     of a metre on Tula.
-  - **The height is `buildings::height_or_default`** — the same inference the
+  - **The height is `osm::buildings::height_or_default`** — the same inference the
     building is *drawn* with, never the raw `PolyArea::height`: a second notion of
     "how tall is this" would put a drawn nine-storey block in a quarter the cars
     treat as private sector.

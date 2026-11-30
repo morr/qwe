@@ -4,8 +4,8 @@
 //! — в `roof.wesl`, в разделе после заголовка [`WALL_SECTION`]: доли ячейки
 //! под окно, балкон, дверь, толщина рамы и импоста, шаг ряда кладки и ребра
 //! профлиста. **Кто чем облицован и кому положены балконы** — в `layers.rs`
-//! (с его подмодулем `layers/walls.rs`) и `material.rs`: пороги этажности и
-//! ширины стены.
+//! (с его подмодулем `layers/walls.rs`) и `material.rs`: порог ширины стены;
+//! порог этажности — в классификаторе зданий (`map/osm/buildings`).
 //!
 //! Витрина печатает их рядом с картинкой — иначе «тут окно шире» и «балкон
 //! сюда не встал» не с чем сопоставить, и подобрать число по виду нельзя, не
@@ -28,6 +28,11 @@ const SHADER_SOURCE: &str = include_str!("../../../assets/shaders/roof.wesl");
 const LAYERS_SOURCE: &str = include_str!("../../../src/map/buildings/layers.rs");
 const LAYERS_WALLS_SOURCE: &str = include_str!("../../../src/map/buildings/layers/walls.rs");
 
+/// Порог этажности балкона лежит не в правилах облицовки, а в классификаторе
+/// зданий (`map/osm/buildings`): это его граница «частный дом или корпус»,
+/// а стена читает её той же константой.
+const CLASSIFY_SOURCE: &str = include_str!("../../../src/map/osm/buildings/classify.rs");
+
 /// Высота этажа лежит не в правилах облицовки, а среди общих единиц: по ней
 /// парсер переводит `building:levels` в метры, а стена переводит обратно, и
 /// объявлена она поэтому одна на всех (`settings.rs`). Читается так же.
@@ -49,8 +54,8 @@ pub(crate) fn shader_constants() -> Vec<(&'static str, &'static str)> {
 }
 
 /// Пороги, по которым стене достаются балконы, и метрика ячейки — из
-/// `layers.rs` и `settings.rs`. Без них картинка не отвечает на «почему на этом
-/// доме их нет».
+/// `layers.rs`, классификатора зданий и `settings.rs`. Без них картинка не отвечает на
+/// «почему на этом доме их нет».
 pub(crate) fn rule_constants() -> Vec<(&'static str, &'static str)> {
     const SHOWN: [&str; 4] = [
         "PANEL_WIDTH",
@@ -61,6 +66,7 @@ pub(crate) fn rule_constants() -> Vec<(&'static str, &'static str)> {
     LAYERS_SOURCE
         .lines()
         .chain(LAYERS_WALLS_SOURCE.lines())
+        .chain(CLASSIFY_SOURCE.lines())
         .chain(SETTINGS_SOURCE.lines())
         .filter_map(|line| parse_const(line, ": f32 = "))
         .filter(|(name, _)| SHOWN.contains(name))

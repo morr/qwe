@@ -19,11 +19,11 @@ use std::ops::RangeInclusive;
 use bevy::prelude::*;
 
 use super::arches::{ArchOpenings, arch_openings};
-use super::classify::classify;
 use super::temples::Sanctuary;
 use super::{HouseFootprint, Lean, height_of, lift_of_footprint};
 use crate::map::grid::Grid;
 use crate::map::meshing::{MeshBuilder, sweep_convex};
+use crate::map::osm::buildings::classify;
 use crate::map::osm::model::{ring_bounds, signed_ring_area};
 use crate::map::osm::{BuildingUse, PolyArea};
 use crate::map::parallel::in_parallel;

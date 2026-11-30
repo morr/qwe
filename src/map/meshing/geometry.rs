@@ -96,7 +96,7 @@ pub(crate) fn ring_perimeter(ring: &[Vec2]) -> f32 {
 ///
 /// Одна копия на обоих читателей — ширину полосы парковочного кармана
 /// (`parking::strip_width`, где `2·A/P` занижает ширину на торцах полосы) и
-/// короткую сторону плана дома с дворами (`buildings::material::equivalent_width`,
+/// короткую сторону плана дома с дворами (`osm::buildings::classify::equivalent_width`,
 /// у каре и буквы Г — ширина крыла), — по той же причине, что и
 /// [`ring_perimeter`]: чистая геометрия, одна на всю карту.
 pub(crate) fn equivalent_width(perimeter: f32, area: f32) -> f32 {

@@ -7,10 +7,10 @@ use bevy::color::Mix;
 use bevy::prelude::*;
 
 use crate::map::buildings::arches::{ArchOpening, WallCells};
-use crate::map::buildings::material::{DOOR_CODE, WallKind, WallLook, building_seed};
+use crate::map::buildings::material::{DOOR_CODE, WallKind, WallLook};
 use crate::map::buildings::shade_by_light;
 use crate::map::meshing::{MeshBuilder, PARAPET_CELLS, WallFrame, WallMark};
-use crate::map::osm::buildings::HouseFootprint;
+use crate::map::osm::buildings::{BALCONY_STOREYS_MIN, HouseFootprint, building_seed};
 use crate::map::osm::model::srgba_of;
 use crate::map::osm::{AreaKind, BuildingUse, PolyArea};
 use crate::map::seed::seed_from_point;
@@ -40,7 +40,7 @@ pub(in crate::map::buildings) struct WallSpan {
     pub(in crate::map::buildings) b: Vec2,
     /// Подъём: вектор от основания стены до карниза ([`lift_of`]).
     pub(in crate::map::buildings) lift: Vec2,
-    /// Этажей в доме — целое число ([`crate::map::buildings::classify::BuildingClass::storeys`]).
+    /// Этажей в доме — целое число ([`crate::map::osm::buildings::BuildingClass::storeys`]).
     pub(in crate::map::buildings) storeys: f32,
     /// Длинная ось плана этого дома — единственное, что стена знает про
     /// **остальные** стены того же дома, и по чему только и отличается
@@ -236,7 +236,7 @@ pub(super) fn balcony_house(building: &PolyArea, kind: WallKind, storeys: f32) -
 /// значило бы снять балконы с половины дома по броску округления. Порог
 /// [`GABLE_PLAN_RATIO_MIN`] проходит панельная секция (12–14 м на 35 и
 /// длиннее — это 2.5 и выше) и не проходит башня
-/// (`classify::TOWER_MAX_RATIO` — 1.7).
+/// (`TOWER_MAX_RATIO` классификатора — 1.7).
 pub(super) fn plan_long_axis(fp: Option<HouseFootprint>) -> Option<Vec2> {
     let fp = fp?;
     let (long, short) = fp.size();
@@ -244,17 +244,15 @@ pub(super) fn plan_long_axis(fp: Option<HouseFootprint>) -> Option<Vec2> {
     (short > 0.0 && long / short >= GABLE_PLAN_RATIO_MIN).then_some(axis)
 }
 
-/// С какого этажа дом носит балконы и с какой ширины стены они на ней
-/// помещаются — в этажах и панелях самой стены.
+/// С какой ширины стены балконы на ней помещаются — в панелях самой стены.
 ///
-/// Порог этажности — **та же** граница, по которой стене выбирают облицовку
-/// ([`crate::map::buildings::material`] читает эту константу как `LOW_RISE_STOREYS`): ниже неё
-/// дом малоэтажный, а малоэтажному не достаётся ни панель, ни витраж, то есть
-/// и балконам не с чего взяться. Одно число на оба правила, а не два
-/// совпадающих: правка одного молча развела бы их. Объявлено оно здесь,
-/// потому что витрина стен вычитывает пороги балконов прямо из исходников
-/// слоёв (`examples/demos/wall_gallery/constants.rs`).
-pub(in crate::map::buildings) const BALCONY_STOREYS_MIN: f32 = 4.0;
+/// Порог этажности, с которого они появляются, — **та же** граница, по которой
+/// стене выбирают облицовку и классификатор перестаёт видеть в коробке частный
+/// дом ([`BALCONY_STOREYS_MIN`]; [`crate::map::buildings::material`] читает её как `LOW_RISE_STOREYS`):
+/// ниже неё дом малоэтажный, а малоэтажному не достаётся ни панель, ни витраж, то
+/// есть и балконам не с чего взяться. Одно число на все правила, а не несколько
+/// совпадающих: правка одного молча развела бы их. Оба порога витрина стен
+/// вычитывает прямо из исходников (`examples/demos/wall_gallery/constants.rs`).
 const BALCONY_COLUMNS_MIN: f32 = 3.0;
 
 /// Во сколько раз план должен быть длиннее, чем шире, чтобы у него **был**

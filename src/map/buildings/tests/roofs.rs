@@ -1,13 +1,12 @@
 //! Кровли: скатная когорта, конёк по длинной оси, отказы фронтона, скаты по
 //! свету, вальма и крестовой двускат, слуховые окна, высоты частного сектора.
 
-use super::super::classify::classify;
 use super::super::fixtures::{building, oblong, square};
-use super::super::material::*;
 use super::super::roofs::*;
 use super::super::*;
 use super::support::house;
 use crate::map::meshing::min_area_rect;
+use crate::map::osm::buildings::{building_seed, classify};
 use crate::map::osm::model::signed_ring_area;
 use crate::map::osm::{AreaKind, BuildingUse};
 
