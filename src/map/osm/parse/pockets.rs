@@ -216,7 +216,7 @@ struct Pocket {
 /// Плитки друг от друга не зависят и считаются по потокам, как стоянки
 /// (`lots::pave_lots`); порядок результата — порядок плиток, так что он не
 /// зависит от числа потоков.
-pub(super) fn fill_ground_pockets(map: &mut MapData) -> usize {
+pub(crate) fn fill_ground_pockets(map: &mut MapData) -> usize {
     let scene = Scene::of(map);
     let tiles = tiles_of(&map.roads);
     let pockets: Vec<Pocket> = in_parallel(&tiles, |&tile| scene.pockets(tile))

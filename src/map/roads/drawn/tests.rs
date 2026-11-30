@@ -509,8 +509,9 @@ fn junction_counters_of_a_tee_and_an_avenue_crossing() {
 #[ignore]
 fn diag_straight_zigzag() {
     use crate::city::City;
+    use crate::map::osm::assemble::assemble_response;
     use crate::map::osm::overpass::OverpassResponse;
-    use crate::map::osm::parse::{ParseKnobs, parse_response};
+    use crate::map::osm::parse::ParseKnobs;
     let path = std::env::var("QWE_DIAG_JSON").unwrap();
     let city = match std::env::var("QWE_DIAG_CITY").unwrap().as_str() {
         "oryol" => City::Oryol,
@@ -518,7 +519,7 @@ fn diag_straight_zigzag() {
     };
     let osm: OverpassResponse =
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let map = parse_response(&osm, city, ParseKnobs::default());
+    let map = assemble_response(&osm, city, ParseKnobs::default());
     let prepared = Drawn::new(&map, &RoadStyle::default(), &RoadShape::default());
     let (min_len, step) = (120.0, 2.0);
     let mut hits = 0;

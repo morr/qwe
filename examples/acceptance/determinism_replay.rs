@@ -34,7 +34,7 @@ mod common;
 
 use qwe::city::City;
 use qwe::determinism::replay::{Fingerprint, Progress, replay_app, run_to_tick};
-use qwe::map::osm::{MapData, parse};
+use qwe::map::osm::{MapData, assemble, parse};
 use qwe::navigation::{Navmesh, snap_portal_position};
 use qwe::restart::RestartEvent;
 
@@ -74,9 +74,17 @@ fn main() {
     // JSON читается один раз, а `MapData` разбирается заново для каждого
     // прогона: она не `Clone`, а ресурс нужен каждому приложению свой
     let json = common::load_json(CITY);
-    let navmesh = build_navmesh(parse_map(&json));
+    let navmesh = build_navmesh(assemble_map(&json));
     let portal = snap_portal_position(&navmesh, CITY.portal_hint()).expect("no spot for portal");
-    let app = |seed| replay_app(parse_map(&json), navmesh.clone(), portal, seed, POPULATION);
+    let app = |seed| {
+        replay_app(
+            assemble_map(&json),
+            navmesh.clone(),
+            portal,
+            seed,
+            POPULATION,
+        )
+    };
 
     println!("\nprogon 1: seed 1, ровный кадр");
     let (first, second) = {
@@ -135,8 +143,9 @@ fn check(what: &str, passed: bool) -> u32 {
     u32::from(!passed)
 }
 
-fn parse_map(json: &str) -> MapData {
-    parse::parse(json, CITY, parse::ParseKnobs::default()).expect("failed to parse cached OSM json")
+fn assemble_map(json: &str) -> MapData {
+    assemble::assemble(json, CITY, parse::ParseKnobs::default())
+        .expect("failed to parse cached OSM json")
 }
 
 /// Та же последовательность, что и в загрузке игры: заливка, снап портала,

@@ -60,10 +60,26 @@ a map built by hand in a test carries the defaults.
   only points at its step number.
 - **The ground pockets are not one of the ten steps.** `pockets::fill_ground_pockets`
   reads the drawing — the corner fans the renderer lays (`corner_paving_contours`) — so it
-  runs **after** `finish_parse`, from the door that assembles the game's map, with its own
-  `osm parse:` line. It used to stand between the lot pull and the doors; the price of the
-  move is that planting no longer sees the green the pockets grow (detail and the
-  measurement — `parse-geometry.md`, **Ground pockets sown with grass**).
+  runs **after** `finish_parse`, from `osm/assemble.rs`, the door to the map as the game
+  sees it, with its own `osm parse:` line. It used to stand between the lot pull and the
+  doors; the price of the move is that planting no longer sees the green the pockets grow
+  (detail and the measurement — `parse-geometry.md`, **Ground pockets sown with grass**).
+- **Two doors over one parse, and which one a caller takes is a rule.** `parse(json, …)`
+  and `parse_response(&response, …)` are the parse alone: the map comes back **without
+  ground pockets**, and that is what the fixtures want — `fixture.rs::Overpass::parse`
+  goes through `parse`, so a fixture scene has no pockets however many roads and blocks
+  it lays, and a parse test never depends on the drawing. `osm/assemble.rs` is the door of
+  everything that draws or plays the map: `assemble(json, …)` (the text, the load thread's
+  `download.rs::assemble_logged` and the offline tools' `examples/common::load_map`) and
+  `assemble_response(&response, …)` (an already deserialized answer — the roads gallery
+  cuts its windows out of one, and the diagnostic tests read a file) are the parse
+  followed by the pockets, under the same Raw OSM rule as every other pass. A test that
+  needs pockets on a scene of its own sows them by name — that is what
+  `parse/pockets/tests.rs` does; one that needs them on a real city loads it through the
+  assemble door (`roads/tests/support.rs`). The rule is pinned on one scene spoken in OSM
+  tags (`assemble.rs`'s own test, `the_assembled_map_is_the_parse_and_the_pockets`): the
+  same JSON gives no pocket through `parse`, one through `assemble` and the same map
+  otherwise, and none under Raw OSM.
 - **A narrow pass takes a pass context, not the whole map** (`parse/lots.rs::PaveLotsCtx`,
   the pilot): `pave_lots(PaveLotsCtx)` — a struct of shared references to exactly what the
   pass reads (`roads`, `buildings`, `parks`, `woods`, `grass`, `sand`, `water`, `fences`)
@@ -111,9 +127,9 @@ a map built by hand in a test carries the defaults.
   the gates only lose the plots whose doors were generated. Pinned by
   `raw_osm_skips_the_finishing_passes` and
   `raw_osm_draw_plants_no_generated_trees`.
-- **The reports are values**, not prints. `parse` prints both of them at the end of the
-  load, as one contiguous block; a test compares the counters, which before meant reading
-  stderr. A pass that still prints on its own prints *before* that block — the door
+- **The reports are values**, not prints. `parse_response` prints both of them at the end
+  of the load, as one contiguous block; a test compares the counters, which before meant
+  reading stderr. A pass that still prints on its own prints *before* that block — the door
   generator's two warnings (`entrances/mod.rs`) precede it; moving them into a report is
   work inside `entrances/`.
 
@@ -166,7 +182,9 @@ A case need not go through the whole pipeline. Three routes, and the choice is w
 under test:
 
 - **The fixture through the real `parse`** — a tag rule, which is most cases. The route
-  above. `Overpass::parse()` parses with `ParseKnobs::default()`; `parse_with(knobs)` names
+  above. The map comes back **without ground pockets** — they are the assemble door's
+  (**Two doors over one parse**): a fixture tests the parse's rules, not the drawing.
+  `Overpass::parse()` parses with `ParseKnobs::default()`; `parse_with(knobs)` names
   the lane width or the navtile itself — no global to lock, so such a test runs in
   parallel with the rest (`a_wider_lane_widens_the_section`). Expected road widths are
   functions of the knobs too (`residential_half(ParseKnobs::DEFAULT)` rather than a bare

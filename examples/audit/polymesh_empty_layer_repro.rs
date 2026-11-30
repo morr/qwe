@@ -13,7 +13,7 @@
 
 use qwe::city::City;
 use qwe::map::osm::download::city_extract;
-use qwe::map::osm::{MapData, overpass, parse};
+use qwe::map::osm::{MapData, assemble, overpass, parse};
 use qwe::navigation::build_polymesh_from_map;
 
 fn main() {
@@ -65,6 +65,6 @@ fn load_map(city: City) -> MapData {
     }
     let json =
         city_extract(city).unwrap_or_else(|error| panic!("no OSM extract for {city:?}: {error}"));
-    parse::parse(&json, city, parse::ParseKnobs::default())
+    assemble::assemble(&json, city, parse::ParseKnobs::default())
         .expect("failed to parse cached OSM json")
 }

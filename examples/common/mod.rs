@@ -14,12 +14,14 @@
 #![allow(dead_code)]
 
 use qwe::city::City;
-use qwe::map::osm::{MapData, overpass, parse};
+use qwe::map::osm::{MapData, assemble, overpass, parse};
 use qwe::navigation::{Navmesh, snap_portal_position};
 
-/// Карта — только из кеша: инструменты работают офлайн, выгрузку делает игра.
+/// Карта — только из кеша: инструменты работают офлайн, выгрузку скачивает
+/// приложение. Собранная целиком (`qwe::map::osm::assemble`), с карманами
+/// земли: инструменты рисуют карту и читают их.
 pub fn load_map(city: City) -> MapData {
-    parse::parse(&load_json(city), city, parse::ParseKnobs::default())
+    assemble::assemble(&load_json(city), city, parse::ParseKnobs::default())
         .expect("failed to parse cached OSM json")
 }
 

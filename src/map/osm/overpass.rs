@@ -228,6 +228,16 @@ pub struct OverpassResponse {
     pub elements: Vec<Element>,
 }
 
+impl OverpassResponse {
+    /// Ответ из текста выгрузки. Чтение лежит на ответе, а не в разборе
+    /// ([`super::parse`]): разбору на вход нужен уже прочитанный ответ, и
+    /// карта игры собирается из него той же дорогой, что из текста
+    /// ([`super::assemble`]).
+    pub fn from_json(json: &str) -> Result<Self, String> {
+        serde_json::from_str(json).map_err(|error| format!("overpass json: {error}"))
+    }
+}
+
 #[derive(Deserialize, Serialize, Clone)]
 pub struct Element {
     #[serde(rename = "type")]

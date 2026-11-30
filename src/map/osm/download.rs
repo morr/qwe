@@ -11,9 +11,10 @@ use bevy::prelude::*;
 
 use crate::city::City;
 use crate::map::inspect::InspectIndex;
+use crate::map::osm::assemble::assemble;
 use crate::map::osm::model::MapData;
 use crate::map::osm::overpass::{cache_path, overpass_query, prune_stale_caches};
-use crate::map::osm::parse::{ParseKnobs, parse};
+use crate::map::osm::parse::ParseKnobs;
 use crate::map::osm::snapshot;
 use crate::map::prepare::{self, StyleSnapshot, WorldMeshes};
 use crate::navigation::Navmesh;
@@ -167,7 +168,7 @@ fn run(job: &MapLoadJob, city: City, knobs: ParseKnobs) -> Result<MapData, Strin
     // мимо самоизлечения, а ответ без карты вообще не ловился.
     match read_cache(city) {
         Ok(Some(json)) => {
-            let cached = parse_logged(&json, city, knobs)
+            let cached = assemble_logged(&json, city, knobs)
                 .and_then(|map| validate_answer(&map).map(|()| map));
             match cached {
                 Ok(map) => {
@@ -206,11 +207,12 @@ pub fn city_extract(city: City) -> Result<String, String> {
     download_and_cache(&MapLoadJob::default(), city, ParseKnobs::default()).map(|(json, _)| json)
 }
 
-/// Разбор выгрузки с одной цифрой в логе: записи проходов (`osm parse: …`)
-/// суммарное время не называют, а оно — то, что снапшот экономит.
-fn parse_logged(json: &str, city: City, knobs: ParseKnobs) -> Result<MapData, String> {
+/// Сборка карты — разбор выгрузки и карманы земли (`osm/assemble.rs`) — с
+/// одной цифрой в логе: записи проходов (`osm parse: …`) суммарное время не
+/// называют, а оно — то, что снапшот экономит.
+fn assemble_logged(json: &str, city: City, knobs: ParseKnobs) -> Result<MapData, String> {
     let started = std::time::Instant::now();
-    parse(json, city, knobs).inspect(|_| {
+    assemble(json, city, knobs).inspect(|_| {
         info!(
             "osm: parsed {} MB of json in {:?}",
             json.len() / 1_048_576,
@@ -253,7 +255,7 @@ fn download_and_cache(
     let path = cache_path(city);
     let json = download(job, city)?;
     job.set(JobState::Parsing);
-    let map = parse_logged(&json, city, knobs)?;
+    let map = assemble_logged(&json, city, knobs)?;
     // валидный json без карты не кешируется и не снапшотится: пустой город
     // пережил бы все перезапуски, самоизлечение ловит только провал разбора
     validate_answer(&map)?;

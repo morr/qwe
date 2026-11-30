@@ -15,7 +15,8 @@ inside any of them (or inside this file) names a bullet by its bold title; this 
 says which file holds it:
 
 - `references/parse-seam.md` — the parse seam (`ParseKnobs`, `read_elements` /
-  `finish_parse`, pass contexts) and **Testing the parse**.
+  `finish_parse`, pass contexts), the two doors over it (`parse` for the fixtures,
+  `assemble` for the map the game sees) and **Testing the parse**.
 - `references/parse-buildings.md` — the building readings and finishing passes (heights,
   building use, churches, the fortress, drowned buildings, squaring, houses pulled off
   the sidewalks).

@@ -22,9 +22,12 @@ use crate::map::roads::rings;
 /// было не то чтобы нельзя — просто не за что было взяться: у стадии не было
 /// имени. Все шестьдесят тестов разбора поэтому гоняли конвейер целиком и
 /// адресовали дома по их месту в фикстуре.
+///
+/// Разбор отдаёт карту **без карманов земли** — их сеет [`super::assemble`]
+/// уже по разобранной карте. Это дверь фикстур и тестов разбора; кому нужна
+/// карта города целиком, тот идёт туда.
 pub fn parse(json: &str, city: City, knobs: ParseKnobs) -> Result<MapData, String> {
-    let response: OverpassResponse =
-        serde_json::from_str(json).map_err(|error| format!("overpass json: {error}"))?;
+    let response = OverpassResponse::from_json(json)?;
     Ok(parse_response(&response, city, knobs))
 }
 
@@ -204,7 +207,8 @@ impl Default for ParseKnobs {
 /// [`parse`] уже десериализованного ответа. Отдельной дверью — ради витрины
 /// дорог: она читает выгрузку города один раз и режет из неё окна
 /// ([`super::crop`]), и гонять каждое окно обратно через JSON было бы
-/// круговой поездкой ни за чем.
+/// круговой поездкой ни за чем. Карманов земли не сеет — их сеет
+/// [`super::assemble::assemble_response`] уже по разобранной карте.
 pub fn parse_response(response: &OverpassResponse, city: City, knobs: ParseKnobs) -> MapData {
     let bounds = GeoBounds::for_city(city);
 
@@ -212,17 +216,6 @@ pub fn parse_response(response: &OverpassResponse, city: City, knobs: ParseKnobs
     eprint!("{read}");
     let passes = finish_parse(&mut map, &pending, knobs);
     eprint!("{passes}");
-    // карманы земли — после разбора, а не между его проходами: засев зависит от
-    // рисунка улиц и живёт вне доводочных проходов (список над `finish_parse`).
-    // Сырой OSM (`RawOsm`) их не сеет, как и прочие проходы
-    if !knobs.raw.skips_passes() {
-        let started = std::time::Instant::now();
-        let sown = pockets::fill_ground_pockets(&mut map);
-        eprintln!(
-            "osm parse: {sown} ground pockets by the roads sown with grass in {:?}",
-            started.elapsed()
-        );
-    }
     map
 }
 
@@ -525,7 +518,8 @@ mod house_pull;
 // (`roads/fixtures.rs`), чтобы тесты не отстали от парсинга
 pub(crate) mod lots;
 mod pavements;
-mod pockets;
+// `pub(crate)`: карманы сеет дверь `osm/assemble.rs` после разбора
+pub(crate) mod pockets;
 mod rails;
 mod relations;
 mod sidewalks;

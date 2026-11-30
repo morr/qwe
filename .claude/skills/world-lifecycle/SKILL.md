@@ -109,10 +109,11 @@ only as the pin's reference (`prepare.rs::build_world_meshes`, `#[cfg(test)]` �
 plain parallel groups, no overlap).
 
 **Before everything, `run()` tries the binary snapshot** (`map/osm/snapshot.rs`, the
-osm-map skill): a serialized `MapData` read instead of the parse, showing as `Parsing` on
-the loader. A hit skips the JSON read and `parse` entirely — the gates and pruning above
-run on the decoded map exactly as on a parsed one (the snapshot is written from the
-parse output, before any of those steps touch it).
+osm-map skill): a serialized `MapData` read instead of the map's assembly — the parse and
+the ground pockets, `map/osm/assemble.rs` — showing as `Parsing` on the loader. A hit skips
+the JSON read and the assembly entirely — the gates and pruning above
+run on the decoded map exactly as on an assembled one (the snapshot is written from the
+assembled map, before any of those steps touch it).
 
 **The meshing lanes run in waves around the navmesh lane** (`map/prepare.rs::
 build_overlapped_world`): buildings ∥ roads (both verge steps) ∥ the small lane (parking
@@ -136,7 +137,7 @@ entry) and chunks the opaque layers (`into_chunks`) — the old entry-frame cost
 lives here now. The polymesh lane follows the Navmesh panel's toggle and hands its build to
 `PolyNavmesh::set_ready` in the `Done` branch, so the async panel build never starts. A panic
 in any lane is `Failed`, not a hung loader — and so is a panic **anywhere on the load
-thread**: `start_load_thread` wraps the whole body (`run` — download, snapshot, parse; the
+thread**: `start_load_thread` wraps the whole body (`run` — download, snapshot, assemble; the
 overlapped `build_overlapped_world` with all its waves) in `catch_unwind`, and a caught
 panic lands as `Failed("load thread panicked: <payload>")` with the Retry button showing
 (no review №25, 2026-11-20: before the catch those panics stalled `JobState` mid-phase and

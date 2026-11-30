@@ -237,7 +237,9 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   in `MapData`**: the file name cannot see a parse change, and a stale snapshot decodes
   silently instead of failing.
 - **Overpass fixture** (`map/osm/fixture.rs::Overpass`) — a test scene stated in **map
-  metres** and fed through the real `parse`. **Add a tag case here, not another literal.**
+  metres** and fed through the real `parse` — so it comes back **without ground pockets**
+  (**The assembled map**): a fixture tests the parse's rules, not the drawing. **Add a
+  tag case here, not another literal.**
 - **MapData** (`map/osm/model.rs`) — the parsed map resource, resident after spawn. The
   per-field catalog — provenance, consumers, invariants — is the **osm-map skill**,
   `references/model.md`.
@@ -434,12 +436,22 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   element loop and stops; **`finish_parse`** runs the finishing passes (the street
   sections first), **and that order is their interface** — all steps written down whole
   on that function. The **ground pockets are not among the steps** — the pass reads
-  the drawn corner fans, so it is sown after `finish_parse`, by the door that assembles
-  the game's map. Both halves report as values; `parse` prints them. Order invariants:
+  the drawn corner fans, so it is sown after `finish_parse`, by the **assembled map**'s
+  door. Both halves report as values; `parse_response` prints them. Order invariants:
   mapped doors attach **before** skewed houses are squared, and `vertex_uses` is
   deliberately computed **twice** (the outlines move between its two readers). A narrow
   pass takes a **pass context** instead of `&mut MapData`; a pass that follows ten fields
   or more stays on the whole map. Detail — `parse-seam.md`.
+- **The assembled map** (`map/osm/assemble.rs`) — the map as the game sees it: the parse
+  **followed by the ground pockets**, and nothing else different. Two doors over one
+  parse, and which one a caller takes is a rule. **`parse`** (`parse::parse` from the
+  JSON text, `parse::parse_response` from a deserialized answer) returns the map
+  **without** pockets and belongs to the fixtures and the parse tests; **`assemble`**
+  (`assemble::assemble` / `assemble_response`) belongs to everything that draws or
+  plays the map — the load thread, the offline tools, the roads gallery, the replay. A
+  **fixture scene has no ground pockets**, however many roads and blocks it lays; a test
+  that needs them sows them by name (`fill_ground_pockets`) or loads a city through the
+  assemble door.
 - **OSM contours** (`map/osm/contours.rs`) — the map's geometry as the element loop read
   it, **before any finishing pass**, drawn as an overlay. **The contour sits on the
   defect — the data; it does not — our processing.**
@@ -499,7 +511,8 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   **A pocket is not a block** — a verge next to it does not turn to yard grass. A
   **green apron** (`Scene::green_aprons`) asks the same question of strips that are
   never holes. Sown **after the parse**, not among its steps — the pass reads the drawn
-  corner fans — so the planting no longer sees the green it grows: 110 of 359 364 wood
+  corner fans — and by the **assembled map**'s door alone: a fixture scene has none. The
+  planting no longer sees the green it grows: 110 of 359 364 wood
   trees across the 13 cached cities stand otherwise. Detail — `parse-geometry.md`.
 - **Inferred storeys** (`map/osm/buildings/heights.rs`) — a fact of the city: what a
   building without a `height`

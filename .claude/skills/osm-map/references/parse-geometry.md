@@ -395,7 +395,8 @@ passes are `parse-buildings.md`.
     with, so a pulled edge would change which houses get squared.
 - **Ground pockets sown with grass** (`parse/pockets.rs::fill_ground_pockets`, into
   `MapData::pockets`) — not a step of `finish_parse`: it runs after the whole parse, from
-  the door that assembles the game's map, with its own `osm parse:` line and timing. It
+  `osm/assemble.rs`, the door to the map as the game sees it (`parse-seam.md`, **Two doors
+  over one parse**), with its own `osm parse:` line and timing. It
   used to stand between the block and lot pulls and the doors, and left that place because
   it reads the drawing (the corner fans the renderer lays) and the parse proper cannot.
   **The price, measured** on the 13 cached cities (~460 k trees): planting no longer sees

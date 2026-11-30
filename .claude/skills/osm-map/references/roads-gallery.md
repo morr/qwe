@@ -46,7 +46,8 @@ place to look at a road-network defect end to end:
   left them silently behind the game — exactly what the gallery exists to catch.) The
   price is that a sample is no longer immutable: a
   re-downloaded cache may bring a mapper's edit into the junction.
-  Each sample goes through the game's `parse_response` with all nine finishing passes, then
+  Each sample goes through the game's `assemble_response` — the parse with all nine
+  finishing passes, then the ground pockets — and then
   the game's `mesh_*` and `spawn_*` doors (surfaces with the parking layout, roads,
   buildings, fences, rails, tree rows, trees; near zoom buckets). **No parked cars, by the
   author's call**: the gallery is about the carriageway and the junction, and a kerb row
@@ -126,8 +127,8 @@ place to look at a road-network defect end to end:
   Arrows, Wear, Turn wear) and four data rows — `Network`, `Ruts`, `Contours`, `Raw OSM`;
   a change rebuilds every sample. The gallery settles the knobs (`RoadShapeKnobs` →
   `RoadShapeOnMap`)
-  like the game, hands the settled lane width to `parse_response` in `ParseKnobs` and sets
-  the paint's lane-width global (`apply_lane_width`) before re-parsing its samples.
+  like the game, hands the settled lane width to `assemble_response` in `ParseKnobs` and
+  sets the paint's lane-width global (`apply_lane_width`) before re-assembling its samples.
   `ROADS_SHOT=path.png` takes a frame and exits — counting the shared
   `gallery_shot.rs` frames only from the frame every sample is built and placed
   (`gallery_ready`), since the samples build one per frame and a fixed frame number left

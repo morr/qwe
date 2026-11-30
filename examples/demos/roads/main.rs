@@ -3,9 +3,10 @@
 //!
 //! **Пример здесь — данные OSM, а не геометрия.** Каждый узел — срез
 //! настоящей выгрузки Overpass, нарезанный при запуске из кеша города
-//! (`map::osm::crop`), и проходит тот же путь, что карта в игре: игровой `parse`
-//! со всеми его проходами (дома с тротуаров, кварталы к дорогам, стоянки до
-//! проездов) → `MapData` → игровые `mesh_*` → игровые `spawn_*`. Своей геометрии
+//! (`map::osm::crop`), и проходит тот же путь, что карта в игре: игровая
+//! сборка (`map::osm::assemble`) со всеми её проходами (дома с тротуаров,
+//! кварталы к дорогам, стоянки до проездов, карманы земли) → `MapData` →
+//! игровые `mesh_*` → игровые `spawn_*`. Своей геометрии
 //! у витрины нет вовсе, так что на одном перекрёстке виден весь процесс «данные
 //! OSM → рендер», и любую его стадию можно потрогать: выгрузить срез файлом
 //! (`ROADS_DUMP`), положить замороженным, поправить и нажать `F5`. Что такое
@@ -117,7 +118,8 @@ use qwe::map::buildings::{
     BuildingPlan, BuildingZoomBucket, mesh_buildings, spawn_building_meshes,
 };
 use qwe::map::inspect::{InspectOrigin, InspectPlugin, InspectViewport};
-use qwe::map::osm::parse::{ParseKnobs, RawOsm, parse_response};
+use qwe::map::osm::assemble::assemble_response;
+use qwe::map::osm::parse::{ParseKnobs, RawOsm};
 use qwe::map::surface::{
     LayerMesh, SurfaceMaterial, init_flat_materials, init_surface_materials,
     retune_surface_materials, retunes_on, spawn_layers,
@@ -789,7 +791,7 @@ fn build_next(
         raw: *raw,
         ..ParseKnobs::default()
     };
-    let map = parse_response(&sample.osm, *city, knobs);
+    let map = assemble_response(&sample.osm, *city, knobs);
     let parsed = started.elapsed();
 
     // Всякий слой режется окном примера (в игровых координатах — до сдвига):
@@ -1088,7 +1090,7 @@ fn sync_current_map(
         raw: *raw,
         ..ParseKnobs::default()
     };
-    commands.insert_resource(parse_response(&sample.osm, *city, knobs));
+    commands.insert_resource(assemble_response(&sample.osm, *city, knobs));
 }
 
 /// Сдвиг только что заспавненных слоёв примера на его место в колонке. Ловит
