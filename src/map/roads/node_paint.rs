@@ -56,15 +56,15 @@ use super::drawn::{Axis, Drawn};
 #[cfg(test)]
 use super::is_carriageway;
 use super::junctions::{JUNCTION_MARGIN, SharedNode, Visit};
-use super::network::{MAX_ANGLE, MIN_ANGLE, node_key};
 use super::paint::{ArrowMarks, LineBreaks, PaintGround, Painter, trim_stop_line, whole_bars};
 use super::ruts::RutLines;
 use super::shape::RoadStyle;
 use super::turns::{JunctionWear, Turns};
-use crate::map::along::{arclengths, nearest_on_path, place_on_path};
 use crate::map::meshing::{Break, MeshBuilder};
-use crate::map::osm::model::{point_in_polygon, ring_bounds};
+use qwe_osm::along::{arclengths, nearest_on_path, place_on_path};
 use qwe_osm::grid::Grid;
+use qwe_osm::model::{point_in_polygon, ring_bounds};
+use qwe_osm::network::{MAX_ANGLE, MIN_ANGLE, node_key};
 use qwe_osm::parallel::in_parallel;
 
 mod cluster;
@@ -75,7 +75,7 @@ use self::cluster::{Context, PASS_CHORD};
 pub(in crate::map::roads) use self::ends::short_runs;
 use self::ends::{bridge_short_runs, narrowing_ends, spill_over_ends};
 use self::zebras::{breaks_across_zebras, join_touching, without_overlaps};
-use crate::map::osm::{MapData, RoadLine, RoadNodeKind};
+use qwe_osm::{MapData, RoadLine, RoadNodeKind};
 
 /// Запас зоны узла за полушириной самой широкой его дороги, м — радиус
 /// скругления улицы (`roads/corners.rs`): до конца дуги бордюра узел ещё
@@ -136,7 +136,7 @@ pub struct Zebra {
     pub osm: bool,
 }
 
-pub use super::network::pairs::Partner;
+pub use qwe_osm::network::pairs::Partner;
 
 /// Стоп-линия: отрезок поперёк встречных узлу полос.
 #[derive(Clone, Copy, PartialEq, Debug)]

@@ -6,9 +6,9 @@ use bevy::prelude::*;
 
 use super::PLACE_TRIES;
 use super::RoofItem;
-use crate::map::osm::PolyArea;
-use crate::map::osm::model::{point_in_area, signed_ring_area};
 use crate::map::shadow_dir;
+use qwe_osm::PolyArea;
+use qwe_osm::model::{point_in_area, signed_ring_area};
 use qwe_osm::seed::Lcg;
 
 /// Зазор между соседними коробками, м. Ноль означал бы «можно вплотную», а

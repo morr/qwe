@@ -28,17 +28,17 @@ use i_overlay::core::overlay_rule::OverlayRule;
 use i_overlay::float::single::SingleFloatOverlay;
 
 use super::drawn::Drawn;
-use super::network::pairs::Pairs;
-use super::network::{RoadNetwork, RoadNodes};
 use super::paint::{MergeRamp, lane_frame};
 use super::shape::lane_width;
 use super::{ROAD_COLOR, SIDEWALK_COLOR, is_carriageway, lane_count};
 use crate::map::meshing::{LaneFrame, MeshBuilder};
-use crate::map::osm::model::{point_at_arc_length, polyline_length};
-use crate::map::osm::{MapData, RoadLine};
-use crate::map::shapes::{Shape, oriented};
 use qwe_osm::ease::smoothstep;
 use qwe_osm::geometry::miter_offsets;
+use qwe_osm::model::{point_at_arc_length, polyline_length};
+use qwe_osm::network::pairs::Pairs;
+use qwe_osm::network::{RoadNetwork, RoadNodes};
+use qwe_osm::shapes::{Shape, oriented};
+use qwe_osm::{MapData, RoadLine};
 
 /// Косинус угла, в котором обе половины уходят от узла в одну сторону, а
 /// продолжение — в обратную: 40°. Половины в OSM сходятся к узлу клином

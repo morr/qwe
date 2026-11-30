@@ -28,12 +28,12 @@
 
 use bevy::prelude::*;
 
-use crate::map::osm::fixture::{
+use crate::settings::MAP_SIZE;
+use qwe_osm::fixture::{
     bridge, building, closed, culvert, fence, footway, passage, rect, square, stream, street,
     water_area,
 };
-use crate::map::osm::model::{MapData, bridge_curb_width};
-use crate::settings::MAP_SIZE;
+use qwe_osm::model::{MapData, bridge_curb_width};
 
 /// Полустрона двора [`crowded_yard`], м.
 const YARD_HALF: f32 = 60.0;

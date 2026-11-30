@@ -34,9 +34,10 @@ mod common;
 
 use qwe::city::City;
 use qwe::determinism::replay::{Fingerprint, Progress, replay_app, run_to_tick};
-use qwe::map::osm::{MapData, assemble, parse};
+use qwe::map::osm::assemble;
 use qwe::navigation::{Navmesh, snap_portal_position};
 use qwe::restart::RestartEvent;
+use qwe_osm::{MapData, parse};
 
 const CITY: City = City::Tula;
 

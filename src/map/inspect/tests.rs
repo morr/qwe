@@ -1,11 +1,11 @@
 use super::*;
-use crate::map::osm::fixture;
-use crate::map::osm::model::{
+use crate::map::roads::{DrawnPiece, PieceKind};
+use crate::map::z::Z_ROAD_VERGE_YARD;
+use qwe_osm::fixture;
+use qwe_osm::model::{
     AreaKind, AreaLayer, KerbParking, RoadArea, RoadAreaKind, RoadClass, TreeSet, WaterKind,
     WaterLine,
 };
-use crate::map::roads::{DrawnPiece, PieceKind};
-use crate::map::z::Z_ROAD_VERGE_YARD;
 
 /// Запрос с дефолтным стилем дорог — все выведенные полосы отвечают.
 fn query(index: &InspectIndex, map: &MapData, tree_density: f32, at: Vec2) -> Vec<Hit> {
@@ -258,7 +258,7 @@ fn rule_pocket_street(y: f32) -> RoadLine {
 /// тротуара, край обочины.
 fn band_edges(verge: f32) -> (f32, f32, f32) {
     let half = 4.0;
-    let band = crate::map::osm::model::sidewalk_band(8.0);
+    let band = qwe_osm::model::sidewalk_band(8.0);
     (half, half + band, half + band + verge)
 }
 

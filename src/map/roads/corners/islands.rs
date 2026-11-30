@@ -1,10 +1,10 @@
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 
-use crate::map::osm::model::{point_in_area, ring_area, ring_bounds};
-use crate::map::osm::{PolyArea, RoadClass};
 use crate::map::roads::drawn::Axis;
 use qwe_osm::grid::Grid;
+use qwe_osm::model::{point_in_area, ring_area, ring_bounds};
+use qwe_osm::{PolyArea, RoadClass};
 
 use super::{
     Arm, Drawn, OUTER_OVERLAP, TILE_OVERLAP_MOUTH, TILE_OVERLAP_OCCUPIED, TILE_OVERLAP_REACH,

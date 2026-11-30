@@ -12,7 +12,6 @@ use crate::map::WorldMap;
 use crate::map::buildings;
 use crate::map::meshing::MeshBuilder;
 use crate::map::osm::raw_osm::{DrawBuildout, disables};
-use crate::map::osm::{AreaKind, AreaLayer, MapData, PolyArea, TreeRow};
 use crate::map::parking;
 use crate::map::pitch;
 use crate::map::prepare::{PreparedMeshes, WorldMeshes};
@@ -29,6 +28,7 @@ use crate::map::z::{
     Z_PITCH_LINES, Z_POND, Z_SAND, Z_TREE_ROW_BAND, Z_TREE_ROW_BAND_CASING, Z_WATERWAY, Z_WOOD,
 };
 use crate::settings::MAP_SIZE;
+use qwe_osm::{AreaKind, AreaLayer, MapData, PolyArea, TreeRow};
 
 pub const GROUND_COLOR: Color = Color::srgb(0.878, 0.865, 0.827);
 /// Кварталы `landuse` делят город на жильё и промзону. Промзона осталась
@@ -553,8 +553,8 @@ pub fn mesh_tree_row_band(rows: &[TreeRow], style: &TreeRowStyle) -> Vec<LayerMe
         // заметный угол, которого у лесного контура не бывает
         let path = smooth_path(&row.points, TREE_ROW_BAND_WIDTH, style.smoothing);
         if style.casing {
-            let width = TREE_ROW_BAND_WIDTH
-                + 2.0 * crate::map::osm::model::casing_width(TREE_ROW_BAND_WIDTH);
+            let width =
+                TREE_ROW_BAND_WIDTH + 2.0 * qwe_osm::model::casing_width(TREE_ROW_BAND_WIDTH);
             roads::push_ribbon(
                 &mut casing,
                 &path,

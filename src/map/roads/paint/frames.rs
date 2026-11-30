@@ -6,11 +6,11 @@ use bevy::prelude::*;
 
 use super::axis_offset;
 use crate::map::meshing::LaneFrame;
-use crate::map::osm::model::polyline_length;
-use crate::map::osm::{LaneTurn, RoadLine, TrafficSide};
 use crate::map::roads::lane_count;
 use crate::map::roads::shape::lane_width;
-use crate::map::roads::tapers::{self, Taper, Tapers};
+use qwe_osm::model::polyline_length;
+use qwe_osm::tapers::{self, Taper, Tapers};
+use qwe_osm::{LaneTurn, RoadLine, TrafficSide};
 
 /// На клине расширения (R25) новая полоса не размечается, пока не наберёт
 /// эту долю ширины полосы: дальше её линия идёт сразу полной. Проявляющийся

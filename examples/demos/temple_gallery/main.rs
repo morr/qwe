@@ -38,12 +38,12 @@ use qwe::map::buildings::material::{RoofMaterial, init_roof_material, retune_roo
 use qwe::map::buildings::{
     BuildingHeightMode, BuildingPlan, BuildingZoomBucket, mesh_buildings, spawn_building_meshes,
 };
-use qwe::map::osm::{AreaKind, BuildingUse, Colours, Faith, PolyArea, Sacred, SacredForm};
 use qwe::map::surface::{
     LayerMaterials, SurfaceMaterial, SurfaceStyle, init_flat_materials, init_surface_materials,
 };
 use qwe::map::trees::{CrownMaterial, init_crown_material};
 use qwe::map::{GROUND_COLOR, PaintMaterial, RoofStyle, SunOnMap, apply_sun};
+use qwe_osm::{AreaKind, BuildingUse, Colours, Faith, PolyArea, Sacred, SacredForm};
 
 use crate::shot::{ShotRequest, auto_shot, request_shot};
 

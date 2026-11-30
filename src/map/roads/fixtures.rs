@@ -2,14 +2,14 @@
 //! темы — корневые `tests/` и тесты рядом с модулями. Хелпер, нужный одной
 //! теме, живёт в тестах его темы, не здесь.
 
-use super::network::RoadNetwork;
 use super::paint;
 use super::{RoadReport, RoadStyle, VergeZoomBucket, mesh_roads};
-use crate::map::osm::model::RoadShape;
-use crate::map::osm::parse::lots::GROUND_MIN_AREA;
-use crate::map::osm::{AreaKind, LotKind, MapData, RoadClass, RoadLine, fixture};
 use crate::map::surface::LayerMesh;
 use bevy::prelude::*;
+use qwe_osm::model::RoadShape;
+use qwe_osm::network::RoadNetwork;
+use qwe_osm::parse::lots::GROUND_MIN_AREA;
+use qwe_osm::{AreaKind, LotKind, MapData, RoadClass, RoadLine, fixture};
 
 pub(crate) fn road(points: Vec<Vec2>, width: f32, passage: bool) -> RoadLine {
     RoadLine {

@@ -19,9 +19,6 @@ use self::crown::{
 use crate::map::SunOnMap;
 use crate::map::WorldMap;
 use crate::map::meshing::MeshBuilder;
-use crate::map::osm::TREE_DENSITY_DEFAULT;
-use crate::map::osm::model::TreeSet;
-use crate::map::osm::{TreeRowLayout, TreeRowPlacement};
 use crate::map::prepare::PreparedMeshes;
 use crate::map::roads::RoadJoin;
 use crate::map::smooth::Smoothing;
@@ -30,6 +27,9 @@ use crate::map::zoom::{ZoomBucket, ZoomLods};
 use crate::prefs::retuned;
 use bevy::prelude::*;
 use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
+use qwe_osm::TREE_DENSITY_DEFAULT;
+use qwe_osm::model::TreeSet;
+use qwe_osm::{TreeRowLayout, TreeRowPlacement};
 
 // Состав набора и поле хвои — в `trees/conifer.rs`; ре-экспорты держат
 // внешние пути (`crate::map::trees::…`) прежними.

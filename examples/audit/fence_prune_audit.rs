@@ -19,8 +19,8 @@ use bevy::math::IVec2;
 use qwe::city::City;
 use qwe::grid::world_to_tile;
 use qwe::map::footprint::fence_gaps;
-use qwe::map::osm::MapData;
 use qwe::navigation::{Navmesh, snap_portal_position};
+use qwe_osm::MapData;
 
 /// Дверь достижима, если проходим её тайл или один из восьми соседей — тот же
 /// круг, в котором ищет `find_passable_tile_near`.

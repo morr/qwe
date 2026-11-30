@@ -75,16 +75,16 @@ use i_overlay::mesh::float::outline::offset::OutlineOffset;
 use i_overlay::mesh::float::stroke::offset::StrokeOffset;
 use i_overlay::mesh::float::style::{LineCap, LineJoin, OutlineStyle, StrokeStyle};
 
-use super::parse::LANDUSE_OVERLAP;
-use super::parse::verges::{Cover, verge_rings};
-use crate::map::osm::model::{
+use qwe_osm::grid::Grid;
+use qwe_osm::model::{
     AreaKind, BuildingUse, MapData, PolyArea, RoadClass, RoadLine, closest_on_segment,
     distance_to_segment, ring_area,
 };
-use crate::map::roads::network::rings::islands as ring_islands;
-use crate::map::shapes::{Contour, Shape, area_contours, contour_bounds, oriented, ring_of};
-use qwe_osm::grid::Grid;
+use qwe_osm::network::rings::islands as ring_islands;
 use qwe_osm::parallel::in_parallel;
+use qwe_osm::parse::LANDUSE_OVERLAP;
+use qwe_osm::parse::verges::{Cover, verge_rings};
+use qwe_osm::shapes::{Contour, Shape, area_contours, contour_bounds, oriented, ring_of};
 
 use crate::map::footprint::distance_to_polyline;
 use crate::map::roads::corner_paving_contours;
@@ -304,11 +304,11 @@ fn merge_into_green(map: &mut MapData, green: Green, pocket: &[Vec2]) -> bool {
     let Some(outer) = shape.first() else {
         return false;
     };
-    area.outer = super::parse::collapse_slivers(&ring_of(outer));
+    area.outer = qwe_osm::parse::collapse_slivers(&ring_of(outer));
     area.holes = shape
         .iter()
         .skip(1)
-        .map(|hole| super::parse::collapse_slivers(&ring_of(hole)))
+        .map(|hole| qwe_osm::parse::collapse_slivers(&ring_of(hole)))
         .collect();
     area.holes.retain(|hole| hole.len() >= 3);
     true

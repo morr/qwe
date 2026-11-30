@@ -1,7 +1,7 @@
 //! Машины вдоль дворовых проездов (`highway=service`).
 //!
 //! Ряд у бордюра ([`super::park_cars`]) стоит только вдоль улиц
-//! ([`crate::map::osm::model::parkable`]), и двор многоэтажек без этого
+//! ([`qwe_osm::model::parkable`]), и двор многоэтажек без этого
 //! слоя читался пустой серой петлёй на газоне — на аэрофото тульского двора
 //! машины стоят вдоль каждого проезда. OSM про них не говорит ничего, так что
 //! ряд **выводится**: детерминированно, от первой точки проезда, как и ряд
@@ -27,18 +27,18 @@ use std::borrow::Cow;
 use bevy::math::{Rot2, Vec2};
 
 use super::body::{self, Car, CarShape};
-use super::surroundings::Surroundings;
 use super::{
     CAR_PITCH, END_MARGIN, PARK_SKEW_DEGREES, PARK_SLOP, SURROUNDINGS_STEP, clear_of_break,
 };
-use crate::map::along::{arclengths, place_on_path};
 use crate::map::meshing::Break;
-use crate::map::osm::model::{Highway, distance_to_segment, point_in_area, ring_bounds};
-use crate::map::osm::{MapData, PolyArea, RoadLine};
-use crate::map::roads::network::RoadNodes;
 use crate::map::roads::pockets::RowBreaks;
+use qwe_osm::along::{arclengths, place_on_path};
 use qwe_osm::grid::Grid;
+use qwe_osm::model::{Highway, distance_to_segment, point_in_area, ring_bounds};
+use qwe_osm::network::RoadNodes;
 use qwe_osm::seed::{Lcg, seed_from_point};
+use qwe_osm::surroundings::Surroundings;
+use qwe_osm::{MapData, PolyArea, RoadLine};
 
 /// Проезд короче этого, м, — въезд к подъезду или в гараж: ряд на нём стоял бы
 /// поперёк чужого выезда.

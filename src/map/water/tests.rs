@@ -1,6 +1,6 @@
 use super::*;
-use crate::map::osm::fixture::{rect, square, stream, water_area};
-use crate::map::osm::model::polyline_length;
+use qwe_osm::fixture::{rect, square, stream, water_area};
+use qwe_osm::model::polyline_length;
 
 /// Срез воды, заведомо шире любого пруда тестов: они лежат вокруг нуля.
 const ANYWHERE: Rect = Rect {

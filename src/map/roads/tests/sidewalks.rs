@@ -1,8 +1,8 @@
 use super::super::fixtures::{layer, one_street, with_network};
 use super::super::*;
-use crate::map::osm::model::{SIDEWALK_WIDTH_RANGE, SidewalkSide, casing_width, sidewalk_band};
-use crate::map::osm::{Highway, fixture};
 use crate::map::parking::LOT_KERB;
+use qwe_osm::model::{SIDEWALK_WIDTH_RANGE, SidewalkSide, casing_width, sidewalk_band};
+use qwe_osm::{Highway, fixture};
 
 #[test]
 fn casing_is_wider_than_the_fill() {

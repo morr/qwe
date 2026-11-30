@@ -22,16 +22,16 @@ use super::drawn::Drawn;
 use super::gores;
 use super::gores::splitters::Splitter;
 use super::is_carriageway;
-use super::network::RoadNodes;
-use super::network::StitchTarget;
-use super::network::node_key;
 use super::node_paint::{AsphaltBreaks, NodePaint, NodePaintStyle, PaintBreaks};
 use super::pockets::{self, RowBreaks};
 use super::{ROAD_COLOR, SIDEWALK_COLOR};
 use crate::map::footprint::JOIN_EPSILON;
 use crate::map::meshing::{Break, MeshBuilder};
-use crate::map::osm::model::is_row_participant;
-use crate::map::osm::{MapData, RoadClass, RoadLine, RoadNodeKind};
+use qwe_osm::model::is_row_participant;
+use qwe_osm::network::RoadNodes;
+use qwe_osm::network::StitchTarget;
+use qwe_osm::network::node_key;
+use qwe_osm::{MapData, RoadClass, RoadLine, RoadNodeKind};
 
 /// Запас разрыва за краем поперечной улицы, м: линия кончается чуть раньше,
 /// чем начинается перекрёсток, как стоп-линия перед ним.
@@ -475,7 +475,7 @@ pub(super) fn mouths(
     ring_islands: &[&[Vec2]],
     gores: &gores::Gores,
     kerb_returns: &corners::KerbReturns,
-) -> Vec<crate::map::shapes::Shape> {
+) -> Vec<qwe_osm::shapes::Shape> {
     // Устье — там, где расходятся половины разделённой улицы, поэтому в
     // объединение идут односторонние проезжие части и те, что сходятся с ними
     // в узлах: всё полотно города втрое дороже, а дыры между двусторонними
@@ -497,7 +497,7 @@ pub(super) fn mouths(
         .filter(|&index| chosen[index])
         .map(|index| (ribbon[index].as_ref(), prepared.road(index).width))
         .collect();
-    let gore_rings: Vec<Vec<Vec2>> = gores.outlines().map(crate::map::shapes::ring_of).collect();
+    let gore_rings: Vec<Vec<Vec2>> = gores.outlines().map(qwe_osm::shapes::ring_of).collect();
     let taken: Vec<&[Vec2]> = [
         &map.buildings,
         &map.water,
@@ -521,9 +521,11 @@ pub(super) fn mouths(
             .iter()
             .filter(|road| road.class == RoadClass::Alley)
             .flat_map(|road| road.points.iter().copied())
-            .chain(prepared.pairs().medians().iter().flat_map(|median| {
-                crate::map::along::densify(median.midline(), MOUTH_MEDIAN_PROBE)
-            }))
+            .chain(
+                prepared.pairs().medians().iter().flat_map(|median| {
+                    qwe_osm::along::densify(median.midline(), MOUTH_MEDIAN_PROBE)
+                }),
+            )
             .collect();
     // асфальт узлов, что ложится до лент: пустота, которую он уже замостил,
     // — просто асфальт перекрёстка, а не пустое устье; представлением
@@ -592,7 +594,7 @@ pub(super) fn lay_turning_circles(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::map::osm::fixture::street;
+    use qwe_osm::fixture::street;
 
     const NODE: Vec2 = Vec2::new(50.0, 50.0);
 

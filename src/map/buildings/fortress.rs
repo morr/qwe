@@ -16,8 +16,8 @@ use bevy::prelude::*;
 
 use super::material::RoofKind;
 use super::roofs::LandmarkRoof;
-use crate::map::osm::PolyArea;
-use crate::map::osm::model::is_fortress_tower;
+use qwe_osm::PolyArea;
+use qwe_osm::model::is_fortress_tower;
 
 /// Кирпич крепостной стены: тульский кремль красно-оранжевый, и светлее
 /// прежней тёмной константы — та на тени стены уходила почти в чёрный.

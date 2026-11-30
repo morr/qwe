@@ -8,7 +8,7 @@ use bevy::prelude::*;
 
 use super::Navmesh;
 use crate::map::footprint::{FENCE_GATE_WIDTH, FenceIndex, StreetEdges};
-use crate::map::osm::model::MapData;
+use qwe_osm::model::MapData;
 
 /// Отрезанный оградой карман без дверей получает калитку, только если он не
 /// меньше этой площади, м²: щель между забором и глухой стеной дома калитки не

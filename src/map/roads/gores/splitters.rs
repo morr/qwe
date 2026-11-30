@@ -7,14 +7,14 @@ use bevy::prelude::*;
 
 use super::ASPHALT_PAD;
 use super::sweep;
-use crate::map::along::{arclengths, place_on_path};
 use crate::map::meshing::Break;
-use crate::map::osm::RoadLine;
-use crate::map::roads::network::node_key;
-use crate::map::roads::network::rings::{Ring, Rings};
 use crate::map::roads::{is_carriageway, lane_count};
-use crate::map::shapes::{Shape, shape_area};
+use qwe_osm::RoadLine;
+use qwe_osm::along::{arclengths, place_on_path};
 use qwe_osm::ease::smoothstep;
+use qwe_osm::network::node_key;
+use qwe_osm::network::rings::{Ring, Rings};
+use qwe_osm::shapes::{Shape, shape_area};
 
 /// Кольцо меньше этого радиуса, м, островков на подходах не получает: на
 /// дворовом кольце им негде встать.

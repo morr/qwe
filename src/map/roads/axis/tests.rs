@@ -1,7 +1,7 @@
 use super::*;
-use crate::map::osm::fixture::street;
-use crate::map::shapes::is_ring;
+use qwe_osm::fixture::street;
 use qwe_osm::geometry::distance_to_path;
+use qwe_osm::shapes::is_ring;
 
 /// Оси при допуске `tolerance`, м: 3 — дефолт ручки, 0 — ось по OSM.
 fn axes(roads: &[RoadLine], tolerance: f32) -> Vec<Vec<Vec2>> {
@@ -113,7 +113,7 @@ fn a_footway_crossing_pins_nothing() {
     let turn = Vec2::from_angle(20f32.to_radians()) * 100.0;
     let footway = RoadLine {
         class: RoadClass::Alley,
-        highway: crate::map::osm::Highway::Path,
+        highway: qwe_osm::Highway::Path,
         ..street(vec![node, Vec2::new(100.0, -80.0)], 3.5)
     };
     let roads = vec![street(vec![Vec2::ZERO, node, node + turn], 8.0), footway];

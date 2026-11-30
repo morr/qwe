@@ -2,7 +2,7 @@
 //! (`roads/network/pairs.rs` находит пару и разводит оси).
 //!
 //! - **Асфальт** ([`push_paved`]) — у разделительной до
-//!   [`RoadShape::median_gap`](crate::map::osm::model::RoadShape::median_gap): полоса вдоль середины
+//!   [`RoadShape::median_gap`](qwe_osm::model::RoadShape::median_gap): полоса вдоль середины
 //!   на всё расстояние между осями, **под** лентами половин. Под зазором в
 //!   полметра иначе светился тротуар — нитка во всю длину проспекта. Колеи у
 //!   этой полосы нет (раскладки полос у неё нет), а поверх неё колею кладут
@@ -39,15 +39,15 @@ use i_overlay::mesh::float::outline::offset::OutlineOffset;
 use i_overlay::mesh::float::style::{LineJoin, OutlineStyle};
 
 use super::merges::MedianEnd;
-use super::network::pairs::{Median, Pairs, TRAM_BED_MAX_GAP};
 use super::node_paint::{MIN_RUN, PaintBreaks, ZEBRA_LENGTH, Zebra, short_runs};
 use super::{ROAD_COLOR, ROAD_JOIN, RoadJoin, SIDEWALK_COLOR, push_ribbon};
-use crate::map::along::{arclengths, nearest_on_path, place_on_path, tip_of};
 use crate::map::meshing::{Break, MeshBuilder, push_shape};
-use crate::map::osm::model::{closest_on_segment, polyline_length};
-use crate::map::shapes::{ARC, Shape, contour_area, oriented, point_in_shape};
 use crate::map::spawn::GRASS_COLOR;
+use qwe_osm::along::{arclengths, nearest_on_path, place_on_path, tip_of};
+use qwe_osm::model::{closest_on_segment, polyline_length};
+use qwe_osm::network::pairs::{Median, Pairs, TRAM_BED_MAX_GAP};
 use qwe_osm::parallel::in_parallel;
+use qwe_osm::shapes::{ARC, Shape, contour_area, oriented, point_in_shape};
 
 /// Насколько середина может не доходить до края разрыва перекрёстка, чтобы её
 /// дотянули ([`reach_breaks`]), м.

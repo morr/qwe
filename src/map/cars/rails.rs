@@ -15,10 +15,10 @@
 use bevy::math::Vec2;
 
 use super::body::Car;
-use crate::map::osm::model::closest_on_segment;
-use crate::map::osm::{RailKind, RailLine};
 use crate::map::rail::deck_width;
 use qwe_osm::grid::Grid;
+use qwe_osm::model::closest_on_segment;
+use qwe_osm::{RailKind, RailLine};
 
 /// Зазор между кузовом и кромкой балластного плеча, м. С плечом
 /// магистрального пути (5 м × 1.22 / 2 ≈ 3 м) кузов стоит не ближе 5.5 м от
@@ -78,8 +78,8 @@ impl RailKeepout {
 mod tests {
     use super::*;
     use crate::map::cars::body::CarShape;
-    use crate::map::osm::fixture;
     use bevy::color::Color;
+    use qwe_osm::fixture;
 
     fn car(at: Vec2, along: Vec2) -> Car {
         Car {

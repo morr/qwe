@@ -43,10 +43,6 @@ use crate::map::RoadShapeOnMap;
 use crate::map::RoadStyle;
 use crate::map::WorldMap;
 use crate::map::footprint::{FENCE_BAND_WIDTH, distance_to_polyline};
-use crate::map::osm::model::{
-    AreaLayer, AreaTag, FenceKind, MapData, PolyArea, RailKind, RoadAreaKind, RoadLine, RoadShape,
-    lower, point_in_polygon, ring_bounds,
-};
 use crate::map::roads::pockets::kerb_pocket_outlines;
 use crate::map::roads::{DrawnPiece, DrawnPieces, PieceKind};
 use crate::map::z::{
@@ -55,11 +51,15 @@ use crate::map::z::{
     Z_SIDEWALK, Z_TRAM, Z_TREE, Z_WALL, Z_WATERWAY, Z_WOOD,
 };
 use qwe_osm::grid::Grid;
+use qwe_osm::model::{
+    AreaLayer, AreaTag, FenceKind, MapData, PolyArea, RailKind, RoadAreaKind, RoadLine, RoadShape,
+    lower, point_in_polygon, ring_bounds,
+};
 
 #[cfg(test)]
-use crate::map::osm::model::{Highway, SidewalkSide};
-#[cfg(test)]
 use crate::map::z::Z_BRIDGE;
+#[cfg(test)]
+use qwe_osm::model::{Highway, SidewalkSide};
 
 mod labels;
 mod shapes;

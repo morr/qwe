@@ -34,11 +34,11 @@
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 
-use crate::map::osm::buildings::building_seed;
-use crate::map::osm::model::{distance_to_segment, ring_area, ring_bounds, signed_ring_area};
-use crate::map::osm::{BuildingUse, PolyArea};
+use qwe_osm::buildings::building_seed;
 use qwe_osm::geometry::min_area_rect;
 use qwe_osm::grid::Grid;
+use qwe_osm::model::{distance_to_segment, ring_area, ring_bounds, signed_ring_area};
+use qwe_osm::{BuildingUse, PolyArea};
 
 /// Зазор, ближе которого два гаража считаются одним прогоном, м. Боксы обычно
 /// стоят стена к стене, но контуры в OSM разведены на десятки сантиметров.
@@ -703,7 +703,7 @@ impl Union {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::map::osm::AreaKind;
+    use qwe_osm::AreaKind;
 
     fn garage_of(at: Vec2, size: Vec2, use_: BuildingUse) -> PolyArea {
         PolyArea {

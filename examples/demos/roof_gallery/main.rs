@@ -129,10 +129,10 @@ use qwe::map::buildings::material::{
     retune_roof_material,
 };
 use qwe::map::buildings::{RoofShape, push_house, wall_of};
-use qwe::map::osm::{AreaKind, BuildingUse, Colours, PolyArea};
 use qwe::map::{GROUND_COLOR, MeshBuilder, RoofStyle, SunOnMap, SunStyle, apply_sun};
 use qwe::ui::knob::AddKnobsExt;
 use qwe::ui::{PANEL_WIDTH_PX, UI_SCREEN_EDGE_PX_OFFSET};
+use qwe_osm::{AreaKind, BuildingUse, Colours, PolyArea};
 
 use crate::panel::{spawn_panel, spawn_readout, sync_reset_button, update_readout};
 use crate::params::Tuning;

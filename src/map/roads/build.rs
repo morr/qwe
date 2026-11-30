@@ -19,10 +19,10 @@ use super::turns::Turns;
 use super::{
     RoadReport, RoadStyle, VergeZoomBucket, corners, gores, junctions, node_paint, paint, turns,
 };
-use crate::map::osm::MapData;
-use crate::map::osm::model::RoadShape;
 use crate::map::osm::raw_osm::{DrawBuildout, disables};
 use crate::map::surface::LayerMesh;
+use qwe_osm::MapData;
+use qwe_osm::model::RoadShape;
 use qwe_osm::parallel::in_parallel_owned;
 
 /// Всё, что выходит из одной сборки дорожной области ([`build_roads`]):

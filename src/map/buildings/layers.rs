@@ -26,9 +26,9 @@ use super::{
     CityContext, HouseFootprint, Lean, RoofDetail, building_center, height_of, lift_of_footprint,
 };
 use crate::map::meshing::MeshBuilder;
-use crate::map::osm::buildings::classify;
-use crate::map::osm::model::signed_ring_area;
-use crate::map::osm::{AreaKind, PolyArea};
+use qwe_osm::buildings::classify;
+use qwe_osm::model::signed_ring_area;
+use qwe_osm::{AreaKind, PolyArea};
 
 mod garages;
 mod roofing;

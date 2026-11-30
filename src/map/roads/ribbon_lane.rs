@@ -30,12 +30,13 @@ use super::ribbons::push_sidewalk_to_seams;
 use super::rings::ApproachBand;
 use super::ruts::LaneRuts;
 use super::{RoadStyle, SIDEWALK_COLOR};
-use super::{bridges, footbridge, road_lanes, taper_mesh, tapers};
-use crate::map::along::cut;
+use super::{bridges, footbridge, road_lanes, taper_mesh};
 use crate::map::meshing::{Break, LaneFrame, MeshBuilder};
-use crate::map::osm::model::polyline_length;
-use crate::map::osm::{RoadClass, RoadLine, TrafficSide};
 use crate::map::roads::paint::Painter;
+use qwe_osm::along::cut;
+use qwe_osm::model::polyline_length;
+use qwe_osm::tapers;
+use qwe_osm::{RoadClass, RoadLine, TrafficSide};
 
 /// Улиц в куске параллельного прохода ленты: накладные расходы куска —
 /// свои сборщики и дописывание их в слои раскладкой — амортизируются длиной,

@@ -1,7 +1,7 @@
 use super::*;
 use crate::grid::{navtile_size, world_to_tile};
-use crate::map::osm::fixture::{building, rect};
 use crate::settings::MAP_SIZE;
+use qwe_osm::fixture::{building, rect};
 
 #[test]
 fn passable_from_reports_a_fully_blocked_grid() {

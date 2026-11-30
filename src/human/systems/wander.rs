@@ -8,7 +8,6 @@ use crate::human::components::{
 };
 use crate::human::lod::FarTag;
 use crate::map::WorldMap;
-use crate::map::osm::{MapData, PolyArea};
 use crate::movement::{
     Movable, NeedsWanderTarget, SimPosition, assert_ready_to_pick, point_in_cone,
     request_wander_path,
@@ -19,6 +18,7 @@ use crate::settings::{
     HUMAN_WANDER_PAUSE, HUMAN_WANDER_PAUSE_SHARE, HUMAN_WANDER_RANGE,
     HUMAN_WANDER_TO_BUILDING_SHARE, RECOIL_MIN_ERRAND, WANDER_CONE,
 };
+use qwe_osm::{MapData, PolyArea};
 
 /// Сколько зданий перебирается в поисках цели «по делам» в конусе курса;
 /// если ни одно не попало — берётся ближайшее по направлению из выборки.

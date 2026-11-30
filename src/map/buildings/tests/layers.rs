@@ -6,8 +6,8 @@ use super::super::layers::{roof_color, silhouette_edges};
 use super::super::material::*;
 use super::super::*;
 use super::support::{building_plan, layer_names, one_building};
-use crate::map::osm::{AreaKind, BuildingUse};
 use crate::map::shadow_dir;
+use qwe_osm::{AreaKind, BuildingUse};
 
 #[test]
 fn silhouette_picks_edges_facing_the_shadow() {

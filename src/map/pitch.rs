@@ -14,9 +14,9 @@
 use bevy::prelude::*;
 
 use crate::map::meshing::MeshBuilder;
-use crate::map::osm::model::signed_ring_area;
-use crate::map::osm::{AreaKind, PitchKind, PolyArea};
 use qwe_osm::geometry::min_area_rect;
+use qwe_osm::model::signed_ring_area;
+use qwe_osm::{AreaKind, PitchKind, PolyArea};
 
 /// Цвета покрытий. Не карта, а снимок: газон футбольного поля насыщеннее
 /// газона двора, асфальтовая коробка синее и темнее улицы, тартан рыжий.
@@ -208,7 +208,7 @@ fn ring(builder: &mut MeshBuilder, at: Vec2, radius: f32, width: f32, color: Lin
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::map::osm::fixture;
+    use qwe_osm::fixture;
 
     fn pitch(kind: PitchKind, size: Vec2) -> PolyArea {
         fixture::area(

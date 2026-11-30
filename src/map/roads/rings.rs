@@ -25,20 +25,20 @@ use bevy::prelude::*;
 use super::SIDEWALK_COLOR;
 use super::drawn::Drawn;
 use super::medians::MEDIAN_KERB;
-use super::network;
-use super::network::RoadNodes;
-use super::network::node_key;
-use super::network::rings::{Fitted, Ring, Rings, SAMPLE_STEP, fit_rings, is_approach};
 use super::shape::RoadStyle;
 use super::turns::{LaneEnd, curve};
-use crate::map::along::nearest_on_path;
 use crate::map::meshing::{MeshBuilder, RibbonCap, RibbonJoin, push_shape};
-use crate::map::osm::model::{point_in_polygon, ring_bounds};
-use crate::map::osm::{PolyArea, RoadClass, RoadLine};
-use crate::map::shapes::{Shape, area_contours, oriented};
 use crate::map::spawn::GRASS_COLOR;
+use qwe_osm::along::nearest_on_path;
 use qwe_osm::geometry::miter_offsets;
+use qwe_osm::model::{point_in_polygon, ring_bounds};
+use qwe_osm::network;
+use qwe_osm::network::RoadNodes;
+use qwe_osm::network::node_key;
+use qwe_osm::network::rings::{Fitted, Ring, Rings, SAMPLE_STEP, fit_rings, is_approach};
 use qwe_osm::parallel::in_parallel;
+use qwe_osm::shapes::{Shape, area_contours, oriented};
+use qwe_osm::{PolyArea, RoadClass, RoadLine};
 
 /// Угол, под которым подход приходит в узел кольца, к ходу кольца, рад.
 const ENTRY_ANGLE: f32 = 25.0 * std::f32::consts::PI / 180.0;
@@ -384,12 +384,12 @@ pub(super) fn ring_island_cover(ring: &Ring, inset: f32, bands: &[ApproachBand])
         return Vec::new();
     }
     let island: Vec<Shape> = vec![vec![oriented(path, true)]]
-        .outline(&OutlineStyle::new(-inset).line_join(LineJoin::Round(crate::map::shapes::ARC)));
+        .outline(&OutlineStyle::new(-inset).line_join(LineJoin::Round(qwe_osm::shapes::ARC)));
     if island.is_empty() {
         return Vec::new();
     }
     let (low, high) = ring_bounds(path);
-    let strips: Vec<crate::map::shapes::Contour> = bands
+    let strips: Vec<qwe_osm::shapes::Contour> = bands
         .iter()
         .filter(|band| {
             let (from, to) = ring_bounds(&band.axis);
@@ -400,16 +400,15 @@ pub(super) fn ring_island_cover(ring: &Ring, inset: f32, bands: &[ApproachBand])
                 if butt {
                     LineCap::Butt
                 } else {
-                    LineCap::Round(crate::map::shapes::ARC)
+                    LineCap::Round(qwe_osm::shapes::ARC)
                 }
             };
             // на волосок шире полосы: иначе по краю заплатки светится её кромка
             let style = StrokeStyle::new(band.width + 2.0 * ISLAND_COVER_PAD)
-                .line_join(LineJoin::Round(crate::map::shapes::ARC))
+                .line_join(LineJoin::Round(qwe_osm::shapes::ARC))
                 .start_cap(cap(band.butt[0]))
                 .end_cap(cap(band.butt[1]));
-            let contour: crate::map::shapes::Contour =
-                band.axis.iter().map(Vec2::to_array).collect();
+            let contour: qwe_osm::shapes::Contour = band.axis.iter().map(Vec2::to_array).collect();
             contour.stroke(style, false).into_iter().flatten()
         })
         .collect();

@@ -5,7 +5,7 @@ use super::super::fixtures::{building, detail, extruded_mesh, mesh_points, rect}
 use super::super::layers::silhouette_edges;
 use super::super::*;
 use super::support::{leaning_pair, stepped_facade};
-use crate::map::osm::{AreaKind, BuildingUse};
+use qwe_osm::{AreaKind, BuildingUse};
 
 #[test]
 fn the_painter_order_puts_the_far_side_first() {

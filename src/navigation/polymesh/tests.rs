@@ -1,13 +1,13 @@
 use super::build::{inflate_ring, ribbon_outline};
 use super::*;
-use crate::map::osm::fixture;
-use crate::map::osm::model::WaterKind;
 use crate::map::world_fixtures;
 use crate::settings::{
     MAP_SIZE, POLYMESH_CHUNK_TARGET_METERS, POLYMESH_FLAT_CHUNK_METERS, POLYMESH_SEARCH_DELTA,
     POLYMESH_SEARCH_STEPS,
 };
 use bevy::app::TaskPoolPlugin;
+use qwe_osm::fixture;
+use qwe_osm::model::WaterKind;
 
 /// Сторона чанка для тестов иерархии — продакшн-цель (`CHUNK_TARGET_METERS`):
 /// тесты иерархии и швов обязаны мерить тот размер, который собирает мир.

@@ -1,11 +1,11 @@
 use super::cluster::STOP_GAP;
 use super::zebras::without_overlaps;
 use super::*;
-use crate::map::osm::fixture::street;
-use crate::map::osm::{Highway, RoadNode, SidewalkSide};
 use crate::map::roads::junctions::marking_breaks;
-use crate::map::roads::network::RoadNetwork;
-use crate::map::roads::network::pairs::{PairRun, TRAM_BED_MAX_GAP};
+use qwe_osm::fixture::street;
+use qwe_osm::network::RoadNetwork;
+use qwe_osm::network::pairs::{PairRun, TRAM_BED_MAX_GAP};
+use qwe_osm::{Highway, RoadNode, SidewalkSide};
 
 const NODE: Vec2 = Vec2::new(100.0, 0.0);
 
@@ -236,7 +236,7 @@ fn an_unpaved_arm_gets_no_paint() {
         osm_id: None,
     };
     let side = RoadLine {
-        pavement: Some(crate::map::osm::model::Pavement::Unpaved),
+        pavement: Some(qwe_osm::model::Pavement::Unpaved),
         ..road(
             vec![Vec2::new(100.0, -80.0), at, give_way.pos, NODE],
             8.0,

@@ -1,7 +1,7 @@
 use super::*;
 use crate::grid::navtile_size;
-use crate::map::osm::fixture::{building, rect};
-use crate::map::osm::model::point_in_polygon;
+use qwe_osm::fixture::{building, rect};
+use qwe_osm::model::point_in_polygon;
 
 /// Тайлы строки `y`, залитые построчной заливкой. Отрезки обрезаются по
 /// ширине проверяемой полосы — как `set_area` обрезает их по сетке.

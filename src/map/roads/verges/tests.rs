@@ -1,9 +1,9 @@
 use super::super::fixtures::{layer, one_street};
 use super::*;
-use crate::map::osm::model::{Pavement, SidewalkSide};
-use crate::map::osm::{AreaKind, LotKind, MapData, RoadLine, fixture};
 use crate::map::roads::{RoadShape, RoadStyle, build_roads, mesh_roads};
 use crate::map::surface::LayerMesh;
+use qwe_osm::model::{Pavement, SidewalkSide};
+use qwe_osm::{AreaKind, LotKind, MapData, RoadLine, fixture};
 
 /// Обочина до дорожки на рисунке: узкая — плиткой целиком, широкая — газоном
 /// до дорожки с полосой плитки у бордюра (дворы Фрунзе, районный кадр d2).

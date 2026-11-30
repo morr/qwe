@@ -37,9 +37,9 @@ use std::time::Instant;
 use bevy::prelude::*;
 
 use super::{HouseFootprint, Lean, building_center, lift_of_footprint};
-use crate::map::osm::PolyArea;
-use crate::map::osm::model::ring_bounds;
+use qwe_osm::PolyArea;
 use qwe_osm::grid::Grid;
+use qwe_osm::model::ring_bounds;
 
 /// Шаг выборки поперёк подъёма, м. Меньше метра смысла не имеет: столько же
 /// стоит и вся неточность контура, а флигель уже метра шириной виден.

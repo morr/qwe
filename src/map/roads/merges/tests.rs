@@ -4,19 +4,19 @@ use bevy::prelude::*;
 
 use super::{MedianEnd, Merge, Merges, merge_axis, merge_bands, merge_ramps, merges};
 use crate::map::meshing::LaneFrame;
-use crate::map::osm::fixture::street;
-use crate::map::osm::model::RoadShape;
-use crate::map::osm::{Highway, MapData, RoadLine, RoadNode, RoadNodeKind};
 use crate::map::roads::VergeZoomBucket;
 use crate::map::roads::corners::kerb_returns;
 use crate::map::roads::drawn::{Axis, Drawn};
 use crate::map::roads::is_carriageway;
 use crate::map::roads::junctions::marking_breaks;
-use crate::map::roads::network::pairs::Pairs;
-use crate::map::roads::network::{RoadNetwork, RoadNodes};
 use crate::map::roads::node_paint::{CrossingMode, NodePaint, NodePaintStyle};
 use crate::map::roads::shape::lane_width;
-use crate::map::roads::tapers::{TAPER_PER_METER, Tapers};
+use qwe_osm::fixture::street;
+use qwe_osm::model::RoadShape;
+use qwe_osm::network::pairs::Pairs;
+use qwe_osm::network::{RoadNetwork, RoadNodes};
+use qwe_osm::tapers::{TAPER_PER_METER, Tapers};
+use qwe_osm::{Highway, MapData, RoadLine, RoadNode, RoadNodeKind};
 
 /// Полотно в `lanes` полос: ширина — как из сечения.
 fn width(lanes: u8) -> f32 {
@@ -352,7 +352,7 @@ fn each_half_frame_runs_into_its_side_of_the_continuation_frame() {
         );
         // сдвиг — полполосы, кромка — полполосы: клин в полосу
         assert!((ramp.length - lane * TAPER_PER_METER).abs() < 1e-3);
-        let length = crate::map::osm::model::polyline_length(&paths[road]);
+        let length = qwe_osm::model::polyline_length(&paths[road]);
         let (start, away) = if road == 0 {
             (length, false)
         } else {
@@ -391,9 +391,9 @@ fn a_ramp_runs_through_the_ways_of_a_half_cut_short_at_the_node() {
     let roads: Vec<usize> = ramps.iter().map(|(road, _)| *road).collect();
     assert_eq!(roads, vec![1, 0, 2, 3]);
     // дальний way въезжающей — от узла за коротким
-    let short = crate::map::osm::model::polyline_length(&paths[1]);
+    let short = qwe_osm::model::polyline_length(&paths[1]);
     let far = ramps[1].1;
-    let whole = crate::map::osm::model::polyline_length(&paths[0]);
+    let whole = qwe_osm::model::polyline_length(&paths[0]);
     assert!((far.start - (short + whole)).abs() < 1e-3 && !far.away);
 }
 
@@ -483,7 +483,7 @@ fn the_merge_axis_leaves_the_continuation_along_its_tangent() {
 /// до носа — и за острие, но не поверх бордюра газона.
 #[test]
 fn the_ground_between_parted_halves_is_paved_up_to_the_lawn_nose() {
-    use crate::map::shapes::{oriented, point_in_shape};
+    use qwe_osm::shapes::{oriented, point_in_shape};
     let roads = divided_into(two_way_east());
     let (merges, network, paths) = found(&roads);
     let merge = &merges.list[0];

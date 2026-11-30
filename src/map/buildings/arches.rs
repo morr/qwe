@@ -35,12 +35,12 @@ use super::height_or_default;
 use super::layers::{WallSpan, silhouette_edges, wall_colors};
 use crate::map::SHADOW_COLOR;
 use crate::map::meshing::{MeshBuilder, WallFrame};
-use crate::map::osm::model::{
-    closest_on_segment, point_at_arc_length, point_in_area, polyline_length, ring_bounds,
-};
-use crate::map::osm::{PolyArea, RoadLine};
 use crate::settings::ARCH_HEIGHT;
 use qwe_osm::grid::Grid;
+use qwe_osm::model::{
+    closest_on_segment, point_at_arc_length, point_in_area, polyline_length, ring_bounds,
+};
+use qwe_osm::{PolyArea, RoadLine};
 
 /// Цвет проёма арки — та же подложка, что у земли в `spawn.rs`: сквозь арку
 /// видно двор, а не стену.

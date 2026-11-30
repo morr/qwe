@@ -10,10 +10,10 @@ use crate::map::buildings::arches::{ArchOpening, WallCells};
 use crate::map::buildings::material::{DOOR_CODE, WallKind, WallLook, srgba_of};
 use crate::map::buildings::shade_by_light;
 use crate::map::meshing::{MeshBuilder, PARAPET_CELLS, WallFrame, WallMark};
-use crate::map::osm::buildings::{BALCONY_STOREYS_MIN, HouseFootprint, building_seed};
-use crate::map::osm::model::STOREY_HEIGHT;
-use crate::map::osm::{AreaKind, BuildingUse, PolyArea};
+use qwe_osm::buildings::{BALCONY_STOREYS_MIN, HouseFootprint, building_seed};
+use qwe_osm::model::STOREY_HEIGHT;
 use qwe_osm::seed::seed_from_point;
+use qwe_osm::{AreaKind, BuildingUse, PolyArea};
 
 /// Осветление верхних вершин стены — дешёвый вертикальный градиент.
 pub(super) const WALL_TOP_LIGHTEN: f32 = 0.15;
@@ -39,7 +39,7 @@ pub(in crate::map::buildings) struct WallSpan {
     pub(in crate::map::buildings) b: Vec2,
     /// Подъём: вектор от основания стены до карниза ([`lift_of`]).
     pub(in crate::map::buildings) lift: Vec2,
-    /// Этажей в доме — целое число ([`crate::map::osm::buildings::BuildingClass::storeys`]).
+    /// Этажей в доме — целое число ([`qwe_osm::buildings::BuildingClass::storeys`]).
     pub(in crate::map::buildings) storeys: f32,
     /// Длинная ось плана этого дома — единственное, что стена знает про
     /// **остальные** стены того же дома, и по чему только и отличается

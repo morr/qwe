@@ -5,7 +5,7 @@
 use bevy::prelude::*;
 
 use super::Navmesh;
-use crate::map::osm::model::MapData;
+use qwe_osm::model::MapData;
 
 /// Стоимость шага между тайлами (для A*): прямой и диагональный.
 const COST_STRAIGHT: i32 = 100;

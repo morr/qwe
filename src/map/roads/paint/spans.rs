@@ -3,8 +3,8 @@
 use bevy::prelude::*;
 
 use super::APPROACH;
-use crate::map::along::place_on_path;
 use crate::map::meshing::{Break, PaintStation};
+use qwe_osm::along::place_on_path;
 
 /// На каких последних метрах перед краем разрыва, м, изгиб пути — крючок
 /// конца линии ([`hook_breaks`]).

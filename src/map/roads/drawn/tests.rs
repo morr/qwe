@@ -5,17 +5,17 @@ use super::super::fixtures::{
 };
 use super::*;
 use crate::map::meshing::Break;
-use crate::map::osm::model::is_row_participant;
-use crate::map::osm::{Highway, MapData, RoadClass, RoadLine, SidewalkSide, fixture};
 use crate::map::roads::axis;
 use crate::map::roads::junctions;
-use crate::map::roads::network::RoadNodes;
-use crate::map::roads::network::pairs::{PROBE_STEP, Partner};
 use crate::map::roads::rings;
 use crate::map::roads::{
     CrossingMode, JunctionCounts, RoadShape, RoadStyle, is_carriageway, node_paint,
 };
 use crate::map::smooth::Smoothing;
+use qwe_osm::model::is_row_participant;
+use qwe_osm::network::RoadNodes;
+use qwe_osm::network::pairs::{PROBE_STEP, Partner};
+use qwe_osm::{Highway, MapData, RoadClass, RoadLine, SidewalkSide, fixture};
 
 #[test]
 fn every_vector_is_indexed_by_the_map_roads() {
@@ -37,7 +37,7 @@ fn a_driveway_crossing_is_drawn_as_a_street_of_the_narrower_width() {
     // проезда 5 м: рисуется улицей в 5 м, а на карте остаётся собой
     let footway = RoadLine {
         class: RoadClass::Alley,
-        highway: crate::map::osm::Highway::Path,
+        highway: qwe_osm::Highway::Path,
         ..fixture::street(vec![Vec2::new(50.0, -10.0), Vec2::new(50.0, -18.0)], 3.5)
     };
     let map = with_network(vec![
@@ -179,7 +179,7 @@ fn band_half_takes_the_sidewalk_only_where_the_tag_puts_it() {
     street.sidewalks = [SidewalkSide::Tagged, SidewalkSide::None];
     let map = with_network(vec![street]);
     let drawn = Drawn::for_test(&map);
-    let band = crate::map::osm::model::sidewalk_band(8.0);
+    let band = qwe_osm::model::sidewalk_band(8.0);
     assert_eq!(drawn.sidewalk_drawn(0), Some(band));
     assert_eq!(drawn.sidewalk_mapped(0), Some(band));
     assert_eq!(drawn.band_half(0, 0), 4.0 + band);
@@ -510,8 +510,8 @@ fn junction_counters_of_a_tee_and_an_avenue_crossing() {
 fn diag_straight_zigzag() {
     use crate::city::City;
     use crate::map::osm::assemble::assemble_response;
-    use crate::map::osm::parse::ParseKnobs;
     use qwe_osm::overpass::OverpassResponse;
+    use qwe_osm::parse::ParseKnobs;
     let path = std::env::var("QWE_DIAG_JSON").unwrap();
     let city = match std::env::var("QWE_DIAG_CITY").unwrap().as_str() {
         "oryol" => City::Oryol,
@@ -547,11 +547,11 @@ fn diag_straight_zigzag() {
         }
         let paired = prepared.pairs().has_runs(i);
         let drawn = prepared.axis(i, Axis::Ribbon);
-        let (arcs, total) = crate::map::along::arclengths(drawn);
+        let (arcs, total) = qwe_osm::along::arclengths(drawn);
         let mut offs: Vec<f32> = Vec::new();
         let mut s = 0.0;
         while s <= total {
-            if let Some((p, _)) = crate::map::along::place_on_path(drawn, &arcs, s) {
+            if let Some((p, _)) = qwe_osm::along::place_on_path(drawn, &arcs, s) {
                 offs.push((p - a).dot(normal));
             }
             s += step;
@@ -609,7 +609,7 @@ fn diag_straight_zigzag() {
             zig.iter().map(|z| z.0).fold(f32::MAX, f32::min) - 40.0,
             zig.iter().map(|z| z.1).fold(0.0_f32, f32::max) + 40.0,
         );
-        let (arcs_v, _) = crate::map::along::arclengths(drawn);
+        let (arcs_v, _) = qwe_osm::along::arclengths(drawn);
         let near: Vec<String> = drawn
             .iter()
             .enumerate()

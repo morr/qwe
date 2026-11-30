@@ -178,6 +178,12 @@ ureq = "3"
 # фичи крейта унифицируются с теми, что уже включил bevy_render
 wgpu = { version = "30", default-features = false }
 
+# Тесты игры читают тестовые конструкторы крейта разбора (`PairRun::for_test`,
+# `TreeSet::of`, `Tapers::set`); они стоят за фичей, чтобы в обычной сборке их
+# не было — см. `[features]` в `crates/qwe_osm/Cargo.toml`
+[dev-dependencies]
+qwe_osm = { path = "crates/qwe_osm", features = ["test-support"] }
+
 # App Nap off на время замеров: QWE_PERF_NOAPPNAP=1 (src/dev.rs::no_app_nap).
 # Версия — та же 0.3, что уже в дереве у winit: отдельного дубликата не заводит
 [target.'cfg(target_os = "macos")'.dependencies]

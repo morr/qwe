@@ -4,14 +4,14 @@
 //! (`fences/tests.rs`, `rail/tests.rs`, `wagons/tests.rs`): модуль слоя
 //! читается сверху вниз как слой, а не как слой с полутысячей строк проверок
 //! в хвосте.
-//! Плотность по окрестности проверяется своими тестами в [`super::surroundings`] — здесь
+//! Плотность по окрестности проверяется своими тестами в [`qwe_osm::surroundings`] — здесь
 //! индекс домов всегда пуст, чтобы правило укладки читалось без неё.
 
 use super::*;
-use crate::map::osm::fixture::{self, footway, street};
-use crate::map::osm::model::point_in_area;
-use crate::map::osm::model::{Highway, KerbParking};
 use crate::map::roads::junctions::JUNCTION_MARGIN;
+use qwe_osm::fixture::{self, footway, street};
+use qwe_osm::model::point_in_area;
+use qwe_osm::model::{Highway, KerbParking};
 
 /// Форма дорог с осью по точкам OSM: ряд меряется по той ломаной, что в
 /// тесте нарисована.
@@ -52,7 +52,7 @@ fn park_with(roads: &[RoadLine], style: CarStyle) -> Vec<Car> {
 
 /// Домов в сценах этих тестов нет: пустой индекс даёт множитель 1, и они
 /// проверяют укладку ряда, не смешанную с плотностью по окрестности — та
-/// проверяется своими тестами в [`super::surroundings`].
+/// проверяется своими тестами в [`qwe_osm::surroundings`].
 fn park_driving(roads: &[RoadLine], style: CarStyle, traffic: TrafficSide) -> Vec<Car> {
     park_cars(
         roads,

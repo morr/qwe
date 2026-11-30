@@ -47,14 +47,12 @@ use i_overlay::mesh::float::outline::offset::OutlineOffset;
 use i_overlay::mesh::float::style::{LineCap, LineJoin, OutlineStyle};
 
 use super::gores::Gores;
-use super::network::pairs::{Median, PAIR_MIN, samples};
 use super::{LOT_LINE_COLOR, RoadStyle, SIDEWALK_COLOR};
 use crate::map::meshing::{MeshBuilder, RibbonJoin, push_shape};
-use crate::map::osm::model::{
-    MapData, PolyArea, RoadLine, point_in_area, polyline_length, ring_bounds,
-};
 use crate::map::parking::{LOT_KERB, is_through};
-use crate::map::shapes::{
+use qwe_osm::model::{MapData, PolyArea, RoadLine, point_in_area, polyline_length, ring_bounds};
+use qwe_osm::network::pairs::{Median, PAIR_MIN, samples};
+use qwe_osm::shapes::{
     ARC, Contour, RING_EPSILON, Shape, area_contours, contour_area, is_ring, oriented, stroke,
 };
 
@@ -300,7 +298,7 @@ fn on_lot(medians: &[Median], ground: &Ground) -> Vec<(Vec<Vec2>, f32)> {
 }
 
 /// Заходит ли ось на площадку — пробами через
-/// [`PROBE_STEP`](super::network::pairs::PROBE_STEP).
+/// [`PROBE_STEP`](qwe_osm::network::pairs::PROBE_STEP).
 fn enters(path: &[Vec2], lot: &PolyArea) -> bool {
     samples(path)
         .iter()

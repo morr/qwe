@@ -12,10 +12,10 @@ use super::{
     shape_seed, slope_tone,
 };
 use crate::map::meshing::merge_close_points;
-use crate::map::osm::buildings::{BuildingClass, SHED_FOOTPRINT_MAX};
-use crate::map::osm::model::signed_ring_area;
-use crate::map::osm::{BuildingUse, PolyArea};
+use qwe_osm::buildings::{BuildingClass, SHED_FOOTPRINT_MAX};
 use qwe_osm::geometry::min_area_rect;
+use qwe_osm::model::signed_ring_area;
+use qwe_osm::{BuildingUse, PolyArea};
 
 /// Прямоугольник, над которым встаёт двускатная крыша; `None` — не встаёт:
 /// контур заполняет его хуже [`RECT_FILL_MIN`] или какой-то его угол висит

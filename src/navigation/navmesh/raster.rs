@@ -9,7 +9,7 @@
 use bevy::prelude::*;
 
 use super::Navmesh;
-use crate::map::osm::model::{PolyArea, distance_to_segment, ring_bounds};
+use qwe_osm::model::{PolyArea, distance_to_segment, ring_bounds};
 
 impl Navmesh {
     /// Тайлы, чей центр внутри полигона (с учётом дырок) — построчной

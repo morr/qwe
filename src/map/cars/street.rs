@@ -3,7 +3,7 @@
 //! Здесь раскладка — что считается местом, что место запрещает (перекрёстки,
 //! сплошные, мосты) и какая доля мест занята (ползунок плюс застройка вокруг).
 //! Стиль, ступени зума и сборка меша — в родителе; кузова рисует
-//! [`super::body`], плотность по окрестности читает [`super::surroundings`], дворовые
+//! [`super::body`], плотность по окрестности читает [`qwe_osm::surroundings`], дворовые
 //! проезды расставляет [`super::yard`].
 
 use std::borrow::Cow;
@@ -13,22 +13,22 @@ use bevy::prelude::*;
 use super::CarStyle;
 use super::body::{self, Car, CarShape};
 use super::rails;
-use super::surroundings::Surroundings;
 use super::yard;
-use crate::map::along::{arclengths, place_on_path};
 use crate::map::meshing::Break;
-use crate::map::osm::model::{RoadShape, distance_to_segment, parkable, ring_vertex_mean};
 use crate::map::osm::raw_osm::{DrawBuildout, disables};
-use crate::map::osm::{MapData, PolyArea, RoadLine, TrafficSide};
 use crate::map::parking::{ParkingLayout, Stall};
 use crate::map::prepare::PreparedMeshes;
 use crate::map::roads::junctions::{self, JUNCTION_MARGIN};
-use crate::map::roads::network::RoadNodes;
-use crate::map::roads::network::sections::EDGE_WIDTH;
 use crate::map::roads::pockets::{self, KerbLots, Kerbside, POCKET_WIDTH, RowBreaks};
 use crate::map::roads::{Axis, Drawn};
 use crate::map::roads::{is_carriageway, lane_count, paint};
+use qwe_osm::along::{arclengths, place_on_path};
+use qwe_osm::model::{RoadShape, distance_to_segment, parkable, ring_vertex_mean};
+use qwe_osm::network::RoadNodes;
+use qwe_osm::network::sections::EDGE_WIDTH;
 use qwe_osm::seed::{Lcg, seed_from_point};
+use qwe_osm::surroundings::Surroundings;
+use qwe_osm::{MapData, PolyArea, RoadLine, TrafficSide};
 
 /// Шаг парковочного места вдоль улицы, м: машина плюс просвет. Одно число с
 /// местом вдоль бордюра в кармане-стоянке — живёт у раскладки, машины его читают.

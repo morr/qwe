@@ -13,8 +13,9 @@
 
 use qwe::city::City;
 use qwe::map::osm::download::city_extract;
-use qwe::map::osm::{MapData, assemble, parse, query};
+use qwe::map::osm::{assemble, query};
 use qwe::navigation::build_polymesh_from_map;
+use qwe_osm::{MapData, parse};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();

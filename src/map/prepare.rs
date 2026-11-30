@@ -28,7 +28,6 @@ use crate::map::buildings::{
 };
 use crate::map::cars::{CarPlacement, CarStyle};
 use crate::map::inspect::InspectIndex;
-use crate::map::osm::model::MapData;
 use crate::map::osm::{JobState, LoadedWorld, MapLoadJob};
 use crate::map::parking::ParkingLayout;
 use crate::map::rail::{RAIL_LODS, RailReport, RailZoomBucket, mesh_rails};
@@ -42,6 +41,7 @@ use crate::map::trees::{
 };
 use crate::map::zoom::ZoomLods;
 use crate::navigation::{Navmesh, PolymeshBuild, snap_portal_position};
+use qwe_osm::model::MapData;
 
 /// Снимок ручек стилей, под которые поток мешит карту: у потока ECS нет, и
 /// ресурсы ему недоступны. Снимок делается при старте потока; правка ручек
@@ -51,7 +51,7 @@ use crate::navigation::{Navmesh, PolymeshBuild, snap_portal_position};
 pub struct StyleSnapshot {
     pub height_mode: BuildingHeightMode,
     pub road_style: RoadStyle,
-    pub road_shape: crate::map::osm::model::RoadShape,
+    pub road_shape: qwe_osm::model::RoadShape,
     pub trees: TreeStyle,
     pub tree_rows: TreeRowStyle,
     pub noise: ConiferNoiseStyle,
@@ -490,7 +490,7 @@ mod tests {
         StyleSnapshot {
             height_mode: BuildingHeightMode::default(),
             road_style: RoadStyle::default(),
-            road_shape: crate::map::osm::model::RoadShape::default(),
+            road_shape: qwe_osm::model::RoadShape::default(),
             trees: TreeStyle::default(),
             tree_rows: TreeRowStyle::default(),
             noise: ConiferNoiseStyle::default(),
@@ -557,7 +557,7 @@ mod tests {
     /// стороны — `open_sealed_fences` открывает непустую калитку, так что
     /// слияние перекрытой загрузки проверяется не на пустом множестве.
     fn gated_plot_map() -> MapData {
-        use crate::map::osm::fixture::{building, fence, rect, street};
+        use qwe_osm::fixture::{building, fence, rect, street};
 
         let plot = Vec2::new(300.0, 300.0);
         let corners = [

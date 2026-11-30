@@ -123,7 +123,7 @@ impl SurfaceParams {
         wear: 0.0,
         shore_width: 0.0,
         intensity: SURFACE_TEXTURE_DEFAULT,
-        lane_width: crate::map::osm::model::LANE_WIDTH_DEFAULT,
+        lane_width: qwe_osm::model::LANE_WIDTH_DEFAULT,
         rut_offset: crate::map::roads::paint::RUT_OFFSET,
         rut_sigma: crate::map::roads::paint::RUT_SIGMA,
     };

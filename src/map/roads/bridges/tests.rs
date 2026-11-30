@@ -1,16 +1,16 @@
 use super::super::fixtures::{layer, one_street};
-use super::super::network::RoadNetwork;
 use super::super::ribbons::{BAND_SEAM_OVERLAP, BAND_SEAM_TAPER};
 use super::super::{
     Axis, Drawn, LayerMesh, MeshBuilder, RoadClass, RoadShape, RoadStyle, VergeZoomBucket,
     mesh_roads,
 };
 use super::*;
-use crate::map::osm::model::Pavement;
-use crate::map::osm::{Highway, MapData, RoadLine, fixture};
 use crate::map::roads::push_ribbon;
 use crate::map::shadow_dir;
 use qwe_osm::geometry::distance_to_path;
+use qwe_osm::model::Pavement;
+use qwe_osm::network::RoadNetwork;
+use qwe_osm::{Highway, MapData, RoadLine, fixture};
 
 /// Одинокий мост из одного way: оба торца свободны, пролёт — своя длина.
 /// Разбор про склейку — у [`Bridges`], здесь она не при чём.
@@ -760,7 +760,7 @@ fn a_footbridge_beside_a_deck_gets_a_slit_apron() {
         layer(layers, name)
             .builder
             .triangles()
-            .any(|[a, b, c]| crate::map::osm::model::point_in_polygon(at, &[a, b, c]))
+            .any(|[a, b, c]| qwe_osm::model::point_in_polygon(at, &[a, b, c]))
     };
     let scene = |x: f32| {
         let mut map = MapData::default();
@@ -813,7 +813,7 @@ fn a_footbridge_along_a_street_approach_gets_a_tile_apron() {
         layer(layers, "sidewalks")
             .builder
             .triangles()
-            .any(|[a, b, c]| crate::map::osm::model::point_in_polygon(at, &[a, b, c]))
+            .any(|[a, b, c]| qwe_osm::model::point_in_polygon(at, &[a, b, c]))
     };
     let scene = |x: f32| {
         let mut map = MapData::default();
@@ -891,7 +891,7 @@ fn a_moved_footbridges_path_meets_the_band_without_a_wedge() {
         layer(&layers, name)
             .builder
             .triangles()
-            .any(|[a, b, c]| crate::map::osm::model::point_in_polygon(at, &[a, b, c]))
+            .any(|[a, b, c]| qwe_osm::model::point_in_polygon(at, &[a, b, c]))
     };
     // от асфальта подхода до оси дорожки — ни пятна голой земли
     let prepared = Drawn::new(&map, &RoadStyle::default(), &RoadShape::default());
@@ -955,7 +955,7 @@ fn no_ground_shows_between_a_kinked_approach_and_the_deck_head() {
             layer(&layers, name)
                 .builder
                 .triangles()
-                .any(|[a, b, c]| crate::map::osm::model::point_in_polygon(at, &[a, b, c]))
+                .any(|[a, b, c]| qwe_osm::model::point_in_polygon(at, &[a, b, c]))
         })
     };
     for step in 0..=20 {
@@ -998,7 +998,7 @@ fn an_approach_sidewalk_runs_under_a_kinked_deck_head() {
             let covered = |builder: &MeshBuilder| {
                 builder
                     .triangles()
-                    .any(|[a, b, c]| crate::map::osm::model::point_in_polygon(at, &[a, b, c]))
+                    .any(|[a, b, c]| qwe_osm::model::point_in_polygon(at, &[a, b, c]))
             };
             assert!(
                 covered(sidewalks) || covered(deck),

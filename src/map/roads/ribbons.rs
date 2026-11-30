@@ -7,13 +7,13 @@
 
 use bevy::prelude::*;
 
-use super::network::pairs::BandPiece;
 use super::shape::{ROAD_JOIN, RoadJoin};
-use crate::map::along::cut;
 use crate::map::meshing::{MeshBuilder, RibbonCap};
-use crate::map::osm::model::polyline_length;
-use crate::map::shapes::is_ring;
+use qwe_osm::along::cut;
 use qwe_osm::geometry::miter_offsets;
+use qwe_osm::model::polyline_length;
+use qwe_osm::network::pairs::BandPiece;
+use qwe_osm::shapes::is_ring;
 
 /// Лента выбранного стиля — `RoadJoin` через [`RoadJoin::ribbon_shape`]. Общая
 /// с подложкой аллей (`map::spawn`): у неё те же три настройки, что у дорог, и
@@ -161,7 +161,7 @@ pub(super) fn push_sidewalk_to_seams(
             // контуром, а не `push_taper_sided`: тот сливает точки ближе
             // полуширины, и клин в 4 м при полосе в 10 м схлопывался в точку
             let path = cut(body, start, end);
-            let (along, _) = crate::map::along::arclengths(&path);
+            let (along, _) = qwe_osm::along::arclengths(&path);
             let miters = miter_offsets(&path, false, 1.0);
             let side_half = |side: usize, at: f32| {
                 if sides[side] {

@@ -22,14 +22,14 @@ use super::arches::{ArchOpenings, arch_openings};
 use super::temples::Sanctuary;
 use super::{HouseFootprint, Lean, height_of, lift_of_footprint};
 use crate::map::meshing::MeshBuilder;
-use crate::map::osm::buildings::classify;
-use crate::map::osm::model::{ring_bounds, signed_ring_area};
-use crate::map::osm::{BuildingUse, PolyArea};
 use crate::map::shadow;
 use crate::map::{SHADOW_COLOR, shadow_dir, sun_stretch};
+use qwe_osm::buildings::classify;
 use qwe_osm::geometry::sweep_convex;
 use qwe_osm::grid::Grid;
+use qwe_osm::model::{ring_bounds, signed_ring_area};
 use qwe_osm::parallel::in_parallel;
+use qwe_osm::{BuildingUse, PolyArea};
 
 /// Границы длины тени, м, **при дефолтном солнце**: у сарая тень обязана
 /// остаться заметной, у башни — не накрыть полкарты. Сама длина считается из
@@ -382,7 +382,7 @@ pub(super) fn roof_shadow_builder(
     builder
 }
 
-/// Части одного храма ([`crate::map::osm::Sacred::complex`]) — одно здание.
+/// Части одного храма ([`qwe_osm::Sacred::complex`]) — одно здание.
 ///
 /// Слой теней на кровлях лежит **над** слоем зданий, а собор в OSM — это
 /// перекрывающиеся контуры: колокольня, барабаны и пристройки отбрасывали тень

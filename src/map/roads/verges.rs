@@ -15,13 +15,13 @@ use super::scraps;
 use super::walls::Meadows;
 use super::{DrawnPiece, PieceKind};
 use crate::map::meshing::MeshBuilder;
-use crate::map::osm::RoadLine;
-use crate::map::osm::model::{VERGE_KERB, VERGE_PAVED_MAX, paved_verge, polyline_length};
 use crate::map::spawn::GRASS_COLOR;
 use crate::map::spawn::RESIDENTIAL_COLOR;
 use crate::map::z::{Z_ROAD_VERGE, Z_ROAD_VERGE_LAWN, Z_ROAD_VERGE_YARD};
 use crate::map::zoom::{ZoomBucket, ZoomLods};
+use qwe_osm::RoadLine;
 use qwe_osm::geometry::miter_offsets;
+use qwe_osm::model::{VERGE_KERB, VERGE_PAVED_MAX, paved_verge, polyline_length};
 
 /// Шаг вершин обочины по месту ([`RoadLine::verge_profile`]), м: пробы
 /// стоят через пять.
@@ -278,7 +278,7 @@ pub(super) fn push_verges(
         if road.verge_profile[side].is_empty() || points.len() < 2 {
             ribbon(tiles, points, under(verge), tile_color);
             // лоскутам — те же полосы от оси за кромку, по точкам через шаг
-            let dense = crate::map::along::densify(points, VERGE_STEP);
+            let dense = qwe_osm::along::densify(points, VERGE_STEP);
             let normals = miter_offsets(&dense, false, sign);
             let reach = |verge: f32| vec![width / 2.0 + verge; dense.len()];
             scraps.push_paving_band(&dense, &normals, &reach(under(verge)));
@@ -319,7 +319,7 @@ pub(super) fn push_verges(
         // и между ними светилась нить (Орёл, витрина 04, север). Круга торцевой
         // ширины здесь нет и не было: огрызок в сантиметр, из которого его
         // строили, лента сливала в точку (`merge_ribbon_points`)
-        let mut dense = crate::map::along::densify(points, VERGE_STEP);
+        let mut dense = qwe_osm::along::densify(points, VERGE_STEP);
         let count = dense.len();
         let [head, tail] = [
             (dense[0] - dense[1]).normalize_or_zero(),
@@ -327,7 +327,7 @@ pub(super) fn push_verges(
         ];
         dense.insert(0, dense[0] + head * VERGE_END_OVERLAP);
         dense.push(dense[count] + tail * VERGE_END_OVERLAP);
-        let (along, total) = crate::map::along::arclengths(&dense);
+        let (along, total) = qwe_osm::along::arclengths(&dense);
         let scale = raw / total.max(f32::EPSILON);
         let widths: Vec<f32> = along
             .iter()

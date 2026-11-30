@@ -1,7 +1,7 @@
 use super::super::fixtures::{a_tee, junctions_with, layer, one_street, with_network};
 use super::super::*;
-use crate::map::osm::model::RoadNode;
-use crate::map::osm::{Highway, fixture};
+use qwe_osm::model::RoadNode;
+use qwe_osm::{Highway, fixture};
 
 #[test]
 fn junctions_are_counted_with_markings_off_too() {
@@ -93,7 +93,7 @@ fn a_turning_circle_widens_the_dead_end() {
 /// слияния, и зебра вытягивается на продолжение в 3 м от узла
 #[test]
 fn a_zebra_plank_cuts_the_lines_of_crossing_carriageways() {
-    use crate::map::osm::model::{RoadNode, RoadNodeKind};
+    use qwe_osm::model::{RoadNode, RoadNodeKind};
     let one_way = |points: Vec<Vec2>| RoadLine {
         oneway: true,
         lanes: Some(2),
@@ -161,7 +161,7 @@ fn a_zebra_plank_cuts_the_lines_of_crossing_carriageways() {
                     paint.lines().of(road).cut
                 )
             });
-        let along = |point: Vec2| crate::map::along::nearest_on_path(axis, point).unwrap().1;
+        let along = |point: Vec2| qwe_osm::along::nearest_on_path(axis, point).unwrap().1;
         let plank_along = along(plank);
         let cut_along = along(cut.at);
         assert!(

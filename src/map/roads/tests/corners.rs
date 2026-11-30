@@ -1,6 +1,6 @@
 use super::super::fixtures::{a_tee, with_network};
 use super::super::*;
-use crate::map::osm::fixture;
+use qwe_osm::fixture;
 
 /// Стороны наружного угла лежат на **торцевых кромках лент**: прямой торец
 /// идёт поперёк исходного крайнего звена оси ([`meshing::butt_direction`]),

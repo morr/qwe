@@ -31,7 +31,6 @@ use rand::{RngExt, SeedableRng};
 
 use qwe::city::City;
 use qwe::grid::{tile_center, world_to_tile};
-use qwe::map::osm::MapData;
 use qwe::navigation::{
     Navmesh, PathfindingAlgorithm, build_from_navmesh, find_passable_tile_near, find_path,
     find_path_northstar, snap_portal_position,
@@ -39,6 +38,7 @@ use qwe::navigation::{
 use qwe::settings::{
     HUMAN_WANDER_RANGE, HUMAN_WANDER_TO_BUILDING_SHARE, MAP_SIZE, WANDER_MAP_MARGIN,
 };
+use qwe_osm::MapData;
 
 /// Бенч гоняется по карте города по умолчанию — той же, что видит игра при
 /// первом запуске.

@@ -22,7 +22,7 @@ pub const DEFAULT_NAVTILE_SIZE: f32 = 2.0;
 // панель открывается на том размере, под который генератор дверей проверен,
 // а разбор получает живой размер аргументом и сетку не читает.
 const _: () = {
-    assert!(DEFAULT_NAVTILE_SIZE == crate::map::osm::parse::NOMINAL_NAVTILE_SIZE);
+    assert!(DEFAULT_NAVTILE_SIZE == qwe_osm::parse::NOMINAL_NAVTILE_SIZE);
 };
 
 /// Текущий размер навтайла — process-global атомик, а не ресурс: его читает

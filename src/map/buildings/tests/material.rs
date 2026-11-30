@@ -7,7 +7,7 @@ use super::super::material::*;
 use super::super::*;
 use super::support::ORTHODOX;
 use crate::map::meshing::STOREY_STRIDE;
-use crate::map::osm::{AreaKind, BuildingUse};
+use qwe_osm::{AreaKind, BuildingUse};
 
 #[test]
 fn the_palette_follows_the_building_use_and_spares_the_kremlin() {

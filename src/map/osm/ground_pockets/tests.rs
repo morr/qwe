@@ -1,10 +1,10 @@
 use super as pockets;
-use crate::map::osm::fixture::{building, rect, street};
-use crate::map::osm::model::{
-    AreaKind, LotKind, MapData, Pavement, PolyArea, RoadLine, SidewalkSide, sidewalk_band,
-};
 use crate::settings::MAP_SIZE;
 use bevy::math::Vec2;
+use qwe_osm::fixture::{building, rect, street};
+use qwe_osm::model::{
+    AreaKind, LotKind, MapData, Pavement, PolyArea, RoadLine, SidewalkSide, sidewalk_band,
+};
 
 /// Центр карты (`MAP_SIZE / 2.0`): сцены собираются вокруг него, и в тех же
 /// метрах пишутся проверки — фикстуре незачем говорить в градусах.
@@ -18,7 +18,7 @@ fn pocket_scene(cut: f32, rough: bool) -> MapData {
     let at = |x: f32, y: f32| CENTER + Vec2::new(x, y);
     let path = |points: Vec<Vec2>, pavement: Pavement| RoadLine {
         pavement: Some(pavement),
-        ..crate::map::osm::fixture::footway(points)
+        ..qwe_osm::fixture::footway(points)
     };
     let left = if rough {
         Pavement::Unpaved
@@ -53,7 +53,7 @@ fn pocket_scene(cut: f32, rough: bool) -> MapData {
 fn sown_at(map: &MapData, x: f32, y: f32) -> bool {
     map.pockets
         .iter()
-        .any(|area| crate::map::osm::model::point_in_polygon(CENTER + Vec2::new(x, y), &area.outer))
+        .any(|area| qwe_osm::model::point_in_polygon(CENTER + Vec2::new(x, y), &area.outer))
 }
 
 /// Треугольник земли между срезанным углом квартала и двумя мощёными
@@ -109,7 +109,7 @@ fn a_pocket_with_no_block_beside_is_meadow_by_a_lawn_and_yard_elsewhere() {
             &map.grass[0]
         };
         assert!(
-            crate::map::osm::model::point_in_polygon(CENTER + Vec2::new(4.0, -4.0), &green.outer),
+            qwe_osm::model::point_in_polygon(CENTER + Vec2::new(4.0, -4.0), &green.outer),
             "середина клина у {kind:?} не влилась в зелень"
         );
         assert!(
@@ -144,10 +144,7 @@ fn a_pocket_with_no_block_beside_is_meadow_by_a_lawn_and_yard_elsewhere() {
     let mut slit = scene_beside(AreaKind::Grass, 4.0);
     pockets::fill_ground_pockets(&mut slit);
     assert!(
-        crate::map::osm::model::point_in_polygon(
-            CENTER + Vec2::new(1.0, -1.0),
-            &slit.grass[0].outer
-        ),
+        qwe_osm::model::point_in_polygon(CENTER + Vec2::new(1.0, -1.0), &slit.grass[0].outer),
         "щель у газона не влилась в него"
     );
 }
@@ -170,9 +167,8 @@ fn a_meadow_pocket_touching_a_lawn_is_merged_into_it() {
         "клин у газона сеется отдельной площадкой ({sown} засеяно)"
     );
     let lawn = &map.grass[0];
-    let inside = |x: f32, y: f32| {
-        crate::map::osm::model::point_in_polygon(CENTER + Vec2::new(x, y), &lawn.outer)
-    };
+    let inside =
+        |x: f32, y: f32| qwe_osm::model::point_in_polygon(CENTER + Vec2::new(x, y), &lawn.outer);
     assert!(inside(4.0, -4.0), "клин не влился в газон");
     assert!(
         !inside(30.0, 30.0),
@@ -197,7 +193,7 @@ fn a_meadow_pocket_touching_a_lawn_is_merged_into_it() {
 fn a_slit_between_a_paved_path_and_the_park_edge_is_sown_as_meadow() {
     let at = |x: f32, y: f32| CENTER + Vec2::new(x, y);
     let scene = |gap: f32, rough: bool| {
-        let mut road = crate::map::osm::fixture::footway(vec![at(0.0, -40.0), at(0.0, 40.0)]);
+        let mut road = qwe_osm::fixture::footway(vec![at(0.0, -40.0), at(0.0, 40.0)]);
         road.sidewalks = [SidewalkSide::None; 2];
         road.pavement = Some(if rough {
             Pavement::Unpaved
@@ -310,7 +306,7 @@ fn a_green_apron_follows_the_lawn_edge_a_merged_pocket_grew() {
     // дорожки — явно мощёные: у собранной руками `pavement: None`, и она
     // читается грунтовой тропой, у которой кармана и фартука нет
     let path = |points: Vec<Vec2>| {
-        let mut road = crate::map::osm::fixture::footway(points);
+        let mut road = qwe_osm::fixture::footway(points);
         road.pavement = Some(Pavement::Paved);
         road
     };
@@ -448,11 +444,11 @@ fn a_ring_island_is_not_a_ground_pocket() {
 fn a_mouth_pocket_follows_the_verge_law_not_the_block() {
     let at = CENTER;
     let roads = vec![
-        crate::map::osm::fixture::street(
+        qwe_osm::fixture::street(
             vec![at + Vec2::new(-60.0, 0.0), at, at + Vec2::new(60.0, 0.0)],
             8.0,
         ),
-        crate::map::osm::fixture::street(vec![at, at + Vec2::new(0.0, 60.0)], 8.0),
+        qwe_osm::fixture::street(vec![at, at + Vec2::new(0.0, 60.0)], 8.0),
     ];
     // кольцо будущего кармана — лента вдоль первого звена нарисованного
     // скругления: к нему и к зелени, и к кварталу подведены края

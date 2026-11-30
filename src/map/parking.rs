@@ -65,11 +65,11 @@ use bevy::prelude::*;
 use self::aisles::aisle_rows;
 use self::generated::generated_rows;
 use crate::map::meshing::MeshBuilder;
-use crate::map::osm::MapData;
-use crate::map::osm::model::{
+use crate::map::roads::is_carriageway;
+use qwe_osm::MapData;
+use qwe_osm::model::{
     PolyArea, RoadLine, TrafficSide, distance_to_segment, ring_bounds, signed_ring_area,
 };
-use crate::map::roads::is_carriageway;
 
 mod aisles;
 mod generated;

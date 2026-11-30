@@ -1,6 +1,6 @@
 use super::*;
 use crate::camera::{MAX_ZOOM, MIN_ZOOM};
-use crate::map::osm::fixture;
+use qwe_osm::fixture;
 use qwe_osm::geometry::distance_to_path;
 
 /// Ширины балласта из OSM (`osm/parse/tags.rs`): магистральный путь,
@@ -564,7 +564,7 @@ fn no_crossing_deck_without_an_at_grade_crossing() {
 
     let over_the_track = fixture::bridge(ACROSS.to_vec(), 8.0);
     let mut footway = fixture::street(ACROSS.to_vec(), 8.0);
-    footway.class = crate::map::osm::RoadClass::Alley;
+    footway.class = qwe_osm::RoadClass::Alley;
     assert!(!over_the_track.is_at_grade(), "мост улицы над путём");
     assert!(!footway.is_at_grade(), "дорожка");
     assert!(

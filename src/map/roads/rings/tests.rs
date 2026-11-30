@@ -10,9 +10,9 @@ use super::super::{
 };
 use super::RING_KERB_LINE;
 use super::*;
-use crate::map::osm::fixture::street;
-use crate::map::osm::{AreaKind, Highway, MapData, PolyArea, RoadLine, fixture};
+use qwe_osm::fixture::street;
 use qwe_osm::geometry::distance_to_path;
+use qwe_osm::{AreaKind, Highway, MapData, PolyArea, RoadLine, fixture};
 
 const CENTER: Vec2 = Vec2::new(200.0, 100.0);
 const RADIUS: f32 = 30.0;
@@ -942,12 +942,12 @@ fn a_long_tangential_ring_entry_yields_and_keeps_its_lines_off_the_ring() {
     let half = drawn.road(0).width / 2.0;
     let entry = drawn.axis(1, Axis::Ribbon);
     let cut = junctions.paint().of(1).cut;
-    let along = |point: Vec2| crate::map::along::nearest_on_path(entry, point).unwrap().1;
-    let (arclengths, total) = crate::map::along::arclengths(entry);
+    let along = |point: Vec2| qwe_osm::along::nearest_on_path(entry, point).unwrap().1;
+    let (arclengths, total) = qwe_osm::along::arclengths(entry);
     let mut inside = 0;
     for step in 0..(total * 2.0) as usize {
         let at = step as f32 * 0.5;
-        let Some((point, _)) = crate::map::along::place_on_path(entry, &arclengths, at) else {
+        let Some((point, _)) = qwe_osm::along::place_on_path(entry, &arclengths, at) else {
             continue;
         };
         if distance_to_path(point, ring) > half - 0.5 {

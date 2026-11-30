@@ -4968,6 +4968,7 @@ version = "0.1.0"
 dependencies = [
  "bevy_platform",
  "glam",
+ "i_overlay 9.1.0",
  "serde",
  "serde_json",
  "tracing",

@@ -15,7 +15,7 @@
 use bevy::prelude::Resource;
 use derive_more::{Deref, DerefMut};
 
-use super::osm::MapData;
+use qwe_osm::MapData;
 
 /// Карта города, лежащая в мире: [`MapData`] в роли ресурса.
 #[derive(Resource, Default, Deref, DerefMut)]

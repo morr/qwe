@@ -11,7 +11,7 @@ mod common;
 
 use bevy::prelude::Vec2;
 use qwe::city::City;
-use qwe::map::osm::model::{AreaKind, distance_to_area};
+use qwe_osm::model::{AreaKind, distance_to_area};
 
 /// Длина куска полосы покрытия в звеньях оси (`osm/ground_pockets.rs`, приватно) —
 /// дублируется здесь, чтобы рисунок показал те же торцы кусков.
@@ -100,7 +100,7 @@ fn main() {
             .points
             .windows(2)
             .map(|segment| {
-                qwe::map::osm::model::closest_on_segment(at, segment[0], segment[1]).distance(at)
+                qwe_osm::model::closest_on_segment(at, segment[0], segment[1]).distance(at)
             })
             .fold(f32::INFINITY, f32::min);
         println!(
@@ -270,7 +270,7 @@ fn layer_hex(name: &str) -> String {
 /// Офлайн-рендер нарисованных дорожных слоёв: сетка точек, верхний по z слой
 /// побеждает — цвет по имени слоя. Контур кармана и красная точка — поверх.
 /// Пишет ppm рядом с svg; картинка отвечает «что именно видно на карте».
-fn render_drawn(map: &qwe::map::osm::MapData, layers: &[qwe::map::LayerMesh], at: Vec2) {
+fn render_drawn(map: &qwe_osm::MapData, layers: &[qwe::map::LayerMesh], at: Vec2) {
     let half = 9.0_f32;
     let size = 540; // 60 px на метр
     // карманы и точка — поверх всего
@@ -364,7 +364,7 @@ fn signed_area(ring: &[Vec2]) -> f32 {
 /// Нарисованные дорожные слои (построены в `main` тем же `mesh_roads`, что
 /// зовёт игра) возле точки, в порядке z, поверх — контуры карманов. Цвет — по
 /// имени слоя, легенда печатается в stdout.
-fn draw_layers(map: &qwe::map::osm::MapData, layers: &[qwe::map::LayerMesh], at: Vec2) -> String {
+fn draw_layers(map: &qwe_osm::MapData, layers: &[qwe::map::LayerMesh], at: Vec2) -> String {
     let (low, high) = (at - Vec2::splat(9.0), at + Vec2::splat(9.0));
     let in_window = |points: &[Vec2]| {
         points
@@ -462,11 +462,7 @@ fn offset_quad(chunk: &[Vec2], inner: f32, outer: f32, side: f32) -> Vec<Vec2> {
 
 /// Карман и всё, что его замыкает, в svg (координаты — метры карты, ось y
 /// перевёрнута под svg).
-fn draw(
-    map: &qwe::map::osm::MapData,
-    bounds_of: impl Fn(&[Vec2]) -> (Vec2, Vec2),
-    at: Vec2,
-) -> String {
+fn draw(map: &qwe_osm::MapData, bounds_of: impl Fn(&[Vec2]) -> (Vec2, Vec2), at: Vec2) -> String {
     let (low, high) = (at - Vec2::splat(30.0), at + Vec2::splat(30.0));
     let visible = |bounds: (Vec2, Vec2)| {
         bounds.1.x >= low.x && bounds.0.x <= high.x && bounds.1.y >= low.y && bounds.0.y <= high.y

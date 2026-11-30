@@ -29,8 +29,8 @@ use bevy::tasks::futures::check_ready;
 use bevy::tasks::{AsyncComputeTaskPool, Task};
 
 use crate::map::WorldMap;
-use crate::map::osm::model::{FenceLine, MapData, PolyArea, RoadLine, WallLine, WaterLine};
 use crate::settings::{POLYMESH_CHUNK_TARGET_METERS, POLYMESH_FLAT_CHUNK_METERS};
+use qwe_osm::model::{FenceLine, MapData, PolyArea, RoadLine, WallLine, WaterLine};
 
 /// Границы ползунка радиуса агента ([`PolymeshDebug::agent_radius`]): инфляция
 /// препятствий при триангуляции. Минимум ненулевой: по мешу теперь ходят пешки

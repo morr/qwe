@@ -6,7 +6,6 @@
 
 use bevy::prelude::*;
 
-use crate::map::osm::{TREE_DENSITY_MAX, TREE_DENSITY_MIN, TREE_DENSITY_STEP};
 use crate::map::trees::{
     TREE_CONIFER_SHARE_MAX, TREE_CONIFER_SHARE_MIN, TREE_CONIFER_SHARE_STEP, TREE_NOISE_MIX_MAX,
     TREE_NOISE_MIX_MIN, TREE_NOISE_MIX_STEP,
@@ -16,6 +15,7 @@ use crate::ui::knob::{AddKnobsExt, CycleBinding, SliderBinding, spawn_cycle_row,
 use crate::ui::rows::{ROW_LEFT_PX, next_in, on_off};
 use crate::ui::shell::{SectionSlot, SettingsPanes, SettingsTab, spawn_section};
 use crate::ui::{PanelCount, UiBuildSet, panel_header};
+use qwe_osm::{TREE_DENSITY_MAX, TREE_DENSITY_MIN, TREE_DENSITY_STEP};
 
 /// Палитра листвы: зелень watabou плюс осенние и хвойные оттенки.
 const FOLIAGE_PALETTE: [Color; 5] = [

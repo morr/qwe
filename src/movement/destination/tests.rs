@@ -450,10 +450,10 @@ fn despawn_releases_the_claim() {
 fn a_slot_is_not_claimed_inside_the_inflated_mesh_contour() {
     use std::sync::{Arc, RwLock};
 
-    use crate::map::osm::fixture::area;
-    use crate::map::osm::{AreaKind, MapData};
     use crate::movement::{MovableState, SimPosition};
     use crate::navigation::{Navmesh, build_polymesh_from_map};
+    use qwe_osm::fixture::area;
+    use qwe_osm::{AreaKind, MapData};
 
     // западная стена дома проходит в 1.5 м от центра тайла (101, 101):
     // сетке центр свободен, мешу с радиусом агента 2 м — уже нет

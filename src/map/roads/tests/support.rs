@@ -1,5 +1,5 @@
 use super::super::*;
-use crate::map::osm::{AreaKind, PolyArea, fixture};
+use qwe_osm::{AreaKind, PolyArea, fixture};
 
 fn fortress(outer: Vec<Vec2>) -> PolyArea {
     PolyArea {
@@ -50,8 +50,8 @@ pub(super) fn extent_x(builder: &MeshBuilder) -> (f32, f32) {
 fn diag_window() {
     use crate::city::City;
     use crate::map::osm::assemble::assemble_response;
-    use crate::map::osm::parse::ParseKnobs;
     use qwe_osm::overpass::OverpassResponse;
+    use qwe_osm::parse::ParseKnobs;
     let path = std::env::var("QWE_DIAG_JSON").unwrap();
     let city = match std::env::var("QWE_DIAG_CITY").unwrap().as_str() {
         "oryol" => City::Oryol,
@@ -140,7 +140,7 @@ fn diag_window() {
         let v: Vec<f32> = spec.split(',').filter_map(|s| s.parse().ok()).collect();
         let (at, r) = (Vec2::new(v[0], v[1]), v[2]);
         let near = |ring: &[Vec2]| ring.iter().any(|p| p.distance(at) < r);
-        let layers: [(&str, &Vec<crate::map::osm::model::PolyArea>); 10] = [
+        let layers: [(&str, &Vec<qwe_osm::model::PolyArea>); 10] = [
             ("buildings", &map.buildings),
             ("water", &map.water),
             ("parks", &map.parks),
@@ -263,7 +263,7 @@ fn diag_window() {
             for (index, axis) in ribbon.iter().enumerate() {
                 let road = prepared.road(index);
                 let paved = !road.is_unpaved_street()
-                    && (road.class == crate::map::osm::RoadClass::Street || road.is_paved_path());
+                    && (road.class == qwe_osm::RoadClass::Street || road.is_paved_path());
                 if !paved || road.bridge {
                     continue;
                 }
@@ -286,14 +286,14 @@ fn diag_window() {
                 }
             }
             for (shape, _) in scraps.find_green() {
-                let ring = crate::map::shapes::ring_of(&shape[0]);
+                let ring = qwe_osm::shapes::ring_of(&shape[0]);
                 let Some(&tip) = ring.iter().find(|p| p.distance(at) < r) else {
                     continue;
                 };
                 eprintln!("DIAG green scrap at {tip} ring={ring:?}");
             }
             for (shape, _) in scraps.find() {
-                let ring = crate::map::shapes::ring_of(&shape[0]);
+                let ring = qwe_osm::shapes::ring_of(&shape[0]);
                 let Some(&tip) = ring.iter().find(|p| p.distance(at) < r) else {
                     continue;
                 };
@@ -337,7 +337,7 @@ fn diag_window() {
                     layer
                         .builder
                         .triangles()
-                        .any(|[a, b, c]| crate::map::osm::model::point_in_polygon(at, &[a, b, c]))
+                        .any(|[a, b, c]| qwe_osm::model::point_in_polygon(at, &[a, b, c]))
                 })
                 .map(|layer| (layer.z, layer.name))
                 .collect();
@@ -356,7 +356,7 @@ fn diag_window() {
             let coords = layer.builder.ribbon_coords_for_test();
             let col = layer.builder.colors_for_test();
             for [a, b, c] in layer.builder.triangles() {
-                if crate::map::osm::model::point_in_polygon(at, &[a, b, c]) {
+                if qwe_osm::model::point_in_polygon(at, &[a, b, c]) {
                     let info: Vec<_> = [a, b, c]
                         .iter()
                         .map(|p| {

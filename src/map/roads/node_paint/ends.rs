@@ -5,10 +5,10 @@ use bevy::prelude::*;
 
 use super::{MIN_RUN, Walk};
 use crate::map::meshing::Break;
-use crate::map::osm::RoadLine;
-use crate::map::roads::network::node_key;
 use crate::map::roads::{is_carriageway, lane_count};
-use crate::map::shapes::is_ring;
+use qwe_osm::RoadLine;
+use qwe_osm::network::node_key;
+use qwe_osm::shapes::is_ring;
 
 /// Разрыв краски, что выходит за конец дороги, продолжается на дороге за ним:
 /// OSM режет улицу на ways у светофора, у перехода, и зебра у самого конца

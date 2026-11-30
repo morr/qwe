@@ -9,13 +9,13 @@
 use bevy::prelude::*;
 
 use super::drawn::Drawn;
-use super::network::RoadNodes;
 use super::ribbons::BAND_SEAM_OVERLAP;
-use crate::map::along::cut;
 use crate::map::meshing::MeshBuilder;
-use crate::map::osm::model::polyline_length;
-use crate::map::osm::{RoadClass, RoadLine};
+use qwe_osm::along::cut;
 use qwe_osm::geometry::miter_offsets;
+use qwe_osm::model::polyline_length;
+use qwe_osm::network::RoadNodes;
+use qwe_osm::{RoadClass, RoadLine};
 
 /// Мостик: дорожка класса Alley по мосту. Арка (`passage`) идёт сквозь дом,
 /// а не над настилом, — мостиком не считается.
@@ -129,7 +129,7 @@ pub(super) fn push_path_flare(
     else {
         return;
     };
-    let (along, span) = crate::map::along::arclengths(&path);
+    let (along, span) = qwe_osm::along::arclengths(&path);
     let miters = miter_offsets(&path, false, 1.0);
     let half = |at: f32| own + (reach - own) * at / span.max(f32::EPSILON);
     let tip = path[path.len() - 1];

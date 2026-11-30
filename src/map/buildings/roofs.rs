@@ -34,10 +34,10 @@ use bevy::prelude::*;
 
 use super::{HouseFootprint, shade_by_light};
 use crate::map::meshing::merge_close_points;
-use crate::map::osm::buildings::BuildingClass;
-use crate::map::osm::model::{distance_to_segment, signed_ring_area};
-use crate::map::osm::{AreaKind, BuildingUse, PolyArea};
+use qwe_osm::buildings::BuildingClass;
 use qwe_osm::geometry::{miter_offsets, ring_perimeter};
+use qwe_osm::model::{distance_to_segment, signed_ring_area};
+use qwe_osm::{AreaKind, BuildingUse, PolyArea};
 
 mod gable;
 

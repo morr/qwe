@@ -34,8 +34,8 @@ use noise::{NoiseFn, Simplex};
 use super::TREE_NOISE_MIX_DEFAULT;
 use super::{TreeRowStyle, TreeStyle};
 use crate::map::WorldMap;
-use crate::map::osm::model::TreeSet;
-use crate::map::osm::{TreeCompose, TreeRowLayout};
+use qwe_osm::model::TreeSet;
+use qwe_osm::{TreeCompose, TreeRowLayout};
 
 /// Длина волны поля, м: единица шума на столько метров. Массив — это не волна
 /// шума, а её **вершина**: отсекая верхние 10 %, получаешь острова втрое-вчетверо

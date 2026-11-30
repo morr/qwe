@@ -13,9 +13,9 @@ use super::{
 };
 use crate::map::buildings::layers::wall_colors;
 use crate::map::meshing::MeshBuilder;
-use crate::map::osm::buildings::height_of;
-use crate::map::osm::model::signed_ring_area;
-use crate::map::osm::{Faith, PolyArea, Sacred};
+use qwe_osm::buildings::height_of;
+use qwe_osm::model::signed_ring_area;
+use qwe_osm::{Faith, PolyArea, Sacred};
 
 /// Сколько православных колоколен из десяти — со шпилем, а не с шатром.
 const SPIRE_SHARE_OF_10: u32 = 4;

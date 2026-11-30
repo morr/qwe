@@ -54,13 +54,13 @@
 use std::f32::consts::PI;
 
 use super::drawn::Drawn;
-use super::network::node_key;
-use super::network::pairs::PROBE_STEP;
 use super::scraps::Scraps;
 use super::verges::VERGE_YARD_COLOR;
 use super::{ALLEY_COLOR, Meadows, ROAD_COLOR, SIDEWALK_COLOR, UNPAVED_ROAD_COLOR};
 use crate::map::meshing::MeshBuilder;
-use crate::map::roads::tapers;
+use qwe_osm::network::node_key;
+use qwe_osm::network::pairs::PROBE_STEP;
+use qwe_osm::tapers;
 
 mod arm;
 
@@ -92,12 +92,12 @@ use self::gather::{ccw_angle, ccw_between};
 const DIRT_RADIUS: f32 = 3.0;
 /// Скругление меньше этого не кладётся, м: его всё равно не видно.
 const MIN_RADIUS: f32 = 0.5;
-/// Тупой угол — от [`MAX_ANGLE`](super::network::MAX_ANGLE) до этого — на
+/// Тупой угол — от [`MAX_ANGLE`](qwe_osm::network::MAX_ANGLE) до этого — на
 /// перекрёстке со сменой ширины получает клин широкой кромки
 /// ([`obtuse_corner`]); почти соосные плечи — продолжение дороги, их уступ —
 /// дело клина сечений (`roads/tapers.rs`).
 const OBTUSE_MAX: f32 = 178.0 * PI / 180.0;
-/// Острее [`MIN_ANGLE`](super::network::MIN_ANGLE) (и до [`NOSE_MAX_ANGLE`],
+/// Острее [`MIN_ANGLE`](qwe_osm::network::MIN_ANGLE) (и до [`NOSE_MAX_ANGLE`],
 /// где скругление не легло) угол между лучами не скругляется, а получает **нос**:
 /// дугу малого радиуса там, где кромки разошлись на два таких радиуса, — как
 /// бордюр острия островка между расходящимися полотнами. Без него две кромки

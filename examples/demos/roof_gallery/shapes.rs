@@ -24,7 +24,7 @@
 
 use bevy::prelude::*;
 use qwe::map::buildings::{RoofShape, ShapeFacts, shape_facts};
-use qwe::map::osm::{AreaKind, BuildingUse, Colours, PolyArea};
+use qwe_osm::{AreaKind, BuildingUse, Colours, PolyArea};
 
 /// Порядок колонок. «Как решит игра» первой: остальные — то, из чего она
 /// выбирает.

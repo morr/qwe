@@ -8,11 +8,11 @@
 use bevy::prelude::*;
 
 use crate::map::RoadStyle;
-use crate::map::osm::model::{
-    Highway, RoadClass, RoadLine, RoadNodeKind, SidewalkSide, StructureKind, closest_on_segment,
-};
 use crate::map::roads::PieceKind;
 use crate::map::z::{Z_ALLEY, Z_BRIDGE, Z_ROAD, Z_SIDEWALK, Z_UNPAVED_ROAD};
+use qwe_osm::model::{
+    Highway, RoadClass, RoadLine, RoadNodeKind, SidewalkSide, StructureKind, closest_on_segment,
+};
 
 use super::{FeatureRef, Hit, HitReason, HitSource};
 

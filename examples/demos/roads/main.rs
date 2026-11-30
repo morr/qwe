@@ -119,7 +119,6 @@ use qwe::map::buildings::{
 };
 use qwe::map::inspect::{InspectOrigin, InspectPlugin, InspectViewport};
 use qwe::map::osm::assemble::assemble_response;
-use qwe::map::osm::parse::ParseKnobs;
 use qwe::map::osm::raw_osm::RawOsmKnobs;
 use qwe::map::surface::{
     LayerMesh, SurfaceMaterial, init_flat_materials, init_surface_materials,
@@ -142,6 +141,7 @@ use qwe::ui::{
     InspectorHighlightMarker, PANEL_WIDTH_PX, UI_SCREEN_EDGE_PX_OFFSET, UiInspectorPlugin,
     sync_city_label,
 };
+use qwe_osm::parse::ParseKnobs;
 use serde::Deserialize;
 
 use crate::overlay::Overlays;

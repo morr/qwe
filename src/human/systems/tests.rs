@@ -5,12 +5,12 @@ use super::wander::choose_target;
 use super::*;
 use crate::human::components::{HumanWanderTag, WanderHeading};
 use crate::human::{HUMAN_BODY_RADIUS_MAX, HUMAN_SPEED_SPREAD_MAX};
-use crate::map::osm::fixture::{building, rect};
-use crate::map::osm::{MapData, PolyArea};
 use crate::movement::point_in_cone;
 use crate::rng::{PawnId, RngDomain, decision_stream};
 use crate::settings::{HUMAN_WANDER_RANGE, MAP_SIZE, WANDER_CONE};
 use crate::silhouette::Silhouettes;
+use qwe_osm::fixture::{building, rect};
+use qwe_osm::{MapData, PolyArea};
 
 /// Мир одного гуляющего: гейту хватает ресурса, системе — `Movable` и `Pace`.
 fn pace_app() -> (App, Entity) {

@@ -7,8 +7,8 @@
 
 use super::*;
 use crate::camera::{MAX_ZOOM, MIN_ZOOM};
-use crate::map::osm::fixture;
-use crate::map::osm::model::distance_to_segment;
+use qwe_osm::fixture;
+use qwe_osm::model::distance_to_segment;
 
 fn fence_across(from: Vec2, to: Vec2) -> FenceLine {
     fixture::fence(vec![from, to])

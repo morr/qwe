@@ -8,10 +8,10 @@ use super::drawn::Drawn;
 use super::lane_count;
 use super::paint::{WedgeEnd, wedge_frames};
 use super::ribbons::{wedge_halves, wedge_middle};
-use super::tapers::Taper;
 use crate::map::meshing::{Break, LaneFrame, MeshBuilder, to_break_beyond};
-use crate::map::osm::model::polyline_length;
-use crate::map::osm::{RoadLine, TrafficSide};
+use qwe_osm::model::polyline_length;
+use qwe_osm::tapers::Taper;
+use qwe_osm::{RoadLine, TrafficSide};
 
 /// Асфальт клиньев: от сечения шва к своему (у сужающего сечение шва —
 /// узкого соседа, у встречного — широкого), с раскладкой полос,

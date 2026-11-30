@@ -1,8 +1,8 @@
 use bevy::prelude::*;
 
-use crate::map::along::{arclengths, nearest_on_path, place_on_path};
-use crate::map::osm::model::closest_on_segment;
+use qwe_osm::along::{arclengths, nearest_on_path, place_on_path};
 use qwe_osm::geometry::arc_steps;
+use qwe_osm::model::closest_on_segment;
 
 use super::{Arm, MIN_RADIUS, NOSE_SETTLE, NOSE_STEP, NOSE_THIN, NOSE_WINDOW, OVERLAP};
 

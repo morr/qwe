@@ -7,8 +7,8 @@
 use bevy::prelude::*;
 
 use crate::map::buildings::{fortress, temples};
-use crate::map::osm::buildings::{BALCONY_STOREYS_MIN, BuildingClass, BuildingKind};
-use crate::map::osm::{BuildingUse, PolyArea, Sacred};
+use qwe_osm::buildings::{BALCONY_STOREYS_MIN, BuildingClass, BuildingKind};
+use qwe_osm::{BuildingUse, PolyArea, Sacred};
 
 /// Чем крыша покрыта. Код материала (`code`) едет в вершинный атрибут и
 /// разбирается шейдером; ноль занят «без фактуры» (оборудование кровли,
@@ -132,7 +132,7 @@ pub enum WallKind {
     /// Композитная кассета: **глухая** стена крупными кассетами со швом между
     /// ними, ленточное остекление высоко под парапетом на части пролётов и
     /// тёмный цоколь. Гипермаркет и ТЦ **в три торговых уровня и ниже** —
-    /// [`crate::map::osm::model::is_big_box`]; многоэтажный ТЦ в центре города
+    /// [`qwe_osm::model::is_big_box`]; многоэтажный ТЦ в центре города
     /// носит витраж, а не кассету, и эту разницу предикат как раз и проводит.
     ///
     /// Отдельно от [`Shopfront`](Self::Shopfront) ровно потому, что это и есть

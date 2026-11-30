@@ -22,15 +22,15 @@ use std::borrow::Cow;
 use bevy::prelude::*;
 
 use super::{away, merges};
-use crate::map::along::densify;
-use crate::map::osm::RoadLine;
-use crate::map::osm::model::polyline_length;
 use crate::map::roads::is_carriageway;
-use crate::map::roads::network::node_key;
-use crate::map::roads::network::pairs::Pairs;
-use crate::map::roads::network::{RoadNetwork, RoadNodes};
-use crate::map::roads::tapers::Tapers;
+use qwe_osm::RoadLine;
+use qwe_osm::along::densify;
 use qwe_osm::ease::smoothstep;
+use qwe_osm::model::polyline_length;
+use qwe_osm::network::node_key;
+use qwe_osm::network::pairs::Pairs;
+use qwe_osm::network::{RoadNetwork, RoadNodes};
+use qwe_osm::tapers::Tapers;
 
 /// Сдвиг устья меньше этого, м, не разводится: половины и так у кромок.
 const MOUTH_MIN_OFFSET: f32 = 0.5;

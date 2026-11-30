@@ -14,9 +14,9 @@ use bevy::prelude::*;
 
 use crate::map::MeshBuilder;
 use crate::map::meshing::{RibbonCap, RibbonJoin};
-use crate::map::osm::contours::OsmContours;
 use crate::map::surface::{LayerMesh, MaterialSpec};
 use crate::map::z::Z_OSM_CONTOURS_OVERLAY;
+use qwe_osm::contours::OsmContours;
 
 /// Толщина оси улицы, м — тоньше самой узкой ленты разметки не нужно: линия
 /// должна лечь по кромке и не закрыть её.

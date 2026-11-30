@@ -29,10 +29,8 @@ use self::fences::GAP_CELL;
 use qwe_osm::geometry::miter_offsets;
 use qwe_osm::grid::Grid;
 
-use super::osm::model::{
-    FenceLine, RoadLine, WallLine, WaterLine, distance_to_segment, ring_bounds,
-};
 use crate::settings::PASSAGE_MAX_WIDTH;
+use qwe_osm::model::{FenceLine, RoadLine, WallLine, WaterLine, distance_to_segment, ring_bounds};
 
 /// Насколько близко точка одной ломаной должна лежать к другой ломаной,
 /// чтобы дороги считались примыкающими. Развязка в OSM — это общий узел,

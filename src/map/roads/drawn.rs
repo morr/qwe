@@ -14,18 +14,18 @@ use bevy::prelude::*;
 
 use super::axis::{self, Axes};
 use super::merges::{self, Merges};
-use super::network::pairs::Pairs;
-use super::network::rings::Rings;
-use super::network::{self, RoadNodes, Stitches};
 use super::pockets::KerbLots;
 use super::rings::{leg_sections, ring_arcs};
-use super::tapers::{Taper, Tapers};
 use super::verges::VERGE_MID_MAX;
 use super::{RoadStyle, VergeZoomBucket};
-use crate::map::osm::model::RoadShape;
-use crate::map::osm::{MapData, PolyArea, RoadClass, RoadLine};
-use crate::map::shapes::is_ring;
 use crate::map::smooth::{Smoothing, smooth_pinned};
+use qwe_osm::model::RoadShape;
+use qwe_osm::network::pairs::Pairs;
+use qwe_osm::network::rings::Rings;
+use qwe_osm::network::{self, RoadNodes, Stitches};
+use qwe_osm::shapes::is_ring;
+use qwe_osm::tapers::{Taper, Tapers};
+use qwe_osm::{MapData, PolyArea, RoadClass, RoadLine};
 
 /// Какую ось берёт потребитель — решение вынесено из порядка `let` в тип.
 ///
@@ -248,7 +248,7 @@ impl<'m> Drawn<'m> {
 
     /// Куски пары на дороге `road` — вместо найденных `Pairs`.
     #[cfg(test)]
-    pub fn with_pairs(mut self, road: usize, runs: Vec<super::network::pairs::PairRun>) -> Self {
+    pub fn with_pairs(mut self, road: usize, runs: Vec<qwe_osm::network::pairs::PairRun>) -> Self {
         self.axes.pairs.set_runs(road, runs);
         self
     }
@@ -365,7 +365,7 @@ impl<'m> Drawn<'m> {
     }
 
     /// Тротуар, который у дороги **рисуется**: по карте и при этой ручке
-    /// ([`SidewalkProfile::any`](crate::map::osm::model::SidewalkProfile::any)
+    /// ([`SidewalkProfile::any`](qwe_osm::model::SidewalkProfile::any)
     /// при [`RoadStyle::sidewalks`]), минус кусок в проёме пары. Один ответ и для
     /// ленты, и для скругления в узле, и для кармана.
     pub fn sidewalk_drawn(&self, index: usize) -> Option<f32> {
@@ -375,7 +375,7 @@ impl<'m> Drawn<'m> {
 
     /// Тротуар, который рисуется **с этой стороны** `[слева, справа]` по ходу
     /// точек: [`Self::sidewalk_drawn`] там, где его ставит профиль
-    /// ([`SidewalkProfile::sides`](crate::map::osm::model::SidewalkProfile::sides)).
+    /// ([`SidewalkProfile::sides`](qwe_osm::model::SidewalkProfile::sides)).
     /// Карта, ручка, проём пары и сторона — одним ответом карману, скруглению
     /// в узле и кромке слияния. Сторону пары он не снимает: там её снимает
     /// сам потребитель по [`Pairs::beside`] — у скругления со слаком, у ленты
@@ -409,7 +409,7 @@ impl<'m> Drawn<'m> {
     }
 
     /// Тротуар, который у дороги есть **на карте**
-    /// ([`SidewalkProfile::any`](crate::map::osm::model::SidewalkProfile::any)),
+    /// ([`SidewalkProfile::any`](qwe_osm::model::SidewalkProfile::any)),
     /// ручка не смотрит: зебра по правилу — вопрос модели, как карман, а
     /// ручка только прячет ленту. Кусок в проёме пары — нет.
     pub fn sidewalk_mapped(&self, index: usize) -> Option<f32> {

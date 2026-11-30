@@ -1,11 +1,11 @@
 use bevy::prelude::*;
 
-use crate::map::osm::{Highway, RoadClass};
+use qwe_osm::{Highway, RoadClass};
 
 use super::{
     DIRT_RADIUS, NOSE_MAX_ANGLE, NOSE_MIN_ANGLE, NOSE_RADIUS, NOSE_REACH, NOSE_SHARE, ccw_angle,
 };
-use crate::map::roads::network::road_radius;
+use qwe_osm::network::road_radius;
 
 /// Одна дорога, выходящая из узла.
 pub(super) struct Arm<'d> {
@@ -17,12 +17,12 @@ pub(super) struct Arm<'d> {
     /// Мощёная дорожка ([`RoadLine::is_paved_path`]): её скругления ложатся
     /// в слой тротуаров, а не тропинок.
     ///
-    /// [`RoadLine::is_paved_path`]: crate::map::osm::RoadLine::is_paved_path
+    /// [`RoadLine::is_paved_path`]: qwe_osm::RoadLine::is_paved_path
     pub(super) paved: bool,
     /// Грунтовая улица ([`RoadLine::is_unpaved_street`]): угол двух таких
     /// ложится в слой грунтовок, а не асфальта.
     ///
-    /// [`RoadLine::is_unpaved_street`]: crate::map::osm::RoadLine::is_unpaved_street
+    /// [`RoadLine::is_unpaved_street`]: qwe_osm::RoadLine::is_unpaved_street
     pub(super) unpaved: bool,
     /// Полуширина слева и справа по ходу луча. Они разные под клином на
     /// одну сторону (`roads/tapers.rs`): сужаемая кромка в узле стоит между

@@ -3,9 +3,9 @@
 //! низком солнце.
 
 use super::*;
-use crate::map::osm::model::is_big_box;
-use crate::map::osm::{AreaKind, BuildingUse};
 use crate::map::sun::SUN_ELEVATION_MIN;
+use qwe_osm::model::is_big_box;
+use qwe_osm::{AreaKind, BuildingUse};
 
 fn building(outer: Vec<Vec2>, building_use: BuildingUse) -> PolyArea {
     PolyArea {

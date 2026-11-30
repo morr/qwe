@@ -9,10 +9,10 @@ use bevy::prelude::*;
 
 use super::JOIN_EPSILON;
 use super::decks::BridgeDecks;
-use crate::map::osm::model::{FenceLine, RoadLine, closest_on_segment};
-use crate::map::roads::network::{RoadNodes, STITCH_MAX_GAP, carries, stitchable};
 use qwe_osm::geometry::crossing_params;
 use qwe_osm::grid::Grid;
+use qwe_osm::model::{FenceLine, RoadLine, closest_on_segment};
+use qwe_osm::network::{RoadNodes, STITCH_MAX_GAP, carries, stitchable};
 
 /// Проём в ограде: точка на осевой забора, где его пересекает дорога, и
 /// полудлина проёма вдоль забора, м.

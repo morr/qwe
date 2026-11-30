@@ -8,9 +8,9 @@ use super::ribbons::push_ribbon;
 use super::verges::{MEADOW_PROBE_BEYOND, MEADOW_PROBES};
 use super::{ROAD_JOIN, WALL_COLOR};
 use crate::map::meshing::MeshBuilder;
-use crate::map::osm::model::{point_in_area, polyline_length, ring_bounds};
-use crate::map::osm::{AreaKind, MapData, PolyArea};
 use qwe_osm::grid::Grid;
+use qwe_osm::model::{point_in_area, polyline_length, ring_bounds};
+use qwe_osm::{AreaKind, MapData, PolyArea};
 
 /// Шаг, с которым осевая крепостной стены проверяется на «стоит ли тут
 /// здание стены», м.
@@ -146,12 +146,12 @@ impl<'a> Meadows<'a> {
         if self.areas.is_empty() {
             return false;
         }
-        let (along, total) = crate::map::along::arclengths(points);
+        let (along, total) = qwe_osm::along::arclengths(points);
         // `perp` смотрит влево — сторона 0
         let sign = if side == 0 { 1.0 } else { -1.0 };
         MEADOW_PROBES.iter().any(|share| {
             let Some((at, direction)) =
-                crate::map::along::place_on_path(points, &along, total * share)
+                qwe_osm::along::place_on_path(points, &along, total * share)
             else {
                 return false;
             };

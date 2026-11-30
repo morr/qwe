@@ -29,14 +29,14 @@ const LAYERS_SOURCE: &str = include_str!("../../../src/map/buildings/layers.rs")
 const LAYERS_WALLS_SOURCE: &str = include_str!("../../../src/map/buildings/layers/walls.rs");
 
 /// Порог этажности балкона лежит не в правилах облицовки, а в классификаторе
-/// зданий (`map/osm/buildings`): это его граница «частный дом или корпус»,
+/// зданий (`qwe_osm::buildings`): это его граница «частный дом или корпус»,
 /// а стена читает её той же константой.
-const CLASSIFY_SOURCE: &str = include_str!("../../../src/map/osm/buildings/classify.rs");
+const CLASSIFY_SOURCE: &str = include_str!("../../../crates/qwe_osm/src/buildings/classify.rs");
 
 /// Высота этажа лежит не в правилах облицовки, а в модели карты: по ней парсер
 /// переводит `building:levels` в метры, а стена переводит обратно, и объявлена
-/// она поэтому одна на всех (`map/osm/model/features.rs`). Читается так же.
-const MODEL_SOURCE: &str = include_str!("../../../src/map/osm/model/features.rs");
+/// она поэтому одна на всех (`qwe_osm::model::features`). Читается так же.
+const MODEL_SOURCE: &str = include_str!("../../../crates/qwe_osm/src/model/features.rs");
 
 /// Заголовок стенной половины шейдера. Зеркало того же разреза в
 /// `roof_gallery/constants.rs`: та витрина берёт всё **до** него, эта — всё

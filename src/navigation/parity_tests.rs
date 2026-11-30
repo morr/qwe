@@ -17,8 +17,8 @@ use super::{
     find_path_polymesh,
 };
 use crate::grid::world_to_tile;
-use crate::map::osm::fixture::{building, rect, stream, wall};
 use crate::map::world_fixtures::{TinyCity, tiny_city};
+use qwe_osm::fixture::{building, rect, stream, wall};
 
 /// Радиус агента меша — маленький: пробные точки стоят от кромок дальше
 /// инфляции, паритет сверяет правила заливки, а не толщину раздувания.

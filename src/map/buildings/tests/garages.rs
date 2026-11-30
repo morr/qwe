@@ -5,7 +5,7 @@ use super::super::fixtures::{building, detail, extruded_mesh, is_solid, oblong, 
 use super::super::material::*;
 use super::super::*;
 use crate::map::meshing::unpack_material;
-use crate::map::osm::{AreaKind, BuildingUse};
+use qwe_osm::{AreaKind, BuildingUse};
 
 /// Бокс гаражного прогона одет в **ворота**, и ячейка его стены — сам бокс, а
 /// не панель в 3.2 м: створка обязана прийтись под свой шов на кровле.

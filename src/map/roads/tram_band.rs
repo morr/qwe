@@ -35,19 +35,17 @@ use i_overlay::mesh::float::style::{LineCap, LineJoin, OutlineStyle};
 use super::TRAM_BAND_COLOR;
 use super::bridges::Bridges;
 use super::medians::MedianDrawing;
-use super::network::pairs::Median;
 use super::tram_lay::{
     ALONG_MIN, BRIDGE_MAX, CELL, EDGE_SLACK, PROBE_STEP, SIMPLIFY_TOLERANCE, TramTracks, foot_on,
     lay_tracks,
 };
-use crate::map::along::simplify;
 use crate::map::meshing::{MeshBuilder, push_shape};
-use crate::map::osm::model::{
-    RailKind, RailLine, distance_to_segment, polyline_length, ring_bounds,
-};
-use crate::map::osm::{MapData, RoadClass, RoadLine};
-use crate::map::shapes::{ARC, Contour, Shape, stroke};
+use qwe_osm::along::simplify;
 use qwe_osm::grid::Grid;
+use qwe_osm::model::{RailKind, RailLine, distance_to_segment, polyline_length, ring_bounds};
+use qwe_osm::network::pairs::Median;
+use qwe_osm::shapes::{ARC, Contour, Shape, stroke};
+use qwe_osm::{MapData, RoadClass, RoadLine};
 
 /// На сколько контур разделительной двух настилов шире её самой, когда он
 /// режет полосу над рельсами ([`deck_cuts`]), м: кромки половин
@@ -317,7 +315,7 @@ pub(super) fn lay_tram_bands(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::map::osm::fixture;
+    use qwe_osm::fixture;
 
     fn tram(points: Vec<Vec2>) -> RailLine {
         RailLine {
@@ -348,7 +346,7 @@ mod tests {
     /// где стояли; далёкие полосы остаются порознь.
     #[test]
     fn the_cover_closes_a_narrow_gap_and_keeps_the_ends() {
-        use crate::map::shapes::contour_bounds;
+        use qwe_osm::shapes::contour_bounds;
         let band = |y: f32| vec![Vec2::new(0.0, y), Vec2::new(50.0, y)];
         let cover = band_cover(&[band(0.0), band(5.0)]);
         assert_eq!(cover.len(), 1, "щель 1.7 м заросла: {cover:?}");
@@ -392,7 +390,7 @@ mod tests {
     /// (S1, Красный мост в Орле; S2, мост 1-й Курской).
     #[test]
     fn the_band_cover_is_one_shape_cut_at_the_deck_head() {
-        use crate::map::shapes::{contour_bounds, shape_area};
+        use qwe_osm::shapes::{contour_bounds, shape_area};
         let head = Vec2::new(100.0, 0.0);
         let street = fixture::street(vec![Vec2::ZERO, head], 14.0);
         let deck = fixture::bridge(vec![head, Vec2::new(200.0, 0.0)], 14.0);

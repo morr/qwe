@@ -8,7 +8,7 @@
 use super::*;
 use crate::map::buildings::fixtures::{building, ground_shadows, mesh_points, rect, square};
 use crate::map::buildings::lift_of;
-use crate::map::osm::AreaKind;
+use qwe_osm::AreaKind;
 
 /// Тени на кровлях. `extruded` — 2.5D, и порядок отрисовки строится здесь
 /// ровно потому, что в игре его делят меш экструзии и этот слой.

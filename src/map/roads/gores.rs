@@ -27,15 +27,15 @@ use i_overlay::mesh::int::outline::offset::IntOutlineOffset;
 use i_overlay::mesh::int::style::{IntLineJoin, IntOutlineStyle};
 use i_overlay::mesh::math::MathMode;
 
-use crate::map::along::{arclengths, densify, place_on_path, tip_of};
 use crate::map::meshing::{MeshBuilder, push_shape};
-use crate::map::osm::model::{RoadLine, distance_to_segment, polyline_length, ring_bounds};
-use crate::map::shapes::{
+use qwe_osm::along::{arclengths, densify, place_on_path, tip_of};
+use qwe_osm::geometry::min_area_rect;
+use qwe_osm::model::{RoadLine, distance_to_segment, polyline_length, ring_bounds};
+use qwe_osm::parallel::in_parallel;
+use qwe_osm::shapes::{
     ARC, Contour, RING_EPSILON, Shape, contour_area, contour_bounds, is_ring, oriented,
     point_in_shape, ring_of, stroke,
 };
-use qwe_osm::geometry::min_area_rect;
-use qwe_osm::parallel::in_parallel;
 
 pub(super) mod mouths;
 pub(super) mod splitters;
@@ -946,8 +946,8 @@ fn head(points: impl Iterator<Item = Vec2>) -> Vec<Vec2> {
 mod tests {
     use super::mouths::{MOUTH_MAX_AREA, clear_crossings, mouths};
     use super::*;
-    use crate::map::shapes::oriented;
-    use crate::map::shapes::shape_area;
+    use qwe_osm::shapes::oriented;
+    use qwe_osm::shapes::shape_area;
 
     /// Полоса вокруг пути с прямым изломом — одна фигура без пилы: всё, что
     /// ближе полуширины к пути (снаружи излома тоже), внутри, и ни одна

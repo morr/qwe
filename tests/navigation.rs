@@ -4,9 +4,9 @@
 use bevy::math::{IVec2, Vec2};
 
 use qwe::grid::{tile_center, world_to_tile};
-use qwe::map::osm::MapData;
-use qwe::map::osm::fixture::{bridge, building, culvert, rail, rect, stream, wall, water_area};
 use qwe::navigation::{Navmesh, PathfindingAlgorithm, find_path, line_of_sight};
+use qwe_osm::MapData;
+use qwe_osm::fixture::{bridge, building, culvert, rail, rect, stream, wall, water_area};
 
 fn astar_pathfinding(navmesh: &Navmesh, start: IVec2, end: IVec2) -> Option<Vec<IVec2>> {
     find_path(navmesh, start, end, PathfindingAlgorithm::Astar)

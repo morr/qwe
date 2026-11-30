@@ -1,6 +1,6 @@
 use super::*;
 use crate::camera::{MAX_ZOOM, MIN_ZOOM};
-use crate::map::osm::fixture;
+use qwe_osm::fixture;
 
 /// Обе границы диапазона зума камеры покрыты ступенями, ступень не убывает с
 /// ростом зума, а зум ровно на границе попадает в верхнюю ступень.

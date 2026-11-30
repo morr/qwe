@@ -40,16 +40,16 @@ use bevy::prelude::*;
 use super::drawn::centerline;
 use super::footbridge::runs_along;
 use super::merges;
-use super::network::pairs::{Pairs, pairable};
-use super::network::rings::Rings;
-use super::network::{self, RoadNetwork, RoadNodes, StreetWay};
 use super::rings;
-use super::tapers::Tapers;
-use crate::map::along::{nearest_on_path, simplify};
-use crate::map::osm::model::{RailLine, RoadShape};
-use crate::map::osm::{RoadClass, RoadLine};
 use crate::map::smooth::Smoothing;
+use qwe_osm::along::{nearest_on_path, simplify};
 use qwe_osm::geometry::arc_steps;
+use qwe_osm::model::{RailLine, RoadShape};
+use qwe_osm::network::pairs::{Pairs, pairable};
+use qwe_osm::network::rings::Rings;
+use qwe_osm::network::{self, RoadNetwork, RoadNodes, StreetWay};
+use qwe_osm::tapers::Tapers;
+use qwe_osm::{RoadClass, RoadLine};
 
 /// Доля допуска оси, которую берёт упрощение, — остальное берёт дуга: из
 /// трёх метров по умолчанию метр уходит на дрожание вершин OSM, два — на

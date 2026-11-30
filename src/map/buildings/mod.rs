@@ -12,7 +12,7 @@
 //! слоя (на земле и на кровлях соседей), [`material`] решает, чем крыта
 //! крыша и облицована стена, — и фактуру кровли рисует шейдер её материала.
 //! Чем дом оказался, сколько в нём этажей и как он повёрнут — факты о городе,
-//! их разбирает модель (`crate::map::osm::buildings`) один раз на дом, а слой
+//! их разбирает модель (`qwe_osm::buildings`) один раз на дом, а слой
 //! читает готовыми. Храмы и крепость — не дома:
 //! [`temples`] ставит над храмом главы, шпили и минареты по его вере,
 //! [`fortress`] кроет башни кремля шатрами и снимает с его стен окна.
@@ -50,14 +50,14 @@ use self::shadows::{ShadowSweeps, roof_shadow_builder, shadow_builder};
 use self::temples::Sanctuary;
 use crate::map::WorldMap;
 use crate::map::meshing::MeshBuilder;
-use crate::map::osm::buildings::{HouseFootprint, height_mix, height_of, height_or_default};
-use crate::map::osm::{PolyArea, RoadLine};
 use crate::map::surface::{self, LayerCost, LayerMaterials, LayerMesh, MaterialSpec};
 use crate::map::z::Z_BUILDING;
 use crate::map::zoom::{ZoomBucket, ZoomLods};
 use crate::map::{SunOnMap, sun_light};
 use crate::prefs::retuned;
 use crate::settings::ROOF_CLUTTER_MAX_ZOOM;
+use qwe_osm::buildings::{HouseFootprint, height_mix, height_of, height_or_default};
+use qwe_osm::{PolyArea, RoadLine};
 
 /// Фасады чуть ниже крыш: крыша соседа сверху прикрывает полосу — иначе
 /// широкая полоса высотки залезала бы на низкого соседа.
@@ -783,7 +783,7 @@ impl Lean {
 /// а не центроид: сортировка и так была по ним, и лишний обход контура тут ни
 /// к чему.
 pub(super) fn building_center(building: &PolyArea) -> Vec2 {
-    let (min, max) = crate::map::osm::model::ring_bounds(&building.outer);
+    let (min, max) = qwe_osm::model::ring_bounds(&building.outer);
     (min + max) * 0.5
 }
 

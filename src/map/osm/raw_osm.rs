@@ -10,7 +10,7 @@
 use bevy::prelude::*;
 use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 
-use crate::map::osm::parse::RawOsm;
+use qwe_osm::parse::RawOsm;
 
 /// **Сырой OSM** — карта без наших достроек и правок данных, чтобы на кривом
 /// месте ответить «виноваты данные или наш разбор» за одно нажатие (строка

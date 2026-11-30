@@ -8,11 +8,11 @@ use super::shape::{ROAD_JOIN, RoadStyle};
 use super::verges::VergeZoomBucket;
 use super::{ALLEY_COLOR, ROAD_COLOR, RoadReport, SIDEWALK_COLOR, UNPAVED_ROAD_COLOR, WALL_COLOR};
 use crate::map::meshing::{MeshBuilder, RibbonCap, RibbonJoin};
-use crate::map::osm::model::{RoadAreaKind, RoadShape};
-use crate::map::osm::{MapData, RoadClass};
-use crate::map::shapes::is_ring;
 use crate::map::surface::{LayerMesh, MaterialSpec, SurfaceKind};
 use crate::map::z::{Z_ALLEY, Z_ROAD, Z_SIDEWALK, Z_UNPAVED_ROAD, Z_WALL};
+use qwe_osm::model::{RoadAreaKind, RoadShape};
+use qwe_osm::shapes::is_ring;
+use qwe_osm::{MapData, RoadClass};
 
 /// Двадцать пять дорожных слоёв в выбранном стиле и форме: газон островов
 /// колец, два газона широких обочин с плиткой у бордюра, замапленная трава

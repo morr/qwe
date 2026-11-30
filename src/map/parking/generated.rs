@@ -8,8 +8,8 @@ use super::{
     ROW_BLOCK, STALL_DEPTH, STALL_DEPTH_MIN, STALL_WIDTH, STRIP_MARGIN, Stall, Surroundings,
     axis_bounds, fits, fits_box, reachable,
 };
-use crate::map::osm::model::{AreaKind, LotKind, PolyArea, TrafficSide, signed_ring_area};
 use qwe_osm::geometry::{equivalent_width, ring_perimeter};
+use qwe_osm::model::{AreaKind, LotKind, PolyArea, TrafficSide, signed_ring_area};
 
 /// Выдуманная раскладка: ряды вдоль самой длинной стороны контура. Полоса в
 /// один ряд — ряд поперёк неё ([`pocket_rows`]), а карман вдоль улицы тоньше

@@ -15,8 +15,8 @@ use crate::map::footprint::{
     FENCE_BAND_WIDTH, FENCE_GATE_WIDTH, FenceGapCache, FenceIndex, JOIN_EPSILON, channel_band,
     curb_bands, deck_band, distance_to_polyline, fence_band, passage_band, wall_band,
 };
-use crate::map::osm::model::{MapData, closest_on_segment, distance_to_segment, water_line_caps};
 use qwe_osm::grid::Grid;
+use qwe_osm::model::{MapData, closest_on_segment, distance_to_segment, water_line_caps};
 
 impl Navmesh {
     /// Заполнение из OSM-карты. Порядок важен: мосты прорезают проходимые

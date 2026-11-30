@@ -1,13 +1,51 @@
-//! Разбор OpenStreetMap без Bevy — то, что игра читает через `qwe_osm::…`.
+//! Разбор OpenStreetMap без Bevy — то, что игра читает через `crate::…`.
 //!
 //! Крейт не знает ни одного типа движка: точки — `glam::Vec2`, хэш-таблицы —
 //! `bevy_platform::collections`, запись в лог — `tracing`. Поэтому правка
 //! разбора пересобирает только этот крейт, а не Bevy, и та же модель годится
 //! для офлайн-инструментов без окна.
+//!
+//! Внутри три слоя. **Модель** — `model`: `MapData` и всё, что в ней лежит;
+//! её имена корень крейта повторяет, чтобы игра писала `crate::MapData`, а не
+//! `crate::model::MapData`. **Разбор** — `parse` (выгрузка Overpass в
+//! `MapData`: теги, площадки, тротуары, карманы, проходы стяжки) над читателем
+//! выгрузки `overpass`, сетью улиц `network` и её клиньями `tapers`; тестовая
+//! выгрузка `fixture` — здесь же, потому что собирается тем же разбором.
+//! **Факты города** — то, что разобранная карта знает о себе: чем дом стал
+//! (`buildings`), где у него двери (`entrances`), где стоят деревья
+//! (`planting`), какова округа машины (`surroundings`), рельеф (`contours`).
+//! Остальное — свободные помощники над точками, без карты: геометрия,
+//! равномерная сетка, семя, кривая перехода, потоки, словарь `i_overlay`.
 
+pub mod along;
+pub mod buildings;
+pub mod contours;
 pub mod ease;
+pub mod entrances;
+pub mod fixture;
 pub mod geometry;
 pub mod grid;
+pub mod model;
+pub mod network;
 pub mod overpass;
 pub mod parallel;
+pub mod parse;
+pub mod planting;
 pub mod seed;
+pub mod shapes;
+pub mod surroundings;
+pub mod tapers;
+
+pub use self::model::{
+    AreaHit, AreaKind, AreaLayer, AreaLayerDesc, AreaTag, BuildingUse, Colours, Faith, FenceKind,
+    FenceLine, Highway, LaneTurn, LotKind, MapData, PipeLine, PitchKind, PolyArea, RailKind,
+    RailLine, Rgb, RoadArea, RoadAreaKind, RoadClass, RoadLine, RoadNode, RoadNodeKind, RowTrees,
+    Sacred, SacredForm, ServiceTrack, SidewalkSide, Structure, StructureKind, TrafficSide,
+    TreeCompose, TreeRow, TreeRowLayout, TreeRowPlacement, WallLine, WaterKind, WaterLine,
+    water_line_caps,
+};
+// диапазон плотности считается от посадки (потолок — от минимального зазора),
+// поэтому живёт рядом с ней, а не в `settings.rs` игры
+pub use self::planting::{
+    TREE_DENSITY_DEFAULT, TREE_DENSITY_MAX, TREE_DENSITY_MIN, TREE_DENSITY_STEP,
+};

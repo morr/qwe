@@ -50,12 +50,12 @@ use crate::demon::Demon;
 use crate::human::{Human, PopulationSize};
 use crate::loading::{AppState, PlayPhase};
 use crate::map::WorldMap;
-use crate::map::osm::MapData;
 use crate::movement::{MovableState, SimPosition};
 use crate::navigation::{ArcNavmesh, Navmesh};
 use crate::portal::PortalPos;
 use crate::rng::{PawnId, WorldSeed};
 use crate::telemetry::Telemetry;
+use qwe_osm::MapData;
 
 /// 64 тика в секунду — шаг `Time<Fixed>` по умолчанию.
 pub(crate) const TICK: Duration = Duration::from_nanos(1_000_000_000 / 64);

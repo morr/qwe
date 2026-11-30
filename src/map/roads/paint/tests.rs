@@ -8,14 +8,14 @@ use super::ground::{FIT_STEP, ZEBRA_BAR};
 use super::painter::{ZEBRA_FIRST_BAR, island_band};
 use super::spans::{approach_spans, near_spans, split_at_spans};
 use crate::map::meshing::{MeshBuilder, PaintStation};
-use crate::map::osm::fixture::street;
-use crate::map::osm::model::{LaneTurn, RoadShape};
-use crate::map::osm::{Highway, MapData};
-use crate::map::roads::tapers::{self, Taper};
 use crate::map::roads::turns::{JunctionWear, LaneArrow};
 use crate::map::roads::{CrossingMode, RoadStyle, VergeZoomBucket, mesh_roads};
-use crate::map::shapes::{Shape, oriented, ring_of};
 use crate::map::surface::{LayerMesh, MaterialSpec};
+use qwe_osm::fixture::street;
+use qwe_osm::model::{LaneTurn, RoadShape};
+use qwe_osm::shapes::{Shape, oriented, ring_of};
+use qwe_osm::tapers::{self, Taper};
+use qwe_osm::{Highway, MapData};
 
 /// Меш слоя краски по имени.
 fn paint_layer<'a>(layers: &'a [LayerMesh], name: &str) -> &'a MeshBuilder {
@@ -698,7 +698,7 @@ fn a_crossing_paints_a_zebra_and_stop_lines_across_the_arms() {
 /// и крайнее звено выходило клином в 0.15 м у кромки (Тула, Фёдора Смирнова).
 #[test]
 fn a_zebra_is_whole_bars_centred_between_the_kerbs() {
-    use crate::map::osm::model::{RoadNode, RoadNodeKind};
+    use qwe_osm::model::{RoadNode, RoadNodeKind};
     let at = Vec2::new(100.0, 0.0);
     let mut map = map_of(vec![with_lanes(
         RoadLine {
@@ -779,7 +779,7 @@ fn a_zebra_grows_to_the_flared_kerb_of_a_mouth() {
 /// главная уступает и получает зебру со стоп-линией внутри клина
 #[test]
 fn a_stop_line_keeps_to_the_kerb_narrowed_by_a_taper() {
-    use crate::map::osm::model::{RoadNode, RoadNodeKind};
+    use qwe_osm::model::{RoadNode, RoadNodeKind};
     let mut through = with_lanes(
         street(vec![Vec2::ZERO, Vec2::new(40.0, 0.0)], 14.0),
         2,
@@ -846,9 +846,9 @@ fn a_pocket_line_ends_at_the_junction_and_the_rest_run_through() {
     // — в карман, осевая идёт сквозь узел
     let node = Vec2::new(100.0, 0.0);
     let mut wide = with_lanes(street(vec![Vec2::ZERO, node], 14.2), 4, false);
-    wide.highway = crate::map::osm::Highway::Tertiary;
+    wide.highway = qwe_osm::Highway::Tertiary;
     let mut narrow = with_lanes(street(vec![node, Vec2::new(200.0, 0.0)], 7.6), 2, false);
-    narrow.highway = crate::map::osm::Highway::Tertiary;
+    narrow.highway = qwe_osm::Highway::Tertiary;
     let side = with_lanes(street(vec![Vec2::new(100.0, -80.0), node], 7.6), 2, false);
     let (layers, report) = mesh_roads(
         &map_of(vec![wide, narrow, side]),
@@ -1166,18 +1166,18 @@ fn an_island_outline_stays_inside_and_does_not_overlap_the_hatching() {
         .copied()
         .filter(|at| {
             let at = Vec2::new(at[0], at[1]);
-            !crate::map::osm::model::point_in_polygon(at, &outer)
+            !qwe_osm::model::point_in_polygon(at, &outer)
                 && outer
                     .iter()
                     .zip(outer.iter().cycle().skip(1))
-                    .all(|(a, b)| crate::map::osm::model::distance_to_segment(at, *a, *b) > 1e-3)
+                    .all(|(a, b)| qwe_osm::model::distance_to_segment(at, *a, *b) > 1e-3)
         })
         .collect();
     assert!(outside.is_empty(), "краска за контуром: {outside:?}");
 
     // площадь фигуры за вычетом дырок
     let net = |shape: &Shape| -> f32 {
-        let mut rings = shape.iter().map(crate::map::shapes::contour_area);
+        let mut rings = shape.iter().map(qwe_osm::shapes::contour_area);
         rings.next().unwrap_or(0.0) - rings.sum::<f32>()
     };
     let (band, inside) = island_band(&shape);

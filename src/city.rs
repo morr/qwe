@@ -15,10 +15,10 @@ use crate::grid::NavtileBase;
 use crate::loading::AppState;
 use crate::map::RoadShapeOnMap;
 use crate::map::WorldMap;
-use crate::map::osm::parse::{ParseKnobs, RawOsm};
 use crate::map::osm::raw_osm::RawOsmKnobs;
 use crate::prefs::{PrefsExt, retuned};
 use crate::settings::MAP_SIZE;
+use qwe_osm::parse::{ParseKnobs, RawOsm};
 
 /// Гео-центр Тулы (от Мясново на западе до Пролетарского моста на востоке,
 /// Кремль — в правой части кадра). Проекция — локальная равнопромежуточная:

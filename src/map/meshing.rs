@@ -21,9 +21,9 @@ pub use self::ribbon::geometry::{merge_close_points, ribbon_merge_distance, ribb
 pub use self::ribbon::profile::{break_distances, break_profile, to_break_beyond};
 use self::walls::Frame;
 pub use self::walls::{WallFrame, WallMark};
-use crate::map::shapes::{Shape, ring_of};
 #[cfg(test)]
 use qwe_osm::geometry::ARC_TOLERANCE;
+use qwe_osm::shapes::{Shape, ring_of};
 
 /// Локальные координаты ленты для шейдера поверхностей (`map::surface`), в
 /// метрах. У ленты без полос — `[поперёк, до разрыва, полуширина, 0]`: по ним

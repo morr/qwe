@@ -35,15 +35,10 @@ use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 use crate::map::SunOnMap;
 use crate::map::WorldMap;
 use crate::map::meshing::MeshBuilder;
-use crate::map::osm::model::RoadShape;
-use crate::map::osm::parse::RawOsm;
 use crate::map::osm::raw_osm::{DrawBuildout, disables};
-use crate::map::osm::{MapData, RoadLine, TrafficSide};
 use crate::map::parking::ParkingLayout;
-use crate::map::roads::network::{RoadNetwork, RoadNodes};
 use crate::map::roads::pockets::{self, KerbLots};
 use crate::map::roads::shape::RoadShapeOnMap;
-use crate::map::roads::tapers::Tapers;
 use crate::map::roads::{Drawn, axis};
 use crate::map::shadow;
 use crate::map::surface::{LayerCost, LayerMaterials, LayerMesh, MaterialSpec, swap_layers};
@@ -51,12 +46,17 @@ use crate::map::z::Z_CAR;
 use crate::map::zoom::{ZoomBucket, ZoomLods};
 use crate::prefs::retuned;
 use crate::settings::{CAR_DETAIL_MAX_ZOOM, CAR_MAX_ZOOM, CAR_SILHOUETTE_MAX_ZOOM};
+use qwe_osm::model::RoadShape;
+use qwe_osm::network::{RoadNetwork, RoadNodes};
 use qwe_osm::parallel::{self, in_parallel};
+use qwe_osm::parse::RawOsm;
+use qwe_osm::surroundings::Surroundings;
+use qwe_osm::tapers::Tapers;
+use qwe_osm::{MapData, RoadLine, TrafficSide};
 
 pub mod body;
 mod rails;
 mod street;
-pub(crate) mod surroundings;
 mod yard;
 
 /// Дефолт, границы и шаг ползунка занятости мест ([`CarStyle::occupancy`]) —
@@ -74,7 +74,6 @@ const _: () = {
     );
 };
 
-use self::surroundings::Surroundings;
 pub use body::{Car, CarDetail, CarShape};
 pub(crate) use street::place;
 pub use street::{CarPlacement, ParkedCars, seed_parked_cars};
@@ -89,11 +88,11 @@ pub(in crate::map::cars) use street::{park_cars, park_on};
 // (`tests.rs`: `use super::*`) и док-ссылка wagons.rs; сама раскладка зовёт
 // их из `street`, поэтому для родителя они «неиспользуемые».
 #[allow(unused_imports)]
-use crate::map::osm::{PolyArea, model::distance_to_segment};
-#[allow(unused_imports)]
 use crate::map::roads::{Axis, paint};
 #[allow(unused_imports)]
 use qwe_osm::seed::Lcg;
+#[allow(unused_imports)]
+use qwe_osm::{PolyArea, model::distance_to_segment};
 #[allow(unused_imports)]
 pub(crate) use street::park_along;
 

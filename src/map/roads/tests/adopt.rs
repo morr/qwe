@@ -11,13 +11,13 @@ use bevy::ecs::system::{In, RunSystemOnce};
 use super::super::*;
 use crate::map::WorldMap;
 use crate::map::buildings::material::{RoofMaterial, RoofStyle};
-use crate::map::osm::fixture;
 use crate::map::roads::paint::{PaintLayer, PaintMaterial, PaintTag};
 use crate::map::surface::{
     MaterialSpec, SurfaceMaterial, SurfaceStyle, init_flat_materials, init_surface_materials,
 };
 use crate::map::trees::{CrownMaterial, init_crown_material};
 use crate::map::{RutLines, TramTracks};
+use qwe_osm::fixture;
 
 /// Непустой слой фикстуры: один квадрат, чтобы `spawn_layer` его спавнил.
 fn layer(name: &'static str, z: f32) -> LayerMesh {

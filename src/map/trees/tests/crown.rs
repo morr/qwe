@@ -8,9 +8,9 @@ use super::super::crown::{
 };
 use super::super::*;
 use super::support::params;
-use crate::map::osm::model::signed_ring_area;
 use crate::map::shadow_dir;
 use crate::settings::TREE_VARIANTS;
+use qwe_osm::model::signed_ring_area;
 use qwe_osm::seed::Lcg;
 
 #[test]

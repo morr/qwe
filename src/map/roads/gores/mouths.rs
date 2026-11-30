@@ -13,11 +13,11 @@ use i_overlay::mesh::float::stroke::offset::StrokeOffset;
 use i_overlay::mesh::float::style::{LineCap, LineJoin, OutlineStyle, StrokeStyle};
 
 use super::GORE_MIN_AREA;
-use crate::map::osm::model::{distance_to_segment, point_in_polygon, ring_bounds};
-use crate::map::shapes::{
+use qwe_osm::model::{distance_to_segment, point_in_polygon, ring_bounds};
+use qwe_osm::parallel::in_parallel;
+use qwe_osm::shapes::{
     ARC, Contour, Shape, contour_area, contour_bounds, is_ring, oriented, ring_of,
 };
-use qwe_osm::parallel::in_parallel;
 
 /// Устье больше этого, м², — уже квартал между улицами, а не пустота в узле.
 pub(super) const MOUTH_MAX_AREA: f32 = 250.0;
@@ -122,7 +122,7 @@ pub(in crate::map::roads) fn mouths(
                 // и нарисованная ось — гладкая, с вершиной на каждые полметра
                 // дуги: спрямлённая на [`MOUTH_SIMPLIFY`], она вдесятеро короче
                 let points: Contour =
-                    crate::map::along::simplify(path, ring, MOUTH_SIMPLIFY, |_| false)
+                    qwe_osm::along::simplify(path, ring, MOUTH_SIMPLIFY, |_| false)
                         .into_iter()
                         .map(|index| path[index].to_array())
                         .collect();

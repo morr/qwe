@@ -1,4 +1,3 @@
-mod along;
 // публичен по той же причине, что и `trees`: витрина `roof_gallery` строит
 // свои дома его же вызовами (`push_house`, `RoofShape`, `shape_facts`,
 // `material::RoofLook`)
@@ -21,9 +20,6 @@ mod roads;
 // тем же правилом длины, каким её рисует слой города (`shadow::offset`), а не
 // своей копией выражения
 pub mod shadow;
-// словарь `i_overlay` — общий дом контура, фигуры, обводки и закрутки кольца,
-// по той же причине, что `seed` и `grid`: копия примитива и есть дефект
-mod shapes;
 mod smooth;
 mod spawn;
 // `pub`: дефолты и границы ползунков азимута и высоты живут рядом со своим
@@ -82,9 +78,6 @@ pub use self::roads::paint::{
     PAINT_MAX, PAINT_MIN, PAINT_STEP, PaintMaterial, RoadPaintStyle, TURN_WEAR_MAX, TURN_WEAR_MIN,
     TURN_WEAR_STEP, WEAR_MAX, WEAR_MIN, WEAR_STEP,
 };
-// сеть улиц — тип поля `MapData::network`; наружу его читает оверлей сети
-// витрины `roads`
-pub use self::roads::network::{RoadNetwork, Street, StreetWay};
 // оверлей сети — строке Debug игры и строке `Network` витрины `roads`
 pub use self::roads::network_overlay::mesh_network_overlay;
 // оверлей контуров OSM — строке Debug игры и строке `Contours` витрины `roads`

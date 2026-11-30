@@ -1,7 +1,7 @@
 use super::super::fixtures::{LAYERS, a_tee, layer, one_street, road, vertices_of, with_network};
 use super::super::*;
-use crate::map::osm::fixture;
-use crate::map::osm::model::{Pavement, RailKind, RailLine, SidewalkSide};
+use qwe_osm::fixture;
+use qwe_osm::model::{Pavement, RailKind, RailLine, SidewalkSide};
 
 // --- слои целиком ------------------------------------------------------
 //

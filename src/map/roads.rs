@@ -79,15 +79,15 @@ use crate::map::WorldMap;
 use crate::map::meshing::LaneFrame;
 #[cfg(test)]
 use crate::map::meshing::MeshBuilder;
-#[cfg(test)]
-use crate::map::osm::model::RoadNodeKind;
-use crate::map::osm::model::RoadShape;
-use crate::map::osm::{MapData, RoadClass, RoadLine};
 use crate::map::surface::{self, LayerCost, LayerMaterials, LayerMesh, spawn_layers};
 #[cfg(test)]
 use crate::map::surface::{MaterialSpec, SurfaceKind};
 use crate::map::zoom::{LodStep, ZoomLods};
 use crate::prefs::retuned;
+#[cfg(test)]
+use qwe_osm::model::RoadNodeKind;
+use qwe_osm::model::RoadShape;
+use qwe_osm::{MapData, RoadClass, RoadLine};
 
 /// Проезжая часть — асфальт: серый, заметно темнее тротуара и земли. Белой
 /// (osm-carto) она была, пока не появилась разметка: белую линию на белом не
@@ -662,12 +662,6 @@ mod islands;
 mod lots;
 mod medians;
 mod merges;
-/// Открыт наружу для [`map::footprint`](crate::map::footprint): проём в ограде
-/// у брошенного торца — тот же вопрос «висячий ли он», что у стежка, и второго
-/// ответа на него быть не должно. И для разбора: улицы и сечения
-/// (`network::sections`) собираются там, потому что ширину дороги читают
-/// следующие проходы разбора, — а сеть потом лежит в `MapData::network`.
-pub mod network;
 // `pub(super)`: оверлей сети реэкспортирует `map` — строке Debug и витрине
 pub(super) mod network_overlay;
 pub mod node_paint;
@@ -691,10 +685,6 @@ mod scraps;
 pub mod shape;
 /// Рисунок клина — асфальт и тротуар от сечения шва к своим полуширинам.
 mod taper_mesh;
-/// Клинья сечений — сами клинья, чистая геометрия над ними и поиск по швам
-/// (`tapers/seams.rs`). Открыт наружу для [`map::cars`](crate::map::cars):
-/// ряд машин строит клинья без подмен рисования (`Tapers::of_map`).
-pub(super) mod tapers;
 mod tram_band;
 /// Открыт для слоя трамвая (`map/tram.rs`): ресурс путей по нарисованной
 /// улице.

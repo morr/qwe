@@ -12,7 +12,7 @@ use crate::map::buildings::fixtures::{
 use crate::map::buildings::layers::wall_columns;
 use crate::map::buildings::material::WallKind;
 use crate::map::buildings::{EXTRUDE_RANGE, Lean, lift_of};
-use crate::map::osm::{AreaKind, BuildingUse, fixture};
+use qwe_osm::{AreaKind, BuildingUse, fixture};
 
 fn passage(points: Vec<Vec2>, passage: bool) -> RoadLine {
     if passage {
@@ -300,9 +300,7 @@ fn the_wall_around_an_arch_wears_no_half_windows() {
     // `WallKind::GarageDoors`, у всех остальных она панельная
     let panel = 40.0 / wall_columns(40.0, WallKind::Panel);
     // этажей столько же, сколько насчитал бы классификатор, — целое число
-    let storeys = (30.0 / crate::map::osm::model::STOREY_HEIGHT)
-        .round()
-        .max(1.0);
+    let storeys = (30.0 / qwe_osm::model::STOREY_HEIGHT).round().max(1.0);
     let storey = lift.y / (storeys + crate::map::meshing::PARAPET_CELLS);
 
     let mut patched = 0;

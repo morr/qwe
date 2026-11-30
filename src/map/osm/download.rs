@@ -12,12 +12,12 @@ use bevy::prelude::*;
 use crate::city::City;
 use crate::map::inspect::InspectIndex;
 use crate::map::osm::assemble::assemble;
-use crate::map::osm::model::MapData;
-use crate::map::osm::parse::ParseKnobs;
 use crate::map::osm::query::{cache_path, overpass_query, prune_stale_caches};
 use crate::map::osm::snapshot;
 use crate::map::prepare::{self, StyleSnapshot, WorldMeshes};
 use crate::navigation::Navmesh;
+use qwe_osm::model::MapData;
+use qwe_osm::parse::ParseKnobs;
 
 /// Зеркала Overpass по порядку обхода. Основной инстанс на плотных городах
 /// (Нью-Йорк, Лондон) регулярно отвечает 504 «server too busy» — или, того
@@ -353,8 +353,8 @@ fn download_from(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::map::osm::fixture::{Overpass, square, window};
     use bevy::math::Vec2;
+    use qwe_osm::fixture::{Overpass, square, window};
 
     /// Ответ без улиц — не город: таймаут или лимит зеркала приходит
     /// валидным json, и без гейта пустой ответ закешировался бы навсегда.

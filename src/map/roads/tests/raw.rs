@@ -6,7 +6,7 @@ use super::super::*;
 /// улица получает тротуар и краску.
 #[test]
 fn raw_osm_draw_lays_a_bare_ribbon_per_way() {
-    use crate::map::osm::parse::RawOsm;
+    use qwe_osm::parse::RawOsm;
     let vertices = |layers: &[LayerMesh], name: &str| {
         layers
             .iter()

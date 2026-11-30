@@ -6,14 +6,14 @@ use super::super::{
     tram_band, tram_lay,
 };
 use super::*;
-use crate::map::osm::model::{RailKind, RailLine, RoadNode, RoadNodeKind};
-use crate::map::osm::{Highway, MapData, RoadClass, RoadLine, fixture};
 use crate::map::roads::Drawn;
 use crate::map::roads::junctions::Junctions;
-use crate::map::roads::network::RoadNetwork;
 use crate::map::roads::node_paint::{CrossingMode, NodePaintStyle};
 use crate::map::roads::paint;
-use crate::map::shapes::shape_area;
+use qwe_osm::model::{RailKind, RailLine, RoadNode, RoadNodeKind};
+use qwe_osm::network::RoadNetwork;
+use qwe_osm::shapes::shape_area;
+use qwe_osm::{Highway, MapData, RoadClass, RoadLine, fixture};
 
 /// Проспект [`fixture::divided_avenue`] с настоящей сетью улиц:
 /// разделительному нужен `street_of` из [`RoadNetwork`].

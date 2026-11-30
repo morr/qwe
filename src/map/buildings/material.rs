@@ -40,10 +40,10 @@ use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dKey, Material2dPipe
 use super::garages::GarageRun;
 use super::{HouseFootprint, temples};
 use crate::map::meshing::{ATTRIBUTE_ROOF, Roof};
-use crate::map::osm::buildings::{building_seed, classify};
-use crate::map::osm::{BuildingUse, PolyArea, Rgb};
 use crate::map::{SunOnMap, sun_light};
 use crate::prefs::retuned;
+use qwe_osm::buildings::{building_seed, classify};
+use qwe_osm::{BuildingUse, PolyArea, Rgb};
 
 mod kinds;
 
@@ -54,7 +54,7 @@ use self::kinds::{
 
 const SHADER_PATH: &str = "shaders/roof.wesl";
 
-/// Цвет дома из его тегов (три байта sRGB, `crate::map::osm::Rgb`) как
+/// Цвет дома из его тегов (три байта sRGB, `qwe_osm::Rgb`) как
 /// `Srgba`: его читают только стены, кровли и главы, так что перевод живёт
 /// в отрисовке, а не в модели.
 pub fn srgba_of(rgb: Rgb) -> Srgba {
@@ -285,7 +285,7 @@ pub(super) fn wall_look(building: &PolyArea, fp: Option<HouseFootprint>) -> Wall
 pub const CHURCH_ROOF_COLORS: [Color; 5] = temples::ORTHODOX_ROOFS;
 
 /// Посев, которым дому выбираются материал и цвета. У части храма — посев
-/// **храма** ([`crate::map::osm::Sacred::complex`]): барабаны, колокольня и
+/// **храма** ([`qwe_osm::Sacred::complex`]): барабаны, колокольня и
 /// сам собор красятся одной палитрой, а не каждый своей. Форма, этажность и
 /// оборудование остаются на собственном посеве дома ([`building_seed`]).
 pub(super) fn look_seed(building: &PolyArea) -> u32 {

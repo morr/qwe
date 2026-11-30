@@ -1,9 +1,9 @@
 use super::super::fixtures::{layer, one_street, timeless, with_network};
 use super::*;
-use crate::map::osm::fixture;
-use crate::map::osm::fixture::street;
-use crate::map::osm::{Highway, SidewalkSide};
 use crate::map::roads::{RoadShape, RoadStyle, VergeZoomBucket, mesh_roads};
+use qwe_osm::fixture;
+use qwe_osm::fixture::street;
+use qwe_osm::{Highway, SidewalkSide};
 
 fn primary() -> RoadLine {
     RoadLine {
@@ -259,8 +259,8 @@ fn rule_pockets_are_rare_short_and_repeatable() {
 /// наружным краем кармана улицы шириной 14. Двор, а не карман вдоль улицы:
 /// карман гасит **любая** стоянка перед ним, не только своя.
 fn lot_on_the_right(from: f32, to: f32) -> PolyArea {
-    crate::map::osm::fixture::area(
-        crate::map::osm::AreaKind::Parking(crate::map::osm::LotKind::Yard),
+    qwe_osm::fixture::area(
+        qwe_osm::AreaKind::Parking(qwe_osm::LotKind::Yard),
         vec![
             Vec2::new(from, -12.0),
             Vec2::new(to, -12.0),

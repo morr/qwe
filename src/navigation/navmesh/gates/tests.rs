@@ -1,7 +1,7 @@
 use super::*;
 use crate::grid::world_to_tile;
-use crate::map::osm::fixture::{bridge, building, fence, footway, rect, street};
-use crate::map::osm::model::FenceLine;
+use qwe_osm::fixture::{bridge, building, fence, footway, rect, street};
+use qwe_osm::model::FenceLine;
 
 /// Центр участка в тестах оград.
 const PLOT: Vec2 = Vec2::new(300.0, 300.0);

@@ -6,7 +6,7 @@
 //! ни счётчик вырожденных контуров проверить было нечем.
 
 use super::*;
-use crate::map::osm::fixture;
+use qwe_osm::fixture;
 
 /// Пустая карта: все тринадцать слоёв описаны и все пусты, кроме земли.
 fn empty() -> (Vec<LayerMesh>, SurfaceReport) {

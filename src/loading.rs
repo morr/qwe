@@ -13,8 +13,6 @@ use crate::camera::{
 };
 use crate::city::City;
 use crate::grid::NavtileBase;
-use crate::map::osm::model::RoadShape;
-use crate::map::osm::parse::ParseKnobs;
 use crate::map::osm::raw_osm::RawOsmKnobs;
 use crate::map::osm::{JobState, LoadedWorld, MapLoadJob, OVERPASS_MIRRORS, start_load_thread};
 use crate::map::{
@@ -28,6 +26,8 @@ use crate::navigation::{ArcNavmesh, Pathfinder, PolyNavmesh, PolymeshDebug};
 use crate::portal::PortalPos;
 use bevy::feathers::theme::ThemeBackgroundColor;
 use bevy::feathers::tokens;
+use qwe_osm::model::RoadShape;
+use qwe_osm::parse::ParseKnobs;
 
 #[derive(States, Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum AppState {

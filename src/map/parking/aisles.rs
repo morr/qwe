@@ -9,7 +9,7 @@ use super::{
     MIN_ROW_RUN, Outline, PAIR_AISLE, Placed, SPAN_SLACK, STALL_DEPTH, STALL_DEPTH_MIN,
     STALL_WIDTH, Stall, Surroundings, axis_bounds, fits_with, reachable,
 };
-use crate::map::osm::model::{RoadLine, distance_to_segment, ring_bounds};
+use qwe_osm::model::{RoadLine, distance_to_segment, ring_bounds};
 
 /// Ряды по проездам стоянки. Пусто, если ни один проезд сюда не заходит, полос
 /// вышло меньше двух или ни одно место не прошло проверок, — во всех трёх

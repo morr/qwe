@@ -1,6 +1,6 @@
 //! Срез выгрузки: окно вокруг точки, вырезанное из ответа Overpass в ответ
 //! Overpass же — те же элементы с геометрией `out geom` и всеми тегами, только
-//! меньше. Его ест [`super::parse::parse_response`] как есть.
+//! меньше. Его ест [`qwe_osm::parse::parse_response`] как есть.
 //!
 //! Читатель один — витрина дорог (`examples/demos/roads`): она режет окна
 //! своих примеров из кеша города при запуске, а не хранит их файлами, так что
@@ -28,9 +28,9 @@
 
 use bevy::platform::collections::HashMap;
 
-use super::model::RoadClass;
-use super::parse::road_class;
+use qwe_osm::model::RoadClass;
 use qwe_osm::overpass::{Element, GeoBounds, LatLon, Member, OverpassResponse};
+use qwe_osm::parse::road_class;
 
 /// Теги границы, которые переживают резку: имя страны читает подпись
 /// витрины, `driving_side` — разбор.

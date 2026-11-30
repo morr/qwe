@@ -8,8 +8,8 @@ use super::super::roofs::*;
 use super::super::*;
 use super::support::{BRAND, big_box, door_vertices, wall_marks};
 use crate::map::meshing::{MeshBuilder, unpack_material};
-use crate::map::osm::buildings::{BuildingKind, classify};
-use crate::map::osm::{AreaKind, BuildingUse};
+use qwe_osm::buildings::{BuildingKind, classify};
+use qwe_osm::{AreaKind, BuildingUse};
 
 /// Сколько этажей записано в слоте.
 fn slot_storeys(slot: f32) -> f32 {

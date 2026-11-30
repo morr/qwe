@@ -11,8 +11,8 @@ use crate::map::buildings::arches::WallCells;
 use crate::map::buildings::garages::{FACADE_COS, GarageRect, GarageRun};
 use crate::map::buildings::material::{RoofKind, RoofLook, WallKind, WallLook, run_kind};
 use crate::map::meshing::{PARAPET_CELLS, Roof, WallFrame, WallMark};
-use crate::map::osm::PolyArea;
-use crate::map::osm::model::distance_to_segment;
+use qwe_osm::PolyArea;
+use qwe_osm::model::distance_to_segment;
 
 /// Видимые стены гаражного контура — **по куску за раз**, а не по целому
 /// кольцу.

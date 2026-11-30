@@ -33,12 +33,12 @@ use std::time::UNIX_EPOCH;
 
 use bevy::log::{info, warn};
 
-use super::model::MapData;
-#[cfg(test)]
-use super::model::RoadShape;
-use super::parse::ParseKnobs;
 use super::query::cache_path;
 use crate::city::City;
+use qwe_osm::model::MapData;
+#[cfg(test)]
+use qwe_osm::model::RoadShape;
+use qwe_osm::parse::ParseKnobs;
 
 /// Форма снапшота; растёт при любом изменении того, что разбор кладёт в
 /// [`MapData`] — см. модульную шапку.
@@ -98,11 +98,11 @@ pub fn snapshot_path(city: City, knobs: ParseKnobs) -> PathBuf {
     ))
 }
 
-fn raw_word(raw: super::parse::RawOsm) -> &'static str {
+fn raw_word(raw: qwe_osm::parse::RawOsm) -> &'static str {
     match raw {
-        super::parse::RawOsm::Off => "off",
-        super::parse::RawOsm::Parse => "parse",
-        super::parse::RawOsm::Draw => "draw",
+        qwe_osm::parse::RawOsm::Off => "off",
+        qwe_osm::parse::RawOsm::Parse => "parse",
+        qwe_osm::parse::RawOsm::Draw => "draw",
     }
 }
 
@@ -243,8 +243,8 @@ fn deserialize_from(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::map::osm::fixture::{Overpass, square, window};
     use bevy::math::Vec2;
+    use qwe_osm::fixture::{Overpass, square, window};
 
     fn stamp() -> JsonStamp {
         JsonStamp {

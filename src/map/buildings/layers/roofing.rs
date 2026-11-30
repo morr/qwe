@@ -19,8 +19,8 @@ use crate::map::buildings::material::{
 use crate::map::buildings::roofs::{DormerFace, HipRoof, RoofShape, Roofing, TentRoof, roofing_of};
 use crate::map::buildings::{Lean, shade_by_light};
 use crate::map::meshing::{MeshBuilder, WallMark};
-use crate::map::osm::PolyArea;
-use crate::map::osm::buildings::{BuildingClass, HouseFootprint, building_seed};
+use qwe_osm::PolyArea;
+use qwe_osm::buildings::{BuildingClass, HouseFootprint, building_seed};
 
 /// Стекло слухового окна, линейный цвет: тёмная комната с отблеском неба.
 const DORMER_GLASS: LinearRgba = LinearRgba::rgb(0.05, 0.07, 0.09);

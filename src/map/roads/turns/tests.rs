@@ -1,10 +1,10 @@
 use super::*;
-use crate::map::osm::fixture::street;
-use crate::map::osm::{Highway, MapData};
 use crate::map::roads::is_carriageway;
 use crate::map::roads::junctions::marking_breaks;
-use crate::map::roads::network::RoadNetwork;
 use crate::map::roads::node_paint::{CrossingMode, NodePaint, NodePaintStyle};
+use qwe_osm::fixture::street;
+use qwe_osm::network::RoadNetwork;
+use qwe_osm::{Highway, MapData};
 
 const NODE: Vec2 = Vec2::new(100.0, 0.0);
 
@@ -233,12 +233,12 @@ fn an_arrow_follows_its_lane_on_a_curved_approach() {
     assert_eq!(turns.arrows.len(), 2);
     for arrow in &turns.arrows {
         let offset = qwe_osm::geometry::distance_to_path(arrow.at, &path);
-        let (along, total) = crate::map::along::arclengths(&arrow.back);
+        let (along, total) = qwe_osm::along::arclengths(&arrow.back);
         assert!(
             total >= 25.0,
             "ось полосы короче двадцати пяти метров: {total}"
         );
-        let (far, _) = crate::map::along::place_on_path(&arrow.back, &along, 25.0).unwrap();
+        let (far, _) = qwe_osm::along::place_on_path(&arrow.back, &along, 25.0).unwrap();
         let drift = qwe_osm::geometry::distance_to_path(far, &path) - offset;
         assert!(drift.abs() < 0.2, "стрелка ушла с полосы на {drift} м");
         // прямая от кромки в тех же 25 м ушла бы на метры

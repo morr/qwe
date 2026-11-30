@@ -33,13 +33,13 @@ use bevy::prelude::*;
 
 use super::ROAD_RIBBON;
 use super::drawn::Drawn;
-use super::network::node_key;
 use super::scraps;
 use super::{ROAD_COLOR, SIDEWALK_COLOR, is_carriageway, lane_count};
-use crate::map::along::{arclengths, nearest_on_path, place_on_path};
 use crate::map::meshing::{Break, MeshBuilder, RibbonBreaks, RibbonCap, RibbonShape, push_shape};
-use crate::map::osm::{MapData, RoadAreaKind, RoadLine, RoadNodeKind};
-use crate::map::shapes::{Shape, is_ring, oriented};
+use qwe_osm::along::{arclengths, nearest_on_path, place_on_path};
+use qwe_osm::network::node_key;
+use qwe_osm::shapes::{Shape, is_ring, oriented};
+use qwe_osm::{MapData, RoadAreaKind, RoadLine, RoadNodeKind};
 
 /// Длина островка-точки вдоль оси, м: зебра и по метру бордюра с каждой
 /// стороны.
@@ -225,9 +225,9 @@ pub(super) fn lay_areas(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::map::osm::fixture::street;
-    use crate::map::osm::{RoadArea, RoadNode};
-    use crate::map::shapes::contour_area;
+    use qwe_osm::fixture::street;
+    use qwe_osm::shapes::contour_area;
+    use qwe_osm::{RoadArea, RoadNode};
 
     fn two_way() -> RoadLine {
         // узел перехода в OSM — вершина улицы

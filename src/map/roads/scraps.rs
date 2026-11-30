@@ -46,17 +46,17 @@ use super::corners::KerbReturns;
 use super::drawn::Drawn;
 use super::gores::Gores;
 use super::islands::RoadIslands;
-use super::network::node_key;
 use super::{DrawnPiece, PieceKind};
 use crate::map::meshing::{MeshBuilder, push_shape};
-use crate::map::osm::model::{RoadLine, distance_to_segment, ring_bounds};
-use crate::map::osm::{MapData, RoadClass};
-use crate::map::roads::network::RoadNodes;
-use crate::map::shapes::{Contour, Shape, contour_area, contour_bounds, oriented, ring_of};
 use crate::map::z::{Z_ROAD_VERGE, Z_SIDEWALK};
 use qwe_osm::geometry::{miter_offsets, ring_perimeter};
 use qwe_osm::grid::Grid;
+use qwe_osm::model::{RoadLine, distance_to_segment, ring_bounds};
+use qwe_osm::network::RoadNodes;
+use qwe_osm::network::node_key;
 use qwe_osm::parallel::in_parallel;
+use qwe_osm::shapes::{Contour, Shape, contour_area, contour_bounds, oriented, ring_of};
+use qwe_osm::{MapData, RoadClass};
 
 /// Не больше этого, м², замкнутый кусок газона — лоскут: карман у угла
 /// Халтурина и Гоголевской — около девяти.

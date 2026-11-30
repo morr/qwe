@@ -1,21 +1,21 @@
 use super::super::Meadows;
 use super::super::VergeZoomBucket;
 use super::super::drawn::Drawn;
-use super::super::network::pairs::PairRun;
-use super::super::network::{DRIVE_RADIUS, MAJOR_RADIUS, STREET_RADIUS};
 use super::super::scraps::Scraps;
-use super::super::tapers::Taper;
 use super::gather::Fill;
 use super::*;
 use crate::map::RoadStyle;
 use crate::map::meshing::MeshBuilder;
-use crate::map::osm::Highway;
-use crate::map::osm::fixture::street;
-use crate::map::osm::model::RoadShape;
-use crate::map::osm::model::point_in_polygon;
-use crate::map::osm::model::sidewalk_band;
-use crate::map::osm::{MapData, RoadClass, RoadLine};
 use bevy::prelude::*;
+use qwe_osm::Highway;
+use qwe_osm::fixture::street;
+use qwe_osm::model::RoadShape;
+use qwe_osm::model::point_in_polygon;
+use qwe_osm::model::sidewalk_band;
+use qwe_osm::network::pairs::PairRun;
+use qwe_osm::network::{DRIVE_RADIUS, MAJOR_RADIUS, STREET_RADIUS};
+use qwe_osm::tapers::Taper;
+use qwe_osm::{MapData, RoadClass, RoadLine};
 
 fn returns_of(roads: &[RoadLine]) -> Vec<(RoadClass, Vec<Vec2>)> {
     walked_returns_of(roads, false).roads
@@ -43,8 +43,8 @@ fn walked_returns_of(roads: &[RoadLine], sidewalks: bool) -> KerbReturns {
 /// наезд плитки спрашивает именно мощёные.
 fn paved_path(points: Vec<Vec2>) -> RoadLine {
     RoadLine {
-        pavement: Some(crate::map::osm::model::Pavement::Paved),
-        ..crate::map::osm::fixture::footway(points)
+        pavement: Some(qwe_osm::model::Pavement::Paved),
+        ..qwe_osm::fixture::footway(points)
     }
 }
 
@@ -62,8 +62,8 @@ fn a_tile_overlap_covers_the_yard_wedge_at_a_paved_merge() {
         paved_path(vec![Vec2::new(0.0, 50.0), Vec2::ZERO]),
     ];
     let mut map = map_of(&roads);
-    map.landuse = vec![crate::map::osm::fixture::area(
-        crate::map::osm::model::AreaKind::Residential,
+    map.landuse = vec![qwe_osm::fixture::area(
+        qwe_osm::model::AreaKind::Residential,
         vec![
             Vec2::new(0.5, -1.8),
             Vec2::new(12.0, -2.5),
@@ -195,7 +195,7 @@ fn an_l_of_two_ending_paths_keeps_one_corner() {
 
     let mixed = [
         paved_path(vec![Vec2::new(-50.0, 0.0), Vec2::ZERO]),
-        crate::map::osm::fixture::footway(vec![Vec2::ZERO, Vec2::new(0.0, 50.0)]),
+        qwe_osm::fixture::footway(vec![Vec2::ZERO, Vec2::new(0.0, 50.0)]),
     ];
     let found = kerb_returns(
         &Drawn::for_test(&map_of(&mixed)).with_sidewalks(false),
@@ -276,8 +276,8 @@ fn paved_path_wide(points: Vec<Vec2>, width: f32) -> RoadLine {
     RoadLine {
         class: RoadClass::Alley,
         highway: Highway::Path,
-        pavement: Some(crate::map::osm::model::Pavement::Paved),
-        ..crate::map::osm::fixture::street(points, width)
+        pavement: Some(qwe_osm::model::Pavement::Paved),
+        ..qwe_osm::fixture::street(points, width)
     }
 }
 
@@ -338,8 +338,8 @@ fn no_tile_overlap_where_the_yard_touches_the_node() {
         paved_path(vec![Vec2::new(0.0, 50.0), Vec2::ZERO]),
     ];
     let mut map = map_of(&roads);
-    map.landuse = vec![crate::map::osm::fixture::area(
-        crate::map::osm::model::AreaKind::Residential,
+    map.landuse = vec![qwe_osm::fixture::area(
+        qwe_osm::model::AreaKind::Residential,
         vec![
             Vec2::new(0.0, -1.8),
             Vec2::new(12.0, -2.5),
@@ -374,8 +374,8 @@ fn no_tile_overlap_where_the_yard_wedge_is_shallower_than_the_strip() {
         paved_path(vec![Vec2::new(0.0, 50.0), Vec2::ZERO]),
     ];
     let mut map = map_of(&roads);
-    map.landuse = vec![crate::map::osm::fixture::area(
-        crate::map::osm::model::AreaKind::Residential,
+    map.landuse = vec![qwe_osm::fixture::area(
+        qwe_osm::model::AreaKind::Residential,
         vec![
             Vec2::new(0.5, -1.8),
             Vec2::new(12.0, -2.5),
@@ -564,7 +564,7 @@ fn the_corner_ends_on_the_edge_the_ribbon_draws() {
 /// площадки торчал в него квадратом плитки (Тула, Гоголевская у Халтурина).
 #[test]
 fn the_kerb_pad_stops_at_a_path_crossing_the_street() {
-    use crate::map::osm::model::SidewalkSide;
+    use qwe_osm::model::SidewalkSide;
     let verged = |points: Vec<Vec2>| RoadLine {
         sidewalks: [SidewalkSide::None; 2],
         verges: [12.0; 2],
@@ -664,7 +664,7 @@ fn a_kerb_pad_is_no_wider_than_the_sidewalk_band() {
 /// проглядывал газон зубцом (Тула, Халтурина у Гоголевской).
 #[test]
 fn a_kerb_pad_behind_a_tight_arc_keeps_its_depth() {
-    use crate::map::osm::model::SidewalkSide;
+    use qwe_osm::model::SidewalkSide;
     let verged = |road: RoadLine| RoadLine {
         sidewalks: [SidewalkSide::None; 2],
         verges: [12.0; 2],
@@ -712,7 +712,7 @@ fn asphalt_kinked_across_a_dirt_road_leaves_no_gap_at_the_seam() {
         vec![Vec2::new(0.0, -50.0), Vec2::ZERO, Vec2::new(0.0, 50.0)],
         6.0,
     );
-    dirt.pavement = Some(crate::map::osm::model::Pavement::Unpaved);
+    dirt.pavement = Some(qwe_osm::model::Pavement::Unpaved);
     let roads = [
         street(vec![Vec2::new(-50.0, 0.0), Vec2::ZERO], 8.0),
         street(vec![Vec2::ZERO, Vec2::new(50.0, 5.0)], 8.0),
@@ -742,7 +742,7 @@ fn asphalt_kinked_across_a_dirt_road_leaves_no_gap_at_the_seam() {
 fn two_dirt_roads_meet_with_a_small_corner() {
     let mut dirt = crossing();
     for road in &mut dirt {
-        road.pavement = Some(crate::map::osm::model::Pavement::Unpaved);
+        road.pavement = Some(qwe_osm::model::Pavement::Unpaved);
     }
     let found = walked_returns_of(&dirt, false);
     assert!(found.roads.is_empty(), "асфальта нет: {:?}", found.roads);
@@ -1203,7 +1203,7 @@ fn a_nose_and_its_gore_keep_to_a_kerb_narrowed_by_a_far_taper() {
     branch.lanes = Some(1);
     let roads = vec![west, through, next, branch];
     let map = MapData {
-        network: crate::map::roads::network::RoadNetwork::new(&roads),
+        network: qwe_osm::network::RoadNetwork::new(&roads),
         roads: roads.clone(),
         ..default()
     };
@@ -1211,7 +1211,7 @@ fn a_nose_and_its_gore_keep_to_a_kerb_narrowed_by_a_far_taper() {
         &Drawn::new(
             &map,
             &crate::map::roads::RoadStyle::default(),
-            &crate::map::osm::model::RoadShape::default(),
+            &qwe_osm::model::RoadShape::default(),
         ),
         1.0,
         VergeZoomBucket::for_zoom(0.0),
@@ -1663,8 +1663,8 @@ fn lay_routes_each_kerb_group_to_its_layer() {
 
 #[test]
 fn a_meadow_lawn_takes_the_lawn_layer_over_the_yard() {
-    let meadow = crate::map::osm::fixture::area(
-        crate::map::osm::model::AreaKind::Park,
+    let meadow = qwe_osm::fixture::area(
+        qwe_osm::model::AreaKind::Park,
         square(Vec2::new(59.0, -1.0), 4.0),
     );
     let mut scraps = Scraps::default();

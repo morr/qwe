@@ -15,9 +15,9 @@ use bevy::prelude::*;
 
 use crate::map::MeshBuilder;
 use crate::map::meshing::{RibbonCap, RibbonJoin};
-use crate::map::osm::MapData;
 use crate::map::surface::{LayerMesh, MaterialSpec};
 use crate::map::z::Z_NETWORK_OVERLAY;
+use qwe_osm::MapData;
 
 /// Толщина линии улицы: основа и прибавка на полосу, м.
 const LINE_BASE: f32 = 0.6;
@@ -78,8 +78,8 @@ pub fn mesh_network_overlay(map: &MapData) -> LayerMesh {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::map::osm::fixture::street;
-    use crate::map::roads::network::RoadNetwork;
+    use qwe_osm::fixture::street;
+    use qwe_osm::network::RoadNetwork;
 
     #[test]
     fn a_street_of_two_ways_draws_its_seam() {
