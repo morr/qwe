@@ -4,7 +4,7 @@ use super::*;
 use crate::map::osm::fixture::{Overpass, street};
 use crate::map::osm::model::{Highway, Pavement};
 use crate::map::roads::network::RoadNetwork;
-use bevy::math::Vec2;
+use glam::Vec2;
 
 /// Проба обочины, вставшая в след перекрёстка, не меряет через устье: за ним
 /// параллельная дорожка той же стороны тянула профиль обочины через

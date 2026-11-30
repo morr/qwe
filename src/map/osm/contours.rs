@@ -17,7 +17,7 @@
 //! для автоснимка) — главный потребитель, где «данные против разбора»
 //! сравниваются на одном перекрёстке.
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use crate::map::osm::model::{AreaLayer, MapData, RoadClass};
 

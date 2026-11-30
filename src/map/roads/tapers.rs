@@ -19,7 +19,7 @@
 
 mod seams;
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use crate::map::along::cut;
 use crate::map::osm::model::polyline_length;

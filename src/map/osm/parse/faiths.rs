@@ -5,7 +5,7 @@
 //! части находят хозяина по цепочке до верха, берут у него веру и посев, а
 //! контуры без назначения, лежащие на храме, становятся его пристройками.
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use crate::map::osm::model::{
     AreaKind, BuildingUse, Faith, MapData, PolyArea, Sacred, SacredForm, point_in_polygon,

@@ -5,7 +5,7 @@ use crate::map::osm::model::distance_to_segment;
 use crate::map::osm::planting::{
     TREE_CROWN_REACH, TREE_MIN_SPACING, TREE_SHORE_CLEARANCE, TREE_WALL_CLEARANCE, near_area_edge,
 };
-use bevy::math::Vec2;
+use glam::Vec2;
 
 #[test]
 fn trees_are_deterministic_and_inside_the_wood() {

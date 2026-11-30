@@ -7,7 +7,7 @@ use crate::map::osm::fixture::{
 };
 use crate::map::osm::model::sidewalk_band;
 use crate::map::osm::model::{AreaKind, Highway, Pavement, PolyArea, RoadClass, SidewalkSide};
-use bevy::math::Vec2;
+use glam::Vec2;
 
 /// Край квартала, которому до нарисованного полотна осталась пара метров,
 /// дотягивается **под** асфальт; квартал в стороне остаётся на месте, и улица

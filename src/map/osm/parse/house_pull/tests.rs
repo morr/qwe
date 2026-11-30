@@ -4,7 +4,7 @@ use super::*;
 use crate::map::osm::MapData;
 use crate::map::osm::fixture::{Overpass, building, rect, residential_half, street};
 use crate::map::osm::model::sidewalk_band;
-use bevy::math::Vec2;
+use glam::Vec2;
 
 /// Дом, стеной заходящий на нарисованный тротуар улицы, отодвигается от неё
 /// целиком и тянет за собой соседей по ряду; дом в стороне, дом с общей

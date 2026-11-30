@@ -1,7 +1,7 @@
 //! Выпрямление косых домиков: криво обведённый четырёхугольник становится
 //! прямоугольником, кривая «Г» — «Г» из прямых углов ([`square_skewed_houses`]).
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use super::{vertex_key, vertex_uses};
 use crate::map::osm::buildings::SMALL_FOOTPRINT_MAX;

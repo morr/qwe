@@ -2,7 +2,7 @@
 //! этот модуль, а рисует её `map::trees`. Отделено от парсинга — с тегами
 //! Overpass посадка не связана ничем, кроме того, что работает по его выходу.
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use crate::map::osm::model::{
     MapData, PlantedTree, RowTrees, TreeRowLayout, TreeRowPlacement, distance_to_segment,

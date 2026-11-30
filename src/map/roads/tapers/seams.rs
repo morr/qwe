@@ -27,7 +27,7 @@
 //! узла из сети (`roads/network.rs`): полосу поворота, соосность двух плеч
 //! и радиус бордюра по классу дороги.
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use super::{Taper, Tapers};
 use crate::map::osm::{RoadClass, RoadLine};

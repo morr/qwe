@@ -2,7 +2,7 @@
 //! Париж — 27 000 зданий против 20 000 дорог, и линейный проход «для каждой
 //! грани найти ближайшую улицу» по времени не проходит.
 
-use bevy::math::{IVec2, Vec2};
+use glam::{IVec2, Vec2};
 
 use crate::map::grid::Grid;
 use crate::map::osm::model::{

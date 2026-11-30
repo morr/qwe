@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use super::{ALIGN_TRANSITION, PAIR_MIN, PAVED_MIN_GAP, PairRun, Pairs, TRAM_BED_MAX_GAP};
 use crate::map::geometry::distance_to_path;

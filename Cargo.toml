@@ -132,6 +132,10 @@ bincode = "1.3"
 # не выражается. Уже компилируется — bevy_ecs тянет его сам
 derive_more = { version = "2", default-features = false, features = ["deref", "deref_mut"] }
 earcutr = "0.5"
+# векторы разбора OSM и уличной сети: тот же glam 0.33, что тянет bevy 0.20, —
+# `Vec2` один на оба, отдельной копии в дереве нет. Набор берёт его напрямую,
+# а не через `bevy::math`: он готовится уехать в крейт разбора OSM без Bevy
+glam = "0.33"
 i_overlay = "9"
 # симплекс-шум под поле хвойных массивов (src/map/trees/conifer.rs)
 noise = "0.9"

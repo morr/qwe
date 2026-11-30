@@ -185,7 +185,7 @@ mod tests {
     use super::*;
     use crate::map::osm::AreaKind;
     use crate::map::osm::model::is_big_box;
-    use bevy::math::Vec2;
+    use glam::Vec2;
 
     fn building(outer: Vec<Vec2>, building_use: BuildingUse) -> PolyArea {
         PolyArea {

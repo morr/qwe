@@ -1,7 +1,7 @@
 //! Кварталы (`landuse`), дотянутые до нарисованных полотен дорог
 //! ([`pull_areas_to_roads`]), — вершину за вершиной, зеленью только наружу.
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use super::verges;
 use super::{LANDUSE_OVERLAP, Link, SIDEWALK_CELL};

@@ -6,7 +6,7 @@ use crate::map::osm::fixture::{Overpass, building, rect, square};
 use crate::map::osm::model::sidewalk_band;
 use crate::map::osm::model::{Highway, Pavement, PolyArea, STOREY_HEIGHT};
 use crate::map::roads::network::RoadNetwork;
-use bevy::math::Vec2;
+use glam::Vec2;
 
 /// `sidewalk=*` — стороны по ходу точек после разбора: `separate` и `no` —
 /// нет тротуара, уточнение по стороне сильнее общего тега, у `oneway=-1`

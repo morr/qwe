@@ -3,7 +3,7 @@ use super::super::fixtures::{CENTER, right_angles, skewed_house, window};
 use super::*;
 use crate::map::osm::MapData;
 use crate::map::osm::fixture::{Overpass, building, square};
-use bevy::math::Vec2;
+use glam::Vec2;
 
 /// Косо обведённый маленький дом выпрямляется в прямоугольник той же площади
 /// на том же месте, и вход с его вершины переезжает на угол прямоугольника.

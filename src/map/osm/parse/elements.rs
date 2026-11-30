@@ -1,7 +1,7 @@
 //! Элементная половина разбора: цикл по элементам Overpass
 //! ([`read_elements`]) и разбор нод.
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use crate::map::osm::contours::OsmContours;
 use crate::map::osm::model::{MapData, RoadNode, Structure, TreeNode, ring_vertex_mean};

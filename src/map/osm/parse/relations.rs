@@ -1,7 +1,7 @@
 //! Мультиполигоны: разбор relation ([`parse_relation`]), сборка его колец
 //! ([`assemble_rings`]) и общий сток площадей разбора ([`push_area`]).
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use crate::map::osm::model::{AreaKind, MapData, PolyArea, point_in_polygon};
 use crate::map::osm::overpass::{Element, GeoBounds, Member};

@@ -36,7 +36,7 @@
 mod cohorts;
 mod index;
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use self::cohorts::{cohort_of, entrance_count, equivalent_length, plan_sections};
 use self::index::{FootprintIndex, PassageIndex, RoadIndex, ring_is_ccw};

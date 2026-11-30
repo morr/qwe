@@ -1,6 +1,6 @@
 //! Пятно дома — как этот дом повёрнут и каких он размеров.
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use crate::map::geometry::min_area_rect;
 use crate::map::osm::PolyArea;

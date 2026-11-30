@@ -2,7 +2,7 @@ use super::super::fixtures::{CENTER, HALF, window};
 use super::*;
 use crate::map::osm::fixture::{Overpass, building, square};
 use crate::map::osm::model::{BuildingUse, Faith, Sacred, SacredForm};
-use bevy::math::Vec2;
+use glam::Vec2;
 
 /// Вера храма: по `religion` с `denomination`, а без них — по тегу здания.
 /// Колокольня — башня храма, барабан с `roof:shape=onion` — глава.

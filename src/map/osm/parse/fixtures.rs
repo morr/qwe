@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use super::{Pending, ReadReport, read_elements};
 use crate::map::osm::fixture::{Overpass, closed, square, street};

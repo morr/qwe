@@ -20,7 +20,7 @@
 //! остаётся: квартал, нарисованный до бордюра полосой в три метра, — газон
 //! между кромкой и тротуаром, так он и читается (Советская, та же витрина).
 
-use bevy::math::Vec2;
+use glam::Vec2;
 use i_overlay::core::fill_rule::FillRule;
 use i_overlay::core::overlay_rule::OverlayRule;
 use i_overlay::float::single::SingleFloatOverlay;

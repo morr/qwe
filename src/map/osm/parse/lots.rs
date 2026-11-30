@@ -23,7 +23,7 @@
 //! стоянку въезжают, и местам на ней не место, а проезд внутри площадки — её
 //! же асфальт, и без него она распадалась бы на полосы, куда ряд не встаёт.
 
-use bevy::math::Vec2;
+use glam::Vec2;
 use i_overlay::core::fill_rule::FillRule;
 use i_overlay::core::overlay_rule::OverlayRule;
 use i_overlay::float::simplify::SimplifyShape;

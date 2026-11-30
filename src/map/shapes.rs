@@ -16,7 +16,7 @@
 //! Словарь знает только точки: положить фигуру в меш — дело мешинга
 //! (`meshing::push_shape`).
 
-use bevy::math::Vec2;
+use glam::Vec2;
 use i_overlay::mesh::float::stroke::offset::StrokeOffset;
 use i_overlay::mesh::float::style::{LineCap, LineJoin, StrokeStyle};
 

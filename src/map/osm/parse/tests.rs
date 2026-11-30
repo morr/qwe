@@ -7,7 +7,7 @@ use crate::map::osm::MapData;
 use crate::map::osm::fixture::{Overpass, building, rect, residential_half, square, water_area};
 use crate::map::osm::model::Highway;
 use crate::map::osm::model::sidewalk_band;
-use bevy::math::Vec2;
+use glam::Vec2;
 
 #[test]
 fn parses_building_road_and_multipolygon() {

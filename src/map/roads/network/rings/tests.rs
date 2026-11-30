@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 use std::f32::consts::TAU;
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use super::super::RoadNodes;
 use super::{Rings, fit_rings};

@@ -4,8 +4,8 @@
 
 use std::borrow::Cow;
 
-use bevy::math::Vec2;
 use bevy::platform::collections::{HashMap, HashSet};
+use glam::Vec2;
 
 use super::{
     ALIGN_TRANSITION, PairRun, Pairs, RUN_BRIDGE, SIMPLIFY_TOLERANCE, facing_half, lay_median,

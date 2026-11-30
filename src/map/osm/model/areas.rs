@@ -309,7 +309,7 @@ fn pitch_label(kind: super::AreaKind) -> String {
 
 #[cfg(test)]
 mod tests {
-    use bevy::math::Vec2;
+    use glam::Vec2;
 
     use super::*;
 

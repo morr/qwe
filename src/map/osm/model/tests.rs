@@ -1,4 +1,4 @@
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use super::roads::{BRIDGE_CURB_RANGE, CASING_RANGE};
 use super::*;

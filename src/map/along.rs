@@ -18,7 +18,7 @@
 //! шага ([`densify`]) и торец с направлением наружу ([`tip_of`]). У каждого
 //! было по две-три копии в `roads/*`.
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use crate::map::osm::model::{closest_on_segment, distance_to_segment};
 

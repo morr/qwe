@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use super::{BUILDING_HEIGHT_RANGE, parse_measure};
 use crate::map::osm::model::{

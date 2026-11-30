@@ -2,7 +2,7 @@
 //! сборка колец мультиполигонов. Деревья по разобранной карте сажает
 //! `super::planting`.
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use crate::map::osm::model::{MapData, RoadShape, TrafficSide, TreeRowLayout};
 use crate::map::osm::overpass::{GeoBounds, LatLon, OverpassResponse};

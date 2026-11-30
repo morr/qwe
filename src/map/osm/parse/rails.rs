@@ -29,7 +29,7 @@
 //! в Берлине 37: концы путей у тупиков станции, которые смотрят друг на друга
 //! через платформу.
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use crate::map::geometry::segments_cross;
 use crate::map::grid::Grid;

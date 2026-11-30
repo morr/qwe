@@ -2,7 +2,7 @@ use super::fixtures::{HALF, corners, tags, window};
 use super::*;
 use crate::map::osm::fixture::Overpass;
 use crate::map::osm::model::{Highway, LaneTurn};
-use bevy::math::Vec2;
+use glam::Vec2;
 
 /// Арки в Туле размечены двумя разными тегами, а подземный туннель —
 /// третьим, и он аркой быть не должен.

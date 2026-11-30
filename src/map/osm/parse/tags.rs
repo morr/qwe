@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::ops::RangeInclusive;
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use crate::map::osm::model::{
     AreaKind, FenceKind, Highway, KerbParking, LaneTurn, LotKind, Pavement, PitchKind, RailKind,

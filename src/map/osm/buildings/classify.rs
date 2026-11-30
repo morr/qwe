@@ -21,7 +21,7 @@
 //! содержимое; вера и форма храма живут в `BuildingUse::Church` и читаются
 //! владельцем (храмы слоя зданий).
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use super::HouseFootprint;
 use super::heights::inferred_height;

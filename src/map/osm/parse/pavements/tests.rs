@@ -2,7 +2,7 @@ use super::super::fixtures::{CENTER, window};
 use super::*;
 use crate::map::osm::fixture::{Overpass, rect, street};
 use crate::map::osm::model::Pavement;
-use bevy::math::Vec2;
+use glam::Vec2;
 
 /// Покрытие дорожки: `surface` решает сам, без него — вид дорожки, а голый
 /// `footway` — по окружению: в парке тропинка, во дворе асфальт. Улица поля

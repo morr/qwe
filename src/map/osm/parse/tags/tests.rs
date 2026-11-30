@@ -4,7 +4,7 @@ use crate::map::osm::fixture::{Overpass, closed, square};
 use crate::map::osm::model::{
     AreaKind, BuildingUse, Colours, Faith, Sacred, SacredForm, is_big_box,
 };
-use bevy::math::Vec2;
+use glam::Vec2;
 
 /// Храм, чья вера досталась ему от города без размеченных храмов.
 const WESTERN_CHURCH: BuildingUse = BuildingUse::Church(Sacred {

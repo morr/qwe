@@ -31,7 +31,7 @@
 //! пустой индекс нейтрален, и витрина `examples/demos/car_gallery`, у которой
 //! домов нет вовсе, строит ряды ровно как раньше.
 
-use bevy::math::Vec2;
+use glam::Vec2;
 
 use crate::map::grid::Grid;
 use crate::map::osm::PolyArea;

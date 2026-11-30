@@ -1,8 +1,8 @@
 //! Финишная половина разбора: доводочные проходы ([`finish_parse`]) и их
 //! помощники — утопленники, привязка разметанных дверей, ключ вершины.
 
-use bevy::math::Vec2;
 use bevy::platform::collections::{HashMap, HashSet};
+use glam::Vec2;
 
 use crate::map::cars::surroundings::Surroundings;
 use crate::map::osm::entrances::generate_entrances;

@@ -23,7 +23,7 @@ use std::f32::consts::{PI, TAU};
 use std::time::{Duration, Instant};
 
 use bevy::platform::collections::HashSet;
-use bevy::prelude::Vec2;
+use glam::Vec2;
 
 use super::super::{RoadNodes, node_key};
 use super::{Fitted, LEG_MAX, Ring, Tail, TailWalk, fit_rings};

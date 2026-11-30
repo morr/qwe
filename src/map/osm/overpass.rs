@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use bevy::math::{DVec2, Vec2};
+use glam::{DVec2, Vec2};
 use serde::{Deserialize, Serialize, Serializer};
 
 /// Гео-границы карты и локальная равнопромежуточная проекция:

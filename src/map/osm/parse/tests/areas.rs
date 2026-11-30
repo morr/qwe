@@ -5,7 +5,7 @@ use crate::map::osm::model::{
     AreaKind, FenceKind, PitchKind, RoadAreaKind, RoadNodeKind, StructureKind, WaterKind,
     distance_to_segment,
 };
-use bevy::math::Vec2;
+use glam::Vec2;
 
 #[test]
 fn parses_linear_waterways_and_keeps_riverbank_an_area() {
