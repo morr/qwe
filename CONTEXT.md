@@ -467,9 +467,14 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   then **cut out by area** (`parse/verges.rs`). Render-only in effect.
 - **Lot paved to its roads** (`parse/lots.rs::pave_lots`) — a parking lot reaches its
   roads **as a polygon, not vertex by vertex**: lot and road bands are **closed** and
-  only the pieces lying **between the lot and a road** are kept; buildings, greenery,
+  only the pieces lying **between the lot and a road** are kept — and each kept piece
+  **holds on by an edge, not by a tangent point** (the corner rounding where a drive
+  enters the lot is not asphalt); buildings, greenery,
   water and fences are subtracted; **a fill thinner than `THIN_FILL_HALF_WIDTH` is
-  trimmed**; last, the lot steps back an **apron** from every house. **The pass reports
+  trimmed**; last, the lot steps back an **apron** from every house. **A lot lies on no
+  carriageway**: a ring that comes under a street's kerb is moved whole off the road to
+  the kerb (the sidewalk may stay under it), unless it lies on the road by more than
+  half its thickness — then it is a lane mapped on the road and stays. **The pass reports
   the two events apart** (`PavedLots { grown, trimmed }`). Lots are paved **across
   threads**. Detail — `parse-geometry.md`.
 - **Ground pocket** (`parse/pockets.rs::fill_ground_pockets`, `MapData::pockets`) — a

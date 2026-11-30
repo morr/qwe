@@ -663,3 +663,162 @@ fn an_underground_car_park_is_not_asphalt_over_the_lawn() {
     // контур ушёл дальше по цепочке и без `landuse` не нарисовался вовсе
     assert!(map.landuse.is_empty());
 }
+
+/// Стоянка, лежащая на проезжей части, уходит с неё всей — на глубину
+/// захода, а не подрезанная: полоса в один ряд тоньше глубины места ряд
+/// теряет. Тротуар под ней остаётся. А полоса, размеченная прямо на дороге
+/// (на полотне больше половины её толщины), лежит где лежала.
+#[test]
+fn a_lot_over_a_carriageway_steps_back_to_the_kerb() {
+    let streets = vec![street(
+        vec![
+            CENTER - Vec2::new(400.0, 0.0),
+            CENTER + Vec2::new(400.0, 0.0),
+        ],
+        8.0,
+    )];
+    let lot = |bottom: f32, top: f32| PolyArea {
+        kind: AreaKind::Parking(LotKind::Yard),
+        ..building(
+            rect(
+                CENTER + Vec2::new(-30.0, bottom),
+                CENTER + Vec2::new(30.0, top),
+            ),
+            Vec::new(),
+        )
+    };
+    // бордюр на y = 4; полоса 6 м заходит под него на 1.25 м
+    let mut strip = vec![lot(4.0 - 1.25, 4.0 - 1.25 + 6.0)];
+    pave(&streets, &[], &[], &mut strip);
+    let bottom = strip[0]
+        .outer
+        .iter()
+        .map(|p| p.y - CENTER.y)
+        .fold(f32::MAX, f32::min);
+    assert!(
+        (bottom - 4.0).abs() <= 0.05,
+        "нижняя кромка на {bottom:.2}, а не на бордюре"
+    );
+    assert_eq!(
+        strip[0]
+            .outer
+            .iter()
+            .map(|p| p.x)
+            .fold(f32::MAX, |low: f32, x: f32| low.min(x)),
+        CENTER.x - 30.0
+    );
+
+    let mut lane = vec![lot(1.0, 3.0)];
+    let before = lane[0].outer.clone();
+    pave(&streets, &[], &[], &mut lane);
+    assert_eq!(lane[0].outer, before, "полоса на дороге сдвинута");
+}
+
+/// Под полотном только кончик полосы — у более широкой секции улицы. Это не
+/// повод уводить весь стометровый контур в дома (Тула, стоянка 1507928019):
+/// отступает контур, лежащий на полотне заметной частью своего периметра.
+#[test]
+fn a_lot_whose_tip_only_touches_a_wider_street_stays() {
+    let streets = vec![
+        street(
+            vec![
+                CENTER - Vec2::new(400.0, 0.0),
+                CENTER + Vec2::new(400.0, 0.0),
+            ],
+            8.0,
+        ),
+        // та же улица западнее — шире, бордюр на y = 6, и кончается у торца
+        street(
+            vec![
+                CENTER - Vec2::new(400.0, 0.0),
+                CENTER - Vec2::new(31.0, 0.0),
+            ],
+            12.0,
+        ),
+    ];
+    let mut strip = vec![PolyArea {
+        kind: AreaKind::Parking(LotKind::Yard),
+        ..building(
+            rect(
+                CENTER + Vec2::new(-30.0, 5.0),
+                CENTER + Vec2::new(30.0, 11.0),
+            ),
+            Vec::new(),
+        )
+    }];
+    let before = strip[0].outer.clone();
+    pave(&streets, &[], &[], &mut strip);
+    assert_eq!(
+        strip[0].outer, before,
+        "кончик под полотном сдвинул всю полосу"
+    );
+}
+
+/// Угол, где проезд входит в стоянку, замыкание скругляет серпиком, а
+/// открытие оставляет от него круг, касающийся стоянки и проезда в точке.
+/// Точка касания — не примыкание: круга и его язычка под полотном нет.
+#[test]
+fn a_corner_rounding_where_a_drive_enters_is_not_asphalt() {
+    let drive = service(vec![
+        CENTER + Vec2::new(0.0, 10.0),
+        CENTER + Vec2::new(0.0, 80.0),
+    ]);
+    let half = drive.width / 2.0;
+    let mut parking = vec![lot_rect(-20.0, -10.0, 20.0, 10.0)];
+    pave(&[drive], &[], &[], &mut parking);
+    for at in [
+        Vec2::new(half + 1.2, 11.2),
+        Vec2::new(half + 0.2, 11.5),
+        Vec2::new(-half - 1.2, 11.2),
+        Vec2::new(-half - 0.2, 11.5),
+    ] {
+        assert!(
+            !point_in_area(CENTER + at, &parking[0]),
+            "асфальт у угла проезда в {at:?}"
+        );
+    }
+}
+
+/// Проезд, уходящий через кромку стоянки, не тянется за неё: проба идёт
+/// шагом 3 м, и последний шаг с серединой ещё на стоянке кончался торцом на
+/// тротуаре.
+#[test]
+fn a_drive_through_the_lot_edge_stops_at_the_edge() {
+    let drive = service(vec![
+        CENTER + Vec2::new(0.0, 40.0),
+        CENTER + Vec2::new(0.0, 10.0),
+    ]);
+    let mut parking = vec![lot_rect(-20.0, 12.0, 20.0, 30.0)];
+    pave(&[drive], &[], &[], &mut parking);
+    let bottom = parking[0]
+        .outer
+        .iter()
+        .map(|p| p.y - CENTER.y)
+        .fold(f32::MAX, f32::min);
+    assert!(
+        bottom >= 12.0 - 0.05,
+        "полоса проезда вышла за кромку до y = {bottom:.2}"
+    );
+}
+
+/// Проезд без тротуара — служебная дорога 4 м: его асфальт — тот же, что у
+/// стоянки.
+fn service(points: Vec<Vec2>) -> RoadLine {
+    RoadLine {
+        highway: crate::map::osm::Highway::Service,
+        ..crate::map::osm::fixture::parking_aisle(points)
+    }
+}
+
+fn lot_rect(left: f32, bottom: f32, right: f32, top: f32) -> PolyArea {
+    PolyArea {
+        kind: AreaKind::Parking(LotKind::Yard),
+        ..building(
+            rect(
+                CENTER + Vec2::new(left, bottom),
+                CENTER + Vec2::new(right, top),
+            ),
+            Vec::new(),
+        )
+    }
+}

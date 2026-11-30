@@ -271,8 +271,44 @@ passes are `parse-buildings.md`.
       wherever that edge met the lot's own there was a half-metre jog. The largest shape of lot ∪ pieces is
       the new outline, **holes included** — the island of a roundabout at the lot's edge
       stays ground.
-    - **The apron** (`Around::walls`, `BUILDING_APRON` 1 m) — last, and on every lot
-      whether it grew or not: **every** house near it, of any size, swollen by the apron
+    - **A kept piece holds on by an edge, never by a point** (`contact_run` +
+      `holds_by_an_edge`, `CONTACT_MIN` 1 m at `CONTACT_EPS` 0.05 m): the
+      longest run of the piece's edges lying on the lot's ring, or on the kerb
+      of a drive, must be at least that long **and at least the piece's own
+      thickness** (`strip_thickness`). A strip is longer than it is wide, and
+      its side along the lot is its long side; the closing rounds the reflex
+      corner where a drive enters the lot into a lobe, the opening (below)
+      reduces that lobe to its inscribed disc, and a disc's chord is shorter
+      than its thickness (0.95 m against 1.3 m; Tula, lot 1507928020 on
+      ulitsa Demonstratsii). Depth at the run's ends is no test — the closing
+      rounds every corner, so an honest strip tapers to nothing at its end
+      along the same arc. A run, not a sum: the disc touches the lot on one
+      side and the drive on another. The price is a neck narrower than ~3.25 m
+      along the lot's edge.
+      `a_corner_rounding_where_a_drive_enters_is_not_asphalt`.
+    - **A lot lies on no carriageway** (`Around::retreated`, before `grown`): a
+      ring whose vertices come under the kerb (`RoadLink::kerb`, streets only —
+      a drive's asphalt is the lot's own) is moved **whole** off the road, along the
+      road's normal, by its deepest penetration — never trimmed (a strip one stall
+      deep would lose its row: under `STALL_DEPTH_MIN`) and never pulled vertex by
+      vertex (the lesson of the removed vertex pull). A penetration past
+      `RETREAT_MAX` 2.5 m or past `RETREAT_SHARE` half the lot's thickness means
+      the lot is a lane mapped on the road and it stays where it lies. And the
+      ring must lie on the carriageway **along at least `RETREAT_EDGE` a quarter
+      of its perimeter** — edges with both ends under a kerb, each under its
+      own street segment: a strip whose tip alone comes under a wider street
+      section stays (Tula, lot 1507928019 — the tip pushed the whole 100 m
+      strip two metres into two houses, and the closing grew the east half
+      back as a separate band). The
+      sidewalk stays under the lot — that is where a quarter of every city's lot
+      outline lies already. Up to `RETREAT_ROUNDS` roads push it (a corner lot).
+      `a_lot_over_a_carriageway_steps_back_to_the_kerb`,
+      `a_lot_whose_tip_only_touches_a_wider_street_stays`.
+    - **A sandwiched drive stops at the asphalt** (`sandwiched`'s stroke ∩ lot ∪
+      kept): the probe walks in `ROAD_PIECE` steps, and the last step with its
+      middle still on the lot ended up to 3 m past the edge, a butt on the
+      street's sidewalk. `a_drive_through_the_lot_edge_stops_at_the_edge`.
+    - **The apron** (`Around::walls`, `BUILDING_APRON` 1 m) — last, and on every lot      whether it grew or not: **every** house near it, of any size, swollen by the apron
       and subtracted. OSM draws a lot overlapping a house or flush with its wall, and the
       closing pulls asphalt into the slit between them, so stalls stood in the wall.
       `KEEP_BUILDING_AREA` is a

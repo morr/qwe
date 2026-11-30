@@ -71,6 +71,29 @@ const ROAD_PIECE: f32 = 3.0;
 /// Насколько близко вершина добавленного куска к контуру площадки или к
 /// полотну дороги, чтобы считаться **касающейся** его, м.
 const TOUCH: f32 = 0.25;
+/// Длина ребра, которым добавленный асфальт примыкает к стоянке (или к её
+/// проезду), м: касание в одной точке — не примыкание. Замыкание скругляет
+/// внутренний угол, где проезд входит в стоянку, серпиком; открытие оставляет
+/// от него один вписанный круг, касающийся стоянки и проезда (Тула, стоянка
+/// 1507928020 у улицы Демонстрации). Кусок держится ребром — а ребро не
+/// короче [`strip_thickness`] самого куска ([`holds_by_an_edge`]).
+const CONTACT_MIN: f32 = 1.0;
+/// Насколько ребро может отстоять от контура, чтобы считаться лежащим на
+/// нём, м: офсет возвращён «туда-обратно», и совпадение — с точностью
+/// булевой операции. Круг радиусом 1.125 м отходит от касательной на столько
+/// уже через 0.33 м.
+const CONTACT_EPS: f32 = 0.05;
+/// Насколько стоянка может заходить под проезжую часть, чтобы её отодвинули
+/// (в метрах и в долях толщины): контур, лежащий в основном на полотне, —
+/// это полоса, размеченная прямо на дороге, её не трогают.
+const RETREAT_MAX: f32 = 2.5;
+const RETREAT_SHARE: f32 = 0.5;
+/// Какая доля периметра должна лежать под полотном, чтобы стоянку увести:
+/// один кончик полосы под более широкой секцией улицы — не повод сдвигать
+/// весь контур на сто метров в дома (Тула, стоянка 1507928019).
+const RETREAT_EDGE: f32 = 0.25;
+/// Сколько дорог подряд могут отодвинуть стоянку: у угловой их две.
+const RETREAT_ROUNDS: usize = 2;
 /// Насколько в сторону от кромки полотна ставится проба «лежит ли тут асфальт
 /// стоянки» ([`sandwiched`]), м.
 const BESIDE: f32 = 0.4;
@@ -227,6 +250,11 @@ struct Paved {
 /// площадок ([`in_parallel`]), так что от числа потоков ничего не зависит.
 pub(super) fn pave_lots(ctx: PaveLotsCtx<'_>) -> PavedLots {
     let around = Around::of(&ctx);
+    // отступ пишется в стоянку до мощения: мощение возвращает `None`, когда
+    // менять больше нечего, и сдвиг нельзя доверить его результату
+    for lot in ctx.parking.iter_mut() {
+        *lot = around.retreated(lot);
+    }
     let results: Vec<Option<Paved>> = in_parallel(&*ctx.parking, |lot| around.paved(lot));
 
     let mut paved = PavedLots::default();
@@ -358,6 +386,86 @@ impl<'a> Around<'a> {
     /// Оба события считаются порознь ([`PavedLots`]), и второе бывает без
     /// первого: дотягиваться не до чего, а отмостка всё равно отрезала от
     /// площадки кусок.
+    /// Стоянка, отодвинутая с проезжей части: контур, который маппер вёл по
+    /// реальному бордюру, а полотно по числу полос вышло шире, лежал на
+    /// полосе (Тула, стоянка 1507928020 у улицы Демонстрации — 1.25 м по всей
+    /// длине). Уходит **весь** и только от дороги, на глубину самого глубокого
+    /// захода: подрезать нельзя — у полосы в один ряд остаётся меньше глубины
+    /// места, и ряд пропадает; тянуть вершины по одной нельзя — кольцо
+    /// перестаёт быть гладким. Тротуар под стоянкой остаётся: так лежит
+    /// четверть контуров всех стоянок. Лежащая на полотне больше
+    /// [`RETREAT_SHARE`] своей толщины не трогается: это полоса, размеченная
+    /// прямо на дороге.
+    fn retreated(&self, lot: &PolyArea) -> PolyArea {
+        let mut shifted = lot.clone();
+        let ring = &lot.outer;
+        let thickness = strip_thickness(&lot.outer);
+        let centre = ring.iter().copied().sum::<Vec2>() / ring.len() as f32;
+        for _ in 0..RETREAT_ROUNDS {
+            let Some((by, normal)) = self.retreat_of(&shifted, centre, thickness * RETREAT_SHARE)
+            else {
+                break;
+            };
+            shifted.outer.iter_mut().for_each(|p| *p += by * normal);
+        }
+        shifted
+    }
+
+    /// Глубина захода под проезжую часть и нормаль её оси, направленная от
+    /// дороги к стоянке. `None` — захода нет, он больше `limit` или под
+    /// полотном лежит только кончик контура (меньше [`RETREAT_EDGE`] периметра).
+    fn retreat_of(&self, lot: &PolyArea, centre: Vec2, limit: f32) -> Option<(f32, Vec2)> {
+        let (low, high) = ring_bounds(&lot.outer);
+        let streets = self
+            .road_grid
+            .near(low, high)
+            .into_iter()
+            .map(|index| self.links[index])
+            .filter(|link| !link.drive)
+            .collect::<Vec<_>>();
+        let under = |point: &Vec2| {
+            streets
+                .iter()
+                .filter_map(|link| {
+                    let depth = link.kerb - distance_to_segment(*point, link.from, link.to);
+                    (depth > TOUCH && depth <= limit && depth <= RETREAT_MAX).then(|| {
+                        let mut normal = (link.to - link.from).perp().normalize_or_zero();
+                        if (centre - link.from).dot(normal) < 0.0 {
+                            normal = -normal;
+                        }
+                        (depth, normal)
+                    })
+                })
+                .max_by(|left, right| left.0.total_cmp(&right.0))
+        };
+        let depths: Vec<Option<(f32, Vec2)>> = lot.outer.iter().map(&under).collect();
+        // ребро лежит на полотне, когда под кромкой оба его конца — каждый
+        // под своим звеном улицы
+        let on_road = (0..lot.outer.len())
+            .filter_map(|index| {
+                let next = (index + 1) % depths.len();
+                let (Some(head), Some(tail)) = (depths[index], depths[next]) else {
+                    return None;
+                };
+                let deeper = if head.0 >= tail.0 { head } else { tail };
+                Some((lot.outer[index].distance(lot.outer[next]), deeper))
+            })
+            .collect::<Vec<_>>();
+        let perimeter: f32 = lot
+            .outer
+            .iter()
+            .enumerate()
+            .map(|(index, point)| point.distance(lot.outer[(index + 1) % depths.len()]))
+            .sum();
+        let covered: f32 = on_road.iter().map(|(length, _)| *length).sum();
+        (covered >= RETREAT_EDGE * perimeter).then(|| {
+            on_road
+                .into_iter()
+                .map(|(_, worst)| worst)
+                .max_by(|left, right| left.0.total_cmp(&right.0))
+        })?
+    }
+
     fn paved(&self, lot: &PolyArea) -> Option<Paved> {
         let grown = self.grown(lot);
         let shape: Shape = grown.clone().unwrap_or_else(|| area_contours(lot));
@@ -479,6 +587,7 @@ impl<'a> Around<'a> {
                 })
             };
             ring_area(&ring) >= MIN_PIECE_AREA
+                && holds_by_an_edge(shape, lot, &links)
                 && ring
                     .iter()
                     .any(|point| touches_lot(*point, lot) || on_road(point, true))
@@ -534,12 +643,23 @@ impl<'a> Around<'a> {
             return None;
         }
 
-        let mut whole: Vec<Contour> = lot_contours;
+        let mut whole: Vec<Contour> = lot_contours.clone();
         for piece in pieces.iter().filter(|piece| piece.drive) {
             // торец срезан: отрезок кончается там, где кончился асфальт по
             // сторонам, и скруглённый торец вылез бы за него — на тротуар улицы
             for run in sandwiched(piece, lot, &kept) {
-                whole.extend(stroke(&run, piece.width, LineCap::Butt, false));
+                // только по асфальту: проба идёт шагом в 3 м, и последний шаг
+                // с серединой ещё на стоянке кончается за её кромкой — на
+                // тротуар улицы торцом в 0.8 м (Тула, стоянка 1507928020)
+                let band = stroke(&run, piece.width, LineCap::Butt, false);
+                let mut asphalt = lot_contours.clone();
+                asphalt.extend(kept.iter().flatten().cloned());
+                whole.extend(
+                    vec![band]
+                        .overlay(&asphalt, OverlayRule::Intersect, FillRule::NonZero)
+                        .into_iter()
+                        .flatten(),
+                );
             }
         }
         // край заводится под полотно: лента рисуется по сглаженной оси, а зазор
@@ -679,6 +799,62 @@ fn sandwiched(piece: &RoadPiece, lot: &PolyArea, kept: &[Shape]) -> Vec<Vec<Vec2
 
 fn touches_lot(point: Vec2, lot: &PolyArea) -> bool {
     distance_to_outline(point, lot) <= TOUCH
+}
+
+/// Самая длинная цепочка подряд идущих рёбер кольца, обоими концами лежащих
+/// на контуре стоянки или на кромке её проезда, м, и с какого ребра она
+/// начинается. Цепочка, а не сумма: у круга, касающегося стоянки и проезда,
+/// два коротких касания по отдельным сторонам.
+fn contact_run(ring: &[Vec2], lot: &PolyArea, links: &[&RoadLink]) -> (f32, usize, usize) {
+    let attached = |point: &Vec2| {
+        distance_to_outline(*point, lot) <= CONTACT_EPS
+            || links.iter().any(|link| {
+                link.drive
+                    && distance_to_segment(*point, link.from, link.to) <= link.reach + CONTACT_EPS
+            })
+    };
+    let mut best: Option<(f32, usize, usize)> = None;
+    let (mut run, mut from) = (0.0, 0);
+    for (index, pair) in ring.windows(2).enumerate() {
+        if attached(&pair[0]) && attached(&pair[1]) {
+            if run == 0.0 {
+                from = index;
+            }
+            run += (pair[1] - pair[0]).length();
+            if best.is_none_or(|(longest, ..)| run > longest) {
+                best = Some((run, from, index + 1));
+            }
+        } else {
+            run = 0.0;
+        }
+    }
+    best.unwrap_or_default()
+}
+
+/// Держится ли кусок за стоянку ребром, а не касается в точке: цепочка
+/// рёбер на контуре не короче [`CONTACT_MIN`] **и не короче толщины самого
+/// куска** ([`strip_thickness`]). Полоса длиннее своей ширины, и сторона
+/// вдоль стоянки — её длинная сторона. Круг от скругления угла касается
+/// стоянки хордой, а хорда круга короче его толщины (0.95 м против 1.3 м).
+/// Мерять глубину на концах цепочки нельзя: замыкание скругляет углы, и у
+/// честной полосы толщина у торца сходит на нет по той же дуге.
+fn holds_by_an_edge(shape: &Shape, lot: &PolyArea, links: &[&RoadLink]) -> bool {
+    let Some(outer) = shape.first() else {
+        return false;
+    };
+    let ring = ring_of(outer);
+    let (run, ..) = contact_run(&ring, lot, links);
+    run >= CONTACT_MIN && run >= strip_thickness(&ring)
+}
+
+/// Толщина контура — `2 · площадь / периметр`: ширина полосы той же площади.
+fn strip_thickness(ring: &[Vec2]) -> f32 {
+    let perimeter: f32 = ring
+        .iter()
+        .enumerate()
+        .map(|(index, point)| (ring[(index + 1) % ring.len()] - point).length())
+        .sum();
+    2.0 * signed_ring_area(ring).abs() / perimeter.max(f32::EPSILON)
 }
 
 /// Идёт ли звено вдоль кармана: направление в пределах [`STREET_SIDE_ANGLE`]
