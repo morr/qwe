@@ -313,11 +313,12 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
     3.3 m) + a 0.5 m edge each side; a lone short jump is cut to its neighbours; a
     two-way way carries its **split** between the flows. **The only roads stage that
     moves the model** — the parse passes after it read the width.
-  - **Taper** (`map/roads/tapers.rs`) — where the way goes on with a different width, the
-    wider one starts at the narrower's width and widens over `RoadShape::taper` metres
-    per metre of difference; per side only the kerb with no other carriageway arm
-    narrows; **any node under the wedge reads the wedge's width there**; an obtuse
-    continuer **grows the mouth** instead (`tapers::widen_mouth`). Drawing only.
+  - **Taper** (`map/roads/tapers.rs`, the seam search in `tapers/seams.rs`) — where the way
+    goes on with a different width, the wider one starts at the narrower's width and widens
+    over `RoadShape::taper` metres per metre of difference; per side only the kerb with no
+    other carriageway arm narrows; **any node under the wedge reads the wedge's width
+    there**; an obtuse continuer **grows the mouth** instead (`tapers/seams.rs::widen_mouth`).
+    Drawing only.
   - **Street axis** (`map/roads/axis.rs`) — the drawn centerline of a whole street, not of
     a way: within the **curve tolerance** the street is simplified and each bend becomes
     an arc; a node shared with a third road stays exactly in place. Bridges, arches and

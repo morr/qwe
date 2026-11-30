@@ -18,8 +18,8 @@ use super::walls::Meadows;
 use super::{
     ROAD_COLOR, RoadReport, SIDEWALK_COLOR, VergeZoomBucket, aprons, bridges, corners, fill_color,
     fill_order, gores, is_carriageway, islands, junctions, lane_count, lots, medians, merges,
-    node_paint, paint, pockets, ribbon_lane, rings, road_lanes, scraps, tapers, tram_band, verges,
-    walls,
+    node_paint, paint, pockets, ribbon_lane, rings, road_lanes, scraps, taper_mesh, tapers,
+    tram_band, verges, walls,
 };
 use crate::map::meshing::{MeshBuilder, push_shape};
 use crate::map::osm::model::polyline_length;
@@ -561,7 +561,7 @@ impl<'s> RoadCommon<'s> {
                 fills.set_lanes(lanes);
                 push_street_fill(fills, body, road.width, color.to_linear(), breaks, trimmed);
                 fills.set_lanes(lanes);
-                tapers::push_asphalt(
+                taper_mesh::push_asphalt(
                     fills,
                     &wedges,
                     &drawn,

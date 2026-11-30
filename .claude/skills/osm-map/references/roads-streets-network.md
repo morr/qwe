@@ -98,7 +98,7 @@ axis prepares straight edges for in `roads-corners.md`.
     move (`meshing/tests.rs::a_taper_meets_the_body_cut_just_past_a_vertex`).
     **The taper is per side** (`Taper::sides`, `[left, right]` along the way's points):
     at a pure seam both kerbs narrow; at a junction only the kerb with **no other
-    carriageway arm on it** (`tapers::free_sides` — every `RoadClass::Street` road in the
+    carriageway arm on it** (`tapers/seams.rs::free_sides` — every `RoadClass::Street` road in the
     node, one arm per vertex it has there, so a crossing road covers both sides; a footway
     covers nothing, its layer hides no step). The side with the
     arm keeps its full width up to the node, as before: the joining road's asphalt and
@@ -114,7 +114,7 @@ axis prepares straight edges for in `roads-corners.md`.
     narrowing taper ate a lane off the mouth and
     halved the axis into a single tail, and standing it down left the wide
     kerb a straight butt at full width. So the seam's narrow way **and** the
-    obtuse continuer each take a **counter-taper** (`tapers::widen_mouth`): they start at
+    obtuse continuer each take a **counter-taper** (`tapers/seams.rs::widen_mouth`): they start at
     the seam with the wide way's section and shed to their own over the taper length,
     only on the side facing the wide way (the other side belongs to a different corner —
     a nose, a joining arc). `Taper::seam` names the road whose section stands at the

@@ -316,7 +316,7 @@ on is `roads-markings.md` (**Markings**), the leading roads whose ruts run throu
   Pinned by `roads/bridges/tests.rs::an_approach_sidewalk_runs_under_a_kinked_deck_head` and
   `no_ground_shows_between_a_kinked_approach_and_the_deck_head`.
   **A deck takes a taper** at a seam with a lane change like any seam
-  (`tapers::takes_taper` excludes arches only): the fill runs through `tapers::split`, the
+  (`tapers/seams.rs::takes_taper` excludes arches only): the fill runs through `tapers::split`, the
   wedges go into `Bridges::fills` with the lane frame, and the curb narrows with it
   (`push_deck`'s `wedges`, `push_taper_sided`) — before, the width jumped at the head,
   covered by the deck's half-disc (2 lanes on the ground, 3 on the bridge). The price: in

@@ -30,7 +30,7 @@ use super::ribbons::push_sidewalk_to_seams;
 use super::rings::ApproachBand;
 use super::ruts::LaneRuts;
 use super::{RoadStyle, SIDEWALK_COLOR};
-use super::{bridges, footbridge, road_lanes, tapers};
+use super::{bridges, footbridge, road_lanes, taper_mesh, tapers};
 use crate::map::along::cut;
 use crate::map::meshing::{Break, LaneFrame, MeshBuilder};
 use crate::map::osm::model::polyline_length;
@@ -281,7 +281,7 @@ impl<'a, 'm> RibbonLane<'a, 'm> {
                     });
                 }
                 // клин тротуара — по сторонам, как у асфальта (`roads/tapers.rs`)
-                tapers::push_sidewalks(
+                taper_mesh::push_sidewalks(
                     &mut part.sidewalks,
                     &wedges,
                     self.drawn,
@@ -359,7 +359,7 @@ impl<'a, 'm> RibbonLane<'a, 'm> {
                 ),
             }
             fill.set_lanes(lanes);
-            tapers::push_asphalt(
+            taper_mesh::push_asphalt(
                 fill,
                 &wedges,
                 self.drawn,
