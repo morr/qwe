@@ -3,8 +3,7 @@
 //! методика замера по пяти городам — в шапке родителя и в доке скилла
 //! `osm-map`, `references/entrances.md`.
 
-use crate::map::osm::model::BuildingUse;
-use crate::settings::STOREY_HEIGHT;
+use crate::map::osm::model::{BuildingUse, STOREY_HEIGHT};
 
 /// Границы длины здания, м — главная ось когорт. Именно длина, а не площадь,
 /// отвечает на вопрос «сколько подъездов»: внутри одной полосы площади длина

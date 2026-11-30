@@ -11,7 +11,7 @@ pass order, how a parse is tested — is `parse-seam.md`; the geometry passes ar
 
 - **Building height** (`parse/tags.rs::building_height`) — metres, from two *independent*
   branches of OSM data that almost never co-occur: `height` verbatim, or else
-  `building:levels` + `roof:levels` × `settings::STOREY_HEIGHT` (3 m). `parse_measure` handles
+  `building:levels` + `roof:levels` × `model::STOREY_HEIGHT` (3 m, beside `PolyArea`). `parse_measure` handles
   the tag-value zoo — `12`, `12.5`, `12,5`, `12 m`, `3;4`, `40'6"`. Anything outside
   `BUILDING_HEIGHT_RANGE` (2–600 m) counts as *no tag*: OSM carries both `height=0` and
   order-of-magnitude typos. `None` is normal, not an error — and it is the majority in

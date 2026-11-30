@@ -20,8 +20,8 @@
 
 use super::HouseFootprint;
 use super::classify::{BuildingKind, Shape, classify};
+use crate::map::osm::model::STOREY_HEIGHT;
 use crate::map::osm::{BuildingUse, PolyArea, Sacred, SacredForm};
-use crate::settings::STOREY_HEIGHT;
 
 /// Гараж — одна коробка в один этаж, и никакого разброса: ряды гаражных
 /// боксов на снимке все одной высоты.

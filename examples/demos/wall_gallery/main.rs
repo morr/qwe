@@ -86,9 +86,9 @@ use qwe::map::buildings::material::{
 };
 use qwe::map::buildings::{RoofShape, lift_of, push_house, wall_of};
 use qwe::map::osm::entrances::generate_entrances;
+use qwe::map::osm::model::STOREY_HEIGHT;
 use qwe::map::osm::{AreaKind, BuildingUse, Colours, Faith, MapData, PolyArea, Sacred, SacredForm};
 use qwe::map::{GROUND_COLOR, MeshBuilder, RoofStyle, SunOnMap, SunStyle, apply_sun};
-use qwe::settings::STOREY_HEIGHT;
 use qwe::ui::knob::AddKnobsExt;
 use qwe::ui::{PANEL_WIDTH_PX, UI_SCREEN_EDGE_PX_OFFSET};
 

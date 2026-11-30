@@ -33,10 +33,10 @@ const LAYERS_WALLS_SOURCE: &str = include_str!("../../../src/map/buildings/layer
 /// а стена читает её той же константой.
 const CLASSIFY_SOURCE: &str = include_str!("../../../src/map/osm/buildings/classify.rs");
 
-/// Высота этажа лежит не в правилах облицовки, а среди общих единиц: по ней
-/// парсер переводит `building:levels` в метры, а стена переводит обратно, и
-/// объявлена она поэтому одна на всех (`settings.rs`). Читается так же.
-const SETTINGS_SOURCE: &str = include_str!("../../../src/settings.rs");
+/// Высота этажа лежит не в правилах облицовки, а в модели карты: по ней парсер
+/// переводит `building:levels` в метры, а стена переводит обратно, и объявлена
+/// она поэтому одна на всех (`map/osm/model/features.rs`). Читается так же.
+const MODEL_SOURCE: &str = include_str!("../../../src/map/osm/model/features.rs");
 
 /// Заголовок стенной половины шейдера. Зеркало того же разреза в
 /// `roof_gallery/constants.rs`: та витрина берёт всё **до** него, эта — всё
@@ -54,8 +54,8 @@ pub(crate) fn shader_constants() -> Vec<(&'static str, &'static str)> {
 }
 
 /// Пороги, по которым стене достаются балконы, и метрика ячейки — из
-/// `layers.rs`, классификатора зданий и `settings.rs`. Без них картинка не отвечает на
-/// «почему на этом доме их нет».
+/// `layers.rs`, классификатора зданий и модели карты. Без них картинка не
+/// отвечает на «почему на этом доме их нет».
 pub(crate) fn rule_constants() -> Vec<(&'static str, &'static str)> {
     const SHOWN: [&str; 4] = [
         "PANEL_WIDTH",
@@ -67,7 +67,7 @@ pub(crate) fn rule_constants() -> Vec<(&'static str, &'static str)> {
         .lines()
         .chain(LAYERS_WALLS_SOURCE.lines())
         .chain(CLASSIFY_SOURCE.lines())
-        .chain(SETTINGS_SOURCE.lines())
+        .chain(MODEL_SOURCE.lines())
         .filter_map(|line| parse_const(line, ": f32 = "))
         .filter(|(name, _)| SHOWN.contains(name))
         .collect()

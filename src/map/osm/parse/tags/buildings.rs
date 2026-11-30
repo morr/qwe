@@ -7,10 +7,9 @@ use bevy::prelude::*;
 
 use super::{BUILDING_HEIGHT_RANGE, parse_measure};
 use crate::map::osm::model::{
-    AreaKind, BIG_BOX_MAX_HEIGHT, BIG_BOX_MAX_LEVELS, BuildingUse, Colours, Faith, Rgb, Sacred,
-    SacredForm, is_big_box_shape,
+    AreaKind, BIG_BOX_MAX_HEIGHT, BIG_BOX_MAX_LEVELS, BuildingUse, Colours, Faith, Rgb,
+    STOREY_HEIGHT, Sacred, SacredForm, is_big_box_shape,
 };
-use crate::settings::STOREY_HEIGHT;
 
 /// Назначение здания по `building=*`. Когда значение вне словаря — прежде
 /// всего `yes` (в Туле 4004 из 7465), но и любое другое, скажем

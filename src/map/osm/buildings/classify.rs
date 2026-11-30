@@ -26,10 +26,9 @@ use bevy::math::Vec2;
 use super::HouseFootprint;
 use super::heights::inferred_height;
 use crate::map::geometry::min_area_rect;
-use crate::map::osm::model::{is_big_box, is_fortress_tower, signed_ring_area};
+use crate::map::osm::model::{STOREY_HEIGHT, is_big_box, is_fortress_tower, signed_ring_area};
 use crate::map::osm::{AreaKind, BuildingUse, PolyArea, Sacred, SacredForm};
 use crate::map::seed::seed_from_point;
-use crate::settings::STOREY_HEIGHT;
 
 /// Чем здание оказалось, когда все развилки разобраны.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -20,8 +20,8 @@ pub(crate) use areas::lower;
 pub use areas::{AreaHit, AreaLayer, AreaLayerDesc, AreaTag};
 pub use features::{
     AreaKind, BuildingUse, Colours, Faith, FenceKind, FenceLine, LotKind, PipeLine, PitchKind,
-    PolyArea, RailKind, RailLine, Rgb, Sacred, SacredForm, ServiceTrack, Structure, StructureKind,
-    WallLine, WaterKind, WaterLine, srgba_of, water_line_caps,
+    PolyArea, RailKind, RailLine, Rgb, STOREY_HEIGHT, Sacred, SacredForm, ServiceTrack, Structure,
+    StructureKind, WallLine, WaterKind, WaterLine, srgba_of, water_line_caps,
 };
 pub use geometry::{
     BIG_BOX_AREA_MIN, BIG_BOX_MAX_HEIGHT, BIG_BOX_MAX_LEVELS, closest_on_segment, distance_to_area,

@@ -4,9 +4,8 @@ use super::super::verges;
 use super::*;
 use crate::map::osm::fixture::{Overpass, building, rect, square};
 use crate::map::osm::model::sidewalk_band;
-use crate::map::osm::model::{Highway, Pavement, PolyArea};
+use crate::map::osm::model::{Highway, Pavement, PolyArea, STOREY_HEIGHT};
 use crate::map::roads::network::RoadNetwork;
-use crate::settings::STOREY_HEIGHT;
 use bevy::math::Vec2;
 
 /// `sidewalk=*` — стороны по ходу точек после разбора: `separate` и `no` —
