@@ -5,7 +5,7 @@
 
 use bevy::prelude::*;
 
-use crate::map::meshing::geometry::ARC_TOLERANCE;
+use crate::map::geometry::ARC_TOLERANCE;
 
 /// Максимальное удлинение стыка ленты относительно полуширины. Контур кроны
 /// полон почти встречных рёбер (впадины между фестонами), и там miter уходит

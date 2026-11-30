@@ -13,7 +13,8 @@
 
 use bevy::prelude::*;
 
-use crate::map::meshing::{MeshBuilder, min_area_rect};
+use crate::map::geometry::min_area_rect;
+use crate::map::meshing::MeshBuilder;
 use crate::map::osm::model::signed_ring_area;
 use crate::map::osm::{AreaKind, PitchKind, PolyArea};
 

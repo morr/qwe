@@ -10,7 +10,7 @@ use super::super::{
 };
 use super::RING_KERB_LINE;
 use super::*;
-use crate::map::meshing::distance_to_path;
+use crate::map::geometry::distance_to_path;
 use crate::map::osm::fixture::street;
 use crate::map::osm::{AreaKind, Highway, MapData, PolyArea, RoadLine, fixture};
 

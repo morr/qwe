@@ -1,7 +1,7 @@
 use bevy::prelude::*;
 
 use crate::map::along::{arclengths, nearest_on_path, place_on_path};
-use crate::map::meshing::arc_steps;
+use crate::map::geometry::arc_steps;
 use crate::map::osm::model::closest_on_segment;
 
 use super::{Arm, MIN_RADIUS, NOSE_SETTLE, NOSE_STEP, NOSE_THIN, NOSE_WINDOW, OVERLAP};

@@ -8,7 +8,7 @@ use super::{
     ROW_BLOCK, STALL_DEPTH, STALL_DEPTH_MIN, STALL_WIDTH, STRIP_MARGIN, Stall, Surroundings,
     axis_bounds, fits, fits_box, reachable,
 };
-use crate::map::meshing::{equivalent_width, ring_perimeter};
+use crate::map::geometry::{equivalent_width, ring_perimeter};
 use crate::map::osm::model::{AreaKind, LotKind, PolyArea, TrafficSide, signed_ring_area};
 
 /// Выдуманная раскладка: ряды вдоль самой длинной стороны контура. Полоса в
@@ -124,7 +124,7 @@ fn thickness(ring: &[Vec2]) -> f32 {
 }
 
 /// Ширина полосы — короткая сторона прямоугольника с той же площадью и тем же
-/// периметром ([`crate::map::meshing::equivalent_width`]). [`thickness`] её
+/// периметром ([`crate::map::geometry::equivalent_width`]). [`thickness`] её
 /// занижает на торцах (у 4 × 60 м — 3.75), а ряд
 /// вдоль бордюра встаёт по середине полосы, и на четверть метра мимо — это
 /// машина, торчащая из кармана.

@@ -232,18 +232,18 @@ fn an_arrow_follows_its_lane_on_a_curved_approach() {
     let (turns, _) = turns_of(vec![main, side(Highway::Residential)], TrafficSide::Right);
     assert_eq!(turns.arrows.len(), 2);
     for arrow in &turns.arrows {
-        let offset = crate::map::meshing::distance_to_path(arrow.at, &path);
+        let offset = crate::map::geometry::distance_to_path(arrow.at, &path);
         let (along, total) = crate::map::along::arclengths(&arrow.back);
         assert!(
             total >= 25.0,
             "ось полосы короче двадцати пяти метров: {total}"
         );
         let (far, _) = crate::map::along::place_on_path(&arrow.back, &along, 25.0).unwrap();
-        let drift = crate::map::meshing::distance_to_path(far, &path) - offset;
+        let drift = crate::map::geometry::distance_to_path(far, &path) - offset;
         assert!(drift.abs() < 0.2, "стрелка ушла с полосы на {drift} м");
         // прямая от кромки в тех же 25 м ушла бы на метры
         let straight = arrow.at - arrow.travel.normalize() * 25.0;
-        let off = crate::map::meshing::distance_to_path(straight, &path) - offset;
+        let off = crate::map::geometry::distance_to_path(straight, &path) - offset;
         assert!(off.abs() > 2.0, "{off}");
     }
 }

@@ -524,7 +524,7 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
     beside the first. The sweep is the Minkowski sum of the ribbon with `[0, offset]`, so the shadow
     starts **under** the fence. The ribbon is not convex, so it is swept piecewise: each
     link's rectangle and each vertex's octagon (the `Round` joins and caps the ribbon is
-    drawn with) through **`meshing::sweep_convex`** — the cars' hull walk, lifted out of
+    drawn with) through **`geometry::sweep_convex`** — the cars' hull walk, lifted out of
     `cars/body.rs` when this became its second caller. It is swept at the **drawn** width
     of the bucket: a fence parallel to the light casts a shadow exactly as wide as the line.
   - **The sweeps are unioned** (`i_overlay`, `simplify_shape` NonZero), unlike the cars'.

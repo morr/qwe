@@ -368,7 +368,7 @@ going through the curb pin tests
   want a different row shape — a row for any of them is a `measure_*` plus a `row(...)`
   line in the bench.
 - **Merged meshes** (`map/meshing.rs` — `MeshBuilder` and its core push/coords
-  impl, plus subjects `map/meshing/{walls,chunks,ribbon,paint,geometry}.rs` (the
+  impl, plus subjects `map/meshing/{walls,chunks,ribbon,paint}.rs` (the
   wall frame types, chunk assembly — a second `impl MeshBuilder` block, the
   ribbon-laying impl with its own `ribbon/{profile,geometry}` — break profiles
   and path geometry —, paint strips, free geometry) and `map/spawn.rs`;

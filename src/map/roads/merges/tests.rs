@@ -181,7 +181,7 @@ fn each_outer_kerb_runs_into_the_kerb_of_the_continuation() {
     let far = bands[0].asphalt.len() / 2 - 1;
     let path = &paths[0];
     let edge = bands[0].asphalt[far];
-    let axis = crate::map::meshing::distance_to_path(edge, path);
+    let axis = crate::map::geometry::distance_to_path(edge, path);
     assert!((axis - narrow).abs() < 0.05, "{axis}");
 }
 

@@ -1,4 +1,5 @@
 use super::*;
+use crate::map::geometry::distance_to_path;
 
 #[test]
 fn polygon_with_hole_triangulates() {
@@ -632,14 +633,6 @@ fn a_break_on_the_closing_link_is_found() {
         inside < 0.0,
         "внутри разрыва «до разрыва» отрицательна, а вышло {inside}"
     );
-}
-
-#[test]
-fn arc_steps_scale_with_radius() {
-    // допуск на стрелку хорды один, поэтому широкой дороге нужно больше хорд
-    assert!(arc_steps(8.0, PI) > arc_steps(1.75, PI));
-    assert_eq!(arc_steps(0.0, PI), 1);
-    assert!(arc_steps(1000.0, PI) <= MAX_ARC_STEPS);
 }
 
 /// Квадрат 20 × 20 с обходом против часовой стрелки.

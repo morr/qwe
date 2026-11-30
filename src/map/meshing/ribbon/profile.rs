@@ -4,7 +4,7 @@
 
 use bevy::prelude::*;
 
-use crate::map::meshing::geometry::{arclengths, project_onto_path};
+use crate::map::geometry::{arclengths, project_onto_path};
 use crate::map::meshing::{Break, RibbonBreaks};
 
 use super::FAR_FROM_BREAKS;

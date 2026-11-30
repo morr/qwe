@@ -27,8 +27,9 @@ use i_overlay::float::single::SingleFloatOverlay;
 
 use super::LANDUSE_OVERLAP;
 use crate::map::along::{arclengths, densify, place_on_path};
+use crate::map::geometry::ring_perimeter;
 use crate::map::grid::Grid;
-use crate::map::meshing::{miter_offsets, ring_perimeter};
+use crate::map::meshing::miter_offsets;
 use crate::map::osm::model::{
     MapData, PolyArea, RoadLine, SidewalkSide, closest_on_segment, paved_verge, ring_area,
     sidewalk_band,

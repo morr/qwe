@@ -156,7 +156,7 @@ pub fn is_fortress_tower(area: &PolyArea) -> bool {
     if area.kind != AreaKind::Kremlin || !area.holes.is_empty() || area.outer.len() < 3 {
         return false;
     }
-    let perimeter = crate::map::meshing::ring_perimeter(&area.outer);
+    let perimeter = crate::map::geometry::ring_perimeter(&area.outer);
     perimeter > 0.0
         && ring_area(&area.outer) / (perimeter * perimeter) >= FORTRESS_TOWER_COMPACTNESS_MIN
 }

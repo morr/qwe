@@ -7,22 +7,12 @@ use bevy::mesh::{Indices, MeshVertexAttribute, VertexFormat};
 use bevy::prelude::*;
 use bevy::render::render_resource::PrimitiveTopology;
 
-#[cfg(test)]
-use std::f32::consts::PI;
-
 mod chunks;
-mod geometry;
 mod paint;
 mod ribbon;
 mod walls;
 
 pub(crate) use self::chunks::sorted_by_cell;
-#[cfg(test)]
-pub(crate) use self::geometry::distance_to_path;
-#[cfg(test)]
-use self::geometry::{ARC_TOLERANCE, MAX_ARC_STEPS};
-pub(crate) use self::geometry::{arc_steps, equivalent_width, ring_perimeter};
-pub use self::geometry::{min_area_rect, sweep_convex};
 #[cfg(test)]
 use self::ribbon::FAR_FROM_BREAKS;
 pub use self::ribbon::RibbonShape;
@@ -33,6 +23,8 @@ pub use self::ribbon::geometry::{
 pub use self::ribbon::profile::{break_distances, break_profile, to_break_beyond};
 use self::walls::Frame;
 pub use self::walls::{WallFrame, WallMark};
+#[cfg(test)]
+use crate::map::geometry::ARC_TOLERANCE;
 use crate::map::shapes::{Shape, ring_of};
 
 /// Локальные координаты ленты для шейдера поверхностей (`map::surface`), в

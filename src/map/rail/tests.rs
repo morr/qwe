@@ -1,6 +1,6 @@
 use super::*;
 use crate::camera::{MAX_ZOOM, MIN_ZOOM};
-use crate::map::meshing::distance_to_path;
+use crate::map::geometry::distance_to_path;
 use crate::map::osm::fixture;
 
 /// Ширины балласта из OSM (`osm/parse/tags.rs`): магистральный путь,

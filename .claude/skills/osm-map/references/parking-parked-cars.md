@@ -198,7 +198,7 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
 ## The drawing
 
 - **The shadow is a swept silhouette, the way a building's is** (`body::push_shadow` +
-  `meshing::sweep_convex`, shared with the fences) — the hull of the outline and the
+  `geometry::sweep_convex`, shared with the fences) — the hull of the outline and the
   outline moved by the light, i.e. the Minkowski sum with the segment `[0, offset]`,
   so the shadow starts **under** the car and runs out from beneath it. What stood here
   before was the silhouette *translated* by the same offset, and at a low sun that

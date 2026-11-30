@@ -11,7 +11,8 @@ use super::{
     ROOF_PITCH, ROOF_RISE_MAX, bounding_rect, overhang, pitched_rise, rect_area, ridge_rise,
     shape_seed, slope_tone,
 };
-use crate::map::meshing::{merge_close_points, min_area_rect};
+use crate::map::geometry::min_area_rect;
+use crate::map::meshing::merge_close_points;
 use crate::map::osm::buildings::{BuildingClass, SHED_FOOTPRINT_MAX};
 use crate::map::osm::model::signed_ring_area;
 use crate::map::osm::{BuildingUse, PolyArea};

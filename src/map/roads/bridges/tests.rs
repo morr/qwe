@@ -6,7 +6,7 @@ use super::super::{
     mesh_roads,
 };
 use super::*;
-use crate::map::meshing::distance_to_path;
+use crate::map::geometry::distance_to_path;
 use crate::map::osm::model::Pavement;
 use crate::map::osm::{Highway, MapData, RoadLine, fixture};
 use crate::map::roads::push_ribbon;

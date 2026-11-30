@@ -36,7 +36,8 @@ use std::sync::LazyLock;
 use bevy::prelude::*;
 
 use crate::map::SHADOW_COLOR;
-use crate::map::meshing::{MeshBuilder, sweep_convex};
+use crate::map::geometry::sweep_convex;
+use crate::map::meshing::MeshBuilder;
 use crate::map::shadow;
 
 /// Тип кузова. Доли в списке — то, как часто он встречается во дворе

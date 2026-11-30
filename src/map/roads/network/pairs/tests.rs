@@ -3,8 +3,8 @@ use std::borrow::Cow;
 use bevy::prelude::*;
 
 use super::{ALIGN_TRANSITION, PAIR_MIN, PAVED_MIN_GAP, PairRun, Pairs, TRAM_BED_MAX_GAP};
+use crate::map::geometry::distance_to_path;
 use crate::map::meshing::MeshBuilder;
-use crate::map::meshing::distance_to_path;
 use crate::map::osm::fixture;
 use crate::map::osm::fixture::{rail, street};
 use crate::map::osm::model::RoadShape;

@@ -11,6 +11,9 @@ pub mod cars;
 mod ease;
 mod fences;
 pub mod footprint;
+// свободная геометрия над точками: её читают и сборщик мешей, и модель с
+// разбором, а она не знает ни тех, ни других
+mod geometry;
 // виден всему крейту ради `navigation/navmesh.rs`: лента моста индексируется
 // той же сеткой, что и всё на карте. Не `pub`, в отличие от соседей выше и
 // ниже: у тех потребитель снаружи крейта (витрины, офлайн-аудит), а у сетки
@@ -67,11 +70,12 @@ pub use self::rail::measure_rails;
 pub use self::roads::measure_roads;
 pub use self::spawn::measure_surfaces;
 pub use self::tram::measure_tram;
+// `min_area_rect` наружу — витринам кровель, которые меряют план дома тем же
+// прямоугольником, что и игра (`roof_gallery`)
+pub use self::geometry::min_area_rect;
 // `RibbonCap`/`RibbonJoin` наружу — витринам, которые кладут ленту сами
 // (`car_gallery` рисует под рядами саму проезжую часть)
-pub use self::meshing::{
-    MeshBuilder, RibbonCap, RibbonJoin, merge_close_points, min_area_rect, miter_offsets,
-};
+pub use self::meshing::{MeshBuilder, RibbonCap, RibbonJoin, merge_close_points, miter_offsets};
 pub use self::osm::{TREE_DENSITY_MAX, TreeRowPlacement};
 // `ROAD_COLOR` наружу по той же причине: ряд машин витрины обязан стоять на
 // том же асфальте, что в городе

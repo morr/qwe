@@ -2,7 +2,7 @@
 
 use bevy::math::Vec2;
 
-use crate::map::meshing::min_area_rect;
+use crate::map::geometry::min_area_rect;
 use crate::map::osm::PolyArea;
 
 /// Пятно дома: минимальный по площади описанный прямоугольник его внешнего

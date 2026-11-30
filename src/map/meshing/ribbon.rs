@@ -16,8 +16,8 @@ use self::geometry::{
     miter_offsets, ribbon_merge_distance,
 };
 use self::profile::GapProfile;
-use super::geometry::{arc_steps, arclengths, ring_perimeter, signed_area};
 use super::{LaneFrame, MeshBuilder, RibbonBreaks, RibbonCap, RibbonJoin};
+use crate::map::geometry::{arc_steps, arclengths, ring_perimeter, signed_area};
 
 /// Кайма контура ([`MeshBuilder::push_inset_band`]) не шире этой доли его
 /// толщины (`площадь / периметр`): у полосы толщина — половина ширины, и кайма

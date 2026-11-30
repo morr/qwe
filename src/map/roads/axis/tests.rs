@@ -1,5 +1,5 @@
 use super::*;
-use crate::map::meshing::distance_to_path;
+use crate::map::geometry::distance_to_path;
 use crate::map::osm::fixture::street;
 use crate::map::shapes::is_ring;
 

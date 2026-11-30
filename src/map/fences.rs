@@ -32,7 +32,8 @@ use std::time::{Duration, Instant};
 
 use crate::map::SunOnMap;
 use crate::map::footprint::{BridgeDecks, fence_gaps, fence_pieces};
-use crate::map::meshing::{MeshBuilder, RibbonCap, RibbonJoin, sweep_convex};
+use crate::map::geometry::sweep_convex;
+use crate::map::meshing::{MeshBuilder, RibbonCap, RibbonJoin};
 use crate::map::osm::{FenceKind, FenceLine, MapData, RoadLine};
 use crate::map::prepare::PreparedMeshes;
 use crate::map::shadow;

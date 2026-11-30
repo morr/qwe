@@ -33,7 +33,8 @@
 use bevy::prelude::*;
 
 use super::{HouseFootprint, shade_by_light};
-use crate::map::meshing::{merge_close_points, miter_offsets, ring_perimeter};
+use crate::map::geometry::ring_perimeter;
+use crate::map::meshing::{merge_close_points, miter_offsets};
 use crate::map::osm::buildings::BuildingClass;
 use crate::map::osm::model::{distance_to_segment, signed_ring_area};
 use crate::map::osm::{AreaKind, BuildingUse, PolyArea};
