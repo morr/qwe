@@ -189,6 +189,82 @@ fn the_road_predicate_lattice_answers_by_kind() {
     }
 }
 
+/// Закон стоянки у бордюра — [`kerb_parking`] по тегу или по классу улицы: на
+/// магистрали машина на полосе мешает движению, и её место в кармане, если
+/// есть тротуар, в который его врезать; на жилой улице машина стоит у бордюра
+/// на полосе; тег сильнее правила.
+#[test]
+fn a_primary_parks_in_pockets_and_a_residential_street_on_the_lane() {
+    use crate::map::osm::fixture;
+
+    let primary = || RoadLine {
+        highway: Highway::Primary,
+        ..fixture::street(vec![Vec2::ZERO, Vec2::new(200.0, 0.0)], 14.0)
+    };
+    let road = primary();
+    assert_eq!(kerb_parking(&road, 1), KerbParking::Pocket);
+    let residential = fixture::street(road.points.clone(), 8.0);
+    assert_eq!(kerb_parking(&residential, 1), KerbParking::Lane);
+    let bare = RoadLine {
+        sidewalks: [SidewalkSide::Tagged, SidewalkSide::None],
+        ..primary()
+    };
+    assert_eq!(kerb_parking(&bare, 1), KerbParking::No, "врезать некуда");
+    let tagged = RoadLine {
+        parking: [KerbParking::Lane, KerbParking::No],
+        ..primary()
+    };
+    assert_eq!(kerb_parking(&tagged, 0), KerbParking::Lane);
+    assert_eq!(kerb_parking(&tagged, 1), KerbParking::No);
+}
+
+/// Паркуются только вдоль настоящей улицы на земле — [`parkable`]: мост и
+/// кольцо разметке нужны, машинам нет, а проезд — не проезжая часть, и его
+/// ряд кладёт `cars/yard.rs` отдельно. Ряд рвёт всякая встречная дорога, по
+/// которой ездят, — [`is_row_participant`]: и улица, и проезд, но не дорожка.
+#[test]
+fn only_a_street_on_the_ground_is_parkable_and_every_driven_road_breaks_the_row() {
+    use crate::map::osm::fixture;
+
+    let points = vec![Vec2::ZERO, Vec2::X * 100.0];
+    let street = || fixture::street(points.clone(), 7.6);
+    let cases: [(&str, RoadLine, [bool; 2]); 6] = [
+        ("улица", street(), [true, true]),
+        (
+            "дворовый проезд",
+            fixture::street(points.clone(), 5.0),
+            [false, true],
+        ),
+        (
+            "мост улицы",
+            fixture::bridge(points.clone(), 8.0),
+            [false, true],
+        ),
+        (
+            "кольцо",
+            RoadLine {
+                roundabout: true,
+                ..street()
+            },
+            [false, true],
+        ),
+        ("дорожка", fixture::footway(points.clone()), [false, false]),
+        (
+            "проезд под мостиком",
+            RoadLine {
+                bridge: true,
+                ..fixture::street(points.clone(), 5.0)
+            },
+            [false, true],
+        ),
+    ];
+    // (что это, parkable, is_row_participant)
+    for (case, road, [parks, in_row]) in cases {
+        assert_eq!(parkable(&road), parks, "{case}");
+        assert_eq!(is_row_participant(&road), in_row, "{case}");
+    }
+}
+
 /// Таблица решётки предикатов пути — [`RailLine::is_ground_track`] и
 /// [`RailLine::is_track_bridge`] — по носителям признаков. Трамвай не то и не
 /// другое при любом `bridge`: он живёт на проезжей части улицы, и на мосту

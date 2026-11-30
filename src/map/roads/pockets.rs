@@ -7,11 +7,13 @@
 //! больше одного, машина вставала бы мимо кармана на тротуар, а панель —
 //! молчать под курсором, стоящим на кармане.
 //!
-//! Тег — `parking:<side>` ([`KerbParking`]); без тега — правило
-//! ([`kerb_parking`]): на магистрали (trunk, primary, secondary) на полосе не
-//! стоят, и машины уходят в карманы, на остальных улицах стоят у бордюра.
-//! Карман по тегу идёт вдоль всей стороны way между перекрёстками, по правилу
-//! — редкий и короткий ([`sparse_pockets`]).
+//! Закон — какой сторона оказывается — держит модель (`osm::model`): тег
+//! `parking:<side>` ([`KerbParking`]) и правило без тега ([`kerb_parking`]) —
+//! на магистрали (trunk, primary, secondary) на полосе не стоят, и машины
+//! уходят в карманы, на остальных улицах стоят у бордюра. Здесь только
+//! раскладка — где именно вдоль стороны ложится карман. Карман по тегу идёт
+//! вдоль всей стороны way между перекрёстками, по правилу — редкий и короткий
+//! ([`sparse_pockets`]).
 
 use std::borrow::Cow;
 
@@ -29,7 +31,8 @@ use crate::map::along::{arclengths, nearest_on_path, place_on_path};
 use crate::map::grid::Grid;
 use crate::map::meshing::{Break, MeshBuilder, miter_offsets};
 use crate::map::osm::model::{
-    Highway, KerbParking, distance_to_area, polyline_length, ring_bounds,
+    KerbParking, distance_to_area, is_row_participant, kerb_parking, parkable, polyline_length,
+    ring_bounds,
 };
 use crate::map::osm::{MapData, PolyArea, RoadLine, RoadNode, RoadNodeKind, TrafficSide};
 use crate::map::seed::{Lcg, seed_from_point};
@@ -158,37 +161,6 @@ impl Kerbside {
             let (from, to) = pocket.full();
             (from..=to).contains(&at)
         })
-    }
-}
-
-/// Улица, вдоль которой паркуются: настоящая проезжая часть — то же
-/// [`is_carriageway`], которым отбирает тротуары и разметку `map::roads`, —
-/// но не мост (на мосту не стоят) и не кольцо (по кольцу едут, а не
-/// паркуются). Разметке мост и кольцо нужны, машинам нет, поэтому оба
-/// условия здесь, а не внутри предиката.
-pub fn parkable(road: &RoadLine) -> bool {
-    is_carriageway(road) && !road.bridge && !road.is_roundabout()
-}
-
-/// Стоянка стороны `side` (`0` — слева по ходу точек, `1` — справа): тег или
-/// правило. Правило — по классу: на магистрали машина на полосе мешает
-/// движению, и её место в кармане, если есть тротуар, в который его врезать;
-/// на автомагистрали и съездах развязок не стоят вовсе.
-pub fn kerb_parking(road: &RoadLine, side: usize) -> KerbParking {
-    match road.parking[side] {
-        KerbParking::Untagged => match road.highway {
-            Highway::Motorway => KerbParking::No,
-            highway if highway.is_link() => KerbParking::No,
-            Highway::Trunk | Highway::Primary | Highway::Secondary => {
-                if road.sidewalk().sides()[side] {
-                    KerbParking::Pocket
-                } else {
-                    KerbParking::No
-                }
-            }
-            _ => KerbParking::Lane,
-        },
-        tagged => tagged,
     }
 }
 
@@ -507,14 +479,6 @@ impl RowBreaks {
             junctions: 0,
         }
     }
-}
-
-/// Дорога, что рвёт ряд у бордюра, встретившись с улицей: проезжая часть или
-/// проезд — всё, по чему ездят, кроме дорожек. Проезжие части
-/// (`roads::is_carriageway`) — все среди них: на этом `junctions::Junctions`
-/// строит узлы разметки из тех же узлов.
-pub(super) fn is_row_participant(road: &RoadLine) -> bool {
-    road.highway != Highway::Path
 }
 
 /// До торца way ближе этого, м, — переход рвёт ряд и на продолжении улицы за

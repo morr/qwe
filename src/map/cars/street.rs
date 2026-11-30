@@ -17,6 +17,7 @@ use super::rails;
 use super::yard;
 use crate::map::along::{arclengths, place_on_path};
 use crate::map::meshing::Break;
+use crate::map::osm::model::parkable;
 use crate::map::osm::model::{distance_to_segment, ring_vertex_mean};
 use crate::map::osm::parse::DrawBuildout;
 use crate::map::osm::{MapData, PolyArea, RoadLine, TrafficSide};
@@ -277,7 +278,7 @@ pub(in crate::map::cars) fn park_cars(
     let crossed = junctions::marking_breaks(roads, is_carriageway, &[]);
     let mut near = Vec::new();
     for (index, road) in roads.iter().enumerate() {
-        if !pockets::parkable(road) {
+        if !parkable(road) {
             continue;
         }
         near.clear();

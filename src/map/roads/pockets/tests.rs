@@ -1,8 +1,8 @@
 use super::super::fixtures::{layer, one_street, timeless, with_network};
 use super::*;
-use crate::map::osm::SidewalkSide;
 use crate::map::osm::fixture;
 use crate::map::osm::fixture::street;
+use crate::map::osm::{Highway, SidewalkSide};
 use crate::map::roads::{RoadShape, RoadStyle, VergeZoomBucket, mesh_roads};
 
 fn primary() -> RoadLine {
@@ -10,25 +10,6 @@ fn primary() -> RoadLine {
         highway: Highway::Primary,
         ..street(vec![Vec2::ZERO, Vec2::new(200.0, 0.0)], 14.0)
     }
-}
-
-#[test]
-fn a_primary_parks_in_pockets_and_a_residential_street_on_the_lane() {
-    let road = primary();
-    assert_eq!(kerb_parking(&road, 1), KerbParking::Pocket);
-    let residential = street(road.points.clone(), 8.0);
-    assert_eq!(kerb_parking(&residential, 1), KerbParking::Lane);
-    let bare = RoadLine {
-        sidewalks: [SidewalkSide::Tagged, SidewalkSide::None],
-        ..primary()
-    };
-    assert_eq!(kerb_parking(&bare, 1), KerbParking::No, "врезать некуда");
-    let tagged = RoadLine {
-        parking: [KerbParking::Lane, KerbParking::No],
-        ..primary()
-    };
-    assert_eq!(kerb_parking(&tagged, 0), KerbParking::Lane);
-    assert_eq!(kerb_parking(&tagged, 1), KerbParking::No);
 }
 
 #[test]

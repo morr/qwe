@@ -29,6 +29,7 @@ use super::pockets::{self, RowBreaks};
 use super::{ROAD_COLOR, SIDEWALK_COLOR};
 use crate::map::footprint::JOIN_EPSILON;
 use crate::map::meshing::{Break, MeshBuilder};
+use crate::map::osm::model::is_row_participant;
 use crate::map::osm::{MapData, RoadClass, RoadLine, RoadNodeKind};
 
 /// Шаг квантования координат узла, м. Одна нода OSM даёт одну и ту же точку
@@ -364,7 +365,7 @@ impl Junctions {
     /// (`corners::small_islands`), `style` — что краска кладёт на узлах.
     ///
     /// **Узлы обходятся один раз.** Участники ряда — всё, по чему ездят
-    /// (`pockets::is_row_participant`), проезжие части среди них; узлы
+    /// ([`is_row_participant`]), проезжие части среди них; узлы
     /// проезжих частей — те же узлы без прочих проходов ([`restrict`]), к ним
     /// стежки, и по ним и база, и краска. Краска прежде обходила дороги как
     /// рисуются, база — дороги карты; узлы у них одни и те же: подмены
@@ -377,7 +378,7 @@ impl Junctions {
         style: NodePaintStyle,
     ) -> Self {
         let roads = map.roads.as_slice();
-        let every = shared_nodes(roads, pockets::is_row_participant);
+        let every = shared_nodes(roads, is_row_participant);
         let row = pockets::row_breaks_over(
             breaks_over(&every, roads),
             roads,

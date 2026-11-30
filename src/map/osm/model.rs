@@ -31,7 +31,8 @@ pub use geometry::{
 };
 pub use roads::{
     Highway, KerbParking, LaneTurn, Pavement, RoadArea, RoadAreaKind, RoadClass, RoadLine,
-    RoadNode, RoadNodeKind, SIDEWALK_WIDTH_RANGE, SidewalkProfile, SidewalkSide, sidewalk_band,
+    RoadNode, RoadNodeKind, SIDEWALK_WIDTH_RANGE, SidewalkProfile, SidewalkSide,
+    is_row_participant, kerb_parking, parkable, sidewalk_band,
 };
 pub use trees::{
     PlantedTree, RowTrees, TreeCompose, TreeNode, TreeRow, TreeRowLayout, TreeRowPlacement, TreeSet,

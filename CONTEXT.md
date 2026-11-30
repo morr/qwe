@@ -350,7 +350,11 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
     Detail — `roads-bridges-wear.md` (**Turn paths**).
   - **Kerb pocket** (`map/roads/pockets.rs`) — a parking bay cut into the sidewalk beside
     the carriageway, where the parked cars stand: by `parking:<side>=street_side`, or by
-    rule on trunk/primary/secondary; **never along a lot's frontage**. One answer
+    rule on trunk/primary/secondary; **never along a lot's frontage**. The **parking law**
+    — what a side turns out to be (`KerbParking` by the tag, `kerb_parking` by the rule)
+    and which streets park at all (`parkable`) — is a fact of the city, kept with the
+    OSM model (`map/osm/model/roads.rs`); `pockets.rs` only lays the bays out along the
+    side. One answer
     (`pockets::all_kerbsides`) for the ribbon and for `map::cars`. Detail —
     `roads-sidewalks.md` (**Kerb pockets**).
   - **Sidewalk sides** — `sidewalk=*` decides which sides carry a sidewalk band; an

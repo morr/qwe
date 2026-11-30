@@ -1,6 +1,6 @@
 //! Дорожный словарь модели: классы и значения `highway`, сама [`RoadLine`] с
-//! её тротуарным профилем и узловое сырьё этапов узла — [`RoadNode`] и
-//! [`RoadArea`].
+//! её тротуарным профилем, закон стоянки у бордюра и узловое сырьё этапов
+//! узла — [`RoadNode`] и [`RoadArea`].
 
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -144,7 +144,7 @@ pub struct RoadLine {
     pub verge_profile: [Vec<(f32, f32)>; 2],
     /// Стоянка у бордюра `[слева, справа]` по ходу точек — по `parking:*`.
     /// Что делать с [`KerbParking::Untagged`], решает правило
-    /// (`map::roads::pockets`), не разбор.
+    /// ([`kerb_parking`]), не разбор.
     pub parking: [KerbParking; 2],
     /// Покрытие дорожки ([`RoadClass::Alley`]): мощёная рисуется плиткой
     /// тротуара, грунтовая — песчаной тропинкой. Из разбора выходит тег
@@ -358,6 +358,45 @@ impl RoadLine {
             band: self.is_carriageway().then(|| sidewalk_band(self.width)),
         }
     }
+}
+
+/// Улица, вдоль которой паркуются: настоящая проезжая часть — то же
+/// [`RoadLine::is_carriageway`], которым отбирает тротуары и разметку слой
+/// дорог, — но не мост (на мосту не стоят) и не кольцо (по кольцу едут, а не
+/// паркуются). Разметке мост и кольцо нужны, машинам нет, поэтому оба
+/// условия здесь, а не внутри предиката.
+pub fn parkable(road: &RoadLine) -> bool {
+    road.is_carriageway() && !road.bridge && !road.is_roundabout()
+}
+
+/// Стоянка стороны `side` (`0` — слева по ходу точек, `1` — справа): тег или
+/// правило. Правило — по классу: на магистрали машина на полосе мешает
+/// движению, и её место в кармане, если есть тротуар, в который его врезать;
+/// на автомагистрали и съездах развязок не стоят вовсе.
+pub fn kerb_parking(road: &RoadLine, side: usize) -> KerbParking {
+    match road.parking[side] {
+        KerbParking::Untagged => match road.highway {
+            Highway::Motorway => KerbParking::No,
+            highway if highway.is_link() => KerbParking::No,
+            Highway::Trunk | Highway::Primary | Highway::Secondary => {
+                if road.sidewalk().sides()[side] {
+                    KerbParking::Pocket
+                } else {
+                    KerbParking::No
+                }
+            }
+            _ => KerbParking::Lane,
+        },
+        tagged => tagged,
+    }
+}
+
+/// Дорога, что рвёт ряд у бордюра, встретившись с улицей: проезжая часть или
+/// проезд — всё, по чему ездят, кроме дорожек. Проезжие части
+/// ([`RoadLine::is_carriageway`]) — все среди них: на этом слой дорог строит
+/// узлы разметки из тех же узлов.
+pub fn is_row_participant(road: &RoadLine) -> bool {
+    road.highway != Highway::Path
 }
 
 /// Доля ширины улицы на тротуар с каждой стороны и её пределы, м: у

@@ -95,7 +95,7 @@ passes are `parse-buildings.md`.
   (`roads.md`, **Bridge layers**), not a footway at all. Before the house and block pulls
   like the other sidewalk
   pass, so both work against what is drawn. The consequences are the ones `sidewalk=separate`
-  already had: no band means no kerb pocket on an arterial side (`pockets::kerb_parking`)
+  already had: no band means no kerb pocket on an arterial side (`osm::model::kerb_parking`)
   and no rule zebra there. Logged as
   `N of M untagged sidewalk sides left to a separately mapped footway in T`; pinned by
   `parse/tests.rs::a_footway_along_the_kerb_takes_the_inferred_sidewalk_of_its_side`,

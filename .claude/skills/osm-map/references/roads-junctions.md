@@ -51,7 +51,7 @@ island and area outlines. The hub is `roads.md`; the paint side of a junction is
   is a junction for the base and the paint and a dead end for the row. `leading()` — one
   flag per road — is what the fill order sorts by. **The nodes are
   walked once**: `shared_nodes` over the row's
-  participants (`pockets::is_row_participant` — everything driven on, the carriageways
+  participants (`osm::model::is_row_participant` — everything driven on, the carriageways
   among it) gives the row, `restrict` keeps the carriageways' visits of the same nodes
   (bit for bit what a second walk would find — the node's point is its first remaining
   visit's) and `stitch` adds the stitches; the base and `NodePaint::new` take that one

@@ -5,12 +5,12 @@ use super::super::fixtures::{
 };
 use super::*;
 use crate::map::meshing::Break;
+use crate::map::osm::model::is_row_participant;
 use crate::map::osm::{Highway, MapData, RoadClass, RoadLine, SidewalkSide, fixture};
 use crate::map::roads::axis;
 use crate::map::roads::junctions;
 use crate::map::roads::network::RoadNodes;
 use crate::map::roads::network::pairs::{PROBE_STEP, Partner};
-use crate::map::roads::pockets;
 use crate::map::roads::rings;
 use crate::map::roads::{
     CrossingMode, JunctionCounts, RoadShape, RoadStyle, is_carriageway, node_paint,
@@ -343,7 +343,7 @@ fn one_shared_node_pass_feeds_both_base_and_paint() {
     for map in [a_driveway(), a_ring_of_two_arcs()] {
         let drawn = Drawn::new(&map, &RoadStyle::default(), &RoadShape::default());
         assert_eq!(drawn.stats().crossings, 1, "подмена легла");
-        let every = junctions::shared_nodes(&map.roads, pockets::is_row_participant);
+        let every = junctions::shared_nodes(&map.roads, is_row_participant);
         assert_eq!(
             junctions::restrict(&every, &map.roads, is_carriageway),
             junctions::shared_nodes(&map.roads, is_carriageway)

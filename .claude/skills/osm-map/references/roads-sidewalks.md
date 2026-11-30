@@ -411,14 +411,15 @@ bands a zoom-in reveals.
   `parse/tags.rs::tagged_parking` over `parking:<side>|both` (2022 scheme):
   `street_side` → `KerbParking::Pocket`, `lane|on_kerb|half_on_kerb|shoulder|yes` →
   `Lane`, `no|separate` → `No`, and `parking:<side>:restriction=no_stopping|no_parking|
-  no_standing` → `No` over anything. `Untagged` is resolved by `pockets::kerb_parking`:
+  no_standing` → `No` over anything. The law itself is the OSM model's (`osm::model`,
+  with `KerbParking`): `Untagged` is resolved by `kerb_parking`:
   trunk/primary/secondary → a pocket where that side has a sidewalk to cut it into, else
   none; motorway and links → none; the rest → the lane (the old behaviour). `kerbsides`
   lists the sides in the cars' order (one-way: the kerb of its traffic; two-way: right,
   then left — the RNG stream depends on it); a pocket side's pockets are the axis minus
   `reach + POCKET_CLEARANCE` 6 m around every **row break** (`pockets::row_breaks`: the
   junction breaks without stitches — with **service drives** among the participants, so a
-  driveway into a yard breaks the row, `is_row_participant` — plus the taper clearings and
+  driveway into a yard breaks the row, `osm::model::is_row_participant` — plus the taper clearings and
   the **marked OSM crossings**, half a zebra around the node, spilled onto the continuing
   way (`RoadNodes::next_way`, see below) when the node is under `CROSSING_SPILL` 10 m
   from its way's end — the same list the

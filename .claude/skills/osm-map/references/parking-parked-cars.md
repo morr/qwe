@@ -11,7 +11,9 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
 
 - **A row goes along both sides of every carriageway** — `roads::is_carriageway`, the
   very predicate that decides where a sidewalk and lane markings go, opened up for
-  this. **Which sides, and where on them, is `roads::pockets`**
+  this. **Which sides is the parking law of the OSM model** (`osm::model::kerb_parking`
+  by the tag or the rule, `parkable` for the streets that park at all — `references/roads-sidewalks.md`,
+  **Kerb pockets**); **where on them is `roads::pockets`**
   (`references/roads.md`, **Kerb pockets**): `parking:*=no` or a no-stopping
   restriction empties a side, a pocket side stands its cars `POCKET_WIDTH` further out
   inside the pocket's full-width part and nowhere else, and an untagged
