@@ -161,7 +161,7 @@ axis prepares straight edges for in `roads-corners.md`.
     fence down the median (`barrier=fence`, often with an admin boundary) with its
     shadow — `tools/osm_near` does not list it because it skips boundaries.
     Drawing only: navmesh, cars and parse see each way's width as is.
-  - **The network overlay** — `map/roads/network/overlay.rs::mesh_network_overlay`
+  - **The network overlay** — `map/roads/network_overlay.rs::mesh_network_overlay`
     (re-exported `qwe::map::mesh_network_overlay`, `map::z::Z_NETWORK_OVERLAY` 29 — the
     three road overlays' rungs sit in the z-ladder, `map/z.rs`, with their order asserted): every street in its own colour,
     the line thicker by the way's lanes, a white dot on every seam of a street. Shown by the

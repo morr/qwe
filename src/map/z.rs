@@ -251,7 +251,7 @@ pub const Z_TREE_SHADOW: f32 = 19.0;
 /// Дебаг-слой поля хвои — поверх всего: он объясняет именно кроны, значит
 /// обязан их накрывать, иначе лес под ним не сопоставить с пятнами шума.
 pub const Z_CONIFER_NOISE_OVERLAY: f32 = 21.0;
-/// Оверлей сети (Debug → `Road network`, `roads/network/overlay.rs`) — поверх
+/// Оверлей сети (Debug → `Road network`, `roads/network_overlay.rs`) — поверх
 /// зданий и крон.
 pub const Z_NETWORK_OVERLAY: f32 = 29.0;
 /// Оверлей контуров OSM (`osm/contours.rs`) — над оверлеем сети: когда горят

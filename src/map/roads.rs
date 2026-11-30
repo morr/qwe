@@ -667,6 +667,8 @@ mod merges;
 /// (`network::sections`) собираются там, потому что ширину дороги читают
 /// следующие проходы разбора, — а сеть потом лежит в `MapData::network`.
 pub mod network;
+// `pub(super)`: оверлей сети реэкспортирует `map` — строке Debug и витрине
+pub(super) mod network_overlay;
 pub mod node_paint;
 pub mod paint;
 /// Открыт наружу для [`map::cars`](crate::map::cars): машина встаёт в тот же
