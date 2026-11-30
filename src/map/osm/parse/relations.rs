@@ -14,14 +14,14 @@ use super::{collapse_slivers, project_points};
 const RING_JOIN_EPSILON: f32 = 0.01;
 
 /// Закрытая полилиния way → открытое кольцо (без повторённой последней точки).
-pub(in crate::map::osm::parse) fn as_ring(points: &[Vec2]) -> Option<Vec<Vec2>> {
+pub(super) fn as_ring(points: &[Vec2]) -> Option<Vec<Vec2>> {
     if points.len() < 4 || points.first() != points.last() {
         return None;
     }
     Some(points[..points.len() - 1].to_vec())
 }
 
-pub(in crate::map::osm::parse) fn push_area(map: &mut MapData, mut area: PolyArea) {
+pub(super) fn push_area(map: &mut MapData, mut area: PolyArea) {
     area.outer = collapse_slivers(&area.outer);
     area.holes = area
         .holes
@@ -44,7 +44,7 @@ pub(in crate::map::osm::parse) fn push_area(map: &mut MapData, mut area: PolyAre
     }
 }
 
-pub(in crate::map::osm::parse) fn parse_relation(
+pub(super) fn parse_relation(
     element: &Element,
     bounds: &GeoBounds,
     map: &mut MapData,

@@ -445,9 +445,9 @@ mod finish;
 #[cfg(test)]
 mod fixtures;
 mod house_pull;
-// `pub(crate)`: порог большой стоянки берёт сцена-фиксстура дорог
+// порог большой стоянки берёт сцена-фиксстура дорог
 // (`roads/fixtures.rs`), чтобы тесты не отстали от парсинга
-pub(crate) mod lots;
+pub mod lots;
 mod pavements;
 mod rails;
 mod relations;
@@ -456,9 +456,9 @@ mod squaring;
 mod tags;
 #[cfg(test)]
 mod tests;
-// `pub(super)`: покрытие карманов земли (`osm/ground_pockets.rs`) берёт
-// полосы обочин — вопрос к разобранной карте, не шаг разбора
-pub(super) mod verges;
+// покрытие карманов земли (`osm/ground_pockets.rs`) берёт полосы обочин —
+// вопрос к разобранной карте, не шаг разбора
+pub mod verges;
 mod ways;
 
 // Приватный реэкспорт: снаружи модуль виден тем же набором имён, что и до
@@ -475,7 +475,7 @@ use self::tags::{
 };
 // Словарь `highway` нужен и обрезке витрины (`osm::crop`): какие значения —
 // дорожки, решает он один.
-pub(in crate::map::osm) use self::tags::road_class;
+pub use self::tags::road_class;
 // Элементная и финишная половины разбора, разрезанные в соседние файлы:
 // `parse_response` зовёт их по-прежнему из корня, как и `elements` — `ways`
 // с `relations`, а `finish` — проходы из своих соседей.

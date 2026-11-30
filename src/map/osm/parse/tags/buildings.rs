@@ -17,7 +17,7 @@ use crate::map::osm::model::{
 /// или больница в OSM почти всегда `building=yes` + `amenity=school`. Всё,
 /// что не в словаре, — [`BuildingUse::Other`]: словарь только для того, что
 /// на карте встречается сотнями, а не для полноты OSM-вики.
-pub(in crate::map::osm::parse) fn building_use(tags: &HashMap<String, String>) -> BuildingUse {
+pub(super) fn building_use(tags: &HashMap<String, String>) -> BuildingUse {
     let building = tags.get("building").map(String::as_str);
     let by_building = match building {
         Some(

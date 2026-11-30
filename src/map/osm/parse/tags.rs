@@ -183,7 +183,7 @@ pub(super) fn parse_measure(value: &str) -> Option<f32> {
 /// (`map::roads::network::sections`), первый в доводке разбора. Съезды
 /// (`*_link`) долго выбрасывались целиком — словарь их не знал, и въезд на
 /// мост в Туле (22 way `primary_link`) обрывался пустым местом.
-pub(in crate::map::osm) fn road_class(highway: &str) -> Option<(f32, RoadClass, Highway)> {
+pub fn road_class(highway: &str) -> Option<(f32, RoadClass, Highway)> {
     let street = |width: f32, highway: Highway| (width, RoadClass::Street, highway);
     Some(match highway {
         "motorway" => street(16.0, Highway::Motorway),

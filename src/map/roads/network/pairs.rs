@@ -737,7 +737,7 @@ fn facing_half(
 }
 
 /// Точки оси с шагом [`PROBE_STEP`]: длина от начала, точка, направление.
-pub(in crate::map::roads) fn samples(path: &[Vec2]) -> Vec<(f32, Vec2, Vec2)> {
+pub fn samples(path: &[Vec2]) -> Vec<(f32, Vec2, Vec2)> {
     let mut points = Vec::new();
     let mut start = 0.0;
     for pair in path.windows(2) {

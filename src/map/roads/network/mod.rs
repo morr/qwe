@@ -40,7 +40,7 @@ mod streets;
 use bevy_platform::collections::HashMap;
 use glam::Vec2;
 
-pub(in crate::map::roads) use self::streets::{MAX_BEND, arm_direction};
+pub use self::streets::{MAX_BEND, arm_direction};
 pub use self::streets::{RoadNetwork, Street, StreetWay};
 use crate::map::grid::Grid;
 use crate::map::osm::model::{closest_on_segment, point_in_area, polyline_length, ring_bounds};
@@ -67,32 +67,32 @@ const MIN_TAIL: f32 = 0.5;
 /// вытягивается в длинный клин, и угол закрывается носом (`corners`). С
 /// [`MAX_ANGLE`] — полоса поворота: только в ней узел краски считает угол
 /// углом (`node_paint::is_corner`).
-pub(in crate::map::roads) const MIN_ANGLE: f32 = 25.0 * std::f32::consts::PI / 180.0;
+pub const MIN_ANGLE: f32 = 25.0 * std::f32::consts::PI / 180.0;
 /// Угол между лучами узла, начиная с которого это продолжение дороги, а не
 /// поворот. Скругление до `OBTUSE_MAX` (`corners`) кладёт там широкую кромку,
 /// почти соосные плечи — дело клина сечений (`roads/tapers.rs`), а тупой
 /// продолжатель широкой растит устью встречные клинья.
-pub(in crate::map::roads) const MAX_ANGLE: f32 = 155.0 * std::f32::consts::PI / 180.0;
+pub const MAX_ANGLE: f32 = 155.0 * std::f32::consts::PI / 180.0;
 /// Косинус, круче которого два плеча узла не лежат на одной прямой: 15°.
 /// Мельче — дрожание оси OSM (эхо `SHARED_MAX_BEND` оси, `axis.rs`), круче —
 /// поворот: двусторонняя улица узел насквозь не проходит, её линии рвутся
 /// (`node_paint`; R22, Путейская), а стык с разницей ширин — не «одна дорога
 /// продолжается», и сужающий клин на нём не кладётся (`roads/tapers.rs`).
-pub(in crate::map::roads) const PASS_ALIGN: f32 = 0.966;
+pub const PASS_ALIGN: f32 = 0.966;
 
 /// Радиус бордюра угла по классу дороги, м; у пары берётся меньший. Между
 /// проспектами (`trunk`…`secondary` и их съезды) — 10 м, с улицей
 /// (`tertiary`, жилая, `unclassified`) — 6, с проездом, жилой зоной или
 /// переездом через тротуар — 2.5, между пешеходными дорожками — 2.
-pub(in crate::map::roads) const MAJOR_RADIUS: f32 = 10.0;
-pub(in crate::map::roads) const STREET_RADIUS: f32 = 6.0;
-pub(in crate::map::roads) const DRIVE_RADIUS: f32 = 2.5;
-pub(in crate::map::roads) const PATH_RADIUS: f32 = 2.0;
+pub const MAJOR_RADIUS: f32 = 10.0;
+pub const STREET_RADIUS: f32 = 6.0;
+pub const DRIVE_RADIUS: f32 = 2.5;
+pub const PATH_RADIUS: f32 = 2.0;
 
 /// Радиус бордюра дороги по её классу, м, — без ручки `Corner radius`. Им
 /// клин у шва решает, прикрывает ли примыкание уступ (`roads/tapers.rs`), а
 /// скругления углов (`corners`) — какого радиуса дуга между двумя лучами.
-pub(in crate::map::roads) fn road_radius(class: RoadClass, highway: Highway) -> f32 {
+pub fn road_radius(class: RoadClass, highway: Highway) -> f32 {
     if class == RoadClass::Alley {
         return PATH_RADIUS;
     }
@@ -249,7 +249,7 @@ impl Stitches {
 
 /// Может ли дорога участвовать в стежке — с любой стороны. Мост кончается
 /// ровным срезом бордюра, арка приколота к стенам дома: их торцы на месте.
-pub(in crate::map) fn stitchable(road: &RoadLine) -> bool {
+pub fn stitchable(road: &RoadLine) -> bool {
     !road.carves_navmesh() && road.points.len() >= 2
 }
 
@@ -257,7 +257,7 @@ pub(in crate::map) fn stitchable(road: &RoadLine) -> bool {
 /// проезда на пешеходной дорожке всё равно висит, песочная лента лежит под
 /// асфальтом и асфальта не несёт (так и размечают: проезд «до тротуара», общая
 /// нода с дорожкой вдоль проспекта). Дорожке годится любая дорога.
-pub(in crate::map) fn carries(own: &RoadLine, target: &RoadLine) -> bool {
+pub fn carries(own: &RoadLine, target: &RoadLine) -> bool {
     own.class == RoadClass::Alley || target.class == RoadClass::Street
 }
 

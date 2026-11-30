@@ -110,7 +110,7 @@ const ENTRANCE_SNAP_SCALE: f32 = 100.0;
 /// вывода сечений (`sections::apply_raw`), а тротуар без тега снимается
 /// ([`drop_untagged_sidewalks`]). На втором уровне посадка оставляет только
 /// деревья-ноды OSM.
-pub(in crate::map::osm::parse) fn finish_parse(
+pub(super) fn finish_parse(
     map: &mut MapData,
     pending: &Pending,
     knobs: ParseKnobs,
@@ -266,7 +266,7 @@ pub(in crate::map::osm::parse) fn finish_parse(
 ///
 /// Место в конвейере — **шаг 1** [`finish_parse`]: порядок проходов записан
 /// там целиком и с доводом у каждого шага, и записан ровно в одном месте.
-pub(in crate::map::osm::parse) fn drop_buildings_in_water(map: &mut MapData) -> usize {
+pub(super) fn drop_buildings_in_water(map: &mut MapData) -> usize {
     // AABB-прекомпьют: воды десятки полигонов, зданий десятки тысяч, и почти
     // каждое отсеивается на первой же вершине, не доходя до point-in-polygon
     let bounds: Vec<(Vec2, Vec2)> = map
@@ -302,7 +302,7 @@ pub(in crate::map::osm::parse) fn drop_buildings_in_water(map: &mut MapData) -> 
 /// Совпадающие входы схлопываются: в Париже встречаются две ноды `entrance` в
 /// одной точке (замер по выгрузке — минимальный зазор 0.00 м), а две двери на
 /// одном месте — это две одинаковых цели для пешек и лишний кружок в оверлее.
-pub(in crate::map::osm::parse) fn attach_entrances(map: &mut MapData, entrances: &[Vec2]) -> usize {
+pub(super) fn attach_entrances(map: &mut MapData, entrances: &[Vec2]) -> usize {
     let mut by_vertex: HashMap<(i32, i32), usize> = HashMap::new();
     for (index, building) in map.buildings.iter().enumerate() {
         for &vertex in &building.outer {
@@ -328,7 +328,7 @@ pub(in crate::map::osm::parse) fn attach_entrances(map: &mut MapData, entrances:
 /// Ключ вершины на сантиметровой сетке: общий OSM-узел двух контуров, линий или
 /// входа после одной проекции даёт один и тот же ключ. Одна привязка на всех —
 /// [`attach_entrances`] ищет дом этим же ключом (см. [`ENTRANCE_SNAP_SCALE`]).
-pub(in crate::map::osm::parse) fn vertex_key(point: Vec2) -> (i32, i32) {
+pub(super) fn vertex_key(point: Vec2) -> (i32, i32) {
     (
         (point.x * ENTRANCE_SNAP_SCALE).round() as i32,
         (point.y * ENTRANCE_SNAP_SCALE).round() as i32,
@@ -347,7 +347,7 @@ pub(in crate::map::osm::parse) fn vertex_key(point: Vec2) -> (i32, i32) {
 /// и шва под ним не видно; `landuse` не считается по решению коммита 174ab8a
 /// (частные дома сплошь и рядом обведены по границе квартала), и правило выше
 /// его расширяет, а не спорит с ним.
-pub(in crate::map::osm::parse) fn vertex_uses(map: &MapData) -> HashMap<(i32, i32), u32> {
+pub(super) fn vertex_uses(map: &MapData) -> HashMap<(i32, i32), u32> {
     let mut uses: HashMap<(i32, i32), u32> = HashMap::new();
     let mut count = |points: &[Vec2]| {
         let unique: HashSet<(i32, i32)> = points.iter().map(|point| vertex_key(*point)).collect();

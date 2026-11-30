@@ -15,10 +15,10 @@ use super::{
 
 /// Что элементный цикл прочёл, но положить в `MapData` ещё не может.
 #[derive(Default)]
-pub(in crate::map::osm::parse) struct Pending {
+pub(super) struct Pending {
     /// Входы: Overpass отдаёт ноды раньше way, так что на момент разбора ноды
     /// зданий ещё нет.
-    pub(in crate::map::osm::parse) entrances: Vec<Vec2>,
+    pub(super) entrances: Vec<Vec2>,
 }
 
 /// Элементы Overpass — в сырую `MapData` и то, что ещё некуда положить
@@ -26,7 +26,7 @@ pub(in crate::map::osm::parse) struct Pending {
 ///
 /// **Ничего не доводит.** Дома ещё стоят в воде, храмы без веры, контуры
 /// косые, дверей нет, деревья не посажены — всё это [`super::finish_parse`].
-pub(in crate::map::osm::parse) fn read_elements(
+pub(super) fn read_elements(
     response: &OverpassResponse,
     bounds: &GeoBounds,
 ) -> (MapData, Pending, ReadReport) {
@@ -106,10 +106,7 @@ fn parse_structure_node(element: &Element, bounds: &GeoBounds) -> Option<Structu
 /// многоугольником, на нём это одно и то же, а у вытянутого контура (силосный
 /// корпус, размеченный прямоугольником) среднее вершин ближе к тому, что глаз
 /// считает серединой.
-pub(in crate::map::osm::parse) fn parse_structure_way(
-    element: &Element,
-    points: &[Vec2],
-) -> Option<Structure> {
+pub(super) fn parse_structure_way(element: &Element, points: &[Vec2]) -> Option<Structure> {
     let kind = structure_kind(&element.tags)?;
     let ring = as_ring(points)?;
     let at = ring_vertex_mean(&ring)?;

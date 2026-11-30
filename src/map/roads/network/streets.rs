@@ -32,7 +32,7 @@ use crate::map::shapes::is_ring;
 /// Наибольший излом в узле, при котором два торца ещё одна улица, рад. 50° —
 /// плавный изгиб проспекта на площади ещё продолжение, поворот под прямым
 /// углом — уже нет.
-pub(in crate::map::roads) const MAX_BEND: f32 = 50.0 * std::f32::consts::PI / 180.0;
+pub const MAX_BEND: f32 = 50.0 * std::f32::consts::PI / 180.0;
 /// Направление торца меряется хордой на эту длину, м: первое звено OSM бывает
 /// в полметра и смотрит куда угодно.
 const ARM_REACH: f32 = 10.0;
@@ -180,7 +180,7 @@ fn has_free_ends(road: &RoadLine) -> bool {
 }
 
 /// Направление от торца внутрь дороги — хордой на [`ARM_REACH`].
-pub(in crate::map::roads) fn arm_direction(points: &[Vec2], end: bool) -> Option<Vec2> {
+pub fn arm_direction(points: &[Vec2], end: bool) -> Option<Vec2> {
     let mut walk: Box<dyn Iterator<Item = &Vec2>> = if end {
         Box::new(points.iter().rev())
     } else {

@@ -20,11 +20,7 @@ use super::{
 /// Ширина стены Кремля, м.
 const WALL_WIDTH: f32 = 3.0;
 
-pub(in crate::map::osm::parse) fn parse_way(
-    element: &Element,
-    bounds: &GeoBounds,
-    map: &mut MapData,
-) {
+pub(super) fn parse_way(element: &Element, bounds: &GeoBounds, map: &mut MapData) {
     let Some(geometry) = &element.geometry else {
         return;
     };
@@ -230,7 +226,7 @@ pub(in crate::map::osm::parse) fn parse_way(
 /// Границ с тегом может прийти несколько (страна и заморская территория,
 /// регион-исключение внутри страны) — берётся самая мелкая, с наибольшим
 /// `admin_level`. Непонятное значение пропускается, как отсутствие тега.
-pub(in crate::map::osm::parse) fn driving_side(elements: &[Element]) -> Option<TrafficSide> {
+pub(super) fn driving_side(elements: &[Element]) -> Option<TrafficSide> {
     elements
         .iter()
         .filter(|element| element.kind == "relation")

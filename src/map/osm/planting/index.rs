@@ -247,6 +247,6 @@ impl Occupied {
 
 /// Точка ближе `clearance` к любому ребру полигона — внешнему кольцу или
 /// кольцу дырки (кольца замкнуты неявно, последнее ребро — от конца к началу).
-pub(in crate::map::osm) fn near_area_edge(point: Vec2, area: &PolyArea, clearance: f32) -> bool {
+pub fn near_area_edge(point: Vec2, area: &PolyArea, clearance: f32) -> bool {
     distance_to_outline(point, area) <= clearance
 }
