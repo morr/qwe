@@ -54,7 +54,7 @@
 use std::f32::consts::PI;
 
 use super::drawn::Drawn;
-use super::junctions::node_key;
+use super::network::node_key;
 use super::network::pairs::PROBE_STEP;
 use super::scraps::Scraps;
 use super::verges::VERGE_YARD_COLOR;

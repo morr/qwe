@@ -280,7 +280,7 @@ axis prepares straight edges for in `roads-corners.md`.
   `a_one_sided_sidewalk_wedge_keeps_the_bare_kerb_on_the_untagged_side`.
 - **`Axis`** (`drawn.rs`) — which axis a consumer takes, named in the call rather than
   implied by which local it read. A road has three: the **OSM points**
-  (`RoadLine::points`) — everything that keys a node (`junctions::node_key`): the base
+  (`RoadLine::points`) — everything that keys a node (`network::node_key`, the key `RoadNodes` is keyed by): the base
   marking breaks, `Tapers::new` and `free_sides`, `row_breaks` / `crossing_breaks` /
   `join_way_ends`, `Pairs::align::continued`, the turning circles, the kerb-pocket seed;
   **`Axis::Nodal`** (the street axis after smoothing, before the stitches — its ends are

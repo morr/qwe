@@ -2,9 +2,10 @@
 //! которыми висячий торец дороги дотягивается до дороги, до которой OSM его
 //! не довёл.
 //!
-//! Узлы восстанавливаются так же, как в [`super::junctions`]: общая нода двух
-//! ways проецируется в одну точку, и совпадения координат хватает. Общий узел
-//! нужен сглаживанию — Chaikin его не срезает (`map::smooth::chaikin`): на нём
+//! Узел — квантованная точка ([`node_key`]): общая нода двух ways проецируется
+//! в одну и ту же точку, и совпадения координат хватает. Тем же ключом узнают
+//! узлы те, кто рисует по ним (`roads/junctions.rs`, `roads/corners.rs`).
+//! Общий узел нужен сглаживанию — Chaikin его не срезает (`map::smooth::chaikin`): на нём
 //! кончается поперечная улица, и сдвинутая хордой сквозная дорога оставляла
 //! бы торец поперечной висеть в метре от асфальта или торчать за него.
 //!
@@ -39,7 +40,6 @@ use bevy::prelude::*;
 
 pub(in crate::map::roads) use self::streets::{MAX_BEND, arm_direction};
 pub use self::streets::{RoadNetwork, Street, StreetWay};
-use super::junctions::node_key;
 use crate::map::grid::Grid;
 use crate::map::osm::model::{closest_on_segment, point_in_area, polyline_length, ring_bounds};
 use crate::map::osm::{Highway, MapData, PolyArea, RoadClass, RoadLine};
@@ -113,8 +113,22 @@ pub(in crate::map::roads) fn road_radius(class: RoadClass, highway: Highway) -> 
     }
 }
 
+/// Шаг квантования координат узла, м. Одна нода OSM даёт одну и ту же точку
+/// на всех своих ways, квантование лишь страхует от округления.
+const NODE_GRID: f32 = 0.05;
+
+/// Ключ узла — квантованная точка. Один на всех, кто восстанавливает узлы
+/// по совпадению координат: сеть ([`RoadNodes`]) и отрисовка по её узлам
+/// (`roads/junctions.rs`, `roads/corners.rs`).
+pub fn node_key(point: Vec2) -> (i32, i32) {
+    (
+        (point.x / NODE_GRID).round() as i32,
+        (point.y / NODE_GRID).round() as i32,
+    )
+}
+
 /// Общие узлы дорог: через какие узлы прошли две дороги и больше и какие
-/// именно. Ключ — квантованная точка.
+/// именно. Ключ — квантованная точка ([`node_key`]).
 ///
 /// Хранятся только общие узлы — их на город единицы тысяч против сотни тысяч
 /// вершин, и собираются они сортировкой, а не картой по каждой вершине: карта

@@ -11,7 +11,7 @@ use crate::map::along::{arclengths, place_on_path};
 use crate::map::ease::smoothstep;
 use crate::map::meshing::Break;
 use crate::map::osm::RoadLine;
-use crate::map::roads::junctions::node_key;
+use crate::map::roads::network::node_key;
 use crate::map::roads::rings::{Ring, Rings};
 use crate::map::roads::{is_carriageway, lane_count};
 use crate::map::shapes::{Shape, shape_area};

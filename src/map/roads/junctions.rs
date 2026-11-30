@@ -24,6 +24,7 @@ use super::gores::splitters::Splitter;
 use super::is_carriageway;
 use super::network::RoadNodes;
 use super::network::StitchTarget;
+use super::network::node_key;
 use super::node_paint::{AsphaltBreaks, NodePaint, NodePaintStyle, PaintBreaks};
 use super::pockets::{self, RowBreaks};
 use super::{ROAD_COLOR, SIDEWALK_COLOR};
@@ -31,19 +32,6 @@ use crate::map::footprint::JOIN_EPSILON;
 use crate::map::meshing::{Break, MeshBuilder};
 use crate::map::osm::model::is_row_participant;
 use crate::map::osm::{MapData, RoadClass, RoadLine, RoadNodeKind};
-
-/// Шаг квантования координат узла, м. Одна нода OSM даёт одну и ту же точку
-/// на всех своих ways, квантование лишь страхует от округления.
-const NODE_GRID: f32 = 0.05;
-
-/// Ключ узла — квантованная точка. Один на всех, кто восстанавливает узлы
-/// по совпадению координат (`roads/network.rs`, `roads/corners.rs`).
-pub(super) fn node_key(point: Vec2) -> (i32, i32) {
-    (
-        (point.x / NODE_GRID).round() as i32,
-        (point.y / NODE_GRID).round() as i32,
-    )
-}
 
 /// Запас разрыва за краем поперечной улицы, м: линия кончается чуть раньше,
 /// чем начинается перекрёсток, как стоп-линия перед ним.

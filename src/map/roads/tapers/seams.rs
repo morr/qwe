@@ -31,7 +31,7 @@ use bevy::math::Vec2;
 
 use super::{Taper, Tapers};
 use crate::map::osm::{RoadClass, RoadLine};
-use crate::map::roads::junctions::node_key;
+use crate::map::roads::network::node_key;
 use crate::map::roads::network::{
     MAX_ANGLE, PASS_ALIGN, RoadNetwork, RoadNodes, arm_direction, road_radius,
 };

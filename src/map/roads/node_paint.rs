@@ -55,8 +55,8 @@ use bevy::prelude::*;
 use super::drawn::{Axis, Drawn};
 #[cfg(test)]
 use super::is_carriageway;
-use super::junctions::{JUNCTION_MARGIN, SharedNode, Visit, node_key};
-use super::network::{MAX_ANGLE, MIN_ANGLE};
+use super::junctions::{JUNCTION_MARGIN, SharedNode, Visit};
+use super::network::{MAX_ANGLE, MIN_ANGLE, node_key};
 use super::paint::{ArrowMarks, LineBreaks, PaintGround, Painter, trim_stop_line, whole_bars};
 use super::ruts::RutLines;
 use super::shape::RoadStyle;

@@ -21,8 +21,8 @@ use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 
 use super::drawn::{Axis, Drawn};
-use super::junctions::{self, MarkingBreaks, node_key};
-use super::network::RoadNodes;
+use super::junctions::{self, MarkingBreaks};
+use super::network::{RoadNodes, node_key};
 use super::node_paint::ZEBRA_LENGTH;
 use super::tapers::{TAPER_MAX_SHARE, Tapers};
 use super::{ROAD_COLOR, SIDEWALK_COLOR, is_carriageway};

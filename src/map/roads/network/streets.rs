@@ -25,7 +25,7 @@
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 
-use super::super::junctions::node_key;
+use super::node_key;
 use crate::map::osm::{Highway, RoadLine};
 use crate::map::shapes::is_ring;
 

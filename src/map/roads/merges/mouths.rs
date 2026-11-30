@@ -27,7 +27,7 @@ use crate::map::ease::smoothstep;
 use crate::map::osm::RoadLine;
 use crate::map::osm::model::polyline_length;
 use crate::map::roads::is_carriageway;
-use crate::map::roads::junctions::node_key;
+use crate::map::roads::network::node_key;
 use crate::map::roads::network::pairs::Pairs;
 use crate::map::roads::network::{RoadNetwork, RoadNodes};
 use crate::map::roads::tapers::Tapers;

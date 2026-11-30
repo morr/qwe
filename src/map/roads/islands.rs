@@ -33,7 +33,7 @@ use bevy::prelude::*;
 
 use super::ROAD_RIBBON;
 use super::drawn::Drawn;
-use super::junctions::node_key;
+use super::network::node_key;
 use super::scraps;
 use super::{ROAD_COLOR, SIDEWALK_COLOR, is_carriageway, lane_count};
 use crate::map::along::{arclengths, nearest_on_path, place_on_path};

@@ -15,7 +15,7 @@ use crate::map::along::{arclengths, nearest_on_path, place_on_path, simplify};
 use crate::map::ease::smoothstep;
 use crate::map::osm::model::polyline_length;
 use crate::map::osm::{RoadClass, RoadLine};
-use crate::map::roads::junctions::node_key;
+use crate::map::roads::network::node_key;
 use crate::map::roads::network::{RoadNetwork, RoadNodes};
 use crate::map::roads::tapers::{self, Tapers};
 

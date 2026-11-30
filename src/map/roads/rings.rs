@@ -27,10 +27,10 @@ use bevy::prelude::*;
 
 use super::SIDEWALK_COLOR;
 use super::drawn::Drawn;
-use super::junctions::node_key;
 use super::medians::MEDIAN_KERB;
 use super::network;
 use super::network::RoadNodes;
+use super::network::node_key;
 use super::shape::RoadStyle;
 use super::turns::{LaneEnd, curve};
 use crate::map::along::nearest_on_path;

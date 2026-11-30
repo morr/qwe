@@ -46,7 +46,7 @@ use super::corners::KerbReturns;
 use super::drawn::Drawn;
 use super::gores::Gores;
 use super::islands::RoadIslands;
-use super::junctions::node_key;
+use super::network::node_key;
 use super::{DrawnPiece, PieceKind};
 use crate::map::geometry::{miter_offsets, ring_perimeter};
 use crate::map::grid::Grid;

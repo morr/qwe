@@ -15,7 +15,7 @@ use crate::map::grid::Grid;
 use crate::map::osm::model::{RailKind, RailLine, distance_to_segment};
 use crate::map::osm::{RoadClass, RoadLine};
 use crate::map::parallel::in_parallel;
-use crate::map::roads::junctions::node_key;
+use crate::map::roads::network::node_key;
 
 /// Доля своей длины, которую короткий way должен пройти рядом с парой,
 /// чтобы кусок короче [`PAIR_MIN`] всё же был парой ([`is_pair_run`]).

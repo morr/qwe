@@ -6,7 +6,7 @@ use bevy::prelude::*;
 use super::{MIN_RUN, Walk};
 use crate::map::meshing::Break;
 use crate::map::osm::RoadLine;
-use crate::map::roads::junctions::node_key;
+use crate::map::roads::network::node_key;
 use crate::map::roads::{is_carriageway, lane_count};
 use crate::map::shapes::is_ring;
 
