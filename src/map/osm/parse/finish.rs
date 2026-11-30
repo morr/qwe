@@ -13,7 +13,7 @@ use crate::map::roads::rings;
 
 use super::{
     DrawBuildout, InferredSidewalks, ParseKnobs, PassReport, Pending, PlantedReport, PulledHouses,
-    StretchedAreas, drop_untagged_sidewalks, faiths, infer_sidewalks, lots, pavements, pockets,
+    StretchedAreas, drop_untagged_sidewalks, faiths, infer_sidewalks, lots, pavements,
     pull_areas_to_roads, pull_houses_off_sidewalks, rails, square_skewed_houses, verges,
 };
 
@@ -88,6 +88,13 @@ const ENTRANCE_SNAP_SCALE: f32 = 100.0;
 ///    должен — иначе каждый читатель обязан помнить про отдельный шаг сборки.
 ///    Выбранный игроком состав доложит `map::trees::recompose_row_trees`, и
 ///    только если он другой.
+///
+/// **Карманы земли — не шаг этого списка.** Засев голой земли у дорог
+/// (`pockets::fill_ground_pockets`) зависит от рисунка улиц — мощения углов,
+/// как его кладёт отрисовка, — и потому зовётся после разбора, снаружи
+/// ([`super::parse_response`]). Следствие для порядка: посадка (шаг 8) не
+/// видит зелени, выращенной карманами, и дерево леса может встать на луг,
+/// который карман дорастит позже.
 ///
 /// **`vertex_uses` считается дважды, и это не расточительство.** Шаги 4 и 5
 /// оба спрашивают «эта вершина общая?», и между ними контуры **двигаются**:
@@ -185,15 +192,6 @@ pub(in crate::map::osm::parse) fn finish_parse(
     };
     let paving = started.elapsed();
 
-    // после кварталов и стоянок: дотянутые, они уже покрывают свою землю
-    let started = std::time::Instant::now();
-    let sown = if raw {
-        0
-    } else {
-        pockets::fill_ground_pockets(map)
-    };
-    let sowing = started.elapsed();
-
     // размеченных дверей в OSM единицы процентов — остальным дом получает свои
     // по замеру когорт, см. `entrances/`
     let started = std::time::Instant::now();
@@ -247,8 +245,6 @@ pub(in crate::map::osm::parse) fn finish_parse(
         stretching,
         lots,
         paving,
-        sown,
-        sowing,
         generated,
         generating,
         planted,

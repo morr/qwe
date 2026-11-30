@@ -46,8 +46,8 @@ and probe-index membership, and the probe hit's z+label. `OsmContours::of`,
 `InspectIndex::prebuild` and the plain surface layers of `mesh_surfaces` take their
 fields and membership from it, so a new area kind is a `MapData` field plus one row.
 Pockets carry `contours: false` there — not drift, but pipeline order: the snapshot is
-taken at the end of `read_elements`, and `fill_ground_pockets` is a finishing pass, so
-the field is empty at snapshot time no matter what.
+taken at the end of `read_elements`, and `fill_ground_pockets` runs after the whole
+parse, so the field is empty at snapshot time no matter what.
 
 ## PolyArea
 

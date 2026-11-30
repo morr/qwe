@@ -394,8 +394,16 @@ passes are `parse-buildings.md`.
     `vertex_uses` counts a parking outline among the layers a house may share a vertex
     with, so a pulled edge would change which houses get squared.
 - **Ground pockets sown with grass** (`parse/pockets.rs::fill_ground_pockets`, into
-  `MapData::pockets`) — its own step right after the block and lot pulls, with its own
-  `osm parse:` line and timing. What it closes: a scrap of bare ground **enclosed** by what
+  `MapData::pockets`) — not a step of `finish_parse`: it runs after the whole parse, from
+  the door that assembles the game's map, with its own `osm parse:` line and timing. It
+  used to stand between the block and lot pulls and the doors, and left that place because
+  it reads the drawing (the corner fans the renderer lays) and the parse proper cannot.
+  **The price, measured** on the 13 cached cities (~460 k trees): planting no longer sees
+  the green the pockets grow, and 110 of 359 364 wood trees stand elsewhere or newly on a
+  grown lawn — Berlin 12 moved, Moscow NE 44, Moscow NW +17, Ryazan +31, Rostov 3, Moscow
+  C and Moscow E 1 each; Tula, Paris, Kaluga, Oryol, Belgorod and Devils Lake bit-identical.
+  Standalone trees and tree rows do not change at all (they ask `solid`, not `blocked`).
+  What it closes: a scrap of bare ground **enclosed** by what
   is drawn, which no tag describes and the vertex pull cannot reach — the wedge's corner
   stands on the footways' junction, where the block has no vertex to move — no vertex rule
   can fill it.

@@ -433,7 +433,9 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   two things, and either half is callable alone. **`read_elements`** runs the Overpass
   element loop and stops; **`finish_parse`** runs the finishing passes (the street
   sections first), **and that order is their interface** — all steps written down whole
-  on that function. Both halves report as values; `parse` prints them. Order invariants:
+  on that function. The **ground pockets are not among the steps** — the pass reads
+  the drawn corner fans, so it is sown after `finish_parse`, by the door that assembles
+  the game's map. Both halves report as values; `parse` prints them. Order invariants:
   mapped doors attach **before** skewed houses are squared, and `vertex_uses` is
   deliberately computed **twice** (the outlines move between its two readers). A narrow
   pass takes a **pass context** instead of `&mut MapData`; a pass that follows ten fields
@@ -496,7 +498,9 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   not win — the corner is the verge's edge, and the verge's own colour law decides.
   **A pocket is not a block** — a verge next to it does not turn to yard grass. A
   **green apron** (`Scene::green_aprons`) asks the same question of strips that are
-  never holes. Detail — `parse-geometry.md`.
+  never holes. Sown **after the parse**, not among its steps — the pass reads the drawn
+  corner fans — so the planting no longer sees the green it grows: 110 of 359 364 wood
+  trees across the 13 cached cities stand otherwise. Detail — `parse-geometry.md`.
 - **Inferred storeys** (`map/osm/buildings/heights.rs`) — a fact of the city: what a
   building without a `height`
   tag is drawn as: **the shape of the footprint decides**, the way an eye reads an

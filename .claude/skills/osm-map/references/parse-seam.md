@@ -58,6 +58,12 @@ a map built by hand in a test carries the defaults.
   differs). **That order is their interface.** The numbered list of ten steps (0–9), each
   with its "why here", lives on `finish_parse`'s doc comment; a pass's own doc comment
   only points at its step number.
+- **The ground pockets are not one of the ten steps.** `pockets::fill_ground_pockets`
+  reads the drawing — the corner fans the renderer lays (`corner_paving_contours`) — so it
+  runs **after** `finish_parse`, from the door that assembles the game's map, with its own
+  `osm parse:` line. It used to stand between the lot pull and the doors; the price of the
+  move is that planting no longer sees the green the pockets grow (detail and the
+  measurement — `parse-geometry.md`, **Ground pockets sown with grass**).
 - **A narrow pass takes a pass context, not the whole map** (`parse/lots.rs::PaveLotsCtx`,
   the pilot): `pave_lots(PaveLotsCtx)` — a struct of shared references to exactly what the
   pass reads (`roads`, `buildings`, `parks`, `woods`, `grass`, `sand`, `water`, `fences`)
@@ -89,8 +95,8 @@ a map built by hand in a test carries the defaults.
   only where `sidewalk*` says so**); `resolve_faiths`; `square_skewed_houses`,
   `pull_houses_off_sidewalks`, `pull_areas_to_roads` and, as its own line of the same
   step, `pave_lots` (with the `LotKind::Ground` it settles — every lot stays what
-  `area_kind` read);
-  `pockets::fill_ground_pockets`; `generate_entrances`. **`attach_entrances` stays** — a
+  `area_kind` read); `generate_entrances`. The ground pockets are skipped by the same
+  rule, but by the door that sows them — they are not one of the steps. **`attach_entrances` stays** — a
   mapped door is data. Planting runs (the tree nodes are data), and on the `Draw` level its
   woods and rows are thrown away: no generated trees. The `Draw` level also stands no cars
   and no wagons (`cars::park_on`, `wagons::mesh_wagons`) and draws roads raw

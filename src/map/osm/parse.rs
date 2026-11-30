@@ -212,6 +212,17 @@ pub fn parse_response(response: &OverpassResponse, city: City, knobs: ParseKnobs
     eprint!("{read}");
     let passes = finish_parse(&mut map, &pending, knobs);
     eprint!("{passes}");
+    // карманы земли — после разбора, а не между его проходами: засев зависит от
+    // рисунка улиц и живёт вне доводочных проходов (список над `finish_parse`).
+    // Сырой OSM (`RawOsm`) их не сеет, как и прочие проходы
+    if !knobs.raw.skips_passes() {
+        let started = std::time::Instant::now();
+        let sown = pockets::fill_ground_pockets(&mut map);
+        eprintln!(
+            "osm parse: {sown} ground pockets by the roads sown with grass in {:?}",
+            started.elapsed()
+        );
+    }
     map
 }
 
@@ -305,10 +316,6 @@ struct PassReport {
     /// картой.
     lots: lots::PavedLots,
     paving: std::time::Duration,
-    /// Карманов земли у дорог, засеянных травой
-    /// (`pockets::fill_ground_pockets`).
-    sown: usize,
-    sowing: std::time::Duration,
     generated: usize,
     generating: std::time::Duration,
     planted: PlantedReport,
@@ -339,8 +346,6 @@ impl std::fmt::Display for PassReport {
             stretching,
             lots,
             paving,
-            sown,
-            sowing,
             generated,
             generating,
             planted,
@@ -416,10 +421,6 @@ impl std::fmt::Display for PassReport {
         writeln!(
             f,
             "osm parse: {grown} parking lots paved up to their roads, {trimmed} only stepped back from the houses on them, in {paving:?}"
-        )?;
-        writeln!(
-            f,
-            "osm parse: {sown} ground pockets by the roads sown with grass in {sowing:?}"
         )?;
         let attached = entrances_found - entrances_orphaned;
         writeln!(
