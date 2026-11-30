@@ -36,7 +36,7 @@ inspection.
 background navmesh fill has no ECS access. The parse, where the same size is the door
 generator's clearance, does **not** read it — it gets `ParseKnobs::navtile` as an
 argument (osm-map `references/parse-seam.md`), and `DEFAULT_NAVTILE_SIZE` is asserted
-equal to the parse's own nominal (`osm::parse::NOMINAL_NAVTILE_SIZE`). It is written only in
+equal to the parse's own nominal (`qwe_osm::parse::NOMINAL_NAVTILE_SIZE`). It is written only in
 `OnEnter(Loading)`, before the load thread starts.
 
 Grid size is derived as `MAP_SIZE / navtile_size()`. **A filled

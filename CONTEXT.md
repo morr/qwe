@@ -41,7 +41,10 @@ read on demand, and reading the file whole is a phase change, not the default lo
 center**. The map is generated from real OpenStreetMap data at first launch. 20 000
 humans wander the streets; demons pour out of a portal, chase and devour them; humans
 panic and flee off-map. Built on **Bevy 0.20 ECS** — one plugin per feature, registered
-in `main.rs`.
+in `main.rs`. The OSM parse — the map model, the passes over the extract and the street
+network — is **the parse crate**, `qwe_osm` (`crates/qwe_osm`), a workspace member
+without Bevy: the game reads it as `qwe_osm::…`, and every path under
+`crates/qwe_osm/src/` named in this file belongs to it.
 
 ## Coordinates & units
 
@@ -86,7 +89,7 @@ in `main.rs`.
 - **Geo anchor** — a `*_GEO_CENTER` per city (Tula's puts the kremlin near frame center),
   beside `City` in `city.rs`, which is the only reader; the portal hints
   (`TULA_PORTAL_POS`, `NY_PORTAL_POS`, `MAP_CENTER_PORTAL_POS`) live there with them.
-  Projection is local equirectangular (`GeoBounds` in `map/osm/overpass.rs`, built by
+  Projection is local equirectangular (`GeoBounds` in `crates/qwe_osm/src/overpass.rs`, built by
   `GeoBounds::around` from a center, a size and the metres-per-degree — the game's window
   around a city is `map/osm/query.rs::city_bounds`): bbox SW
   corner → (0,0), f64 math, `MAP_SIZE`-sized bbox derived from the center, with
@@ -218,6 +221,9 @@ Summary; the mechanism — **world-lifecycle skill** (states and the warmup hold
 Summary; the mechanism — **osm-map skill** (entrance statistics in
 `references/entrances.md`, planting and crowns in `references/trees.md`, the tag coverage
 audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-algo.md`).
+**Where things live:** the parse, the model and the street network are the parse crate
+(`crates/qwe_osm/src/`, read as `qwe_osm::…`); `map/osm/` in the game keeps what needs
+the game — the download, the snapshot, the query, the assembled map's door.
 
 - **Overpass** — the Overpass API, queried once per city with `[out:json]` + `out geom`;
   bbox is `MAP_SIZE` around the `City` geo center; mirrors in `OVERPASS_URLS` tried in
@@ -238,23 +244,23 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   same name invalidates. **Bump `SNAPSHOT_VERSION` whenever the parse changes what lands
   in `MapData`**: the file name cannot see a parse change, and a stale snapshot decodes
   silently instead of failing.
-- **Overpass fixture** (`map/osm/fixture.rs::Overpass`) — a test scene stated in **map
+- **Overpass fixture** (`crates/qwe_osm/src/fixture.rs::Overpass`) — a test scene stated in **map
   metres** and fed through the real `parse` — so it comes back **without ground pockets**
   (**The assembled map**): a fixture tests the parse's rules, not the drawing. **Add a
   tag case here, not another literal.**
-- **MapData** (`map/osm/model.rs`) — the parsed map as plain data: a value the game,
+- **MapData** (`crates/qwe_osm/src/model.rs`) — the parsed map as plain data: a value the game,
   the tests and the offline benches all work with, no world needed. The per-field
   catalog — provenance, consumers, invariants — is the **osm-map skill**,
   `references/model.md`.
 - **WorldMap** (`map/world_map.rs`) — the parsed map as the world holds it: a thin
   Bevy resource wrapping `MapData` and dereferencing to it — what a system takes as
   `Res<WorldMap>` and what stays resident after spawn (debug, rebuilds). The two are
-  split so that the data can move into a crate without Bevy and only the carrier
+  split so that the data lives in the parse crate (no Bevy) and only the carrier
   stays with the game.
   - **The ten `Vec<PolyArea>` and `AreaKind` are not the same fact twice** — the vector
     says which *layer* an area is drawn in, the kind says which *member of that layer* it
     is, and three vectors hold more than one member. The layer set itself is enumerated
-    once — **`AreaLayer`** (`model/areas.rs`): a descriptor table where a layer names its
+    once — **`AreaLayer`** (`crates/qwe_osm/src/model/areas.rs`): a descriptor table where a layer names its
     `MapData` field, its contours-snapshot and probe-index membership and its probe hit
     (an `AreaTag` — what the area lies on — plus a label; the inspector maps the tag
     to its z, the model does not know the drawing order; pockets are in the index but
@@ -280,7 +286,7 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
     island point on a two-way street is a **safety island** — a kerbed lens over the
     asphalt and its paint — and the closed line an area also arrives as is **not laid as
     a ribbon** (`roads/islands.rs`).
-  - **RoadLine** — centerline + width **from its section** (`parse/tags.rs::path_width` for a
+  - **RoadLine** — centerline + width **from its section** (`crates/qwe_osm/src/parse/tags.rs::path_width` for a
     path; footbridges and arches keep the class 3.5, their band is a navmesh corridor);
     `RoadClass: Street | Alley`; `highway: Highway` — **`Highway::is_street` is what makes
     a carriageway, not the width**; `bridge` / `passage` flags, and the model names the
@@ -298,12 +304,12 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
     stays the navmesh's edge); a path onto a footbridge widens into its curbs; a paired
     deck's median lies on the deck.
     `oneway`, `roundabout` — the notion is **`RoadLine::is_roundabout`, tag or shape**: a
-    closed one-way way is a ring too. A **Ring** (`roads/network/rings.rs`, the figure the
+    closed one-way way is a ring too. A **Ring** (`crates/qwe_osm/src/network/rings.rs`, the figure the
     drawing in `roads/rings.rs` lays) is such ways chained
     into a loop and drawn as one smooth ellipse through its nodes, **one section for all
     arcs, its asphalt one closed fill** along the whole loop, a kerb round its island and
     a lawn over it; approaches enter by a tangent arc; a **Y-tail is straightened by the
-    parse** (`network::rings::straighten_tails`, before the sections); a **web** (`Rings::webs`) is
+    parse** (`qwe_osm::network::rings::straighten_tails`, before the sections); a **web** (`Rings::webs`) is
     asphalt filling the slit between the ring and a street running along it outside.
     `lanes: Option<u8>` — the section's count, below; `parking_aisle` is read by the stall
     layout only (see **Parking lots** below); `pavement: Option<Pavement>` — a **paved
@@ -316,17 +322,17 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   - **Street** (**RoadNetwork**, `MapData::network`) — ways glued end to end through their
     seams: the **most collinear pair of ends of one `Highway` class** continues one
     street. Rings and closed ways are streets of one way; paths are in none.
-  - **Section** (`map/roads/network/sections.rs`, first pass of `finish_parse`) — the lane
+  - **Section** (`crates/qwe_osm/src/network/sections.rs`, first pass of `finish_parse`) — the lane
     count (from `lanes`, else the nearest tagged way of its street, else a default by
     class) and the width that follows: lanes × the **lane width** (a `RoadShape` knob,
     3.3 m) + a 0.5 m edge each side; a lone short jump is cut to its neighbours; a
     two-way way carries its **split** between the flows. **The only roads stage that
     moves the model** — the parse passes after it read the width.
-  - **Taper** (`map/roads/tapers.rs`, the seam search in `tapers/seams.rs`) — where the way
+  - **Taper** (`crates/qwe_osm/src/tapers.rs`, the seam search in `crates/qwe_osm/src/tapers/seams.rs`) — where the way
     goes on with a different width, the wider one starts at the narrower's width and widens
     over `RoadShape::taper` metres per metre of difference; per side only the kerb with no
     other carriageway arm narrows; **any node under the wedge reads the wedge's width
-    there**; an obtuse continuer **grows the mouth** instead (`tapers/seams.rs::widen_mouth`).
+    there**; an obtuse continuer **grows the mouth** instead (`crates/qwe_osm/src/tapers/seams.rs::widen_mouth`).
     Drawing only.
   - **Street axis** (`map/roads/axis.rs`) — the drawn centerline of a whole street, not of
     a way: within the **curve tolerance** the street is simplified and each bend becomes
@@ -368,13 +374,13 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
     rule on trunk/primary/secondary; **never along a lot's frontage**. The **parking law**
     — what a side turns out to be (`KerbParking` by the tag, `kerb_parking` by the rule)
     and which streets park at all (`parkable`) — is a fact of the city, kept with the
-    OSM model (`map/osm/model/roads.rs`); `pockets.rs` only lays the bays out along the
+    OSM model (`crates/qwe_osm/src/model/roads.rs`); `pockets.rs` only lays the bays out along the
     side. One answer
     (`pockets::all_kerbsides`) for the ribbon and for `map::cars`. Detail —
     `roads-sidewalks.md` (**Kerb pockets**).
   - **Sidewalk sides** — `sidewalk=*` decides which sides carry a sidewalk band; an
     **untagged** street has none on an unpaved surface, and a residential-class street
-    has them only where the surroundings average 3+ storeys (`parse::infer_sidewalks`,
+    has them only where the surroundings average 3+ storeys (`qwe_osm::parse::infer_sidewalks`,
     over **`Surroundings`**); any
     carriageway loses an untagged side to a **separately mapped footway** beside it.
     A side with such a footway alongside carries a **verge** (`RoadLine::verges`,
@@ -396,7 +402,7 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
     step of the **last rebuild**: a threshold crossing toggles layer visibility without
     a rebuild, so a hit can name a wide-verge contour hidden on the far step or miss
     wide bands a zoom-in reveals. Detail — `roads-sidewalks.md`.
-  - **Paired halves** (`map/roads/network/pairs.rs`, `Pairs`) — a divided street as OSM
+  - **Paired halves** (`crates/qwe_osm/src/network/pairs.rs`, `Pairs`) — a divided street as OSM
     draws it: two opposite one-way ways of one class side by side, up to `PAIR_MAX_GAP`
     between the kerbs. Found once, by `axis::street_axes`, and **aligned** there — the
     halves are set at the run's median gap from the midpoint, fading out at a run's end
@@ -442,8 +448,8 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
     threshold are **one value** (they enter through one `push` and cannot drift apart).
     **The prefix rule**: the density slider shows the beginning of the set, not a filter —
     a step up only ever adds trees and never moves the standing ones.
-- **The parse seam** (`map/osm/parse.rs`; the halves live in `parse/elements.rs` and
-  `parse/finish.rs`) — reading the elements and finishing the map are
+- **The parse seam** (`crates/qwe_osm/src/parse.rs`; the halves live in `crates/qwe_osm/src/parse/elements.rs` and
+  `crates/qwe_osm/src/parse/finish.rs`) — reading the elements and finishing the map are
   two things, and either half is callable alone. **`read_elements`** runs the Overpass
   element loop and stops; **`finish_parse`** runs the finishing passes (the street
   sections first), **and that order is their interface** — all steps written down whole
@@ -456,8 +462,8 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   or more stays on the whole map. Detail — `parse-seam.md`.
 - **The assembled map** (`map/osm/assemble.rs`) — the map as the game sees it: the parse
   **followed by the ground pockets**, and nothing else different. Two doors over one
-  parse, and which one a caller takes is a rule. **`parse`** (`parse::parse` from the
-  JSON text, `parse::parse_response` from a deserialized answer) returns the map
+  parse, and which one a caller takes is a rule. **`parse`** (`qwe_osm::parse::parse` from the
+  JSON text, `qwe_osm::parse::parse_response` from a deserialized answer) returns the map
   **without** pockets and belongs to the fixtures and the parse tests; it takes the
   **window** (`GeoBounds`), not a city. **`assemble`**
   (`assemble::assemble` / `assemble_response`) belongs to everything that draws or
@@ -465,7 +471,7 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   **fixture scene has no ground pockets**, however many roads and blocks it lays; a test
   that needs them sows them by name (`fill_ground_pockets`) or loads a city through the
   assemble door.
-- **OSM contours** (`map/osm/contours.rs`, the data; the overlay that draws it —
+- **OSM contours** (`crates/qwe_osm/src/contours.rs`, the data; the overlay that draws it —
   `map/osm/contours_overlay.rs`) — the map's geometry as the element loop read it, **before
   any finishing pass**, drawn as an overlay. **The contour sits on the defect — the data;
   it does not — our processing.**
@@ -478,31 +484,31 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   a consumer asks `raw_osm::disables` for its own member, so the integrity of the level
   is the list's, not branch discipline. A parse input, so switching it
   **reloads the world**.
-- **ParseKnobs** (`map/osm/parse.rs`) — the parse's inputs that are not in the Overpass
+- **ParseKnobs** (`crates/qwe_osm/src/parse.rs`) — the parse's inputs that are not in the Overpass
   answer: `shape` (the whole `RoadShape`, of which the parse reads the lane width),
   `navtile`, `raw`. `parse` **reads no process global**; the map keeps a snapshot
   (`MapData::knobs`) — what the world was parsed with, what the reload compares against
   (`ParseKnobs::diverged`: the lane width, the navtile and the raw level; the other four
   numbers of the shape redraw the layers and never reload the world).
-- **Building height** (`parse/tags.rs::building_height`) — metres from `height` or
+- **Building height** (`crates/qwe_osm/src/parse/tags.rs::building_height`) — metres from `height` or
   (`building:levels` + `roof:levels`) × 3 m; outside 2–600 m counts as no tag. `None` is
   normal and common (coverage varies wildly by city, logged on load).
-- **Squared house** (`parse/squaring.rs::square_skewed_houses`) — a small skewed-quad or skewed-L
+- **Squared house** (`crates/qwe_osm/src/parse/squaring.rs::square_skewed_houses`) — a small skewed-quad or skewed-L
   house is replaced at parse by a rectangle of the same centroid and area, or a
   right-angled L; not when a vertex is shared with another building, a line, or one of
   the three area layers whose **edge is drawn**. Everything downstream sees the
   straightened outline.
-- **Pulled-back house** (`parse/house_pull.rs::pull_houses_off_sidewalks`) — a building whose
+- **Pulled-back house** (`crates/qwe_osm/src/parse/house_pull.rs::pull_houses_off_sidewalks`) — a building whose
   outline reaches into a street's **verge edge** is moved at parse, whole and with its
   doors, straight away from the street, by at most 6 m — **its row with it**, so the
   facade line stays straight; a shift that would crowd something is shortened or
   dropped. Not for churches, fortresses, shared vertices, or a street through the house.
-- **Block pulled to the road** (`parse/block_pull.rs::pull_areas_to_roads`) — a `landuse` block's
+- **Block pulled to the road** (`crates/qwe_osm/src/parse/block_pull.rs::pull_areas_to_roads`) — a `landuse` block's
   edge traced along the plot line leaves bare ground against the drawn sidewalk; a
   vertex near the road's edge is pulled **under** the asphalt, **green only grows**
   (the move must lead outward from the fill), and slivers left on the verge tiles are
-  then **cut out by area** (`parse/verges.rs`). Render-only in effect.
-- **Lot paved to its roads** (`parse/lots.rs::pave_lots`) — a parking lot reaches its
+  then **cut out by area** (`crates/qwe_osm/src/parse/verges.rs`). Render-only in effect.
+- **Lot paved to its roads** (`crates/qwe_osm/src/parse/lots.rs::pave_lots`) — a parking lot reaches its
   roads **as a polygon, not vertex by vertex**: lot and road bands are **closed** and
   only the pieces lying **between the lot and a road** are kept — and each kept piece
   **holds on by an edge, not by a tangent point** (the corner rounding where a drive
@@ -529,7 +535,7 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   corner fans — and by the **assembled map**'s door alone: a fixture scene has none. The
   planting no longer sees the green it grows: 110 of 359 364 wood
   trees across the 13 cached cities stand otherwise. Detail — `parse-geometry.md`.
-- **Inferred storeys** (`map/osm/buildings/heights.rs`) — a fact of the city: what a
+- **Inferred storeys** (`crates/qwe_osm/src/buildings/heights.rs`) — a fact of the city: what a
   building without a `height`
   tag is drawn as: **the shape of the footprint decides**, the way an eye reads an
   aerial photo (a long thin box a panel section, a compact large one a tower, a small
@@ -537,18 +543,18 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   footprints are measured in **metres of span**). The slot inside each group comes from
   the building's own **seed** — stable across rebuilds and modes. **The tag always
   wins.** Detail — `buildings-heights.md`.
-- **Building use** (`parse/tags.rs::building_use`) — the **drawing class** of a building,
+- **Building use** (`crates/qwe_osm/src/parse/tags.rs::building_use`) — the **drawing class** of a building,
   `BuildingUse: House | Apartments | Commercial | Retail | Industrial | Garage |
   GarageBlock | Church(Sacred) | Public | Other`, from `building=*`, then `shop=*`, then
   `amenity=*`. **`Sacred { faith, form }`** rides inside `Church`: **`Faith`** from
   `religion` + `denomination` (`Unknown` does not survive the parse —
-  `parse::faiths::resolve_faiths` gives a part the faith of its church, anything else the
+  `qwe_osm::parse::faiths::resolve_faiths` gives a part the faith of its church, anything else the
   city's majority), **`SacredForm: Nave | Tower | Dome | Annex`**. **Fortress** —
   `AreaKind::Kremlin` is told also by `building=wall` ≥ 6 m and `man_made=tower` +
   `tower:type=defensive` (Tula carries no `historic` at all). **`garages` (plural) is its
   own class** — drawn as rows of boxes (**Garage rows** below). Each class owns a
   (roof, wall) colour pair in `map/buildings/`. Detail — `parse-buildings.md`.
-- **Retail box** (`BuildingUse::Retail`, `model::is_big_box`) — a building that **is** a
+- **Retail box** (`BuildingUse::Retail`, `qwe_osm::model::is_big_box`) — a building that **is** a
   shop, split from `Commercial`. **Size, storeys and height decide as much as the
   class**: `is_big_box` (footprint ≥ 1200 m², ≤ 3 storeys, height ≤ 17 m) is the one
   predicate — **the storey count is what tells a mall from a box**. What it decides: the
@@ -561,7 +567,7 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   of air-handling units — **the deliberate exception to "a cell grid places a feature,
   it never *is* the feature"**: real skylights stand on the frame's columns, by the
   ruler.
-- **House footprint** (`map/osm/buildings/footprint.rs::HouseFootprint`) — a fact of the
+- **House footprint** (`crates/qwe_osm/src/buildings/footprint.rs::HouseFootprint`) — a fact of the
   city, kept with the OSM model and read by the drawing layer: the **minimum-area
   bounding rectangle** of a building's outline, the one owner of "which way this
   building faces and how big it is". Computed **once per building** at the start of the
@@ -573,7 +579,7 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   measures its own rings: garage cut pieces, a temple's west pieces, cross-gable pieces.
   Callers outside the layer build (the car layer, tests, galleries) pass no footprint
   and the lazy path computes one on the spot.
-- **Building class** (`map/osm/buildings/classify.rs::classify`) — **what the building
+- **Building class** (`crates/qwe_osm/src/buildings/classify.rs::classify`) — **what the building
   turned out to be**, a fact of the city decided **once per building**: one match over
   `BuildingUse` ×
   footprint × thresholds names a **`BuildingKind`** (Fortress wall/tower, Temple,
@@ -588,7 +594,7 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   height outranks the footprint, and roof, walls and pitched cohort agree with it. A
   hull **deeper than housing** (`DEEP_HULL_MIN`, by both the bounding-box and the
   equivalent-rectangle span) is its own class. The class, the heights and the footprint
-  live with the OSM model (`map/osm/buildings/`) — the drawing layer reads them, it does
+  live with the OSM model (`crates/qwe_osm/src/buildings/`) — the drawing layer reads them, it does
   not own them. Detail — `classify.rs`,
   `buildings-heights.md`, `buildings-material.md`.
 - **City context** (`map/buildings/mod.rs::CityContext`) — the layer build's shared
@@ -683,7 +689,7 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   sweeps, **built once per layer build** (`ShadowSweeps`) and handed to both shadow
   layers. Both carry **`BuildingShadowTag`**, not `BuildingLayerTag` — they rebuild only
   when the height mode or the sun changes.
-- **Map seed** (`map/seed.rs`) — one Park–Miller LCG (`Lcg`) and one point hash
+- **Map seed** (`crates/qwe_osm/src/seed.rs`) — one Park–Miller LCG (`Lcg`) and one point hash
   (`seed_from_point`) shared by everything the map *layers* scatter. **The seed is the
   object's own reference point** — its first vertex — never its index in the extract, so
   a zoom rebuild, a height-mode switch and a restart move nothing. **The one exception
@@ -693,20 +699,20 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   anyway. The parse stage keeps
   its own point-seeded `lcg_seeded_by` (same module, a different LCG; rewiring it onto
   `Lcg` would move every door and every tree).
-- **Arclength walk** (`map/along.rs`) — `arclengths` + `place_on_path`, the one walk along
+- **Arclength walk** (`crates/qwe_osm/src/along.rs`) — `arclengths` + `place_on_path`, the one walk along
   a polyline's **whole** length, shared by every layer that places objects along linear
   geometry; the defect it exists against is a per-link walk that drops short links and
   resets at every vertex. **Both edges of `[0, total]` are inside.** `densify` lives
   beside it — original vertices kept exactly; the pair alignment keeps its own copy whose
   arclengths come off the OSM links.
-- **Shape vocabulary** (`map/shapes.rs`) — the one dialect of `i_overlay` on the map:
+- **Shape vocabulary** (`crates/qwe_osm/src/shapes.rs`) — the one dialect of `i_overlay` on the map:
   `Contour` / `Shape`, `ARC`, `RING_EPSILON` with `is_ring`, `oriented` / `area_contours`
   (the CCW-outer, CW-hole winding NonZero needs), the area helpers and `stroke` — points
   only, no meshing in it; `push_shape`, which lays a `Shape` into a `MeshBuilder`, is the
   meshing's (`map/meshing.rs`). **`stroke` takes «closed ring» as an argument**: a road ring
   is stroked closed, the parse strokes its road pieces open whatever shape they come out.
 - **Entrances** — real `entrance=*` nodes attach by exact vertex lookup; coverage is
-  thin, so `map/osm/entrances/` **generates** doors for the rest. **How a building is
+  thin, so `crates/qwe_osm/src/entrances/` **generates** doors for the rest. **How a building is
   doored is a property of the building** (`DoorPitch`): a dwelling by its **length** at a
   measured pitch, a **retail box** by its **perimeter** with wide floors — entrance
   groups; walls a neighbour stands against get none, **a door never stands in an arch**,
@@ -714,7 +720,7 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   door is the one dropped) **and a half-mapped building is topped up**. A **section's
   подъезд is through** — the courtyard half added as its own `entrances` element, the
   cohort count unchanged. Detail — `entrances.md`.
-- **Trees** (`map/osm/planting.rs`) — planted **only inside Wood polygons** plus
+- **Trees** (`crates/qwe_osm/src/planting.rs`) — planted **only inside Wood polygons** plus
   standalone trees and avenues; deterministic LCGs seeded by geometry. **Planting runs
   once at the density ceiling**; the slider shows a monotone **prefix**. **Crown
   geometry** is all in `CrownParams` (`map/trees/crown.rs`); **the city is drawn with
@@ -812,9 +818,9 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   **fill the lots** — occupancy **falls with the lot's size**. **Yard rows** are the one
   place cars stand along a `service` drive, only among multi-storey housing, every body
   **probed**. **How densely either parks is decided by the surroundings**
-  (**`Surroundings`**, `cars/surroundings.rs` — the built-up area around a point): the
+  (**`Surroundings`**, `crates/qwe_osm/src/surroundings.rs` — the built-up area around a point): the
   area-weighted mean height within 120 m multiplies both shares, and the same reading
-  decides whether an untagged street gets sidewalks (`parse::infer_sidewalks`). **A car is not a
+  decides whether an untagged street gets sidewalks (`qwe_osm::parse::infer_sidewalks`). **A car is not a
   rectangle** (`cars/body.rs`): a rounded silhouette with a cabin, by **body type**; each
   casts its own swept shadow, **not unioned** with neighbours'. **Decoration only** — in
   no navmesh and no simulation, deliberately. One merged mesh, a zoom bucket dropping
@@ -829,7 +835,7 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   the eighth caster and stay outside it** — a crown's shadow length is a drawn length of
   its own. **The light stays a process global** on purpose: it is what lets one build run
   on the load thread, in a test and in the offline bench.
-- **The uniform grid** (`map/grid.rs::Grid<T>`) — the one spatial index of the map.
+- **The uniform grid** (`crates/qwe_osm/src/grid.rs::Grid<T>`) — the one spatial index of the map.
   **The cell size belongs to the grid** (`Grid::new(size)`); `insert` puts the value in
   **every cell its box touches**, which is what makes a one-cell `at(point)` complete
   rather than approximate. `near` is **sorted and deduped** — an invariant, not a
@@ -841,7 +847,7 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   `footprint/fences.rs` and the bridge-deck cut in `footprint/decks.rs`) — the strips
   linear geometry occupies on the
   ground, as **(centerline, width)** values — the width policy (`casing_width`,
-  `bridge_curb_width`, `RoadLine::curb_width`) is the road model's, `osm/model/roads.rs`;
+  `bridge_curb_width`, `RoadLine::curb_width`) is the road model's, `crates/qwe_osm/src/model/roads.rs`;
   what a band means on
   the ground — blocking or carving — the consumer's fill order decides, the band itself
   carries no role. One
@@ -938,7 +944,7 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
 - **Shoal** (`map/water.rs::mesh_water_areas`) — water has **no rim**: its lighter shore
   is a **distance field to the nearest bank**, over all water polygons **unioned** first.
   A **waterway ribbon** carries the same field on its edges from the shader.
-- **Sidewalk profile** (`osm/model/roads.rs`, `RoadLine::sidewalk()`) — one answer to "what
+- **Sidewalk profile** (`crates/qwe_osm/src/model/roads.rs`, `RoadLine::sidewalk()`) — one answer to "what
   sidewalk does this road have" for the parse and the renderer: the sides (the
   **`SidewalkSide`** tristate) and the **band by class**. **Derived from the current
   `width`, never stored** (the renderer's clones change the width). Three edges come off
@@ -956,7 +962,7 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   narrower ones, and a junction's **leading road** after all of its arms.
 - **Style resources** — each is BRP-writable, persisted, and a change rebuilds only its
   own layers from the unchanged `MapData`: **RoadStyle**, the road shape — its data is
-  **RoadShape** (the OSM model's, `map/osm/model/roads.rs`: the five numbers, their ranges
+  **RoadShape** (the OSM model's, `crates/qwe_osm/src/model/roads.rs`: the five numbers, their ranges
   beside it, clamped on read), its sliders are **RoadShapeKnobs** (`map/roads/shape.rs`,
   the settings resource that turns into the data by `From`); the map follows
   **RoadShapeOnMap**, the settled copy of the sliders that

@@ -179,7 +179,7 @@ the asphalt the lines lie on `roads-bridges-wear.md` (**Asphalt wear**).
   junction paint could break a line at each entry and the closed ribbon stopped showing its
   seam (**Ribbon** in `roads-streets-network.md`). A drawn ring takes one section for all its arcs — the widest
   arc's width and lane count (`roads/rings.rs::ring_arcs`) — see **Roundabouts** in `roads-rings.md`.
-  **`lane_markings=no`** (`RoadLine::lane_markings`, `parse/tags.rs::has_lane_markings`)
+  **`lane_markings=no`** (`RoadLine::lane_markings`, `crates/qwe_osm/src/parse/tags.rs::has_lane_markings`)
   overrides the count: `Painter::paint` draws neither the axis nor the lane lines of such
   a street, however many lanes it has. The junction paint — zebras, stop lines,
   arrows — does not read it; the ruts do not either (the lane frame stays).

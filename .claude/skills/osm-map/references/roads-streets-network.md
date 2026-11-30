@@ -8,8 +8,8 @@ axes, the street axis smoothing, the stitches — plus the debugging overlays. T
 alignment that moves the axes lives in `roads-pairs-medians.md`, the kerb returns the
 axis prepares straight edges for in `roads-corners.md`.
 
-- **Streets, sections, tapers** (`map/roads/network/streets.rs`, `sections.rs`,
-  `map/roads/tapers.rs`) — the width of a street
+- **Streets, sections, tapers** (`crates/qwe_osm/src/network/streets.rs`, `sections.rs`,
+  `crates/qwe_osm/src/tapers.rs`) — the width of a street
   is not a property of its class but the consequence of its lanes.
   - **Streets** (`RoadNetwork`, kept in `MapData::network`). OSM cuts one street at every
     tag change, so the ways are glued back through their seams: at a node the ends of
@@ -67,7 +67,7 @@ axis prepares straight edges for in `roads-corners.md`.
     to the roads), and then by bridge curbs, the navmesh's bridge corridors and the cars.
     Paths take theirs from the parse (`parse-geometry.md`, **Path width**). The gallery parses each cut window on its own, so
     a street there is inferred from the window's ways only.
-  - **Tapers** (`tapers::Tapers`, built **once** per `mesh_roads` by `roads::Drawn` over
+  - **Tapers** (`qwe_osm::tapers::Tapers`, built **once** per `mesh_roads` by `roads::Drawn` over
     the roads as drawn — the ribbon, the paint wedges and the kerb pockets' row breaks
     (`pockets::row_breaks`) all read that one value, and the car row reads it
     off its own `Drawn::nodal`; only the car gallery, which has no map, builds
@@ -98,12 +98,12 @@ axis prepares straight edges for in `roads-corners.md`.
     move (`meshing/tests.rs::a_taper_meets_the_body_cut_just_past_a_vertex`).
     **The taper is per side** (`Taper::sides`, `[left, right]` along the way's points):
     at a pure seam both kerbs narrow; at a junction only the kerb with **no other
-    carriageway arm on it** (`tapers/seams.rs::free_sides` — every `RoadClass::Street` road in the
+    carriageway arm on it** (`crates/qwe_osm/src/tapers/seams.rs::free_sides` — every `RoadClass::Street` road in the
     node, one arm per vertex it has there, so a crossing road covers both sides; a footway
     covers nothing, its layer hides no step). The side with the
     arm keeps its full width up to the node, as before: the joining road's asphalt and
     the kerb returns cover the step there — **but only an arm whose kerb radius is at
-    least the step** (`network::road_radius` of the arm and the wide road by class, the smaller,
+    least the step** (`qwe_osm::network::road_radius` of the arm and the wide road by class, the smaller,
     against half the width difference). A covered step still reads as a **tooth** when it
     is higher than the corner beside it — a drive's radius does not swallow a lane's
     step; a street's 6 m or an avenue's 10 m corner does. Such a side is free,
@@ -114,7 +114,7 @@ axis prepares straight edges for in `roads-corners.md`.
     narrowing taper ate a lane off the mouth and
     halved the axis into a single tail, and standing it down left the wide
     kerb a straight butt at full width. So the seam's narrow way **and** the
-    obtuse continuer each take a **counter-taper** (`tapers/seams.rs::widen_mouth`): they start at
+    obtuse continuer each take a **counter-taper** (`crates/qwe_osm/src/tapers/seams.rs::widen_mouth`): they start at
     the seam with the wide way's section and shed to their own over the taper length,
     only on the side facing the wide way (the other side belongs to a different corner —
     a nose, a joining arc). `Taper::seam` names the road whose section stands at the
@@ -169,7 +169,7 @@ axis prepares straight edges for in `roads-corners.md`.
     `ui/debug/overlays.rs::sync_road_network_overlay`) and by the gallery's `Network` row
     (or `ROADS_NETWORK=1`; `examples/demos/roads/overlay.rs` keeps only the toggles).
   - **The OSM contours overlay** — `map/osm/contours_overlay.rs::mesh_osm_contours` (z 29.5),
-    a layer over the snapshot `map/osm/contours.rs`: the
+    a layer over the snapshot `crates/qwe_osm/src/contours.rs`: the
     geometry before the finishing passes over the drawn map (`references/parse-seam.md`,
     the parse seam). Gallery row `Contours` / `ROADS_CONTOURS=1`, game Debug → Overlays
     **OSM contours**. **Every visual road report starts here**: the magenta axis and its
@@ -257,7 +257,7 @@ axis prepares straight edges for in `roads-corners.md`.
   is indexed by `map.roads` (an `assert` in the build, not an empty answer on a
   mismatch). The OSM points are not in it — whatever finds a node by `node_key`, and
   the kerb-pocket seed, reads `RoadLine::points` off the map. Not to be
-  confused with `network::DrawnEdges`, the outer edges the stitches measure against.
+  confused with `qwe_osm::network::DrawnEdges`, the outer edges the stitches measure against.
   **Three sidewalk rules live on it, and they are three on purpose**:
   `sidewalk_drawn(i)` — the band that is *drawn*: `SidewalkProfile::any` (the map's
   sidewalk) under the `Sidewalks` knob, minus the crossing piece in a pair's opening
@@ -280,7 +280,7 @@ axis prepares straight edges for in `roads-corners.md`.
   `a_one_sided_sidewalk_wedge_keeps_the_bare_kerb_on_the_untagged_side`.
 - **`Axis`** (`drawn.rs`) — which axis a consumer takes, named in the call rather than
   implied by which local it read. A road has three: the **OSM points**
-  (`RoadLine::points`) — everything that keys a node (`network::node_key`, the key `RoadNodes` is keyed by): the base
+  (`RoadLine::points`) — everything that keys a node (`qwe_osm::network::node_key`, the key `RoadNodes` is keyed by): the base
   marking breaks, `Tapers::new` and `free_sides`, `row_breaks` / `crossing_breaks` /
   `join_way_ends`, `Pairs::align::continued`, the turning circles, the kerb-pocket seed;
   **`Axis::Nodal`** (the street axis after smoothing, before the stitches — its ends are
@@ -373,7 +373,7 @@ axis prepares straight edges for in `roads-corners.md`.
   gap to that road's **drawn edge**, ≤ `STITCH_MAX_GAP` 6 m. The drawn edge is the outer
   edge of the **sidewalk** when the road carries one (the mapped edge of
   `SidewalkProfile` under `RoadStyle::sidewalks`, the closure `Drawn::new` hands
-  `network::stitches`): OSM maps a drive «to the pavement footway», which sits metres
+  `qwe_osm::network::stitches`): OSM maps a drive «to the pavement footway», which sits metres
   off the axis, and measured to the asphalt the drive stayed short — it
   butted into the sand ribbon with the street showing again beyond the sidewalk. If the end already lies inside a
   carrying ribbon, nothing is done. The stitched point is pulled back by

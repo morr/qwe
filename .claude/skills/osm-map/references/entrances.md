@@ -1,11 +1,11 @@
 # Entrances — real doors and the generator
 
-Detail behind `map/osm/entrances/`. The summary lives in `CONTEXT.md`; the coverage
+Detail behind `crates/qwe_osm/src/entrances/`. The summary lives in `CONTEXT.md`; the coverage
 counts per city live in `osm-coverage.md` next to this file.
 
 ## Real OSM doors
 
-**Entrances** (`parse/elements.rs::parse_entrance` + `parse/finish.rs::attach_entrances`) — `entrance=*` **nodes**
+**Entrances** (`crates/qwe_osm/src/parse/elements.rs::parse_entrance` + `crates/qwe_osm/src/parse/finish.rs::attach_entrances`) — `entrance=*` **nodes**
 (the only nodes the Overpass query asks for), minus `NON_WALKABLE_ENTRANCES`
 (`no` = not a door at all, `garage`, `emergency`). An entrance in OSM is normally a
 *shared node of the building outline*, so attachment is an exact vertex lookup on a
@@ -23,7 +23,7 @@ skipped" below).
 
 ## Generated entrances
 
-**Generated entrances** (`map/osm/entrances/`) — synthetic doors for the ~98% of
+**Generated entrances** (`crates/qwe_osm/src/entrances/`) — synthetic doors for the ~98% of
 buildings OSM leaves without one, with every parameter measured off the buildings that
 *do* have them (5 cities, 14 941 attached doors; Tokyo's mirror 502'd and it carries
 ~310 doors city-wide, so it is absent from the sample). Two measurements drive the
@@ -60,7 +60,7 @@ whole algorithm:
   and mapping is complete anyway. For reference the ≥ 3-door selection (mapping
   unambiguously enumerated) reads 4.40 / 5.48 / 5.67, so the values below are the
   conservative end of the plausible range, not the middle.
-- **Entrance cohorts** (`entrances/cohorts.rs`) — length × height, with area as a
+- **Entrance cohorts** (`crates/qwe_osm/src/entrances/cohorts.rs`) — length × height, with area as a
   demotion guard. Height only
   separates the long bands (at 70–120 m: 1.86 low vs 2.23 tall; at ≥ 120 m: 2.64 vs
   3.07 — about ±10% either side of the band); on short buildings it is noise (1.27 vs
@@ -102,7 +102,7 @@ whole algorithm:
   absorbs so a long facade cannot hoard them.
 - **The pitch is a property of the building, not of the module** (`mod.rs::DoorPitch`).
   A dwelling is measured in *подъезды* every 25 m; a **retail box**
-  (`model::is_big_box` — see **Retail box** in `parse-buildings.md`) has no подъезды at all, it
+  (`qwe_osm::model::is_big_box` — see **Retail box** in `parse-buildings.md`) has no подъезды at all, it
   has **entrance groups**, and between the lobbies of a «Магнит» or a «Лента» there are
   fifty-odd metres. So a big box carries `BIG_BOX_ENTRANCE_SPACING` 55 m and
   `BIG_BOX_MIN_SPACING` 45 m, its own cohort (`mean` 2, `max` 25 — a backstop the pitch

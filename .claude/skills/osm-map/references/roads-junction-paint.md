@@ -26,7 +26,7 @@ road exempts in `roads-bridges-wear.md` (**Turn paths**).
     ending end to end in one node are a seam to `is_junction`, and their lines met there
     at an angle — the kerb rounded by `corners.rs` and the axis and the dashes
     drawn into a right-angled corner. Such a node is a paint node too when the drawn
-    axes leave it (`PASS_CHORD` 2 m chords) at `network::MIN_ANGLE`..`MAX_ANGLE`
+    axes leave it (`PASS_CHORD` 2 m chords) at `qwe_osm::network::MIN_ANGLE`..`MAX_ANGLE`
     (25°–155°, the angle at which `corners.rs` rounds the kerb there — one notion of a
     corner for the kerb and the paint). Both streets pass nowhere there, so both break,
     but a corner is not a crossroads: its breaks are **quiet** (`NodePaint::quiet`,

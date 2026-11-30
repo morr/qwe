@@ -1,8 +1,8 @@
 # The parse seam — reading the elements, finishing the map
 
-Detail behind `map/osm/parse.rs` — with the element half in `parse/elements.rs`, the
-way reading in `parse/ways.rs`, ring assembly in `parse/relations.rs` and the finishing
-passes in `parse/finish.rs` — and the parse tests. Siblings: `parse-buildings.md`
+Detail behind `crates/qwe_osm/src/parse.rs` — with the element half in `crates/qwe_osm/src/parse/elements.rs`, the
+way reading in `crates/qwe_osm/src/parse/ways.rs`, ring assembly in `crates/qwe_osm/src/parse/relations.rs` and the finishing
+passes in `crates/qwe_osm/src/parse/finish.rs` — and the parse tests. Siblings: `parse-buildings.md`
 (the building readings and passes) and `parse-geometry.md` (the geometry passes —
 sidewalks, blocks, lots, pockets, rings). `SKILL.md` keeps the model (**MapData**) and
 the map of the pipeline; tag coverage lives in `references/osm-coverage.md`.
@@ -21,7 +21,7 @@ move; the other four numbers are a way to draw), the navtile size (the
 door generator's clearance, one tile in front of a door, carried by
 `entrances::FootprintIndex`) and the **Raw OSM** level (below). **The parse reads no process global** —
 `Default` is the knobs' defaults (3.3 m, and the parse's own nominal navtile
-`NOMINAL_NAVTILE_SIZE`, 2 m — `grid.rs` asserts that the game's default equals it, so the
+`NOMINAL_NAVTILE_SIZE`, 2 m — `crates/qwe_osm/src/grid.rs` asserts that the game's default equals it, so the
 panel opens on the size the doors are cut for) — the fixture, the tests, the bench and the replay parse with it; the game's
 load thread gets the knobs from `loading.rs::start_job`, the roads gallery the shape off
 its own `RoadShapeOnMap`. `finish_parse` stores them in the map as
@@ -33,7 +33,7 @@ the other shape numbers), the paint's global
 (`roads::shape::adopt_lane_width`) and the roundabout legs (`roads::leg_sections`) read;
 a map built by hand in a test carries the defaults.
 
-- **`read_elements(response, bounds) -> (MapData, Pending, ReadReport)`** (`parse/elements.rs`) —
+- **`read_elements(response, bounds) -> (MapData, Pending, ReadReport)`** (`crates/qwe_osm/src/parse/elements.rs`) —
   the element loop and nothing else. What comes out is *raw*: houses still standing in water, churches
   without a faith, skewed outlines, no doors, no trees. `Pending` is what has nowhere to go
   yet: the entrances (Overpass hands out nodes before ways, so at that moment the
@@ -52,7 +52,7 @@ a map built by hand in a test carries the defaults.
   rings yellow, flat material at `Z_OSM_CONTOURS_OVERLAY` 29.5 over the network overlay — in the Debug tab
   (`OSM contours`) and in the roads gallery (`Contours`, `ROADS_CONTOURS=1`). It is the
   cheap half of the **raw OSM** question («data or our parse?»): no reload, one frame.
-- **`finish_parse(&mut MapData, &Pending, ParseKnobs, window) -> PassReport`** (`parse/finish.rs`) — the
+- **`finish_parse(&mut MapData, &Pending, ParseKnobs, window) -> PassReport`** (`crates/qwe_osm/src/parse/finish.rs`) — the
   **nine** finishing passes
   (step 0 is the street sections, `map::roads::network::sections`, since the width they
   set is read by the passes after them — and right before them the roundabout tail Ys
@@ -92,14 +92,14 @@ a map built by hand in a test carries the defaults.
   tags (`assemble.rs`'s own test, `the_assembled_map_is_the_parse_and_the_pockets`): the
   same JSON gives no pocket through `parse`, one through `assemble` and the same map
   otherwise, and none under Raw OSM.
-- **A narrow pass takes a pass context, not the whole map** (`parse/lots.rs::PaveLotsCtx`,
+- **A narrow pass takes a pass context, not the whole map** (`crates/qwe_osm/src/parse/lots.rs::PaveLotsCtx`,
   the pilot): `pave_lots(PaveLotsCtx)` — a struct of shared references to exactly what the
   pass reads (`roads`, `buildings`, `parks`, `woods`, `grass`, `sand`, `water`, `fences`)
   and the one `&mut` it writes (`parking`). The field list is the pass's contract with the
   map — what is not in it is not touched — and a test builds it by hand, empty slices
   standing for the inputs its scene has none of. `<Pass>Ctx::of(&mut MapData)` is the
-  bridge `finish_parse` calls it through. The same shape carry `parse/pavements.rs`
-  (`InferPavementsCtx`: roads in and out, three green layers in) and `parse/faiths.rs`
+  bridge `finish_parse` calls it through. The same shape carry `crates/qwe_osm/src/parse/pavements.rs`
+  (`InferPavementsCtx`: roads in and out, three green layers in) and `crates/qwe_osm/src/parse/faiths.rs`
   (`ResolveFaithsCtx`: buildings, the one field it both reads and writes) — a converted
   pass lives in its own `parse/` module with its tests beside it. A pass that follows
   **ten fields or more** stays on `&mut MapData` — its footprint is the map itself
@@ -117,7 +117,7 @@ a map built by hand in a test carries the defaults.
   sit on the twin **`RawOsmKnobs`** (`map/osm/raw_osm.rs`, the `RoadShapeKnobs` shape), and
   the load thread and `parse_knobs_diverged` convert the knob into the level. With any
   level on, `finish_parse`
-  skips: `network::rings::straighten_tails`; `sections::apply` — replaced by
+  skips: `qwe_osm::network::rings::straighten_tails`; `qwe_osm::network::sections::apply` — replaced by
   **`sections::apply_raw`**, which still glues the network (the drawing and the network
   overlay read it, and gluing changes no data) but infers no lanes: only a way with a
   `lanes` tag gets the section width, the rest keep the class width `road_class` read, and
@@ -149,7 +149,7 @@ a map built by hand in a test carries the defaults.
 - **The reports are values**, not prints. `parse_response` prints both of them at the end
   of the load, as one contiguous block; a test compares the counters, which before meant
   reading stderr. A pass that still prints on its own prints *before* that block — the door
-  generator's two warnings (`entrances/mod.rs`) precede it; moving them into a report is
+  generator's two warnings (`crates/qwe_osm/src/entrances/mod.rs`) precede it; moving them into a report is
   work inside `entrances/`.
 
 Two facts the order carries, both pinned by tests that can only exist now that a pass can
@@ -166,7 +166,7 @@ be called alone:
 
 ## Testing the parse
 
-`parse/tests.rs` is where a tag rule is pinned, and the fixture it uses is
+`crates/qwe_osm/src/parse/tests.rs` is where a tag rule is pinned, and the fixture it uses is
 `fixture.rs::Overpass` — a scene stated in **map metres**, turned into an Overpass
 response, fed through the real `parse`:
 

@@ -53,7 +53,7 @@ blocks) is impassable except at a **gap** `{ at, reach }`:
   stitch answers: a drive is mapped «to the pavement» and dropped a few metres before the
   gate it goes through on the ground. Two conditions carry it, and dropping either is
   measurably worse: the end must be
-  **loose in the stitch's sense** (`network::carries` — no other road at its node
+  **loose in the stitch's sense** (`qwe_osm::network::carries` — no other road at its node
   carrying its own surface; a street split into ways beside a fence would otherwise open
   a gate at every joint), and the fence must lie **ahead** of it (`(at − end)·heading > 0`
   — a road running *along* a fence ends beside it, not into it). Without this the drawn
@@ -182,7 +182,7 @@ only *lose* barrier, never add it — and a pair is the typical case, not the
 maximum: a junction of footbridge ways routinely puts three or more curb
 chains on one tile. The probe asks a **spatial
 hash of the bridge ribbons** (`BridgeBands`, 32 m cells — the
-`planting/index.rs` idiom), never a linear scan of every bridge way: curb tiles
+`crates/qwe_osm/src/planting/index.rs` idiom), never a linear scan of every bridge way: curb tiles
 grow with the number of bridges, so the scan was the quadratic part of the fill.
 The index is exact, not
 approximate — a segment goes into every cell of its AABB grown by its own
@@ -254,7 +254,7 @@ offset against the grid, and even 3 m still left a gap. Pinned by
 
 **Building passage** (арка) — a road that runs *through* a building: OSM
 `tunnel=building_passage`, or `covered=building_passage|yes` (both tag styles occur;
-`tunnel=yes` is an underground tunnel and is **not** one). `parse/tags.rs::is_building_passage`
+`tunnel=yes` is an underground tunnel and is **not** one). `crates/qwe_osm/src/parse/tags.rs::is_building_passage`
 sets `RoadLine::passage`; the navmesh carves those centerlines passable **last**, after
 buildings and walls, since the whole point is to punch through a block that was just
 filled. Carve width is `min(road width, PASSAGE_MAX_WIDTH)` — the way is usually tagged

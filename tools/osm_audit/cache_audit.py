@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Что из выгрузки Overpass парсер берёт, а что выбрасывает.
 
-Повторяет правила `src/map/osm/parse.rs` по кешу `assets/osm/*.json` и печатает
+Повторяет правила `crates/qwe_osm/src/parse.rs` по кешу `assets/osm/*.json` и печатает
 две колонки: KEPT (дошло до `MapData`) и DROPPED (скачали, но не рисуем).
 Обновлять вместе с парсером — иначе аудит врёт.
 

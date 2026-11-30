@@ -11,7 +11,7 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
 
 - **A row goes along both sides of every carriageway** — `roads::is_carriageway`, the
   very predicate that decides where a sidewalk and lane markings go, opened up for
-  this. **Which sides is the parking law of the OSM model** (`osm::model::kerb_parking`
+  this. **Which sides is the parking law of the OSM model** (`qwe_osm::model::kerb_parking`
   by the tag or the rule, `parkable` for the streets that park at all — `references/roads-sidewalks.md`,
   **Kerb pockets**); **where on them is `roads::pockets`**
   (`references/roads.md`, **Kerb pockets**): `parking:*=no` or a no-stopping
@@ -45,8 +45,8 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   `PARK_SLOP` shift, because that shift is rolled after the check and pulling its roll
   forward would move the RNG stream and reposition every row in the city;
   `cars_never_overlap_on_a_sharp_bend` carries it as the tolerance on the half-sum.
-  Both helpers live in **`map/along.rs`** — the walk is a shared primitive the way
-  `map/seed.rs` is, and it moved out of `cars.rs` the moment the wagons became its
+  Both helpers live in **`crates/qwe_osm/src/along.rs`** — the walk is a shared primitive the way
+  `crates/qwe_osm/src/seed.rs` is, and it moved out of `cars.rs` the moment the wagons became its
   second caller, since a second copy of this walk is exactly what it exists to
   prevent. `place_on_path` answers on **both** edges of `[0, total]`: the walk hits
   the end exactly, and a refusal on the boundary would drop the last object of the
@@ -181,7 +181,7 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   (`cars/tests.rs::the_threaded_mesh_is_the_sequential_one`). The glue is threaded
   too: done in one thread it cost as much as the chunks themselves (copying 50 MB and
   first-touching fresh pages, not arithmetic). The chunks go through the map's one
-  fan-out, `map/parallel.rs::in_parallel` (one chunk runs on the calling thread with
+  fan-out, `crates/qwe_osm/src/parallel.rs::in_parallel` (one chunk runs on the calling thread with
   no spawn); the glue splits its slots by hand, since it writes into disjoint `&mut`
   slices, which `in_parallel` does not hand out. The threads are
   `std::thread::scope` rather than `ComputeTaskPool`, which the game gives a third of
@@ -293,7 +293,7 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   a divided avenue, an 8 m residential street, a `service` drive and a bridge (both
   empty). Under each one, in the caption, what it is there to show. It may not roll
   its own geometry: `cars_mesh` is the one door out of `map/cars/` and the cells are
-  described with the very `osm::fixture` the parse tests use, so a cell and a test
+  described with the very `qwe_osm::fixture` the parse tests use, so a cell and a test
   talk about the same object. Its own is only the asphalt underneath, drawn with
   `MeshBuilder::push_ribbon` in the game's `ROAD_COLOR` — the brightness step between
   a body and the surface is half of how the row reads. `CAR_GALLERY_SHOT=path.png`
@@ -372,7 +372,7 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   checked by eye; `ROADS_CARS=full` (or a number) sets the row's occupancy, so a rule
   that forbids a place shows on the shot rather than on a roll of the dice.
 - **How densely a place parks at all is decided by the surroundings**
-  (`cars/surroundings.rs`, `Surroundings` — the built-up area around a point, built over
+  (`crates/qwe_osm/src/surroundings.rs`, `Surroundings` — the built-up area around a point, built over
   every building contour), and it multiplies **both** shares — the kerb row's
   `CarStyle::occupancy` and the lot's `lot_occupancy`. Until it existed the layer
   knew only the width of the street and the size of the lot, and on the photo that is
@@ -397,7 +397,7 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
     reads off the photo, and a kremlin tower really does make its surroundings not a
     private sector. Each exclusion would need its own argument and is worth fractions
     of a metre on Tula.
-  - **The height is `osm::buildings::height_or_default`** — the same inference the
+  - **The height is `qwe_osm::buildings::height_or_default`** — the same inference the
     building is *drawn* with, never the raw `PolyArea::height`: a second notion of
     "how tall is this" would put a drawn nine-storey block in a quarter the cars
     treat as private sector.
@@ -422,5 +422,5 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
     honest "no quarter to read": that is what `car_gallery` (no buildings at all) and
     the row-layout tests in `cars/tests.rs` build with, so they check the laying-out
     rule unmixed with the density rule. The density rule has its own tests in
-    `surroundings.rs` plus one end-to-end in `cars/tests.rs`
+    `crates/qwe_osm/src/surroundings.rs` plus one end-to-end in `cars/tests.rs`
     (`the_same_street_parks_thinner_in_a_private_sector`).

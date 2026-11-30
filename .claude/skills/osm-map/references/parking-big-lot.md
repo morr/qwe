@@ -13,7 +13,7 @@ in `parse-geometry.md`).
   (`parking-layout.md`).
 - **Big** is `LotKind::Ground` (`PolyArea::is_ground_lot` reads it), the **paved**
   outline at `GROUND_MIN_AREA` 8000 m² or more — decided by the parse
-  (`parse/lots.rs::settled_kind`, `references/parse-geometry.md`). **Through** is
+  (`crates/qwe_osm/src/parse/lots.rs::settled_kind`, `references/parse-geometry.md`). **Through** is
   `parking::is_through`: a `Street` that is not a `parking_aisle`, a bridge or a
   passage, and is **one-way, a roundabout or a carriageway**. That is the one thing
   tags say about it: the mall's boulevard is `highway=service` + `oneway=yes`, while
@@ -61,7 +61,7 @@ in `parse-geometry.md`).
   `Z_LOT_LINES` 2.003, flat paint, gated on `RoadStyle::markings`). A boulevard in
   OSM is two one-way ways side by side with half a metre of asphalt between them —
   **paired halves**, found and aligned for the whole city by the network
-  (`roads/network/pairs.rs`, `roads.md` → **Paired halves**; the lot looked for them
+  (`crates/qwe_osm/src/network/pairs.rs`, `roads.md` → **Paired halves**; the lot looked for them
   itself until then, on its own streets only). The lot takes each **paved** median's
   midline, cuts out the stretch over the lot by probes every `PROBE_STEP` 2 m
   (`on_lot` — a straight midline is two points, both often outside the lot) no

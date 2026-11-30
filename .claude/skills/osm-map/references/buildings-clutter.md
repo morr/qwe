@@ -24,7 +24,7 @@ glossary entries.
     ridge — `GableRoof::ridge`, an `Option` because a lean-to has no ridge and so no
     chimney (the ridge used to be read back out of the first slope, which stopped being
     `[eave, eave, ridge, ridge]` once half-hips and gambrels existed).
-  - **A big box's roof is a different roof** (`model::is_big_box` — the footprint, the
+  - **A big box's roof is a different roof** (`qwe_osm::model::is_big_box` — the footprint, the
     storey count **and** the height ceiling, **Retail box** in `parse-buildings.md`), and this is the one place the size distinction is worth
     the most: from directly above, the roof *is* the hypermarket. Three additions, none of
     which a corner shop gets:
@@ -53,7 +53,7 @@ glossary entries.
       the last unit of the row cannot hang off the outline.
     - **The vent cap goes 10 → `VENT_MAX_BIG_BOX` 26.** `VENT_MAX` was sized for a house,
       and on a hypermarket it put ten specks on a hectare of roof.
-  - **Placement** is the shared Park–Miller LCG — `map/seed.rs::Lcg`, one copy for the
+  - **Placement** is the shared Park–Miller LCG — `crates/qwe_osm/src/seed.rs::Lcg`, one copy for the
     whole of `map/*` (crowns, this clutter, the parked cars), the crown generator's
     original lifted out of `map/trees` — seeded from the roof material's building seed
     (`seed::seed_from_point`, the same door), so the

@@ -11,7 +11,7 @@
 
 ## 01 MapData — из сумки из 30 Vec в модель с запросами · ДЕЛАЕМ
 
-**Форма.** Решётка предикатов на `RoadLine` (model/roads.rs) — каждое понятие названо и
+**Форма.** Решётка предикатов на `RoadLine` (crates/qwe_osm/src/model/roads.rs) — каждое понятие названо и
 задокументировано там, где уже живут `is_carriageway` (мост — тоже проезжая часть) и
 `carves_navmesh`:
 
@@ -30,18 +30,18 @@
 - проверяющий конструктор — **отложено**: ручные тестовые карты зависят от слабого
   конструктора, валидация — отдельная работа с собственным планом.
 
-**Тесты.** Предикаты решётки — таблицей в tests у model/roads.rs; запросы модели тестируются
+**Тесты.** Предикаты решётки — таблицей в tests у crates/qwe_osm/src/model/roads.rs; запросы модели тестируются
 на существующих парс-фикстурах. **Скиллы:** `osm-map`, `bevy`.
 
 ## 02 BuildingClass — классификация здания один раз · ДЕЛАЕМ, два шага
 
 **Где живёт (2026-11-30).** Классификация, таблицы высот и пятно дома переехали из слоя
-зданий в модель — `map/osm/buildings/` (`classify.rs`, `heights.rs`, `footprint.rs`):
+зданий в модель — `crates/qwe_osm/src/buildings/` (`classify.rs`, `heights.rs`, `footprint.rs`):
 чем дом оказался и сколько в нём этажей — факт о городе, а не способ рисовать, слой
 зданий его только читает. Вместе с ними уехали объявлявшиеся в слое пороги (сарай,
 частный дом, этаж балкона) и посев дома. Это подготовка крейта `qwe_osm`.
 
-**Форма.** Шаг 1: `buildings/classify.rs` — `classify(building) -> BuildingClass`, единственный
+**Форма.** Шаг 1: `crates/qwe_osm/src/buildings/classify.rs` — `classify(building) -> BuildingClass`, единственный
 match по `building_use` × размеры × пороги; таблицы высот, палитры стен/крыш, этажность и
 clutterswitch на класс. Сначала сводим drifted-пару heights+material (условия уже разошлись),
 затем layers/clutter. Шаг 2: `CityContext` — sanctuary, garage_runs, arches считаются один
@@ -144,7 +144,7 @@ CLAUDE.md). Отложенные пункты (05, 08, шаг 3 из 06, шаг 
 
 - **№01** — RawOsm: не один предикат «сгенерированный контент есть», а наборы «какие
   достройки выключены» (parse-проходы и draw-достройки отдельно); сейчас ~15 веток
-  чтения `knobs.raw` в 6 файлах (parse/finish.rs:115/211, roads/build.rs:134, spawn.rs:422/438,
+  чтения `knobs.raw` в 6 файлах (crates/qwe_osm/src/parse/finish.rs:115/211, roads/build.rs:134, spawn.rs:422/438,
   cars/mod.rs:177/235/282/287/375, cars/street.rs:138/235, wagons.rs:216), целостность держит только doc-список
   RawOsm. Плюс зеркальная решётка предикатов `RailLine`: `kind != Tram && !bridge`
   разошлось по roads/common.rs:613, rail.rs:522, wagons.rs:249, cars/rails.rs.
@@ -158,12 +158,12 @@ CLAUDE.md). Отложенные пункты (05, 08, шаг 3 из 06, шаг 
 - протокол доставки InspectIndex размазан по download.rs:135–170 / inspect.rs:795–821 /
   spawn.rs:194, `pending_shape` — флаг через руки. Триггер: следующая правка протокола
   доставки индекса.
-- разбор зовёт геометрию отрисовки: parse/pockets.rs:86 → `corner_paving_contours`
+- разбор зовёт геометрию отрисовки: crates/qwe_osm/src/parse/pockets.rs:86 → `corner_paving_contours`
   (полный `Drawn::new` на дефолтных стиле), `Drawn::nodal` пересчитывают cars ×3 и
   inspect своими проводками. Отклонено: поведенческий риск (посев карманов → навмеш →
   детерминизм), нужна живая сверка до/после. Триггер: следующая правка карманов/inspect.
 - «трамвай на улице» в 5 модулях (tram.rs, tram_lay.rs, tram_band.rs, medians.rs,
-  network/pairs.rs) — трение навигационное, шов `TramTracks` уже правильный.
+  crates/qwe_osm/src/network/pairs.rs) — трение навигационное, шов `TramTracks` уже правильный.
 - инкрементальность людской сетки (spatial.rs:10–15) держится дисциплиной вызывающих;
   единственный прямой писатель позиций (demon/behavior.rs:206) безопасен пересборкой
   сетки демонов. Триггер: появление второго прямого писателя людских позиций.
@@ -207,7 +207,7 @@ start-plan пачки не держит, — плюс свои проверки)
   shadow держат только union. Новый триггер: следующий заход в shadow.rs —
   тем же изменением извлечь `tiled_groups` и закрепить бит-в-бит обеих
   difference-функций пином на фикстурах shadow/tests.rs.
-- **Пара `arclengths`** — `along.rs` против `meshing/geometry.rs` (`closed`-флаг);
+- **Пара `arclengths`** — `crates/qwe_osm/src/along.rs` против `meshing/geometry.rs` (`closed`-флаг);
   накопление для открытого пути байт-в-байт то же, ~7 мест в `meshing/ribbon.rs`.
   along.rs задуман как «один обход длины», копия не задокументирована как намеренная.
   Триггер: следующая правка любого из двух.
@@ -278,7 +278,7 @@ start-plan пачки не держит, — плюс свои проверки)
   `determinism/replay.rs`: TICK, fingerprint · `map/fences.rs`: FenceLod, FenceLayerTag ·
   `map/rail.rs`: RailPalette, RailTieLod, RailSteelLod, RailDashLod, RailLod ·
   `map/water.rs`: OpenChannels · `map/footprint.rs`: FenceGap · `map/roads.rs`:
-  RoadSkeleton · `map/grid.rs`: MAX_INSERT_CELLS · `map/surface.rs`:
+  RoadSkeleton · `crates/qwe_osm/src/grid.rs`: MAX_INSERT_CELLS · `map/surface.rs`:
   SURFACE_TEXTURE_DEFAULT, FlatMaterials · `map/meshing.rs`: STOREY_STRIDE ·
   `map/trees.rs`: TREE_DENSITY_DEFAULT, TREE_CONIFER_SHARE_DEFAULT, CrownVariant, TreeLod ·
   `map/spawn.rs`: TreeRowBandTag · `map/wagons.rs`: WagonLayerTag, WagonReport ·
@@ -287,13 +287,13 @@ start-plan пачки не держит, — плюс свои проверки)
   `map/buildings/material/kinds.rs`: CODES (в двух impl-блоках) · `map/buildings/mod.rs`:
   BuildingLayerTag, BuildingShadowTag · `map/trees/conifer.rs`: CONIFER_NOISE_OCTAVES,
   CONIFER_NOISE_LACUNARITY, CONIFER_NOISE_PERSISTENCE, CONIFER_NOISE_SEED ·
-  `map/osm/parse.rs`: skips_passes · `map/meshing/ribbon.rs`: push_inset_band_with ·
+  `crates/qwe_osm/src/parse.rs`: skips_passes · `map/meshing/ribbon.rs`: push_inset_band_with ·
   `map/cars/mod.rs`: CarLayerTag, mesh_parked · `map/roads/pockets.rs`: KerbPocketOutline ·
   `map/roads/ruts.rs`: lane_centres · `map/roads/tram_band.rs`: band_cover, deck_cuts,
   split_cover · `map/roads/merges.rs`: MergeBand · `map/roads/node_paint.rs`: CLUSTER_ZONE,
   PaintPockets, PaintMarks · `map/roads/junctions.rs`: is_one_road ·
   `map/roads/turns.rs`: ARROW_MIN_LANES · `map/roads/paint/material.rs`: PaintKey ·
-  `map/roads/paint/frames.rs`: seam_origin · `map/roads/network/sections.rs`:
+  `map/roads/paint/frames.rs`: seam_origin · `crates/qwe_osm/src/network/sections.rs`:
   SPIKE_MAX_LENGTH, default_lanes · `movement/pathfinding.rs`: WANDER_ON_SCREEN ·
   `movement/separation/ports.rs`: SeparationReader · `movement/separation/tuning.rs`:
   SEPARATION_HOLD · `silhouette/mod.rs`: COUNT, Silhouette::drawn_size,
@@ -984,7 +984,7 @@ Some(p)` ложно), а `allows` их пропускает. Строгость 
 ### 2. Зоны новых пинов живут в тесте, а не в `tiny_city`
 
 Стена и «ручей + дом на примыкающей улице» добавляются поверх копии `tiny_city()` прямо в
-`parity_tests.rs` (`built_from`): `src/map/osm/fixture.rs` в момент обзора был незакоммичен
+`parity_tests.rs` (`built_from`): `crates/qwe_osm/src/fixture.rs` в момент обзора был незакоммичен
 владельцем, и править его звено не могло. Ландмарок в фикстуре нет, doc-заголовок
 фикстуры перечисляет зоны без стены. **Триггер:** коммит владельца, закрывающий WIP по фикстуре.
 Рецепт: перенести обе зоны в `tiny_city()` как ландмарки (`wall_line`, `joining_stream`,
@@ -1386,7 +1386,7 @@ a0ded260 и 63982483, e42c0a01, e3b0d481). Рецепт теста: фиксту
   (187 из 188 конструкций `RoadLine` идут через один литерал; фикстурой пользуются 79
   файлов); зависимость от зума — готовый глубокий модуль (`map/zoom.rs`: 9 таблиц у
   владельцев, ноль чтений зума мимо); серийный путь загрузки удалён 21.11 (a0ded260);
-  сбросы `WorldStarted` по владельцам — записанное решение (`loading.rs`); `map/parallel.rs`
+  сбросы `WorldStarted` по владельцам — записанное решение (`loading.rs`); `crates/qwe_osm/src/parallel.rs`
   глубокий; шов бэкенда глубокий (ноль ветвлений по алгоритму вне `navigation/`);
   `movement/mod.rs` — фасад и корень расписания, не мелкий модуль.
 - **Остаток по фикстурам (не карточка, дёшево):** 28 мест в 9 файлах пишут ширину полотна

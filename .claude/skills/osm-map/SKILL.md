@@ -1,12 +1,20 @@
 ---
 name: osm-map
-description: Use when working on the OSM pipeline or map rendering in qwe — the Overpass query/mirrors/cache, map/osm/* parsing, the MapData model, building heights, entrance generation, tree planting and crowns, merged-mesh rendering, road/rail/tram/bridge layers, building and tree style resources. Deep detail behind CONTEXT.md's OSM section.
+description: Use when working on the OSM pipeline or map rendering in qwe — the Overpass query/mirrors/cache, the parse crate qwe_osm (OSM parsing, the MapData model, the street network), building heights, entrance generation, tree planting and crowns, merged-mesh rendering, road/rail/tram/bridge layers, building and tree style resources. Deep detail behind CONTEXT.md's OSM section.
 ---
 
 # OSM map pipeline — deep detail
 
 This is the detail layer behind the **OSM map pipeline** summary in `CONTEXT.md`:
 how the downloaded data becomes `MapData` and pixels.
+
+**Where the parse lives.** The parse, the map model and the street network are **the
+parse crate**, `qwe_osm` (`crates/qwe_osm/src/`, no Bevy) — the game reads it as
+`qwe_osm::…`, and its paths in this skill are written under `crates/qwe_osm/src/`.
+`map/osm/` in the game keeps what needs the game: the download, the snapshot, the
+query, the assembled map's door and the overlay of the contours. The crate has to build
+on its own (`cargo check -p qwe_osm`): a feature it needs from a dependency is declared
+in its own `Cargo.toml`, never borrowed from the game's.
 
 This file is the **map and the invariants** every layer shares; the mechanisms live in
 the reference files next to it, read on demand — **read the
@@ -133,7 +141,7 @@ a screenshot belongs to.
   it on the **country boundary**, and everything inside inherits it. `out tags`, never
   `out geom` — a country's border geometry is megabytes.
   `is_in` needs areas, which not every mirror builds; an empty answer leaves
-  `MapData::traffic_side` at `TrafficSide::Right` and logs it (`parse/ways.rs::driving_side`,
+  `MapData::traffic_side` at `TrafficSide::Right` and logs it (`crates/qwe_osm/src/parse/ways.rs::driving_side`,
   the innermost `admin_level` wins).
 - **Mirrors** — `OVERPASS_URLS` in `download.rs` is tried in order; the VK/Mail.ru
   instance leads (full planet, current data, the nearest pipe from here). On dense
@@ -176,7 +184,7 @@ a screenshot belongs to.
 
 ## MapData — the parsed model
 
-`map/osm/model.rs` — plain data; the world holds it through the thin `WorldMap` resource (`map/world_map.rs`), which stays resident after spawn. The **field catalog** —
+`crates/qwe_osm/src/model.rs` — plain data; the world holds it through the thin `WorldMap` resource (`map/world_map.rs`), which stays resident after spawn. The **field catalog** —
 per type, every field's parse provenance, consumers and invariants, starting with why
 the ten `Vec<PolyArea>` layers are not `AreaKind` written twice — is
 `references/model.md`. **RoadLine** —
@@ -206,7 +214,7 @@ would say something different about them, so they call the sun directly.
   translucent layer must never double on itself) and lay the tapered band outward from
   the outer ring and inward from each hole. Above a threshold the union runs **tiled**
   (`TILE` 256 m): contours grouped by the cell of their first point, each cell unioned
-  on its own thread (`map/parallel.rs::in_parallel`), the cell results unioned once —
+  on its own thread (`crates/qwe_osm/src/parallel.rs::in_parallel`), the cell results unioned once —
   city-size inputs (buildings, fences) pay seconds, not tens of seconds; the geometry
   is the same union, the vertex order is not the single-shot one. A cell that is itself
   dense (above `DENSE_MIN`, the same 512) is split into quadrants by first point,
@@ -232,7 +240,7 @@ policy above them.
 **The light stays a process global** (`map/sun.rs`, four `AtomicU32`), and that is a
 decision, not an omission — the why and the stated price are in `CONTEXT.md`.
 
-## The uniform grid — `map/grid.rs::Grid<T>`
+## The uniform grid — `crates/qwe_osm/src/grid.rs::Grid<T>`
 
 Every "what is near this point" answer on the map comes from one type.
 
@@ -280,7 +288,7 @@ Every "what is near this point" answer on the map comes from one type.
   over the whole map with a reverse entity→cell index and a per-tick move of one entity at
   a time; it shares nothing with a `HashMap` of boxes built once per load but the word.
 
-## The shape vocabulary — `map/shapes.rs`
+## The shape vocabulary — `crates/qwe_osm/src/shapes.rs`
 
 The map's one vocabulary for `i_overlay`: `Contour`
 (`Vec<[f32; 2]>`) and `Shape` (outer ring, then holes), with `oriented` / `area_contours`
@@ -297,7 +305,7 @@ back on itself.
 width }` — what a band means on the ground the consumer's fill order decides, the band
 carries no role —, one construction for every consumer (road decks, curbs and passages,
 water channels (`None` for culverts), walls, fences with their `fence_gaps`). The width
-policy lives in the model (`osm/model/roads.rs`: `casing_width`, `bridge_curb_width`, and
+policy lives in the model (`crates/qwe_osm/src/model/roads.rs`: `casing_width`, `bridge_curb_width`, and
 `RoadLine::curb_width` / `curb_reach` over them): a curb always out-sticks a
 casing by its larger share — 12% vs 8% of the width; the clamp ranges overlap on
 0.8–1.0 but preserve that order for every width — because a curb is not just paint: the
@@ -327,7 +335,7 @@ going through the curb pin tests
 
 ## Rendering
 
-- **One RNG and one point seed for the whole of `map/*`** (`map/seed.rs`) — everything a
+- **One RNG and one point seed for the whole of `map/*`** (`crates/qwe_osm/src/seed.rs`) — everything a
   layer scatters must survive a rebuild — a zoom-bucket crossing, a height-mode switch,
   a restart — so the layers share two primitives instead of copying them. **`Lcg`** is the
   Park–Miller (Lehmer) generator of `Village.js` — `seed = 48271·seed mod 2³¹−1`, plus
@@ -340,8 +348,8 @@ going through the curb pin tests
   seed (`crown.rs::variant_rng`), not by a point; planting is deterministic, so the
   assignment survives the same rebuilds (the CONTEXT.md Map-seed bullet carries this).
   A copy of either primitive is the defect this module exists against.
-  The **parse** stage is deliberately not on it — doors (`osm/entrances/`) and tree planting
-  (`osm/planting.rs`) run on `lcg_seeded_by`, a different point-seeded LCG that lives in the
+  The **parse** stage is deliberately not on it — doors (`crates/qwe_osm/src/entrances/`) and tree planting
+  (`crates/qwe_osm/src/planting.rs`) run on `lcg_seeded_by`, a different point-seeded LCG that lives in the
   same module because it is seeded the same way (a stream per element, by the object's own
   point), and rewiring them would move every door and every tree in every city.
 - **Measuring the layer build** — `cargo run --example map_meshing -- [city slug]`
@@ -534,7 +542,7 @@ going through the curb pin tests
   `sidewalks` (`merged_picture`) — and its report lines remain the bit-for-bit
   control.
 - **What a building turned out to be is a fact of the city, not a way to draw it** —
-  it lives in `map/osm/buildings/`, and the drawing layer reads it without owning it:
+  it lives in `crates/qwe_osm/src/buildings/`, and the drawing layer reads it without owning it:
   **`BuildingClass`** (`classify.rs`) is what the building turned out to be — one
   match over use × footprint × thresholds, with the height (the tag, else the kind's
   table), the facade storeys and the pitched-cohort flag settled in the same pass;

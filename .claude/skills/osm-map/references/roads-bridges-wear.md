@@ -316,7 +316,7 @@ on is `roads-markings.md` (**Markings**), the leading roads whose ruts run throu
   Pinned by `roads/bridges/tests.rs::an_approach_sidewalk_runs_under_a_kinked_deck_head` and
   `no_ground_shows_between_a_kinked_approach_and_the_deck_head`.
   **A deck takes a taper** at a seam with a lane change like any seam
-  (`tapers/seams.rs::takes_taper` excludes arches only): the fill runs through `tapers::split`, the
+  (`crates/qwe_osm/src/tapers/seams.rs::takes_taper` excludes arches only): the fill runs through `qwe_osm::tapers::split`, the
   wedges go into `Bridges::fills` with the lane frame, and the curb narrows with it
   (`push_deck`'s `wedges`, `push_taper_sided`) — before, the width jumped at the head,
   covered by the deck's half-disc (2 lanes on the ground, 3 on the bridge). The price: in
@@ -383,7 +383,7 @@ on is `roads-markings.md` (**Markings**), the leading roads whose ruts run throu
   `Surface`), the shadow cores unioned there; `count()` is the
   `BridgeReport` on `RoadReport::bridges` — ways, bridges (chains) and the ones casting
   a shadow. The width of the curb comes through `RoadLine::curb_reach` from
-  `model::bridge_curb_width` — in the model, where the navmesh reads the same law: it is
+  `qwe_osm::model::bridge_curb_width` — in the model, where the navmesh reads the same law: it is
   the seam with the navmesh.
 - **Asphalt wear** (`surface.wesl`, `SurfaceParams::wear`, on `SurfaceKind::Street` only)
   — what keeps a road from being one flat tone, in the **lane frame** so it follows the

@@ -1,24 +1,24 @@
 # Parsing — the building readings and passes
 
-The building half of the parse: the tag readings (`parse/tags.rs`) and the passes that
-move or re-classify a building outline (`parse/faiths.rs`, the building passes of
-`parse/finish.rs` and their own subjects). The seam they hang on — `ParseKnobs`,
+The building half of the parse: the tag readings (`crates/qwe_osm/src/parse/tags.rs`) and the passes that
+move or re-classify a building outline (`crates/qwe_osm/src/parse/faiths.rs`, the building passes of
+`crates/qwe_osm/src/parse/finish.rs` and their own subjects). The seam they hang on — `ParseKnobs`,
 `read_elements`/`finish_parse`, the
 pass order, how a parse is tested — is `parse-seam.md`; the geometry passes are
 `parse-geometry.md`.
 
 ## Readings
 
-- **Building height** (`parse/tags.rs::building_height`) — metres, from two *independent*
+- **Building height** (`crates/qwe_osm/src/parse/tags.rs::building_height`) — metres, from two *independent*
   branches of OSM data that almost never co-occur: `height` verbatim, or else
-  `building:levels` + `roof:levels` × `model::STOREY_HEIGHT` (3 m, beside `PolyArea`). `parse_measure` handles
+  `building:levels` + `roof:levels` × `qwe_osm::model::STOREY_HEIGHT` (3 m, beside `PolyArea`). `parse_measure` handles
   the tag-value zoo — `12`, `12.5`, `12,5`, `12 m`, `3;4`, `40'6"`. Anything outside
   `BUILDING_HEIGHT_RANGE` (2–600 m) counts as *no tag*: OSM carries both `height=0` and
   order-of-magnitude typos. `None` is normal, not an error — and it is the majority in
   every city but the LiDAR-imported ones, so what fills it in matters: see
   **Inferred storeys** in `references/buildings-heights.md`. Coverage is logged per city
   on load (`N buildings (M with height)`).
-- **Building use** (`parse/tags.rs::building_use`) — `BuildingUse: House | Apartments |
+- **Building use** (`crates/qwe_osm/src/parse/tags.rs::building_use`) — `BuildingUse: House | Apartments |
   Commercial | Retail | Industrial | Garage | GarageBlock | Church(Sacred) | Public | Other`, the class that
   picks two material tables — the **cladding** (`buildings/material/kinds.rs::wall_kind_of`) and
   the **roofing material** (`::kind_of`); neither colour comes from the class itself, both
@@ -45,7 +45,7 @@ pass order, how a parse is tested — is `parse-seam.md`; the geometry passes ar
   in `references/buildings-heights.md` — with one exception below. The class is
   also one of the two inputs of **Inferred storeys** (the other is the footprint's shape),
   which is what fills in the height OSM does not carry.
-- **Retail box** (`parse/tags.rs::is_big_format_shop`, `model::is_big_box`) —
+- **Retail box** (`crates/qwe_osm/src/parse/tags.rs::is_big_format_shop`, `qwe_osm::model::is_big_box`) —
   `BuildingUse::Retail`, the building that **is** a shop, and the one class where the
   **footprint decides as much as the tag**. Split off `Commercial` (which keeps the office,
   the kiosk and the pavilion) because an office block and a hypermarket share nothing from
@@ -114,8 +114,8 @@ pass order, how a parse is tested — is `parse-seam.md`; the geometry passes ar
   - **The untagged half is inferred to the same numbers** (`heights.rs`: `BIG_BOX_HEIGHTS`
     8–11 m, `SHOP_HEIGHTS` 4.5–6.5), deliberately — a box standing next to an identical box
     must not come out half as tall for want of a tag.
-- **Places of worship** (`parse/tags.rs::faith`, `sacred_form`;
-  `parse/faiths.rs::resolve_faiths`)
+- **Places of worship** (`crates/qwe_osm/src/parse/tags.rs::faith`, `sacred_form`;
+  `crates/qwe_osm/src/parse/faiths.rs::resolve_faiths`)
   — `BuildingUse::Church(Sacred { faith, form })`. `building=bell_tower|campanile|minaret`
   and `tower:type=bell_tower|minaret` are churches too (`form: Tower`); a part with
   `roof:shape=onion|dome` is `form: Dome` — the only reading of `roof:shape` in the parse.
@@ -142,14 +142,14 @@ pass order, how a parse is tested — is `parse-seam.md`; the geometry passes ar
   nearest host up the chain that has one; the rest take the
   city majority (Orthodox vs Western, ties → Western). `Sacred::floor_dm` is `min_height`,
   else `building:min_level` × 3 m (`tags.rs::part_floor`).
-  **Annexes** (`parse/faiths.rs::absorb_annexes`, same pass, after hosting): a `BuildingUse::Other`
+  **Annexes** (`crates/qwe_osm/src/parse/faiths.rs::absorb_annexes`, same pass, after hosting): a `BuildingUse::Other`
   building of `AreaKind::Building` that lies on a church **or an annex** — its centre in the
   host, the host's centre in it, or `ANNEX_OVERLAP_SHARE` 25 % of its own footprint
   shared (`overlap_area`, an `i_overlay` intersect) — at most `ANNEX_AREA_RATIO` 2.5× the
   host, becomes `SacredForm::Annex` with the largest such host's faith and complex, in up
   to `ANNEX_ROUNDS` 3 rounds.
   Only `Other`: a house, a school or a shop keeps its class however it lies.
-- **Fortress** (`parse/tags.rs::is_fortification`) — `AreaKind::Kremlin` from
+- **Fortress** (`crates/qwe_osm/src/parse/tags.rs::is_fortification`) — `AreaKind::Kremlin` from
   — on an outline carrying `building` only (`area_kind` asks nothing else) —
   `historic=citywalls|castle|city_gate|fort`, `barrier=city_wall`,
   `man_made=tower` + `tower:type=defensive`, or `building=wall` at ≥ 6 m
@@ -157,14 +157,14 @@ pass order, how a parse is tested — is `parse-seam.md`; the geometry passes ar
 
 ## Finishing passes
 
-- **Drowned buildings** (`parse/finish.rs::drop_buildings_in_water`, step 1) — a building whose
+- **Drowned buildings** (`crates/qwe_osm/src/parse/finish.rs::drop_buildings_in_water`, step 1) — a building whose
   outline lies **entirely** inside a water polygon is dropped right after the element loop,
   before doors and trees. OSM tags floating restaurants and moored ships as buildings
   (`HMS Belfast`, `Café Barge`); the
   navmesh floods water impassable, so their doors are unreachable anyway and the box
   standing on the pond reads as a render bug. One vertex on land is enough to survive —
   piers and embankment houses stay. Logged on stderr when non-zero.
-- **Squared houses** (`parse/squaring.rs::square_skewed_houses`, step 4) — a small house outlined as a
+- **Squared houses** (`crates/qwe_osm/src/parse/squaring.rs::square_skewed_houses`, step 4) — a small house outlined as a
   **skewed quad** is replaced by a rectangle. The private sector is traced by eye off
   imagery, and a rectangular house comes out a rhombus: in 2.5D its ends stand askew to its
   front and no gable fits it. Taken: a
@@ -204,7 +204,7 @@ pass order, how a parse is tested — is `parse-seam.md`; the geometry passes ar
   `parse-seam.md`) and before door
   generation and tree planting. The price: the render seed is the first vertex, so a squared house rolls
   its material and inferred storeys anew.
-- **Houses pulled off the sidewalks** (`parse/house_pull.rs::pull_houses_off_sidewalks`, step 5) — the street's
+- **Houses pulled off the sidewalks** (`crates/qwe_osm/src/parse/house_pull.rs::pull_houses_off_sidewalks`, step 5) — the street's
   width is a class constant and the sidewalk is added by the renderer
   (`RoadLine::sidewalk()`, the band by class), so an old house standing at the kerb in OSM came out with its
   wall on the drawn sidewalk and, in 2.5D, its roof on the asphalt. The game does not

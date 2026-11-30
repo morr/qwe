@@ -1,12 +1,12 @@
 # Trees — planting and rendering
 
-Detail behind `map/osm/planting.rs` and `map/trees/`. The crown drawing algorithm has
+Detail behind `crates/qwe_osm/src/planting.rs` and `map/trees/`. The crown drawing algorithm has
 its own write-up in `tree-algo.md` next to this file; this one covers where trees
 stand, how density works, and which resources restyle them.
 
 ## Planting
 
-- **Trees** (`map/osm/planting.rs::plant_woods`) — planted **only inside Wood polygons**,
+- **Trees** (`crates/qwe_osm/src/planting.rs::plant_woods`) — planted **only inside Wood polygons**,
   never across a whole park (avenues are separate, see **Tree rows** below):
   deterministic LCG seeded per wood polygon, rejection sampling
   inside the polygon, never on buildings or within `TREE_KERB_CLEARANCE` (0.5 m) of a road
@@ -47,7 +47,7 @@ stand, how density works, and which resources restyle them.
     and roads, exactly as the wood fill does inside a park.
     It is its **own entity**, not part of the merged `woods` mesh, because it carries the
     same three knobs the road ribbons do — **join, smoothing (Chaikin), casing** — reusing
-    `roads::push_ribbon` / `smooth::smooth_path` / `model::casing_width` verbatim. The knobs are separate
+    `roads::push_ribbon` / `smooth::smooth_path` / `qwe_osm::model::casing_width` verbatim. The knobs are separate
     from the Roads section's on purpose: an avenue's polyline and a street's come from
     different data, and the band must read as *wood* even where the roads are left raw.
     Defaults differ from roads accordingly — smoothing `Light` (a street may turn a
@@ -92,7 +92,7 @@ stand, how density works, and which resources restyle them.
     over a few hundred rows are not. The load log prints all four counts.
 - **Tree density** — base density is 1 / `TREE_AREA_PER_TREE` (410 m² of wood outline) at
   `TreeStyle::density == 1`; the slider multiplies it, `TREE_DENSITY_MIN` (0.25) …
-  `TREE_DENSITY_MAX`, step 0.25 — the whole range, default included, lives in `map/osm/planting.rs`,
+  `TREE_DENSITY_MAX`, step 0.25 — the whole range, default included, lives in `crates/qwe_osm/src/planting.rs`,
   where the ceiling is computed from the planting; the resource only renders it. Planting runs once at the ceiling, so
   `MapData::trees` holds the densest forest and the slider only **shows a prefix** of it —
   never a replant, which would reshuffle every position and make the whole forest jump on
@@ -273,8 +273,8 @@ accepted price for dropping the entity step there.
   (615 ms on Tula). Candidates now come from uniform cell grids over the same padded AABBs
   (`NearbyAreas`, and `NearbySegments` — roads and watercourses indexed **per segment**,
   because a river's AABB spans the map; the cell carries the ribbon width, since the two
-  sources index different vectors). They live in `planting/index.rs`, the same idiom as
-  `entrances/index.rs`; the precise tests behind the
+  sources index different vectors). They live in `crates/qwe_osm/src/planting/index.rs`, the same idiom as
+  `crates/qwe_osm/src/entrances/index.rs`; the precise tests behind the
   lookup are unchanged, so the planted set is identical.
 
 ## Rendering & styles
@@ -380,7 +380,7 @@ accepted price for dropping the entity step there.
   on/off — removes both the row trees and the green band), `placement`
    (`TreeRowPlacementKnobs` — see Tree rows above), `osm_spacing`, and the band's `join` / `smoothing` / `casing`
   (see Tree rows above). Which sources end up in `MapData::trees` is captured by
-  **`TreeCompose`** (layout + woods/rows/standalone flags, `model/trees.rs`) — the value stored
+  **`TreeCompose`** (layout + woods/rows/standalone flags, `crates/qwe_osm/src/model/trees.rs`) — the value stored
   in `composed_for`, so `recompose_row_trees` re-merges only when the composition
   actually changed. Crown look is inherited from `TreeStyle`.
 - **Conifer stands / conifer field** (`map/trees/conifer.rs`, `ConiferField` resource) —

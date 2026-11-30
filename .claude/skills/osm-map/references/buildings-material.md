@@ -212,7 +212,7 @@ dictionary.
     - **A door comes from the data, as geometry** (`layers/walls.rs::push_doors`, code `DOOR_CODE`
       12), and this is the one opening the shader does not place. It used to roll one on
       `DOOR_SHARE` (0.24) of the ground-floor columns and a gate on 0.30 of a shed's, which
-      put drawn doors where `osm::entrances` has none and left the real entrance — the point
+      put drawn doors where `qwe_osm::entrances` has none and left the real entrance — the point
       the door gizmo marks and the pawn walks to — on blank wall.
       Two quads per door, both pushed **after** the wall they sit on:
       - a **patch** over the whole cells the leaf touches, carrying the wall's own frame and

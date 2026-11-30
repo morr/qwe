@@ -337,7 +337,7 @@ terms in `CONTEXT.md`.
 `CONTEXT.md` carries the branch tables (section, tower, low, private house, public,
 retail); this file carries what it does not.
 
-- **Inferred storeys** (`map/osm/buildings/heights.rs` — a fact of the city, kept with
+- **Inferred storeys** (`crates/qwe_osm/src/buildings/heights.rs` — a fact of the city, kept with
   the OSM model) — the height of the ~70 % of a city that
   OSM leaves untagged. The branch is picked by the **building class**
   (`BuildingKind` in the neighbouring `classify.rs` — see `CONTEXT.md`): the classifier
@@ -371,10 +371,10 @@ retail); this file carries what it does not.
     one tall span, a church has one storey to the cornice, a garage is one box and gets no
     spread at all (a row of garage boxes on a photo is all one height).
   - **Retail is measured by its own size** — `BIG_BOX_HEIGHTS` 8–11 m for a big box
-    (`model::is_big_box`), `SHOP_HEIGHTS` 4.5–6.5 for a corner shop, and the branch stands
+    (`qwe_osm::model::is_big_box`), `SHOP_HEIGHTS` 4.5–6.5 for a corner shop, and the branch stands
     beside the industrial hall's rather than in the shape test, for the hall's reason: a
     hypermarket is one tall trading floor whatever its plan looks like. The big-box numbers
-    are deliberately the same ones `parse::building_height` assembles out of
+    are deliberately the same ones `qwe_osm::parse::building_height` assembles out of
     `building:levels` — a box next to an identical box must not come out half as tall
     for want of a tag. The class and the threshold are in `parse-buildings.md`, **Retail box**.
   - **The slot inside a group is the building's own seed** — the same

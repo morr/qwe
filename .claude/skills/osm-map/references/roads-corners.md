@@ -28,7 +28,7 @@ from the street axis (`roads-streets-network.md`, **The street axis**).
   25°–155° apart the
   corner of the two facing edges is found, a circle is fitted tangent to both — its
   radius **by the minor class of the pair** (`corners/arm.rs::kerb_radius`, by the table of
-  `network::road_radius`): `MAJOR_RADIUS` 10 m between
+  `qwe_osm::network::road_radius`): `MAJOR_RADIUS` 10 m between
   avenues (`trunk`…`secondary` and their links),
   `STREET_RADIUS` 6 m with a street (`tertiary`, residential, `unclassified`),
   `DRIVE_RADIUS` 2.5 m with a drive, a living street or a driveway crossing,
@@ -42,7 +42,7 @@ from the street axis (`roads-streets-network.md`, **The street axis**).
   run (past the next vertex the edge has turned) **nor into a taper** (`Drawn::taper_ends`
   — the run ends where the wedge begins, since the edge there is already
   closer to the axis; lengths as the ribbon cuts them,
-  `tapers::fit`) — **by the fitted length**: a raw seam wedge can outgrow the road
+  `qwe_osm::tapers::fit`) — **by the fitted length**: a raw seam wedge can outgrow the road
   itself, and a cap by the raw length went negative and wiped the arm's run to zero,
   so the mouth corner was not built and the node's asphalt spiked through the tile
   band (`corners/tests.rs::a_taper_longer_than_the_road_keeps_the_mouth_corner`). **A node under the
@@ -55,7 +55,7 @@ from the street axis (`roads-streets-network.md`, **The street axis**).
   so `fillet_arc` meets them on the edge the wedge ribbon lays, not on a line of the
   way's own half (that line stood half a metre off the kerb, the sidewalk showing
   through as a light wedge). Its vertices are the wedge ribbon's
-  (`wedged_vertices`: each piece of `tapers::split` merged from its own ends, a wedge at
+  (`wedged_vertices`: each piece of `qwe_osm::tapers::split` merged from its own ends, a wedge at
   `narrow width / 4` like `push_taper_sided`), or a crack opened along the slanted kerb.
   The run clamp is why the street axis keeps
   `KERB_STRAIGHT` next to a pinned node and pins only on carriageway nodes, and the
@@ -223,7 +223,7 @@ from the street axis (`roads-streets-network.md`, **The street axis**).
     Skipped when both arms are one axis (a road running through), under a taper wedge
     (`Arm::slope`) and when the edges meet ahead of the node on both arms (equal
     widths — nothing to close). Past `OBTUSE_MAX` the arms are one street continued and
-    a width step there is the section taper's (`roads/tapers.rs`).
+    a width step there is the section taper's (`crates/qwe_osm/src/tapers.rs`).
   - **A sharp fork of two streets gets a hatched gore ahead of its nose**
     (`corners/nose.rs::fork_gore`, `KerbReturns::fork_gores` → `Gores::add_forks`, painted like
     every gore by `road_paint_islands`). The nose stands where the ribbons' edges have

@@ -6,7 +6,7 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
 `roads-sidewalks.md` (**Sidewalks**), the paint break sets the medians open on live in
 `roads-junctions.md` (**Junctions**) and `roads-junction-paint.md` (**Junction paint**).
 
-- **Paired halves** (`map/roads/network/pairs.rs`, drawing in `map/roads/medians.rs`) — a
+- **Paired halves** (`crates/qwe_osm/src/network/pairs.rs`, drawing in `map/roads/medians.rs`) — a
   divided street is two opposite one-way ways side by side, and each used to be drawn as
   a street of its own: its own sidewalk on both sides, a hairline of sidewalk under a
   half-metre gap, two pavements down the middle of a lawn, and where the mapper drew the
@@ -85,7 +85,7 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
     node's fading tail, walking a *live* axis, met the first node's *new* place before
     `RoadNodes::alias` registered it and dragged that end out of the node's key cell;
     the road left the node (`RoadNodes::is_shared` is an exact cell) and the junction
-    stopped seeing it (`roads/network/pairs/tests.rs::a_short_street_between_two_moved_nodes_keeps_both_node_vertices`).
+    stopped seeing it (`crates/qwe_osm/src/network/pairs/tests.rs::a_short_street_between_two_moved_nodes_keeps_both_node_vertices`).
     A **continuation** is a way of the same street *or* the coaxial way
     past the end (`RoadNodes::next_way`): at a crossing the network's street ends while
     the half goes on, and a fade on both sides narrowed the avenue at every crossing.
@@ -157,7 +157,7 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
     taper that is the tapered one** (`facing_half`, fed by `street_axes` with a
     `Tapers::new` over the roads as parsed — the same joints `Drawn` finds later): a
     wedge that narrows the partner's side gives the half, at `d` metres from the seam,
-    `narrow + (wide − narrow)·d/L` over the wedge length `L` (`tapers::fit`), both for
+    `narrow + (wide − narrow)·d/L` over the wedge length `L` (`qwe_osm::tapers::fit`), both for
     the half being moved and for the partner at its nearest point, and the median's
     inner edges use the same halves. With the full width the wide way's axis stood
     half the width difference further from the middle than the narrow one's, so at a
