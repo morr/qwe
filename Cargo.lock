@@ -4943,11 +4943,9 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "bevy_northstar",
- "bevy_platform",
  "bincode",
  "derive_more",
  "earcutr",
- "glam",
  "i_overlay 9.1.0",
  "noise",
  "objc2-foundation 0.3.2",
@@ -4957,7 +4955,6 @@ dependencies = [
  "rand 0.10.3",
  "serde",
  "serde_json",
- "tracing",
  "ureq",
  "wgpu",
 ]
