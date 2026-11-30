@@ -67,7 +67,7 @@ pub fn min_area_rect(ring: &[Vec2]) -> Option<[Vec2; 4]> {
 /// Площадь замкнутого контура по формуле шнурков, со знаком: положительна при
 /// обходе против часовой стрелки. Делить на два обязательно — на «площадь /
 /// периметр» как на толщину контура опирается зажим каймы
-/// ([`MeshBuilder::push_inset_band`](super::meshing::MeshBuilder::push_inset_band)).
+/// (`MeshBuilder::push_inset_band`, `map/meshing.rs` игры).
 ///
 /// Та же величина, что даёт `osm::model::signed_ring_area`; копия здесь ровно
 /// потому, что геометрия не должна зависеть от OSM-модели — это чистые точки.
@@ -200,8 +200,8 @@ const MITER_LIMIT: f32 = 1.5;
 /// Miter-офсет вершины ломаной: вектор от точки пути до края ленты полуширины
 /// `half_width`, по биссектрисе излома, с ограничением [`MITER_LIMIT`] на
 /// острых стыках. Край ленты — `path[i] ± offsets[i]`. Общий и для отрисовки
-/// ([`MeshBuilder::push_ribbon`](super::meshing::MeshBuilder::push_ribbon)), и
-/// для навмеша (бордюры моста): полосы, заблокированные в сетке, совпадают с
+/// (`MeshBuilder::push_ribbon`, `map/meshing.rs` игры), и для навмеша
+/// (бордюры моста): полосы, заблокированные в сетке, совпадают с
 /// нарисованными по построению.
 pub(crate) fn miter_offsets(path: &[Vec2], closed: bool, half_width: f32) -> Vec<Vec2> {
     let count = path.len();

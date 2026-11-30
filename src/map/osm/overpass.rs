@@ -80,7 +80,7 @@ impl GeoBounds {
 }
 
 /// Ответ Overpass. `Serialize` — ради одного читателя: срез выгрузки
-/// ([`super::crop`]) выгружается файлом того же формата, который потом
+/// (`osm/crop.rs` игры) выгружается файлом того же формата, который потом
 /// читается как ответ.
 #[derive(Deserialize, Serialize, Clone, Default)]
 pub struct OverpassResponse {
@@ -91,7 +91,7 @@ impl OverpassResponse {
     /// Ответ из текста выгрузки. Чтение лежит на ответе, а не в разборе
     /// ([`super::parse`]): разбору на вход нужен уже прочитанный ответ, и
     /// карта игры собирается из него той же дорогой, что из текста
-    /// ([`super::assemble`]).
+    /// (`osm/assemble.rs` игры).
     pub fn from_json(json: &str) -> Result<Self, String> {
         serde_json::from_str(json).map_err(|error| format!("overpass json: {error}"))
     }

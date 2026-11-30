@@ -274,7 +274,7 @@ pub fn residential_half(knobs: ParseKnobs) -> f32 {
 }
 
 /// Проезд стоянки — служебная дорога 5 м с флагом `parking_aisle`: по нему
-/// [`crate::map::parking`] разворачивает ряды мест.
+/// разметка стоянки в игре (`map/parking.rs`) разворачивает ряды мест.
 pub fn parking_aisle(points: Vec<Vec2>) -> RoadLine {
     RoadLine {
         parking_aisle: true,
