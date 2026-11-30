@@ -452,9 +452,10 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   **fixture scene has no ground pockets**, however many roads and blocks it lays; a test
   that needs them sows them by name (`fill_ground_pockets`) or loads a city through the
   assemble door.
-- **OSM contours** (`map/osm/contours.rs`) — the map's geometry as the element loop read
-  it, **before any finishing pass**, drawn as an overlay. **The contour sits on the
-  defect — the data; it does not — our processing.**
+- **OSM contours** (`map/osm/contours.rs`, the data; the overlay that draws it —
+  `map/osm/contours_overlay.rs`) — the map's geometry as the element loop read it, **before
+  any finishing pass**, drawn as an overlay. **The contour sits on the defect — the data;
+  it does not — our processing.**
 - **Raw OSM** (`parse.rs::RawOsm`, `ParseKnobs::raw`) — the map with our own additions
   switched off, to tell a data defect from a processing one: **`Parse`** skips every
   finishing pass but the mapped doors; **`Draw`** adds no drawing additions on top —

@@ -168,7 +168,8 @@ axis prepares straight edges for in `roads-corners.md`.
     game's Debug → Overlays **Road network** row (`DebugRoadNetwork`,
     `ui/debug/overlays.rs::sync_road_network_overlay`) and by the gallery's `Network` row
     (or `ROADS_NETWORK=1`; `examples/demos/roads/overlay.rs` keeps only the toggles).
-  - **The OSM contours overlay** — `map/osm/contours.rs::mesh_osm_contours` (z 29.5): the
+  - **The OSM contours overlay** — `map/osm/contours_overlay.rs::mesh_osm_contours` (z 29.5),
+    a layer over the snapshot `map/osm/contours.rs`: the
     geometry before the finishing passes over the drawn map (`references/parse-seam.md`,
     the parse seam). Gallery row `Contours` / `ROADS_CONTOURS=1`, game Debug → Overlays
     **OSM contours**. **Every visual road report starts here**: the magenta axis and its

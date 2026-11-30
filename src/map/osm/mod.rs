@@ -1,11 +1,14 @@
 //! Карта из OpenStreetMap: модель, Overpass-выгрузка, парсинг в `MapData`,
 //! досочинение входов и посадка деревьев по разобранной карте — и карта,
 //! какой её видит игра: разбор плюс карманы земли (`ground_pockets`), через
-//! дверь `assemble`.
+//! дверь `assemble`, и оверлей контуров поверх неё (`contours_overlay`).
 
 pub mod assemble;
 pub mod buildings;
 pub mod contours;
+// `pub(super)`: оверлей контуров реэкспортирует `map` — строке Debug игры и
+// строке `Contours` витрины `roads`
+pub(super) mod contours_overlay;
 pub mod crop;
 pub mod download;
 pub mod entrances;

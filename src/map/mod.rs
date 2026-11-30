@@ -99,7 +99,7 @@ pub use self::roads::network::{RoadNetwork, Street, StreetWay};
 // оверлей сети — строке Debug игры и строке `Network` витрины `roads`
 pub use self::roads::network_overlay::mesh_network_overlay;
 // оверлей контуров OSM — строке Debug игры и строке `Contours` витрины `roads`
-pub use self::osm::contours::mesh_osm_contours;
+pub use self::osm::contours_overlay::mesh_osm_contours;
 // оверлей линий колеи — строке `Rut lines` вкладки Debug и строке `Ruts` витрины
 pub use self::roads::DrawnPieces;
 pub use self::roads::ruts::{RutLines, mesh_rut_overlay};

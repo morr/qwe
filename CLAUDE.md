@@ -440,9 +440,9 @@ step when adding one):
 | souls (kill sparks, despawn themselves in `FixedUpdate`) | `human/soul.rs::release_soul` |
 | navmesh overlay | `ui/debug/overlays.rs::sync_navmesh_overlay` |
 | conifer noise overlay | `ui/debug/overlays.rs::sync_conifer_noise_overlay` |
-| road network overlay | `ui/debug/overlays.rs::sync_road_network_overlay` (through `surface::spawn_layers`; geometry — `map/roads/network/overlay.rs`) |
+| road network overlay | `ui/debug/overlays.rs::sync_road_network_overlay` (through `surface::spawn_layers`; geometry — `map/roads/network_overlay.rs`) |
 | rut lines overlay | `ui/debug/overlays.rs::sync_rut_overlay` (through `surface::spawn_layers`; geometry — `map/roads/ruts.rs`, lines from `roads::build_roads`) |
-| OSM contours overlay | `ui/debug/overlays.rs::sync_osm_contours_overlay` (through `surface::spawn_layers`; geometry — `map/osm/contours.rs`) |
+| OSM contours overlay | `ui/debug/overlays.rs::sync_osm_contours_overlay` (through `surface::spawn_layers`; geometry — `map/osm/contours_overlay.rs`, from the snapshot `map/osm/contours.rs`) |
 | polymesh overlay | `ui/navigation/overlay.rs::sync_polymesh_overlay` |
 | inspector highlight layer (the selected hit under the cursor, checkbox-gated) and the pinned-highlight layers (one mesh for all pins) | `ui/inspector.rs::sync_inspector_highlight` / `::sync_pinned_highlights` (both through `surface::spawn_layers`, marker `InspectorHighlightMarker`) |
 | test walker | `dev.rs::on_spawn_test_walker` |

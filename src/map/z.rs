@@ -254,7 +254,7 @@ pub const Z_CONIFER_NOISE_OVERLAY: f32 = 21.0;
 /// Оверлей сети (Debug → `Road network`, `roads/network_overlay.rs`) — поверх
 /// зданий и крон.
 pub const Z_NETWORK_OVERLAY: f32 = 29.0;
-/// Оверлей контуров OSM (`osm/contours.rs`) — над оверлеем сети: когда горят
+/// Оверлей контуров OSM (`osm/contours_overlay.rs`) — над оверлеем сети: когда горят
 /// оба, тонкая линия данных читается поверх толстой линии улицы.
 pub const Z_OSM_CONTOURS_OVERLAY: f32 = 29.5;
 /// Оверлей линий колеи (`roads/ruts.rs`) — над обоими.
