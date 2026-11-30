@@ -298,11 +298,12 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
     stays the navmesh's edge); a path onto a footbridge widens into its curbs; a paired
     deck's median lies on the deck.
     `oneway`, `roundabout` — the notion is **`RoadLine::is_roundabout`, tag or shape**: a
-    closed one-way way is a ring too. A **Ring** (`roads/rings.rs`) is such ways chained
+    closed one-way way is a ring too. A **Ring** (`roads/network/rings.rs`, the figure the
+    drawing in `roads/rings.rs` lays) is such ways chained
     into a loop and drawn as one smooth ellipse through its nodes, **one section for all
     arcs, its asphalt one closed fill** along the whole loop, a kerb round its island and
     a lawn over it; approaches enter by a tangent arc; a **Y-tail is straightened by the
-    parse** (`rings::straighten_tails`, before the sections); a **web** (`Rings::webs`) is
+    parse** (`network::rings::straighten_tails`, before the sections); a **web** (`Rings::webs`) is
     asphalt filling the slit between the ring and a street running along it outside.
     `lanes: Option<u8>` — the section's count, below; `parking_aisle` is read by the stall
     layout only (see **Parking lots** below); `pavement: Option<Pavement>` — a **paved

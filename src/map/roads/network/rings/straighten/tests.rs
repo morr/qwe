@@ -1,4 +1,4 @@
-use super::super::{Rings, reshape};
+use super::super::Rings;
 use super::*;
 use crate::map::osm::RoadClass;
 use crate::map::osm::fixture::street;
@@ -46,13 +46,15 @@ fn ryazan_north() -> (Vec<RoadLine>, Vec2, Vec2) {
     (roads, entry, exit)
 }
 
+/// Фигура колец после выпрямления — ноги Y-подходов в ней
+/// ([`Rings::leg_flow`]).
 fn legs(roads: &[RoadLine]) -> Rings {
     let nodes = RoadNodes::new(roads);
     let mut paths: Vec<Cow<[Vec2]>> = roads
         .iter()
         .map(|road| Cow::Borrowed(road.points.as_slice()))
         .collect();
-    reshape(roads, &nodes, &mut paths)
+    fit_rings(roads, &nodes, &mut paths).rings
 }
 
 #[test]

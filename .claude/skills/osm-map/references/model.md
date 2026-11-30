@@ -138,7 +138,7 @@ width**) — streets, sections and the tapers between them are in
   (Street && !passage && is_street — sidewalks, markings, junctions; **a bridge stays**).
   A bridge is carriageway off the ground, a driveway is ground off the carriageway —
   neither nests into the other. rail's old `crossable` and parking's two inline
-  at-grade filters were convergent copies of `is_at_grade`; `roads/rings.rs::is_approach`
+  at-grade filters were convergent copies of `is_at_grade`; `roads/network/rings.rs::is_approach`
   (a road that may bend into a ring's node) coincides with it today but names its own
   role and stays local.
 - **MapData queries only for filters with two consumers or more.** The one the lattice

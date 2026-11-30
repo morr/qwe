@@ -2,7 +2,10 @@
 
 A ring drawn as one smooth figure: the fit, the pinned nodes, the bent approaches, the
 Y-legs and their tails, the webs, the one section and the closed fill, the island lawn
-and its grass. Code: `map/roads/rings.rs`, `rings/straighten.rs`. The hub is
+and its grass. Code: the figure — the fit, the pins, the Y-legs and their tails, and the
+parse's straightening of a tail Y (`rings/straighten.rs`) — is `map/roads/network/rings.rs`;
+what is drawn over it — the bent approaches, the webs, the sections, the fills — is
+`map/roads/rings.rs`. The hub is
 `roads.md`; the hatched wedges a ring hatches itself are the gores
 (`roads-corners.md`, **Kerb returns**, and `parking-big-lot.md`), the medians end at
 them per `roads-pairs-medians.md`.
@@ -44,7 +47,7 @@ them per `roads-pairs-medians.md`.
     both sides; the island rule reads the bent axis
     (**Splitters by rule** in `parking-big-lot.md`). A radial arm is left as it is
     (`a_two_way_approach_along_the_ring_is_bent_into_it_across`).
-    **A Y-approach is not two two-way arms** (`rings::y_legs`, `Rings::leg_flow`): two
+    **A Y-approach is not two two-way arms** (`network::rings::y_legs`, `Rings::leg_flow`): two
     two-way ways, each at most `LEG_MAX` 55 m, that leave one node and end in two
     **different** nodes of one ring are its **legs** — an entry and an exit mapped without
     `oneway`. The entry is the leg whose ring node lies **downstream** along the ring's
@@ -55,7 +58,7 @@ them per `roads-pairs-medians.md`.
     (`roads/rings.rs::leg_sections`, a `Drawn` substitute like `ring_arcs`: `section_width` of
     one lane, `lanes` 1) — two two-way ribbons covered the whole wedge and left the
     island no room — and its wedge is the fan's (**The fan is taken whole** in
-    `parking-big-lot.md`). **The other leg may be a tail of other streets** (`rings::tail_walk`):
+    `parking-big-lot.md`). **The other leg may be a tail of other streets** (`network::rings::tail_walk`):
     a lone way (group of one in `y_legs`) is still a leg when
     a walk from its far node along approach streets (not itself, not ring arcs; at most
     one change of street; within `LEG_MAX`) reaches **another** node of the same ring
@@ -69,7 +72,7 @@ them per `roads-pairs-medians.md`.
     (`the_legs_of_a_y_approach_enter_and_leave_along_the_ring`,
     `a_y_approach_whose_other_leg_is_a_tail_of_two_streets`).
   - **A tail Y is straightened in the data, not in the drawing**
-    (`rings/straighten.rs::straighten_tails`, the parse's first finishing pass, before
+    (`network/rings/straighten.rs::straighten_tails`, the parse's first finishing pass, before
     the sections — it moves nodes and cuts a way, and the street network is assembled
     from the ways). Drawn as found, it had no island: the fork lies off the ring's axis,
     the joint where the second street takes the tail over is a few metres in, and from

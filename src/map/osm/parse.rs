@@ -6,8 +6,8 @@ use bevy::math::Vec2;
 
 use crate::map::osm::model::{MapData, RoadShape, TrafficSide, TreeRowLayout};
 use crate::map::osm::overpass::{GeoBounds, LatLon, OverpassResponse};
+use crate::map::roads::network::rings;
 use crate::map::roads::network::sections::SectionReport;
-use crate::map::roads::rings;
 
 /// Разбор — две половины, и между ними шов.
 ///
@@ -217,7 +217,7 @@ struct PassReport {
     /// проходов нулевые не потому, что делать было нечего.
     raw: RawOsm,
     /// Y-подходов с хвостом, выпрямленных в обычный «Y»
-    /// (`roads::rings::straighten_tails`).
+    /// (`roads::network::rings::straighten_tails`).
     straightened: rings::Straightened,
     sections: SectionReport,
     drowned: usize,

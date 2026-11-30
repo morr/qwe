@@ -1,6 +1,6 @@
 //! Выпрямленный Y-подход — правка разбора, а не рисования.
 //!
-//! У Y-подхода с хвостом ([`y_legs`], [`tail_walk`]) второй ногой служат
+//! У Y-подхода с хвостом ([`super::y_legs`], [`super::tail_walk`]) второй ногой служат
 //! чужие улицы: первая идёт через развилку дальше, вторая подхватывает её на
 //! стыке и доводит до кольца. Так замаплен север кольца Рязани (витрина 05):
 //! развилка в десяти метрах от оси кольца, стык — в трёх с половиной, и
@@ -25,7 +25,8 @@ use std::time::{Duration, Instant};
 use bevy::platform::collections::HashSet;
 use bevy::prelude::Vec2;
 
-use super::{LEG_MAX, Ring, RoadNodes, Tail, TailWalk, fit_rings, node_key, y_legs};
+use super::super::{RoadNodes, node_key};
+use super::{Fitted, LEG_MAX, Ring, Tail, TailWalk, fit_rings};
 use crate::map::osm::RoadLine;
 
 /// Как далеко от оси кольца встаёт развилка: доля хорды между узлами ног, но
@@ -55,8 +56,7 @@ pub fn straighten_tails(roads: &mut Vec<RoadLine>) -> Straightened {
             .iter()
             .map(|road| Cow::Borrowed(road.points.as_slice()))
             .collect();
-        let (rings, pins) = fit_rings(roads, &nodes, &mut paths);
-        let (_, tails) = y_legs(roads, &rings, &pins, &nodes, &paths);
+        let Fitted { rings, tails, .. } = fit_rings(roads, &nodes, &mut paths);
         tails
             .iter()
             .filter_map(|tail| plan(roads, &rings.list[tail.ring], &nodes, tail))

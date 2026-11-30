@@ -56,7 +56,7 @@ a map built by hand in a test carries the defaults.
   **nine** finishing passes
   (step 0 is the street sections, `map::roads::network::sections`, since the width they
   set is read by the passes after them — and right before them the roundabout tail Ys
-  are straightened, `map::roads::rings::straighten_tails`, which moves nodes and cuts a
+  are straightened, `map::roads::network::rings::straighten_tails`, which moves nodes and cuts a
   way and so must run before the network is assembled; `references/roads.md`, **A tail
   Y is straightened in the data**) in their one correct order, closed by a tenth
   step, `compose_trees` for the default
@@ -117,7 +117,7 @@ a map built by hand in a test carries the defaults.
   sit on the twin **`RawOsmKnobs`** (`map/osm/raw_osm.rs`, the `RoadShapeKnobs` shape), and
   the load thread and `parse_knobs_diverged` convert the knob into the level. With any
   level on, `finish_parse`
-  skips: `rings::straighten_tails`; `sections::apply` — replaced by
+  skips: `network::rings::straighten_tails`; `sections::apply` — replaced by
   **`sections::apply_raw`**, which still glues the network (the drawing and the network
   overlay read it, and gluing changes no data) but infers no lanes: only a way with a
   `lanes` tag gets the section width, the rest keep the class width `road_class` read, and

@@ -8,8 +8,8 @@ use crate::map::cars::surroundings::Surroundings;
 use crate::map::osm::entrances::generate_entrances;
 use crate::map::osm::model::{MapData, TreeCompose, TreeRowLayout, point_in_area, ring_bounds};
 use crate::map::osm::planting::plant_trees;
+use crate::map::roads::network::rings;
 use crate::map::roads::network::sections;
-use crate::map::roads::rings;
 
 use super::{
     InferredSidewalks, ParseKnobs, PassReport, Pending, PlantedReport, PulledHouses, RawOsm,
@@ -36,7 +36,7 @@ const ENTRANCE_SNAP_SCALE: f32 = 100.0;
 ///    (шаг 1), — по ней проба знает, чей след для неё чужой. Домов этот
 ///    шаг не касается, так что ставить его раньше утопленников ничему не мешает.
 ///    Ещё раньше, прямо перед ним, **выпрямляются Y-подходы к кольцам**
-///    (`map::roads::rings::straighten_tails`): проход двигает узлы и режет way,
+///    (`map::roads::network::rings::straighten_tails`): проход двигает узлы и режет way,
 ///    а сеть улиц собирается по готовым way, так что после сечений он бы её
 ///    сломал.
 /// 1. **Утопленники** уходят первыми: дом, целиком стоящий в воде, не должен

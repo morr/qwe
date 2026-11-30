@@ -83,7 +83,7 @@ use crate::map::osm::model::{
     distance_to_segment, ring_area,
 };
 use crate::map::parallel::in_parallel;
-use crate::map::roads::rings::islands as ring_islands;
+use crate::map::roads::network::rings::islands as ring_islands;
 use crate::map::shapes::{Contour, Shape, area_contours, contour_bounds, oriented, ring_of};
 
 use crate::map::footprint::distance_to_polyline;
