@@ -2,7 +2,7 @@
 //!
 //! Стоянка лежит выше дорожных лент (`Z_PARKING` над `Z_ROAD`) и кроет всё,
 //! что на неё заходит. Для двора это верно: асфальт площадки и есть проезд. У
-//! большой стоянки ([`parking::is_ground`]) сквозь площадку идёт настоящая
+//! большой стоянки ([`PolyArea::is_ground_lot`]) сквозь площадку идёт настоящая
 //! дорога ([`parking::is_through`]) — у ТРЦ «Макси» бульвар с односторонним
 //! движением и тремя кольцами, — и спрятанная, она оставляла восемь гектаров
 //! штриховки без единого ориентира (отчёт автора).
@@ -53,7 +53,7 @@ use crate::map::meshing::{MeshBuilder, RibbonJoin};
 use crate::map::osm::model::{
     MapData, PolyArea, RoadLine, point_in_area, polyline_length, ring_bounds,
 };
-use crate::map::parking::{LOT_KERB, is_ground, is_through};
+use crate::map::parking::{LOT_KERB, is_through};
 use crate::map::shapes::{
     ARC, Contour, RING_EPSILON, Shape, area_contours, contour_area, is_ring, oriented, push_shape,
     stroke,
@@ -111,7 +111,7 @@ impl<'a> Grounds<'a> {
         Self(
             map.parking
                 .iter()
-                .filter(|lot| is_ground(lot))
+                .filter(|lot| lot.is_ground_lot())
                 .map(|lot| {
                     let (low, high) = ring_bounds(&lot.outer);
                     Ground {

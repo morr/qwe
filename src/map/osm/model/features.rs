@@ -243,6 +243,13 @@ impl PolyArea {
             .max_by(|a, b| a.length_squared().total_cmp(&b.length_squared()))
             .and_then(Vec2::try_normalize)
     }
+
+    /// Большая ли это стоянка — [`LotKind::Ground`], который решил разбор по
+    /// замощённому контуру (`parse/lots.rs`). У неё сквозь площадку видна дорога
+    /// — в Туле сквозь одну, стоянку ТРЦ «Макси», 8.3 га.
+    pub fn is_ground_lot(&self) -> bool {
+        self.kind == AreaKind::Parking(LotKind::Ground)
+    }
 }
 
 /// Цвет sRGB байтами — чтобы носитель оставался `Copy + Eq`.

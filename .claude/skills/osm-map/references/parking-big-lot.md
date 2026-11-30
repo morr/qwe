@@ -11,8 +11,8 @@ in `parse-geometry.md`).
   wrong for eight hectares, which came out as a field of hatching with no landmark in
   it, while 2GIS and Yandex draw the boulevard. A small lot hides its roads as before
   (`parking-layout.md`).
-- **Big** is `LotKind::Ground` (`parking::is_ground` reads it), the **paved** outline
-  at `GROUND_MIN_AREA` 8000 m² or more — decided by the parse
+- **Big** is `LotKind::Ground` (`PolyArea::is_ground_lot` reads it), the **paved**
+  outline at `GROUND_MIN_AREA` 8000 m² or more — decided by the parse
   (`parse/lots.rs::settled_kind`, `references/parse-geometry.md`). **Through** is
   `parking::is_through`: a `Street` that is not a `parking_aisle`, a bridge or a
   passage, and is **one-way, a roundabout or a carriageway**. That is the one thing

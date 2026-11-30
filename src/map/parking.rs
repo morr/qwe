@@ -45,7 +45,7 @@
 //! задают направление — у большой площадки их полей бывает несколько, и каждое
 //! размечается по своим ([`aisles::fields_of`]). Полотно улицы у кромки — асфальт, с
 //! которого на место заезжают ([`reachable`]). А **дорога сквозь большую
-//! стоянку** ([`is_through`] на [`is_ground`]) рисуется поверх её асфальта
+//! стоянку** ([`is_through`] на [`PolyArea::is_ground_lot`]) рисуется поверх её асфальта
 //! (`roads/lots.rs`), и мест под ней нет. Маленькая стоянка по-прежнему кроет
 //! всё, что на неё заходит, и разрыва под спрятанной дорогой не оставляет.
 //!
@@ -67,8 +67,7 @@ use self::generated::generated_rows;
 use crate::map::meshing::MeshBuilder;
 use crate::map::osm::MapData;
 use crate::map::osm::model::{
-    AreaKind, LotKind, PolyArea, RoadLine, TrafficSide, distance_to_segment, ring_bounds,
-    signed_ring_area,
+    PolyArea, RoadLine, TrafficSide, distance_to_segment, ring_bounds, signed_ring_area,
 };
 use crate::map::roads::is_carriageway;
 
@@ -155,13 +154,6 @@ const LINE_COLOR: Color = Color::srgb(0.82, 0.82, 0.80);
 /// (`map::cars::fill_lots`), просто по неразмеченному асфальту.
 const MIN_AREA: f32 = 120.0;
 
-/// Большая ли это стоянка — [`LotKind::Ground`], который решил разбор по
-/// замощённому контуру (`parse/lots.rs`). У неё сквозь площадку видна дорога
-/// ([`is_through`]) — в Туле сквозь одну, стоянку ТРЦ «Макси», 8.3 га.
-pub fn is_ground(area: &PolyArea) -> bool {
-    area.kind == AreaKind::Parking(LotKind::Ground)
-}
-
 /// Дорога **сквозь** большую стоянку — та, что рисуется поверх её асфальта, с
 /// бордюром, и под которой мест нет.
 ///
@@ -217,7 +209,7 @@ impl ParkingLayout {
     /// идёт сквозь неё: асфальт стоянки и есть проезд.
     ///
     /// Второе, что читается, — **дороги сквозь большую стоянку**
-    /// ([`is_through`] на [`is_ground`]): они рисуются поверх её асфальта
+    /// ([`is_through`] на [`PolyArea::is_ground_lot`]): они рисуются поверх её асфальта
     /// (`roads::mesh_roads`), и мест под ними нет.
     ///
     /// Третье — **асфальт улиц у кромки**: место, перед носом которого лежит
@@ -259,7 +251,7 @@ impl ParkingLayout {
             let lot = &lots[index];
             let (lot_low, lot_high) = ring_bounds(&lot.outer);
             let reach = Vec2::splat(AISLE);
-            let ground = is_ground(lot);
+            let ground = lot.is_ground_lot();
             // с дороги за бордюром на место не заехать
             let drives: Vec<&RoadLine> = streets
                 .iter()

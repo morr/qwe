@@ -328,7 +328,7 @@ passes are `parse-buildings.md`.
       `GROUND_MIN_AREA`, else `Yard` — the outline that is drawn is the one the big lot's
       kerb and the layout stand on, and a part a building cut off is judged by itself
       (`a_lot_paved_past_the_threshold_is_a_big_lot`). The render reads the kind
-      (`parking::is_ground`) and measures nothing.
+      (`PolyArea::is_ground_lot`) and measures nothing.
     - **What the asphalt does not crawl over** is subtracted from the kept pieces, and
       `between` is asked again: a building of `KEEP_BUILDING_AREA` 100 m² or more (a
       hardware shop has a yard behind it; a ticket booth *in* the lot does not), greenery,

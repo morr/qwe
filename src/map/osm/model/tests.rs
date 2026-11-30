@@ -386,6 +386,26 @@ fn the_longest_side_is_a_side_of_the_outline() {
     assert_eq!(area(Vec::new()).longest_side(), None);
 }
 
+/// Большая стоянка отличается от двора и от кармана только родом площадки, и
+/// предикат читает ровно его — площади он не меряет.
+#[test]
+fn only_the_ground_lot_is_big() {
+    let lot = |kind| PolyArea {
+        kind: AreaKind::Parking(kind),
+        outer: square(),
+        holes: Vec::new(),
+        building_use: BuildingUse::Other,
+        height: None,
+        storeys: None,
+        entrances: Vec::new(),
+        colours: Colours::default(),
+        osm_id: None,
+    };
+    assert!(lot(LotKind::Ground).is_ground_lot());
+    assert!(!lot(LotKind::Yard).is_ground_lot());
+    assert!(!lot(LotKind::Kerbside).is_ground_lot());
+}
+
 fn street(width: f32) -> RoadLine {
     crate::map::osm::fixture::street(vec![Vec2::ZERO, Vec2::new(100.0, 0.0)], width)
 }

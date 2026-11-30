@@ -164,7 +164,7 @@ fn a_lot_paved_past_the_threshold_is_a_big_lot() {
             Vec::new(),
         )
     };
-    assert!(!crate::map::parking::is_ground(&lot));
+    assert!(!lot.is_ground_lot());
     let roads = vec![street(
         vec![
             CENTER - Vec2::new(400.0, 0.0),
@@ -174,7 +174,7 @@ fn a_lot_paved_past_the_threshold_is_a_big_lot() {
     )];
     let mut parking = vec![lot];
     pave(&roads, &[], &[], &mut parking);
-    assert!(crate::map::parking::is_ground(&parking[0]));
+    assert!(parking[0].is_ground_lot());
 }
 
 /// Тем же проходом дотягивается и стоянка — но по своему правилу: её край

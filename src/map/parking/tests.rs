@@ -3,7 +3,7 @@ use super::*;
 // полный обход кольца — то, с чем тесты сверяют ответ `Outline`; в самой
 // раскладке его больше нет
 use crate::map::osm::fixture;
-use crate::map::osm::model::point_in_area;
+use crate::map::osm::model::{AreaKind, LotKind, point_in_area};
 
 fn lot(outer: Vec<Vec2>) -> PolyArea {
     fixture::area(AreaKind::Parking(LotKind::Yard), outer)

@@ -84,9 +84,9 @@ Parking(LotKind) | Pitch(PitchKind)`.
   kerb), `Ground` (a big lot: the **paved** outline ≥ `GROUND_MIN_AREA` 8000 m², settled
   at the end of `parse/lots.rs::pave_lots`, so a lot the paving grew past the line is
   big and a part a building cut off is judged by itself), `Yard` (the rest). The layout,
-  the big lot's kerb and the paving read it; none of them measures an area again. It
-  replaced the side list `MapData::street_side_lots` and a render-side
-  `parking::is_ground` that the parse imported.
+  the big lot's kerb and the paving read it — the lot answers itself,
+  `PolyArea::is_ground_lot()`; none of them measures an area again. It replaced the
+  side list `MapData::street_side_lots` and a render-side predicate the parse imported.
 - **Pitch** (`leisure=pitch|track|playground|sports_centre|stadium`) is the fourth —
   `MapData::pitches`, a surface plus markings (see `references/layers.md`,
   **Pitches**). It is tried after parking and before the landuse blocks, but **after
