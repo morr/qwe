@@ -24,7 +24,7 @@ use super::drawn::{Axis, Drawn};
 use super::junctions::{self, MarkingBreaks, node_key};
 use super::network::RoadNodes;
 use super::node_paint::ZEBRA_LENGTH;
-use super::tapers::{self, Tapers};
+use super::tapers::{self, TAPER_MAX_SHARE, Tapers};
 use super::{ROAD_COLOR, SIDEWALK_COLOR, is_carriageway};
 use crate::map::along::{arclengths, nearest_on_path, place_on_path};
 use crate::map::geometry::miter_offsets;
@@ -445,13 +445,44 @@ pub(super) fn row_breaks_over(
         mut breaks,
         junctions,
     } = found;
-    for (road, clearing) in tapers::car_clearings(roads, tapers) {
+    for (road, clearing) in taper_breaks(roads, tapers) {
         breaks[road].push(clearing);
     }
     for (road, crossing) in crossing_breaks(roads, shared, nodes) {
         breaks[road].push(crossing);
     }
     RowBreaks { breaks, junctions }
+}
+
+/// Разрывы ряда на клиньях (`roads/tapers`): ряд стоит на полуширине
+/// участка, а в клине бордюр ближе к оси — машина встала бы на тротуар.
+/// Разрыв — в узле шва, длиной в клин (не больше доли way, какой клин занял),
+/// по дороге, на которой клин лежит, — `(дорога, разрыв)`. `tapers` — по тем
+/// же индексам, что `roads`.
+fn taper_breaks(roads: &[RoadLine], tapers: &Tapers) -> Vec<(usize, Break)> {
+    let mut breaks = Vec::with_capacity(tapers.count);
+    for (road, line) in roads.iter().enumerate() {
+        let points = &line.points;
+        let share = polyline_length(points) * TAPER_MAX_SHARE;
+        for (end, taper) in tapers.at(road).into_iter().enumerate() {
+            let Some(taper) = taper else {
+                continue;
+            };
+            let at = if end == 1 {
+                points[points.len() - 1]
+            } else {
+                points[0]
+            };
+            breaks.push((
+                road,
+                Break {
+                    at,
+                    reach: taper.length.min(share),
+                },
+            ));
+        }
+    }
+    breaks
 }
 
 /// Разрывы **ряда** у бордюра по дорогам — карманы ленты ([`all_kerbsides`])

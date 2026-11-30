@@ -32,7 +32,8 @@
 //!
 //! Только картинка: `RoadLine` не меняется, навмеш и разбор видят ширину
 //! участка как есть. Машины — тоже, но ряд у бордюра на длину клина
-//! прерывается ([`car_clearings`]): иначе он встал бы на тротуар.
+//! прерывается ([`row_breaks`](super::pockets::row_breaks)): иначе он встал
+//! бы на тротуар.
 
 use bevy::prelude::*;
 
@@ -58,8 +59,9 @@ const TAPER_MIN_STEP: f32 = 0.1;
 /// Самый короткий клин, м: короче — та же ступенька, только скошенная.
 const TAPER_MIN_LENGTH: f32 = 1.0;
 /// Доля нарисованной длины way, которую может занять один клин: у way бывают
-/// клинья с обоих концов, и между ними должна остаться полная ширина.
-const TAPER_MAX_SHARE: f32 = 0.45;
+/// клинья с обоих концов, и между ними должна остаться полная ширина. Ею же
+/// ограничен разрыв ряда машин на клине (`pockets::row_breaks`).
+pub(super) const TAPER_MAX_SHARE: f32 = 0.45;
 
 /// Клин у одного торца way: длина по разнице ширин (до обрезки по длине
 /// нарисованного пути), дорога, с чьего сечения он начинается у шва
@@ -198,34 +200,6 @@ impl Tapers {
         let drawn: Vec<&RoadLine> = roads.iter().collect();
         Self::new(&drawn, network, &nodes, per_meter)
     }
-}
-
-/// Разрывы ряда припаркованных машин (`map::cars`) на клиньях: ряд стоит на
-/// полуширине участка, а в клине бордюр ближе к оси — машина встала бы на
-/// тротуар. Разрыв — в узле шва, длиной в клин, по дороге, на которой клин
-/// лежит, — `(дорога, разрыв)`. `tapers` — по тем же индексам, что `roads`.
-pub fn car_clearings(roads: &[RoadLine], tapers: &Tapers) -> Vec<(usize, Break)> {
-    let mut clearings = Vec::with_capacity(tapers.count);
-    for (road, ends) in tapers.ends.iter().enumerate() {
-        let points = &roads[road].points;
-        let share = polyline_length(points) * TAPER_MAX_SHARE;
-        for (end, taper) in ends.iter().enumerate() {
-            let Some(taper) = taper else { continue };
-            let at = if end == 1 {
-                points[points.len() - 1]
-            } else {
-                points[0]
-            };
-            clearings.push((
-                road,
-                Break {
-                    at,
-                    reach: taper.length.min(share),
-                },
-            ));
-        }
-    }
-    clearings
 }
 
 /// Ширину клином выравнивает ровная проезжая лента — и настил моста: на шве

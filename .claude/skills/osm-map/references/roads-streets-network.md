@@ -69,7 +69,7 @@ axis prepares straight edges for in `roads-corners.md`.
     a street there is inferred from the window's ways only.
   - **Tapers** (`tapers::Tapers`, built **once** per `mesh_roads` by `roads::Drawn` over
     the roads as drawn — the ribbon, the paint wedges and the kerb pockets' row breaks
-    (`car_clearings(roads, &Tapers)`) all read that one value, and the car row reads it
+    (`pockets::row_breaks`) all read that one value, and the car row reads it
     off its own `Drawn::nodal`; only the car gallery, which has no map, builds
     `Tapers::of_map` over bare roads) — where a way ends and another goes on
     from the node collinearly — a joint of one street or a continuation across streets
