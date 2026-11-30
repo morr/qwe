@@ -1,16 +1,11 @@
-//! Чистая геометрия пути под лентами: miter-офсеты ([`miter_offsets`]),
-//! склейка близких точек ([`merge_ribbon_points`], [`merge_close_points`],
-//! [`ribbon_vertices`]), вставка вершин по длине дуги и торцы
-//! ([`butt_direction`], [`butt_normal`]).
+//! Чистая геометрия пути под лентами: склейка близких точек
+//! ([`merge_ribbon_points`], [`merge_close_points`], [`ribbon_vertices`]),
+//! вставка вершин по длине дуги и торцы ([`butt_direction`], [`butt_normal`]).
+//! Miter-офсеты вершин — общая геометрия карты (`map::geometry::miter_offsets`).
 
 use bevy::prelude::*;
 
 use crate::map::geometry::ARC_TOLERANCE;
-
-/// Максимальное удлинение стыка ленты относительно полуширины. Контур кроны
-/// полон почти встречных рёбер (впадины между фестонами), и там miter уходит
-/// в длинный шип — при 1.5 стык вырождается в срез, шипов не видно.
-const MITER_LIMIT: f32 = 1.5;
 
 /// Вершина на длине дуги `at`, если та внутри какого-то сегмента и не ближе
 /// `merge_distance` к его концам. Отвечает, нашёлся ли такой сегмент, — чтобы
@@ -59,37 +54,6 @@ pub(super) fn append_vertex_at(
     let tail = path[path.len() - 1];
     path.push(tail.lerp(first, t));
     along.push(at);
-}
-
-/// Miter-офсет вершины ломаной: вектор от точки пути до края ленты полуширины
-/// `half_width`, по биссектрисе излома, с ограничением [`MITER_LIMIT`] на
-/// острых стыках. Край ленты — `path[i] ± offsets[i]`. Общий и для отрисовки
-/// ([`MeshBuilder::push_ribbon`]), и для навмеша (бордюры моста): полосы,
-/// заблокированные в сетке, совпадают с нарисованными по построению.
-pub fn miter_offsets(path: &[Vec2], closed: bool, half_width: f32) -> Vec<Vec2> {
-    let count = path.len();
-    (0..count)
-        .map(|index| {
-            let incoming = (index > 0 || closed).then(|| {
-                let previous = path[(index + count - 1) % count];
-                (path[index] - previous).normalize_or(Vec2::X).perp()
-            });
-            let outgoing = (index + 1 < count || closed).then(|| {
-                let next = path[(index + 1) % count];
-                (next - path[index]).normalize_or(Vec2::X).perp()
-            });
-            match (incoming, outgoing) {
-                (Some(before), Some(after)) => {
-                    let bisector = (before + after).normalize_or(before);
-                    // на острых стыках длина miter уходит в бесконечность — режем
-                    let cosine = bisector.dot(before).max(1.0 / MITER_LIMIT);
-                    bisector * (half_width / cosine)
-                }
-                (Some(normal), None) | (None, Some(normal)) => normal * half_width,
-                (None, None) => Vec2::ZERO,
-            }
-        })
-        .collect()
 }
 
 /// Ломаная без точек ближе `merge_distance` к предыдущей: на такой дистанции

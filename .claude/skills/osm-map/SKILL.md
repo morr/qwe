@@ -371,7 +371,7 @@ going through the curb pin tests
   impl, plus subjects `map/meshing/{walls,chunks,ribbon,paint}.rs` (the
   wall frame types, chunk assembly — a second `impl MeshBuilder` block, the
   ribbon-laying impl with its own `ribbon/{profile,geometry}` — break profiles
-  and path geometry —, paint strips, free geometry) and `map/spawn.rs`;
+  and path geometry —, paint strips) and `map/spawn.rs`;
   per-layer geometry lives in the layer's own module) — **one merged mesh per
   layer**: `MeshBuilder`
   triangulates polygons via `earcutr` (holes supported, degenerate contours skipped +

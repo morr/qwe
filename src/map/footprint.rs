@@ -28,8 +28,8 @@ pub use fences::{
 
 use self::fences::GAP_CELL;
 
+use super::geometry::miter_offsets;
 use super::grid::Grid;
-use super::meshing::miter_offsets;
 use super::osm::model::{
     FenceLine, RoadLine, WallLine, WaterLine, distance_to_segment, ring_bounds,
 };

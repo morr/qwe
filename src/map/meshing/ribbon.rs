@@ -13,11 +13,11 @@ use bevy::prelude::*;
 
 use self::geometry::{
     butt_normal, insert_vertex_at, join_gap_hidden, merge_close_points, merge_ribbon_points,
-    miter_offsets, ribbon_merge_distance,
+    ribbon_merge_distance,
 };
 use self::profile::GapProfile;
 use super::{LaneFrame, MeshBuilder, RibbonBreaks, RibbonCap, RibbonJoin};
-use crate::map::geometry::{arc_steps, arclengths, ring_perimeter, signed_area};
+use crate::map::geometry::{arc_steps, arclengths, miter_offsets, ring_perimeter, signed_area};
 
 /// Кайма контура ([`MeshBuilder::push_inset_band`]) не шире этой доли его
 /// толщины (`площадь / периметр`): у полосы толщина — половина ширины, и кайма

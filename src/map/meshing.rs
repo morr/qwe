@@ -17,9 +17,7 @@ pub(crate) use self::chunks::sorted_by_cell;
 use self::ribbon::FAR_FROM_BREAKS;
 pub use self::ribbon::RibbonShape;
 pub(crate) use self::ribbon::geometry::butt_direction;
-pub use self::ribbon::geometry::{
-    merge_close_points, miter_offsets, ribbon_merge_distance, ribbon_vertices,
-};
+pub use self::ribbon::geometry::{merge_close_points, ribbon_merge_distance, ribbon_vertices};
 pub use self::ribbon::profile::{break_distances, break_profile, to_break_beyond};
 use self::walls::Frame;
 pub use self::walls::{WallFrame, WallMark};

@@ -19,9 +19,8 @@ use crate::map::SHADOW_COLOR;
 use crate::map::along::densify;
 use crate::map::ease::smoothstep;
 use crate::map::footprint::{JOIN_EPSILON, bridge_curb_width};
-use crate::map::meshing::{
-    Break, MeshBuilder, RibbonCap, RibbonJoin, merge_close_points, miter_offsets,
-};
+use crate::map::geometry::miter_offsets;
+use crate::map::meshing::{Break, MeshBuilder, RibbonCap, RibbonJoin, merge_close_points};
 use crate::map::osm::model::{
     distance_to_segment, point_in_area, point_in_polygon, polyline_length, ring_bounds,
 };

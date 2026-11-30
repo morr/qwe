@@ -27,8 +27,9 @@ use super::node_paint::ZEBRA_LENGTH;
 use super::tapers::{self, Tapers};
 use super::{ROAD_COLOR, SIDEWALK_COLOR, is_carriageway};
 use crate::map::along::{arclengths, nearest_on_path, place_on_path};
+use crate::map::geometry::miter_offsets;
 use crate::map::grid::Grid;
-use crate::map::meshing::{Break, MeshBuilder, miter_offsets};
+use crate::map::meshing::{Break, MeshBuilder};
 use crate::map::osm::model::{
     KerbParking, RoadShape, distance_to_area, is_row_participant, kerb_parking, parkable,
     polyline_length, ring_bounds,

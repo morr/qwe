@@ -12,7 +12,8 @@ use super::drawn::Drawn;
 use super::network::RoadNodes;
 use super::ribbons::BAND_SEAM_OVERLAP;
 use super::tapers;
-use crate::map::meshing::{MeshBuilder, miter_offsets};
+use crate::map::geometry::miter_offsets;
+use crate::map::meshing::MeshBuilder;
 use crate::map::osm::model::polyline_length;
 use crate::map::osm::{RoadClass, RoadLine};
 

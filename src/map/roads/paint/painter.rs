@@ -21,8 +21,9 @@ use super::{
     RUT_SIGMA, Station, ZEBRA_PERIOD, axis_offset,
 };
 use crate::map::along::{arclengths, place_on_path};
+use crate::map::geometry::miter_offsets;
 use crate::map::meshing::{
-    Break, LaneFrame, MeshBuilder, PaintStation, break_distances, break_profile, miter_offsets,
+    Break, LaneFrame, MeshBuilder, PaintStation, break_distances, break_profile,
 };
 use crate::map::osm::{RoadLine, TrafficSide};
 use crate::map::roads::node_paint::{Pocket, StopLine, ZEBRA_LENGTH, Zebra};

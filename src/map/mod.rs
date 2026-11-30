@@ -12,8 +12,9 @@ mod ease;
 mod fences;
 pub mod footprint;
 // свободная геометрия над точками: её читают и сборщик мешей, и модель с
-// разбором, а она не знает ни тех, ни других
-mod geometry;
+// разбором, а она не знает ни тех, ни других. Видна всему крейту ради
+// `navigation/polymesh`: бордюры моста считаются теми же miter-офсетами
+pub(crate) mod geometry;
 // виден всему крейту ради `navigation/navmesh.rs`: лента моста индексируется
 // той же сеткой, что и всё на карте. Не `pub`, в отличие от соседей выше и
 // ниже: у тех потребитель снаружи крейта (витрины, офлайн-аудит), а у сетки
@@ -75,7 +76,7 @@ pub use self::tram::measure_tram;
 pub use self::geometry::min_area_rect;
 // `RibbonCap`/`RibbonJoin` наружу — витринам, которые кладут ленту сами
 // (`car_gallery` рисует под рядами саму проезжую часть)
-pub use self::meshing::{MeshBuilder, RibbonCap, RibbonJoin, merge_close_points, miter_offsets};
+pub use self::meshing::{MeshBuilder, RibbonCap, RibbonJoin, merge_close_points};
 pub use self::osm::{TREE_DENSITY_MAX, TreeRowPlacement};
 // `ROAD_COLOR` наружу по той же причине: ряд машин витрины обязан стоять на
 // том же асфальте, что в городе

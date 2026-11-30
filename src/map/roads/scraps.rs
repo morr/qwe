@@ -48,9 +48,9 @@ use super::gores::Gores;
 use super::islands::RoadIslands;
 use super::junctions::node_key;
 use super::{DrawnPiece, PieceKind};
-use crate::map::geometry::ring_perimeter;
+use crate::map::geometry::{miter_offsets, ring_perimeter};
 use crate::map::grid::Grid;
-use crate::map::meshing::{MeshBuilder, miter_offsets, push_shape};
+use crate::map::meshing::{MeshBuilder, push_shape};
 use crate::map::osm::model::{RoadLine, distance_to_segment, ring_bounds};
 use crate::map::osm::{MapData, RoadClass};
 use crate::map::parallel::in_parallel;
@@ -228,7 +228,7 @@ impl Scraps {
     }
 
     /// Газон полосой вдоль ломаной `path` от оси до `reach` в сторону
-    /// `normals` (сдвиг точки на метр — `meshing::miter_offsets`). Лоскуты
+    /// `normals` (сдвиг точки на метр — `geometry::miter_offsets`). Лоскуты
     /// бывают **у концов** полосы — у угла, где её режут площадка у бордюра,
     /// переход и дорожка к нему; в середине улицы газон — полоса, открытая
     /// вдоль. Поэтому спрашиваются только концы, по [`END_REACH`] точек, со

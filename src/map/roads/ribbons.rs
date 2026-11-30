@@ -10,7 +10,8 @@ use bevy::prelude::*;
 use super::network::pairs::BandPiece;
 use super::shape::{ROAD_JOIN, RoadJoin};
 use super::tapers;
-use crate::map::meshing::{MeshBuilder, RibbonCap, miter_offsets};
+use crate::map::geometry::miter_offsets;
+use crate::map::meshing::{MeshBuilder, RibbonCap};
 use crate::map::osm::model::polyline_length;
 use crate::map::shapes::is_ring;
 

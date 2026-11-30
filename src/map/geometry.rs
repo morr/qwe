@@ -1,9 +1,9 @@
 //! Свободная геометрия без состояния: описанный прямоугольник кольца,
 //! площадь, периметр и короткая сторона эквивалентного прямоугольника,
-//! длины дуги ломаной, проекция точки на путь, свип выпуклого контура и шаг
-//! тесселяции дуги. Чистые функции над точками, общие для сборщика мешей
-//! (`meshing`), модели и разбора — а сама эта геометрия не знает ни тех, ни
-//! других: только точки.
+//! длины дуги ломаной, проекция точки на путь, свип выпуклого контура, шаг
+//! тесселяции дуги и miter-офсеты вершин ломаной. Чистые функции над точками,
+//! общие для сборщика мешей (`meshing`), модели, разбора и навмеша — а сама
+//! эта геометрия не знает ни тех, ни других: только точки.
 
 use std::f32::consts::PI;
 
@@ -190,6 +190,43 @@ pub(crate) fn arc_steps(radius: f32, sweep: f32) -> usize {
         PI
     };
     ((sweep / max_step).ceil() as usize).clamp(1, MAX_ARC_STEPS)
+}
+
+/// Максимальное удлинение стыка ленты относительно полуширины. Контур кроны
+/// полон почти встречных рёбер (впадины между фестонами), и там miter уходит
+/// в длинный шип — при 1.5 стык вырождается в срез, шипов не видно.
+const MITER_LIMIT: f32 = 1.5;
+
+/// Miter-офсет вершины ломаной: вектор от точки пути до края ленты полуширины
+/// `half_width`, по биссектрисе излома, с ограничением [`MITER_LIMIT`] на
+/// острых стыках. Край ленты — `path[i] ± offsets[i]`. Общий и для отрисовки
+/// ([`MeshBuilder::push_ribbon`](super::meshing::MeshBuilder::push_ribbon)), и
+/// для навмеша (бордюры моста): полосы, заблокированные в сетке, совпадают с
+/// нарисованными по построению.
+pub(crate) fn miter_offsets(path: &[Vec2], closed: bool, half_width: f32) -> Vec<Vec2> {
+    let count = path.len();
+    (0..count)
+        .map(|index| {
+            let incoming = (index > 0 || closed).then(|| {
+                let previous = path[(index + count - 1) % count];
+                (path[index] - previous).normalize_or(Vec2::X).perp()
+            });
+            let outgoing = (index + 1 < count || closed).then(|| {
+                let next = path[(index + 1) % count];
+                (next - path[index]).normalize_or(Vec2::X).perp()
+            });
+            match (incoming, outgoing) {
+                (Some(before), Some(after)) => {
+                    let bisector = (before + after).normalize_or(before);
+                    // на острых стыках длина miter уходит в бесконечность — режем
+                    let cosine = bisector.dot(before).max(1.0 / MITER_LIMIT);
+                    bisector * (half_width / cosine)
+                }
+                (Some(normal), None) | (None, Some(normal)) => normal * half_width,
+                (None, None) => Vec2::ZERO,
+            }
+        })
+        .collect()
 }
 
 /// Расстояние от точки до ломаной — мерка тестов на геометрию лент: ни одна

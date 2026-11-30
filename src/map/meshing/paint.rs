@@ -7,7 +7,8 @@
 
 use bevy::prelude::*;
 
-use super::{MeshBuilder, PaintStation, RibbonCap, RibbonJoin, miter_offsets};
+use super::{MeshBuilder, PaintStation, RibbonCap, RibbonJoin};
+use crate::map::geometry::miter_offsets;
 
 impl MeshBuilder {
     /// Полоса под одну линию слоя краски (`roads/paint.rs`): лента полуширины

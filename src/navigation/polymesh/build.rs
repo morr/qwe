@@ -13,10 +13,11 @@ use super::seams::{SeamPoints, chunk_outline, node_world, quantized, seam_points
 use super::stitch::{components_of, stitch_chunks};
 use super::{BuildKey, ChunkComponents, PolymeshBuild, PolymeshInput, chunk_cell, chunk_grid};
 use crate::map::footprint::{CurbCoverage, JOIN_EPSILON, fence_gaps};
+use crate::map::geometry::miter_offsets;
+use crate::map::merge_close_points;
 use crate::map::osm::model::{signed_ring_area, water_line_caps};
 use crate::map::parallel::in_parallel;
 use crate::map::shadow::{difference_of_shapes, union_of};
-use crate::map::{merge_close_points, miter_offsets};
 use crate::settings::{
     MAP_SIZE, POLYMESH_MAP_EDGE_MARGIN, POLYMESH_SEARCH_DELTA, POLYMESH_SEARCH_STEPS,
 };
