@@ -359,6 +359,18 @@ impl RoadLine {
             band: self.is_carriageway().then(|| sidewalk_band(self.width)),
         }
     }
+
+    /// Толщина бордюра этого моста, м.
+    pub fn curb_width(&self) -> f32 {
+        bridge_curb_width(self.width)
+    }
+
+    /// Полуширина всей мостовой полосы: настил + бордюр. Ею меряют «накрыт ли
+    /// сосед лентой моста» и щуп сетки, и разность меша; рендер рисует
+    /// бордюрную подложку шириной `2 × curb_reach`.
+    pub fn curb_reach(&self) -> f32 {
+        self.width / 2.0 + self.curb_width()
+    }
 }
 
 /// Улица, вдоль которой паркуются: настоящая проезжая часть — то же
@@ -521,6 +533,30 @@ pub fn paved_verge(verge: f32) -> f32 {
     } else {
         VERGE_KERB
     }
+}
+
+/// Кант — 8% ширины дороги в разумных пределах.
+const CASING_SCALE: f32 = 0.08;
+pub(crate) const CASING_RANGE: std::ops::RangeInclusive<f32> = 0.3..=1.0;
+
+/// Бордюр моста — толще и темнее канта (12%), чтобы никогда с ним не
+/// сливаться.
+const BRIDGE_CURB_SCALE: f32 = 0.12;
+pub(crate) const BRIDGE_CURB_RANGE: std::ops::RangeInclusive<f32> = 0.8..=2.0;
+
+/// Толщина канта для ленты такой ширины, м. Общая с подложкой аллей
+/// (`map::spawn`) и клиренсом посадки деревьев (`planting/index.rs`), чтобы
+/// кант везде на карте был одной толщины.
+pub fn casing_width(width: f32) -> f32 {
+    (width * CASING_SCALE).clamp(*CASING_RANGE.start(), *CASING_RANGE.end())
+}
+
+/// Толщина бордюра моста для дороги такой ширины, м. Бордюр не только
+/// рисуется — он блокирует проходимость, и нарисованная полоса обязана
+/// совпадать с заблокированной по построению: закон один и лежит в модели,
+/// которую читают и рендер, и обе заливки навмеша.
+pub fn bridge_curb_width(width: f32) -> f32 {
+    (width * BRIDGE_CURB_SCALE).clamp(*BRIDGE_CURB_RANGE.start(), *BRIDGE_CURB_RANGE.end())
 }
 
 /// Тротуар одной дороги ([`RoadLine::sidewalk`]): по каким сторонам он стоит

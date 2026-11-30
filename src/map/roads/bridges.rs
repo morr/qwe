@@ -18,11 +18,12 @@ use super::{ROAD_COLOR, ROAD_JOIN, RoadJoin};
 use crate::map::SHADOW_COLOR;
 use crate::map::along::densify;
 use crate::map::ease::smoothstep;
-use crate::map::footprint::{JOIN_EPSILON, bridge_curb_width};
+use crate::map::footprint::JOIN_EPSILON;
 use crate::map::geometry::miter_offsets;
 use crate::map::meshing::{Break, MeshBuilder, RibbonCap, RibbonJoin, merge_close_points};
 use crate::map::osm::model::{
-    distance_to_segment, point_in_area, point_in_polygon, polyline_length, ring_bounds,
+    bridge_curb_width, distance_to_segment, point_in_area, point_in_polygon, polyline_length,
+    ring_bounds,
 };
 use crate::map::osm::{MapData, PolyArea, RailLine, RoadClass, RoadLine};
 use crate::map::rail::{deck_width, track_centerline};
@@ -581,7 +582,7 @@ pub(super) fn seam_ends(roads: &[&RoadLine], nodes: &RoadNodes, road: usize) -> 
 /// `road`, стоящем на шве ([`seam_ends`]), — от **её** оси, м: её полуширина
 /// плюс ширина бортика этого настила. Туда сходит клином полоса её тротуара
 /// (`push_sidewalk`): полоса шире бортика по построению
-/// (`footprint::bridge_curb_width`), и её прямой торец у головы моста стоял
+/// (`model::bridge_curb_width`), и её прямой торец у головы моста стоял
 /// уступом, наружу от бортика (S1, S5). Настилов в узле несколько — берётся
 /// самый широкий бортик; у настила и у торца без настила-улицы — `None`.
 pub(super) fn seam_curb_reach(

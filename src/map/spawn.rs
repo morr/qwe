@@ -554,7 +554,7 @@ pub fn mesh_tree_row_band(rows: &[TreeRow], style: &TreeRowStyle) -> Vec<LayerMe
         let path = smooth_path(&row.points, TREE_ROW_BAND_WIDTH, style.smoothing);
         if style.casing {
             let width = TREE_ROW_BAND_WIDTH
-                + 2.0 * crate::map::footprint::casing_width(TREE_ROW_BAND_WIDTH);
+                + 2.0 * crate::map::osm::model::casing_width(TREE_ROW_BAND_WIDTH);
             roads::push_ribbon(
                 &mut casing,
                 &path,

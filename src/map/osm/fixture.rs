@@ -555,7 +555,7 @@ pub fn tiny_city() -> TinyCity {
     map.buildings.push(house);
     map.fences.push(plot(Vec2::new(601.0, 3301.0), 5.0));
 
-    let curb = crate::map::footprint::bridge_curb_width(8.0);
+    let curb = crate::map::osm::model::bridge_curb_width(8.0);
     TinyCity {
         map,
         portal: Vec2::new(400.0, 1200.0),

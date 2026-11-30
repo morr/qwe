@@ -96,7 +96,7 @@ mechanics live in `CONTEXT.md` (**Style resources**); this is the roads-side res
   without the rim, eight paint layers, and the level-crossing decks (`rail_crossings`).
   `bridge_casings` stays — it is the bridge curb (**Bridge layers** in
   `roads-bridges-wear.md`);
-  `footprint::casing_width` stays for the tree-row band and the planting index.
+  `model::casing_width` stays for the tree-row band and the planting index.
 - **RoadShape plumbing** — the shape's **data** (`RoadShape`: the five numbers, the
   ranges beside it, the accessors that clamp on read) is the OSM model's (`osm::model`,
   beside `RoadLine`) — the parse reads the lane width off it, the drawing all five. The

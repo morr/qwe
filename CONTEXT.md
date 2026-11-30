@@ -837,7 +837,9 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
 - **Footprint bands** (`map/footprint.rs`, with the fence-gap machinery in
   `footprint/fences.rs` and the bridge-deck cut in `footprint/decks.rs`) — the strips
   linear geometry occupies on the
-  ground, as **(centerline, width)** values plus the width policy; what a band means on
+  ground, as **(centerline, width)** values — the width policy (`casing_width`,
+  `bridge_curb_width`, `RoadLine::curb_width`) is the road model's, `osm/model/roads.rs`;
+  what a band means on
   the ground — blocking or carving — the consumer's fill order decides, the band itself
   carries no role. One
   construction, three consumers: the grid fill rasterizes, the mesh build outlines, the

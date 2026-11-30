@@ -13,10 +13,10 @@ use super::{
     TREE_CROWN_REACH, TREE_KERB_CLEARANCE, TREE_MAX_RADIUS, TREE_MIN_SPACING, TREE_SHORE_CLEARANCE,
     TREE_WALL_CLEARANCE,
 };
-use crate::map::footprint::casing_width;
 use crate::map::grid::Grid;
 use crate::map::osm::model::{
-    MapData, PolyArea, distance_to_outline, distance_to_segment, point_in_area, ring_bounds,
+    MapData, PolyArea, casing_width, distance_to_outline, distance_to_segment, point_in_area,
+    ring_bounds,
 };
 
 /// Сторона ячейки индексов близости, м. Того же порядка, что `FOOTPRINT_CELL`

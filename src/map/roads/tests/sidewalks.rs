@@ -1,7 +1,6 @@
 use super::super::fixtures::{layer, one_street, with_network};
 use super::super::*;
-use crate::map::footprint::casing_width;
-use crate::map::osm::model::{SIDEWALK_WIDTH_RANGE, SidewalkSide, sidewalk_band};
+use crate::map::osm::model::{SIDEWALK_WIDTH_RANGE, SidewalkSide, casing_width, sidewalk_band};
 use crate::map::osm::{Highway, fixture};
 use crate::map::parking::LOT_KERB;
 

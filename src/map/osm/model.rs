@@ -35,8 +35,8 @@ pub use roads::{
     LANE_WIDTH_MAX, LANE_WIDTH_MIN, LANE_WIDTH_STEP, LaneTurn, MEDIAN_GAP_MAX, MEDIAN_GAP_MIN,
     MEDIAN_GAP_STEP, Pavement, RoadArea, RoadAreaKind, RoadClass, RoadLine, RoadNode, RoadNodeKind,
     RoadShape, SIDEWALK_WIDTH_RANGE, SidewalkProfile, SidewalkSide, TAPER_MAX, TAPER_MIN,
-    TAPER_STEP, VERGE_KERB, VERGE_PAVED_MAX, is_row_participant, kerb_parking, parkable,
-    paved_verge, sidewalk_band,
+    TAPER_STEP, VERGE_KERB, VERGE_PAVED_MAX, bridge_curb_width, casing_width, is_row_participant,
+    kerb_parking, parkable, paved_verge, sidewalk_band,
 };
 pub use trees::{
     PlantedTree, RowTrees, TreeCompose, TreeNode, TreeRow, TreeRowLayout, TreeRowPlacement, TreeSet,

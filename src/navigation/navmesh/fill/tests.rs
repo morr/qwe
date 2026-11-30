@@ -1,7 +1,7 @@
 use super::*;
 use crate::grid::world_to_tile;
-use crate::map::footprint::bridge_curb_width;
 use crate::map::osm::fixture::{bridge, building, culvert, passage, rect, stream, street};
+use crate::map::osm::model::bridge_curb_width;
 use crate::settings::PASSAGE_MAX_WIDTH;
 
 /// Арка режется последней: дом уже залит непроходимым, и проём должен

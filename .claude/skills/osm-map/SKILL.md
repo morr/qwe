@@ -295,7 +295,8 @@ back on itself.
 width }` — what a band means on the ground the consumer's fill order decides, the band
 carries no role —, one construction for every consumer (road decks, curbs and passages,
 water channels (`None` for culverts), walls, fences with their `fence_gaps`). The width
-policy (`casing_width`, `bridge_curb_width`) lives here too: a curb always out-sticks a
+policy lives in the model (`osm/model/roads.rs`: `casing_width`, `bridge_curb_width`, and
+`RoadLine::curb_width` / `curb_reach` over them): a curb always out-sticks a
 casing by its larger share — 12% vs 8% of the width; the clamp ranges overlap on
 0.8–1.0 but preserve that order for every width — because a curb is not just paint: the
 same band blocks the navmesh, and the drawn strip must match the blocked one by

@@ -49,25 +49,6 @@ fn a_way_ending_just_short_of_a_bridge_still_joins_it() {
     assert_eq!(CurbCoverage::build(&roads).joining().len(), 1);
 }
 
-#[test]
-fn casing_stays_within_its_range_on_every_road_class() {
-    for width in [3.5_f32, 5.0, 8.0, 16.0] {
-        assert!(casing_width(width) >= *CASING_RANGE.start());
-        assert!(casing_width(width) <= *CASING_RANGE.end());
-    }
-}
-
-/// Бордюр обязан торчать из-под канта на любом классе — иначе при
-/// включённом канте мост неотличим от окантованной дороги.
-#[test]
-fn bridge_curb_is_thicker_than_a_casing() {
-    for width in [3.5_f32, 5.0, 8.0, 16.0] {
-        assert!(bridge_curb_width(width) > casing_width(width));
-        assert!(bridge_curb_width(width) >= *BRIDGE_CURB_RANGE.start());
-        assert!(bridge_curb_width(width) <= *BRIDGE_CURB_RANGE.end());
-    }
-}
-
 /// Кромки бордюрных полос отстоят от осевой ровно на полширины настила
 /// плюс полбордюра — та самая конструкция, которой пользуются обе заливки
 /// и рендер.

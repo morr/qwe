@@ -1,3 +1,4 @@
+use super::roads::{BRIDGE_CURB_RANGE, CASING_RANGE};
 use super::*;
 
 fn square() -> Vec<Vec2> {
@@ -457,4 +458,24 @@ fn without_sidewalks_the_mapped_edge_is_the_kerb_and_the_verge_stays() {
     assert_eq!(profile.mapped_edge(4.0), 4.0);
     assert_eq!(profile.verge_edge(4.0, 2.0), Some(4.0 + band + 2.0));
     assert_eq!(profile.kerb_edge(4.0, 1.2), 4.0 + band);
+}
+
+/// Кант держится в своих пределах на любом классе дороги.
+#[test]
+fn casing_stays_within_its_range_on_every_road_class() {
+    for width in [3.5_f32, 5.0, 8.0, 16.0] {
+        assert!(casing_width(width) >= *CASING_RANGE.start());
+        assert!(casing_width(width) <= *CASING_RANGE.end());
+    }
+}
+
+/// Бордюр обязан торчать из-под канта на любом классе — иначе при
+/// включённом канте мост неотличим от окантованной дороги.
+#[test]
+fn bridge_curb_is_thicker_than_a_casing() {
+    for width in [3.5_f32, 5.0, 8.0, 16.0] {
+        assert!(bridge_curb_width(width) > casing_width(width));
+        assert!(bridge_curb_width(width) >= *BRIDGE_CURB_RANGE.start());
+        assert!(bridge_curb_width(width) <= *BRIDGE_CURB_RANGE.end());
+    }
 }

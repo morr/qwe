@@ -382,8 +382,9 @@ on is `roads-markings.md` (**Markings**), the leading roads whose ruts run throu
   their z and materials (the shadow `Blend`, the curb `Flat`, the deck the streets'
   `Surface`), the shadow cores unioned there; `count()` is the
   `BridgeReport` on `RoadReport::bridges` — ways, bridges (chains) and the ones casting
-  a shadow. The width of the curb comes from `footprint::bridge_curb_width` through
-  `RoadLine::curb_reach` and stays in `footprint` — it is the seam with the navmesh.
+  a shadow. The width of the curb comes through `RoadLine::curb_reach` from
+  `model::bridge_curb_width` — in the model, where the navmesh reads the same law: it is
+  the seam with the navmesh.
 - **Asphalt wear** (`surface.wesl`, `SurfaceParams::wear`, on `SurfaceKind::Street` only)
   — what keeps a road from being one flat tone, in the **lane frame** so it follows the
   lane rather than the compass: **wheel ruts** — a polished band `RUT_OFFSET` 0.85 m
