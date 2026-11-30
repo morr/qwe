@@ -259,7 +259,8 @@ pub fn street(points: Vec<Vec2>, width: f32) -> RoadLine {
 /// ширине полосы по умолчанию 2 × 3.3 + 2 × 0.5, полуширина 3.8. Общая для
 /// тестов разбора (`parse/tests.rs`) и тестов мощения (`parse/lots.rs`).
 pub fn residential_half(knobs: ParseKnobs) -> f32 {
-    sections::section_width(Highway::Residential, 2, knobs.lane_width).expect("a street") / 2.0
+    sections::section_width(Highway::Residential, 2, knobs.shape.lane_width()).expect("a street")
+        / 2.0
 }
 
 /// Проезд стоянки — служебная дорога 5 м с флагом `parking_aisle`: по нему

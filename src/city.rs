@@ -270,9 +270,11 @@ pub(crate) fn world_reloading(
 /// сейчас.
 /// Ширину полосы читает разбор (дома отодвигаются от тротуаров, стоянки
 /// подтягиваются к дорогам), сырой OSM выключает достройки разбора, размер
-/// навтайла задаёт зазор перед дверью, — так что расхождение по любому полю —
-/// тот же возврат в загрузку, что смена города. Список полей сравнения живёт
+/// навтайла задаёт зазор перед дверью, — так что расхождение по любому входу —
+/// тот же возврат в загрузку, что смена города. Список входов сравнения живёт
 /// у снимка ([`ParseKnobs::diverged`]); здесь только источники живых ручек.
+/// Остальные числа формы (`RoadShapeOnMap` держит её целиком) разбор не
+/// читает — мир они не перезагружают, пересборка слоёв догоняет сама.
 ///
 /// Простое сравнение, без окна `is_changed`: расхождение держится, пока мир
 /// не перезагружен, и пропустить его нельзя; переключение во время загрузки
@@ -288,7 +290,7 @@ fn parse_knobs_diverged(
 ) -> bool {
     let Some(map) = map else { return false };
     let parsed_with = ParseKnobs {
-        lane_width: shape.map_or(map.knobs.lane_width, |shape| shape.shape().lane_width()),
+        shape: shape.map_or(map.knobs.shape, |shape| shape.shape()),
         navtile: navtile.map_or(map.knobs.navtile, |navtile| navtile.size()),
         raw: raw.as_deref().copied().unwrap_or(map.knobs.raw),
     };
@@ -344,6 +346,37 @@ mod tests {
         assert!(!moved(None));
     }
 
+    /// Клин, допуск оси, зазор разделительной и радиус угла — способ
+    /// рисовать: осевшая ручка уехала, а мир не перезагружается, слои
+    /// пересобираются и так.
+    #[test]
+    fn a_settled_drawing_knob_off_the_parsed_one_keeps_the_world() {
+        let default = RoadShapeKnobs::default();
+        for knobs in [
+            RoadShapeKnobs {
+                taper: default.taper + 5.0,
+                ..default
+            },
+            RoadShapeKnobs {
+                curve_tolerance: default.curve_tolerance + 1.0,
+                ..default
+            },
+            RoadShapeKnobs {
+                median_gap: default.median_gap + 1.0,
+                ..default
+            },
+            RoadShapeKnobs {
+                corner_radius: default.corner_radius + 0.5,
+                ..default
+            },
+        ] {
+            let mut world = World::new();
+            world.insert_resource(MapData::default());
+            world.insert_resource(RoadShapeOnMap(knobs));
+            assert!(!world.run_system_once(parse_knobs_diverged).unwrap());
+        }
+    }
+
     /// Сравнение — со снимком разбора в карте: мир, разобранный с шириной
     /// 3.5, при ручке 3.5 стоит, а при ручке по умолчанию перезагружается.
     #[test]
@@ -351,7 +384,7 @@ mod tests {
         let parsed = |lane_width: f32, settled: f32| {
             let mut world = World::new();
             let mut map = MapData::default();
-            map.knobs.lane_width = lane_width;
+            map.knobs.shape.lane_width = lane_width;
             world.insert_resource(map);
             world.insert_resource(RoadShapeOnMap(RoadShapeKnobs {
                 lane_width: settled,

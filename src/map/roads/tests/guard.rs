@@ -56,7 +56,11 @@ fn a_rebuild_runs_when_the_width_moves_without_a_reload() {
         .resource_mut::<RoadShapeOnMap>()
         .0
         .lane_width += 0.2;
-    app.world_mut().resource_mut::<MapData>().knobs.lane_width += 0.2;
+    app.world_mut()
+        .resource_mut::<MapData>()
+        .knobs
+        .shape
+        .lane_width += 0.2;
     app.update();
     assert_eq!(
         app.world().resource::<RebuildRan>().0,

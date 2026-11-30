@@ -449,9 +449,11 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   is the model's list, not branch discipline. A parse input, so switching it
   **reloads the world**.
 - **ParseKnobs** (`map/osm/parse.rs`) — the parse's inputs that are not in the Overpass
-  answer: `lane_width`, `navtile`, `raw`. `parse` **reads no process global**; the map
-  keeps a snapshot (`MapData::knobs`) — what the world was parsed with, what the
-  lane-width reload compares against.
+  answer: `shape` (the whole `RoadShape`, of which the parse reads the lane width),
+  `navtile`, `raw`. `parse` **reads no process global**; the map keeps a snapshot
+  (`MapData::knobs`) — what the world was parsed with, what the reload compares against
+  (`ParseKnobs::diverged`: the lane width, the navtile and the raw level; the other four
+  numbers of the shape redraw the layers and never reload the world).
 - **Building height** (`parse/tags.rs::building_height`) — metres from `height` or
   (`building:levels` + `roof:levels`) × 3 m; outside 2–600 m counts as no tag. `None` is
   normal and common (coverage varies wildly by city, logged on load).

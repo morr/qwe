@@ -123,7 +123,7 @@ pub fn build_world_meshes(
     // Ширина полосы — та, с которой разобран мир: ленты и краска читают
     // глобаль. `adopt_lane_width` на входе в мир пишет ровно то же число из
     // того же `MapData::knobs`.
-    crate::map::roads::shape::set_lane_width(map.knobs.lane_width);
+    crate::map::roads::shape::set_lane_width(map.knobs.shape.lane_width());
 
     // Состав деревьев — до дорожек: он один мутирует карту, дорожки читают
     // её целиком. Тот же проверка-и-сбор, что у `recompose_row_trees`: набор,
@@ -331,7 +331,7 @@ pub fn build_overlapped_world(
     }
     // та же глобаль, что лейнам: карманные контуры индекса отвечают той же
     // узловой осью, что рисунок
-    crate::map::roads::shape::set_lane_width(map.knobs.lane_width);
+    crate::map::roads::shape::set_lane_width(map.knobs.shape.lane_width());
 
     let map_ref = &map;
     let (meshes, portal, inspect, gate_lists) = std::thread::scope(

@@ -444,17 +444,22 @@ pub struct RoadShape {
 
 impl Default for RoadShape {
     fn default() -> Self {
-        Self {
-            lane_width: LANE_WIDTH_DEFAULT,
-            taper: 10.0,
-            curve_tolerance: 3.0,
-            median_gap: 3.0,
-            corner_radius: 1.0,
-        }
+        Self::DEFAULT
     }
 }
 
 impl RoadShape {
+    /// Форма по умолчанию: полоса 3.3 м, клин 10 м/м, допуск оси 3 м, зазор
+    /// разделительной 3 м, радиус угла 1.0. Константой — входы разбора
+    /// (`ParseKnobs::DEFAULT`) нужны константой.
+    pub const DEFAULT: Self = Self {
+        lane_width: LANE_WIDTH_DEFAULT,
+        taper: 10.0,
+        curve_tolerance: 3.0,
+        median_gap: 3.0,
+        corner_radius: 1.0,
+    };
+
     pub fn lane_width(&self) -> f32 {
         self.lane_width.clamp(LANE_WIDTH_MIN, LANE_WIDTH_MAX)
     }

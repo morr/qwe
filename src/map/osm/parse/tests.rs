@@ -152,7 +152,10 @@ fn a_wider_lane_widens_the_section() {
             ],
         );
     let wider = ParseKnobs {
-        lane_width: ParseKnobs::DEFAULT.lane_width + 0.3,
+        shape: RoadShape {
+            lane_width: ParseKnobs::DEFAULT.shape.lane_width + 0.3,
+            ..RoadShape::default()
+        },
         ..ParseKnobs::DEFAULT
     };
     let by_default = scene.parse();
@@ -405,15 +408,20 @@ fn the_draw_buildout_set_is_complete_and_draw_disables_it_whole() {
 }
 
 /// Сравнение снимка с ручками, с которыми мир должен быть разобран:
-/// расходится по каждому полю, стоит при равных. Его зовёт условие
-/// перезагрузки мира (`city::parse_knobs_diverged`), так что поле снимка без
-/// сравнения означало бы ручку, которая мир не перезагружает.
+/// расходится по каждому входу разбора, стоит при равных. Его зовёт условие
+/// перезагрузки мира (`city::parse_knobs_diverged`), так что вход без
+/// сравнения означал бы ручку, которая мир не перезагружает. Числа формы
+/// кроме ширины полосы — способ рисовать: разбор их не читает, мир они не
+/// перезагружают, и снимок их не замечает.
 #[test]
-fn diverged_notices_a_change_in_every_knob() {
+fn diverged_notices_every_parse_input_and_no_drawing_knob() {
     let moved = |knobs| ParseKnobs::DEFAULT.diverged(&knobs);
     assert!(!moved(ParseKnobs::DEFAULT));
     assert!(moved(ParseKnobs {
-        lane_width: 3.5,
+        shape: RoadShape {
+            lane_width: 3.5,
+            ..RoadShape::default()
+        },
         ..ParseKnobs::DEFAULT
     }));
     assert!(moved(ParseKnobs {
@@ -424,6 +432,31 @@ fn diverged_notices_a_change_in_every_knob() {
         raw: RawOsm::Parse,
         ..ParseKnobs::DEFAULT
     }));
+
+    let default = RoadShape::default();
+    for shape in [
+        RoadShape {
+            taper: default.taper + 5.0,
+            ..default
+        },
+        RoadShape {
+            curve_tolerance: default.curve_tolerance + 1.0,
+            ..default
+        },
+        RoadShape {
+            median_gap: default.median_gap + 1.0,
+            ..default
+        },
+        RoadShape {
+            corner_radius: default.corner_radius + 0.5,
+            ..default
+        },
+    ] {
+        assert!(!moved(ParseKnobs {
+            shape,
+            ..ParseKnobs::DEFAULT
+        }));
+    }
 }
 
 #[cfg(test)]

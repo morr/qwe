@@ -8,7 +8,7 @@ use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 
 use crate::city::City;
 use crate::grid::DEFAULT_NAVTILE_SIZE;
-use crate::map::osm::model::{LANE_WIDTH_DEFAULT, MapData, TrafficSide, TreeRowLayout};
+use crate::map::osm::model::{MapData, RoadShape, TrafficSide, TreeRowLayout};
 use crate::map::osm::overpass::{GeoBounds, LatLon, OverpassResponse};
 use crate::map::roads::network::sections::SectionReport;
 use crate::map::roads::rings;
@@ -33,14 +33,15 @@ pub fn parse(json: &str, city: City, knobs: ParseKnobs) -> Result<MapData, Strin
 /// `grid::navtile_size()`): у `parse(json, city)` было два невидимых входа, и
 /// тест не мог назвать ширину полосы, не заперев глобаль мьютексом —
 /// `cargo test` многопоточный. Теперь их называет вызывающий: поток загрузки —
-/// осевшими ручками (`loading::start_job`), витрина дорог — своей ширины
-/// полосы, всё прочее — [`Default`].
+/// осевшими ручками (`loading::start_job`), витрина дорог — своей осевшей
+/// формы, всё прочее — [`Default`].
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct ParseKnobs {
-    /// Ширина полосы улицы, м — ручка `Lane width` (`RoadShape::lane_width`).
-    /// Её читают сечения (шаг 0 [`finish_parse`]), а по ширине дорог
-    /// двигаются дома, кварталы и стоянки.
-    pub lane_width: f32,
+    /// Форма дорог ([`RoadShape`]). Разбор читает из неё ширину полосы:
+    /// её читают сечения (шаг 0 [`finish_parse`]), а по ширине дорог
+    /// двигаются дома, кварталы и стоянки. Остальные числа формы — способ
+    /// рисовать, разбор их не читает ([`Self::diverged`]).
+    pub shape: RoadShape,
     /// Размер навтайла, м (`NavtileBase::size`): зазор, который генератор
     /// дверей проверяет перед стеной (шаг 7).
     pub navtile: f32,
@@ -49,22 +50,26 @@ pub struct ParseKnobs {
 }
 
 impl ParseKnobs {
-    /// Входы по умолчанию — дефолты ручек (3.3 м, 2 м, сырой OSM выключен).
-    /// Константой, а не только [`Default`]: тест называет её там, где нужна
-    /// константа.
+    /// Входы по умолчанию — дефолты ручек (полоса 3.3 м, 2 м, сырой OSM
+    /// выключен). Константой, а не только [`Default`]: тест называет её там,
+    /// где нужна константа.
     pub const DEFAULT: Self = Self {
-        lane_width: LANE_WIDTH_DEFAULT,
+        shape: RoadShape::DEFAULT,
         navtile: DEFAULT_NAVTILE_SIZE,
         raw: RawOsm::Off,
     };
 
-    /// Разошёлся ли снимок с ручками, с которыми мир должен быть разобран:
-    /// условие перезагрузки мира (`city::parse_knobs_diverged`) сравнивает
-    /// осевшие ручки с этим снимком. Сравнение — у снимка, а не у условия:
-    /// список полей, по которым мир перезагружается, — это список полей
-    /// снимка, и новая ручка разбора подхватывается им сама.
+    /// Разошёлся ли снимок с ручками, с которыми мир должен быть разобран.
+    /// Его зовёт условие перезагрузки мира (`city::parse_knobs_diverged`), и
+    /// снапшот (`snapshot.rs`) им же решает, устарел ли файл. Сравнение — у
+    /// снимка, а не у вызывающих: перечислены входы, которые читает разбор, и
+    /// новый вход разбора подхватывается сравнением сам. Форма сравнивается
+    /// одной шириной полосы: клин, допуск оси, зазор разделительной и радиус
+    /// угла мир не перезагружают — их пересборка слоёв догоняет без перезагрузки.
     pub fn diverged(&self, current: &ParseKnobs) -> bool {
-        self != current
+        self.shape.lane_width() != current.shape.lane_width()
+            || self.navtile != current.navtile
+            || self.raw != current.raw
     }
 }
 

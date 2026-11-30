@@ -386,7 +386,7 @@ axis prepares straight edges for in `roads-corners.md`.
   markings see nothing of it: the end's dead-end break stands and the extension is
   past it.
 - **Lane width is a world reload** (**Sections** above — the parse reads it), not a rebuild:
-  the parse gets it as an **argument** (`ParseKnobs::lane_width`, built by
+  the parse gets it as an **argument** (the lane width of `ParseKnobs::shape`, built by
   `loading.rs::start_job`, `parse-seam.md`, the parse seam). The paint and the ruts still
   read a process global — `shape::lane_width()` / `set_lane_width()`, an `AtomicU32`:
   threading it through five pure-function interfaces for one number would widen them

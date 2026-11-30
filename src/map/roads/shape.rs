@@ -146,7 +146,7 @@ pub fn set_lane_width(width: f32) {
 /// траектории и колея асфальта ложатся по той же сетке полос, по которой
 /// разбор вывел ширину дорог, даже если ручку тронули, пока мир грузился.
 pub fn adopt_lane_width(map: Res<MapData>) {
-    set_lane_width(map.knobs.lane_width);
+    set_lane_width(map.knobs.shape.lane_width());
 }
 
 /// Чем закрыт излом ленты дороги.

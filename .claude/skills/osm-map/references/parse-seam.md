@@ -10,17 +10,20 @@ the map of the pipeline; tag coverage lives in `references/osm-coverage.md`.
 ## The parse seam: reading the elements, then finishing
 
 `parse(json, city, knobs)` is two halves with a line between them, and the line is what
-makes a single pass reachable. **`ParseKnobs { lane_width, navtile, raw }`** (`parse.rs`) are
-the parse's inputs that are not in the Overpass answer: the street lane width (the
-sections — and by the width the houses, blocks and lots move), the navtile size (the
+makes a single pass reachable. **`ParseKnobs { shape, navtile, raw }`** (`parse.rs`) are
+the parse's inputs that are not in the Overpass answer: the road shape, of which the parse
+reads the **lane width** (the sections — and by the width the houses, blocks and lots
+move; the other four numbers are a way to draw), the navtile size (the
 door generator's clearance, one tile in front of a door, carried by
 `entrances::FootprintIndex`) and the **Raw OSM** level (below). **The parse reads no process global** —
 `Default` is the knobs' defaults (3.3 m, 2 m) — the fixture, the tests, the bench and the replay parse with it; the game's
-load thread gets the settled knobs from `loading.rs::start_job`, the roads gallery the
-lane width off its own `RoadShapeOnMap`. `finish_parse` stores them in the map as
+load thread gets the knobs from `loading.rs::start_job`, the roads gallery the shape off
+its own `RoadShapeOnMap`. `finish_parse` stores them in the map as
 **`MapData::knobs`** — the snapshot of what the world was parsed with, which the
 world-reload condition (`city.rs::parse_knobs_diverged`, through
-`ParseKnobs::diverged` — the snapshot's own comparison), the paint's global
+`ParseKnobs::diverged` — the snapshot's own comparison, the one the snapshot file of
+`snapshot.rs` is judged by too: the lane width, the navtile and the raw level, none of
+the other shape numbers), the paint's global
 (`roads::shape::adopt_lane_width`) and the roundabout legs (`roads::leg_sections`) read;
 a map built by hand in a test carries the defaults.
 

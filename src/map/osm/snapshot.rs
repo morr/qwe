@@ -16,8 +16,10 @@
 //!   всякое изменение (сдвинувшееся поле может дочитаться мусором). Пока
 //!   меняется то, что разбор кладёт в `MapData`, номер растёт — дисциплина
 //!   та же, что у `QUERY_VERSION`;
-//! - `k{lane_width}_{navtile}_{raw}` — входы разбора [`ParseKnobs`]: снапшот
-//!   — результат разбора с ними, а не только с выгрузкой.
+//! - `k{lane_width}_{navtile}_{raw}` — входы разбора [`ParseKnobs`], то, чем
+//!   карта отличается от другой с той же выгрузкой: снапшот — результат
+//!   разбора с ними. Из формы дорог в имени одна ширина полосы: остальные
+//!   её числа разбор не читает;
 //!
 //! Сверх имени заголовок файла ([`Header`]) держит размер и mtime JSON-кеша,
 //! под которым снапшот писался: выгрузка под тем же именем может смениться
@@ -32,6 +34,8 @@ use std::time::UNIX_EPOCH;
 use bevy::log::{info, warn};
 
 use super::model::MapData;
+#[cfg(test)]
+use super::model::RoadShape;
 use super::overpass::cache_path;
 use super::parse::ParseKnobs;
 use crate::city::City;
@@ -48,7 +52,10 @@ use crate::city::City;
 /// 3 — стоянки у проезжей части (`parse/lots.rs`): контур, зашедший под
 /// полотно улицы, отодвинут к бордюру; круг скругления у въезда проезда и
 /// язычок проезда за кромкой больше не наливаются асфальтом.
-const SNAPSHOT_VERSION: u32 = 3;
+///
+/// 4 — входы разбора (`ParseKnobs`) носят форму дорог целиком, а не одну
+/// ширину полосы: заголовок лежит иначе.
+const SNAPSHOT_VERSION: u32 = 4;
 
 /// Размер и mtime JSON-кеша, под которым писался снапшот.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -81,7 +88,7 @@ pub fn snapshot_path(city: City, knobs: ParseKnobs) -> PathBuf {
     PathBuf::from(format!(
         "{}_s{SNAPSHOT_VERSION}_k{}_{}_{}.bin",
         stem.display(),
-        knobs.lane_width,
+        knobs.shape.lane_width(),
         knobs.navtile,
         raw_word(knobs.raw),
     ))
@@ -209,8 +216,10 @@ fn deserialize_from(
 ) -> Result<MapData, Rejected> {
     let header: Header = bincode::deserialize_from(&mut *reader)
         .map_err(|error| Rejected::Corrupt(error.to_string()))?;
+    // входы — сравнением разбора, а не всем входом: снапшот, писанный с
+    // другим клином или радиусом угла, описывает ту же карту
     if header.version != SNAPSHOT_VERSION
-        || header.knobs != knobs
+        || header.knobs.diverged(&knobs)
         || header.json_len != stamp.len
         || header.json_mtime != stamp.mtime
     {
@@ -291,13 +300,36 @@ mod tests {
         serialize_into(&mut bytes, knobs, stamp(), &parsed).unwrap();
 
         let other = ParseKnobs {
-            lane_width: 4.2,
+            shape: RoadShape {
+                lane_width: 4.2,
+                ..RoadShape::default()
+            },
             ..ParseKnobs::DEFAULT
         };
         assert!(matches!(
             deserialize_from(&mut bytes.as_slice(), other, stamp()),
             Err(Rejected::Stale)
         ));
+    }
+
+    /// Снапшот, писанный с другим клином, не устарел: разбор читает из формы
+    /// одну ширину полосы, карта под ним та же, и перекачивать её из JSON
+    /// из-за ползунка рисования нечего.
+    #[test]
+    fn snapshot_of_other_drawing_knobs_is_not_stale() {
+        let parsed = scene().parse_with(ParseKnobs::DEFAULT);
+        let mut bytes = Vec::new();
+        serialize_into(&mut bytes, ParseKnobs::DEFAULT, stamp(), &parsed).unwrap();
+
+        let repainted = ParseKnobs {
+            shape: RoadShape {
+                taper: 15.0,
+                ..RoadShape::default()
+            },
+            ..ParseKnobs::DEFAULT
+        };
+        let decoded = deserialize_from(&mut bytes.as_slice(), repainted, stamp()).unwrap();
+        assert_eq!(decoded, parsed);
     }
 
     #[test]

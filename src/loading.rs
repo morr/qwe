@@ -251,14 +251,14 @@ fn start_job(
     commands.insert_resource(job);
 }
 
-/// Входы разбора — ручками, какими они стоят сейчас: размер навтайла, ширина
-/// полосы и режим сырого OSM. Одним `SystemParam`, а не тремя ресурсами в
+/// Входы разбора — ручками, какими они стоят сейчас: размер навтайла, форма
+/// дорог и режим сырого OSM. Одним `SystemParam`, а не тремя ресурсами в
 /// каждом из двух стартов потока (`start_job`, `on_retry`). Ширина полосы
 /// читается самой ручкой, а не
 /// осевшей `RoadShapeOnMap`: первый вход в `Loading` идёт раньше `Startup`,
 /// где та засевается, а ручку настройки кладут ещё при сборке `App`; к
 /// перезагрузке по ширине обе уже совпадают. Без ресурса (сцена без
-/// `MapPlugin`, мира ещё нет) — ширина по умолчанию, сырой OSM выключен.
+/// `MapPlugin`, мира ещё нет) — форма по умолчанию, сырой OSM выключен.
 #[derive(SystemParam)]
 struct ParseInputs<'w> {
     navtile: Res<'w, NavtileBase>,
@@ -271,12 +271,10 @@ impl ParseInputs<'_> {
     fn knobs(&self) -> ParseKnobs {
         ParseKnobs {
             navtile: self.navtile.size(),
-            lane_width: self
+            shape: self
                 .shape
                 .as_deref()
-                .map_or(ParseKnobs::default().lane_width, |knobs| {
-                    RoadShape::from(*knobs).lane_width()
-                }),
+                .map_or(RoadShape::DEFAULT, |knobs| RoadShape::from(*knobs)),
             raw: self.raw.as_deref().copied().unwrap_or_default(),
         }
     }

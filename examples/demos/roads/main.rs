@@ -781,10 +781,11 @@ fn build_next(
     let slot = gallery.slots[index];
     let started = std::time::Instant::now();
 
-    // ширина полосы — осевшей ручки, как у игры; навтайл витрина не
-    // переключает, двери она не рисует; сырой OSM — строки `Raw OSM`
+    // форма — осевшей ручки, как у игры (разбор читает из неё ширину полосы);
+    // навтайл витрина не переключает, двери она не рисует; сырой OSM — строки
+    // `Raw OSM`
     let knobs = ParseKnobs {
-        lane_width: road_shape.shape().lane_width(),
+        shape: road_shape.shape(),
         raw: *raw,
         ..ParseKnobs::default()
     };
@@ -1083,7 +1084,7 @@ fn sync_current_map(
         return;
     };
     let knobs = ParseKnobs {
-        lane_width: road_shape.shape().lane_width(),
+        shape: road_shape.shape(),
         raw: *raw,
         ..ParseKnobs::default()
     };

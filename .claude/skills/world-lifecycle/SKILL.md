@@ -310,16 +310,19 @@ stays where it was (same city, same spot under inspection). A settled new **lane
 reloads the same way, and so does **Raw OSM** (`RawOsm`, Debug → World build):
 `parse_knobs_diverged` (city.rs) builds the knobs as they stand — the settled
 `RoadShapeOnMap`, the navtile resource, `RawOsm` — and hands them to
-`ParseKnobs::diverged`, the snapshot's own comparison against `MapData::knobs`: the field
-list of the reload lives at the snapshot, so a new parse knob joins the comparison with
-its field. It is a comparison, not a change window, so a flip made during `Loading` is
+`ParseKnobs::diverged`, the snapshot's own comparison against `MapData::knobs`: the list of
+**parse inputs** lives at the snapshot — the lane width of the road shape, the navtile, the
+raw level — so a new parse input joins the comparison there, with its line. The other four
+numbers of the shape (`RoadShapeOnMap` holds all five) are a way to draw: the parse does
+not read them, `diverged` does not compare them, and moving them rebuilds the layers
+without a reload. It is a comparison, not a change window, so a flip made during `Loading` is
 picked up on the next `Playing` frame; a knob resource may also be absent (a scene
 without `MapPlugin`), which reads as "has not moved". The `retuned::<NavtileBase>` arm
 stays in the condition — the change window is the navtile's own detector beside the
 comparison.
 
 **What the load thread parses with is an argument.** `start_job` (and the Retry button)
-build `ParseKnobs { lane_width, navtile, raw }` from the knobs as they stand and hand them to
+build `ParseKnobs { shape, navtile, raw }` from the knobs as they stand and hand them to
 `start_load_thread`; the parse reads no global. `sync_navtile_size` still writes the navtile
 atomic first, because the navmesh fill in the same thread reads it. The paint's lane-width
 global is written on the other end, in `OnEnter(Playing)`, from `MapData::knobs`

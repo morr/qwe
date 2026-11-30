@@ -119,9 +119,9 @@ pub(in crate::map::osm::parse) fn finish_parse(
         rings::straighten_tails(&mut map.roads)
     };
     let sections = if raw {
-        sections::apply_raw(map, knobs.lane_width)
+        sections::apply_raw(map, knobs.shape.lane_width())
     } else {
-        sections::apply(map, knobs.lane_width)
+        sections::apply(map, knobs.shape.lane_width())
     };
     let drowned = if raw { 0 } else { drop_buildings_in_water(map) };
     // переезд, которого нет в OSM: путь, оборванный на дороге, сшивается
