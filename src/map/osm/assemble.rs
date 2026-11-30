@@ -17,6 +17,7 @@ use crate::map::osm::ground_pockets;
 use crate::map::osm::model::MapData;
 use crate::map::osm::overpass::OverpassResponse;
 use crate::map::osm::parse::{self, ParseKnobs};
+use crate::map::osm::query::city_bounds;
 
 /// Карта города из текста выгрузки Overpass.
 pub fn assemble(json: &str, city: City, knobs: ParseKnobs) -> Result<MapData, String> {
@@ -29,8 +30,9 @@ pub fn assemble(json: &str, city: City, knobs: ParseKnobs) -> Result<MapData, St
 /// Карманы — после разбора, а не между его проходами: засев зависит от
 /// рисунка улиц и живёт вне доводочных проходов (список над
 /// `finish_parse`). Сырой OSM (`RawOsm`) их не сеет, как и прочие проходы.
+/// Окно разбора — города: сборка знает, какой город загружает, разбор — нет.
 pub fn assemble_response(response: &OverpassResponse, city: City, knobs: ParseKnobs) -> MapData {
-    let mut map = parse::parse_response(response, city, knobs);
+    let mut map = parse::parse_response(response, &city_bounds(city), knobs);
     if !knobs.raw.skips_passes() {
         let started = std::time::Instant::now();
         let sown = ground_pockets::fill_ground_pockets(&mut map);

@@ -457,7 +457,8 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   **followed by the ground pockets**, and nothing else different. Two doors over one
   parse, and which one a caller takes is a rule. **`parse`** (`parse::parse` from the
   JSON text, `parse::parse_response` from a deserialized answer) returns the map
-  **without** pockets and belongs to the fixtures and the parse tests; **`assemble`**
+  **without** pockets and belongs to the fixtures and the parse tests; it takes the
+  **window** (`GeoBounds`), not a city. **`assemble`**
   (`assemble::assemble` / `assemble_response`) belongs to everything that draws or
   plays the map — the load thread, the offline tools, the roads gallery, the replay. A
   **fixture scene has no ground pockets**, however many roads and blocks it lays; a test

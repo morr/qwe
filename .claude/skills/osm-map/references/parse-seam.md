@@ -9,7 +9,7 @@ the map of the pipeline; tag coverage lives in `references/osm-coverage.md`.
 
 ## The parse seam: reading the elements, then finishing
 
-`parse(json, city, knobs)` is two halves with a line between them, and the line is what
+`parse(json, bounds, knobs)` is two halves with a line between them, and the line is what
 makes a single pass reachable. **`ParseKnobs { shape, navtile, raw }`** (`parse.rs`) are
 the parse's inputs that are not in the Overpass answer: the road shape, of which the parse
 reads the **lane width** (the sections — and by the width the houses, blocks and lots
@@ -73,7 +73,10 @@ a map built by hand in a test carries the defaults.
   and `parse_response(&response, …)` are the parse alone: the map comes back **without
   ground pockets**, and that is what the fixtures want — `fixture.rs::Overpass::parse`
   goes through `parse`, so a fixture scene has no pockets however many roads and blocks
-  it lays, and a parse test never depends on the drawing. `osm/assemble.rs` is the door of
+  it lays, and a parse test never depends on the drawing. The parse doors take the
+  **window** (`GeoBounds`), never a city: the city is resolved into its window on the
+  game's side (`query::city_bounds`), so below the doors nothing knows a `City`.
+  `osm/assemble.rs` is the door of
   everything that draws or plays the map: `assemble(json, …)` (the text, the load thread's
   `download.rs::assemble_logged` and the offline tools' `examples/common::load_map`) and
   `assemble_response(&response, …)` (an already deserialized answer — the roads gallery

@@ -4,10 +4,8 @@
 
 use bevy::math::Vec2;
 
-use crate::city::City;
 use crate::map::osm::model::{MapData, RoadShape, TrafficSide, TreeRowLayout};
 use crate::map::osm::overpass::{GeoBounds, LatLon, OverpassResponse};
-use crate::map::osm::query::city_bounds;
 use crate::map::roads::network::sections::SectionReport;
 use crate::map::roads::rings;
 
@@ -24,9 +22,13 @@ use crate::map::roads::rings;
 /// Разбор отдаёт карту **без карманов земли** — их сеет [`super::assemble`]
 /// уже по разобранной карте. Это дверь фикстур и тестов разбора; кому нужна
 /// карта города целиком, тот идёт туда.
-pub fn parse(json: &str, city: City, knobs: ParseKnobs) -> Result<MapData, String> {
+///
+/// Окно — [`GeoBounds`], а не город: каким городом и какой картой оно задано,
+/// решает звонящий (в игре — `query::city_bounds`), разбору нужно только
+/// само окно.
+pub fn parse(json: &str, bounds: &GeoBounds, knobs: ParseKnobs) -> Result<MapData, String> {
     let response = OverpassResponse::from_json(json)?;
-    Ok(parse_response(&response, city, knobs))
+    Ok(parse_response(&response, bounds, knobs))
 }
 
 /// Номинальный размер навтайла, м — вход [`ParseKnobs::navtile`] по умолчанию
@@ -39,7 +41,7 @@ pub const NOMINAL_NAVTILE_SIZE: f32 = 2.0;
 
 /// Входы разбора, которых нет в ответе Overpass. Раньше обе были процессными
 /// глобалями, которые разбор читал сам (`shape::lane_width()`,
-/// `grid::navtile_size()`): у `parse(json, city)` было два невидимых входа, и
+/// `grid::navtile_size()`): у `parse(json, …)` было два невидимых входа, и
 /// тест не мог назвать ширину полосы, не заперев глобаль мьютексом —
 /// `cargo test` многопоточный. Теперь их называет вызывающий: поток загрузки —
 /// осевшими ручками (`loading::start_job`), витрина дорог — своей осевшей
@@ -136,10 +138,12 @@ impl Default for ParseKnobs {
 /// ([`super::crop`]), и гонять каждое окно обратно через JSON было бы
 /// круговой поездкой ни за чем. Карманов земли не сеет — их сеет
 /// [`super::assemble::assemble_response`] уже по разобранной карте.
-pub fn parse_response(response: &OverpassResponse, city: City, knobs: ParseKnobs) -> MapData {
-    let bounds = city_bounds(city);
-
-    let (mut map, pending, read) = read_elements(response, &bounds);
+pub fn parse_response(
+    response: &OverpassResponse,
+    bounds: &GeoBounds,
+    knobs: ParseKnobs,
+) -> MapData {
+    let (mut map, pending, read) = read_elements(response, bounds);
     eprint!("{read}");
     let passes = finish_parse(&mut map, &pending, knobs);
     eprint!("{passes}");

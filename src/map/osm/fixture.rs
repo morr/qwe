@@ -66,7 +66,6 @@ pub fn closed(mut ring: Vec<Vec2>) -> Vec<Vec2> {
 /// на выходе — [`GeoBounds::unproject`]. Идентификаторы элементов раздаются
 /// по порядку: разбору они безразличны, но в настоящей выгрузке они есть.
 pub struct Overpass {
-    city: City,
     bounds: GeoBounds,
     elements: Vec<Value>,
 }
@@ -74,7 +73,6 @@ pub struct Overpass {
 impl Overpass {
     pub fn new(city: City) -> Self {
         Self {
-            city,
             bounds: city_bounds(city),
             elements: vec![],
         }
@@ -148,7 +146,7 @@ impl Overpass {
 
     /// Разобранная карта при своих входах разбора — ширине полосы, навтайле.
     pub fn parse_with(&self, knobs: ParseKnobs) -> MapData {
-        super::parse::parse(&self.json(), self.city, knobs).expect("fixture must parse")
+        super::parse::parse(&self.json(), &self.bounds, knobs).expect("fixture must parse")
     }
 
     fn next_id(&self) -> u64 {
