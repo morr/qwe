@@ -4,6 +4,7 @@ mod guard;
 mod junctions;
 mod layers;
 mod lots;
+mod pairs;
 mod raw;
 mod sidewalks;
 mod support;

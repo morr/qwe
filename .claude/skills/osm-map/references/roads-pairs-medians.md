@@ -142,8 +142,8 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
     `roads-streets-network.md`), a few
     millimetres off the node, and `RoadNodes` found nothing there — every seam of the
     own half counted as a run end, and the axis fell back to OSM at each one;
-    `a_seam_of_the_own_half_on_a_smoothed_axis_does_not_let_the_axes_go` runs
-    `street_axes` with the default curve.
+    `a_seam_of_the_own_half_on_a_smoothed_axis_does_not_let_the_axes_go` (`roads/tests/pairs.rs`, the
+    drawing tests) runs `street_axes` with the default curve.
     **At a seam with a taper the gap changes along the wedge, not across the node**
     (`seam_blend`, `SeamWedge`): the narrow way keeps its own gap up to the node, the
     wide one goes from the narrow one's gap at the node to its own at the end of the

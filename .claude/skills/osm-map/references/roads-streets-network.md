@@ -275,7 +275,7 @@ axis prepares straight edges for in `roads-corners.md`.
   sidewalks[side]`, the bare kerb where the tag has no sidewalk — the per-side wedge
   (**Streets, sections, tapers** above) reads it for the road and for its narrow neighbour.
   The crossing piece is pinned by
-  `roads/network/pairs/tests.rs::a_crossing_piece_between_two_halves_carries_no_sidewalk` (drawn exactly as
+  `roads/tests/pairs.rs::a_crossing_piece_between_two_halves_carries_no_sidewalk` (drawn exactly as
   the same piece tagged `sidewalk=no`), the per-side wedge by
   `a_one_sided_sidewalk_wedge_keeps_the_bare_kerb_on_the_untagged_side`.
 - **`Axis`** (`drawn.rs`) — which axis a consumer takes, named in the call rather than
