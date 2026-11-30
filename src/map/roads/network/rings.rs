@@ -21,7 +21,7 @@
 use std::borrow::Cow;
 use std::f32::consts::TAU;
 
-use bevy::platform::collections::HashMap;
+use bevy_platform::collections::HashMap;
 use glam::Vec2;
 
 use super::{RoadNodes, node_key};

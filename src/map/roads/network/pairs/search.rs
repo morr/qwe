@@ -3,7 +3,7 @@
 //! Правила поиска и трамвайного полотна — в документе модуля `pairs`
 //! (секции «Поиск» и «Трамвайное полотно»).
 
-use bevy::platform::collections::HashSet;
+use bevy_platform::collections::HashSet;
 
 use glam::Vec2;
 

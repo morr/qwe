@@ -22,7 +22,7 @@
 //! кладётся и по ним. Половины слияния (`roads/merges.rs`) в продолжения не
 //! попадают: у такого торца есть двойник в том же узле.
 
-use bevy::platform::collections::HashMap;
+use bevy_platform::collections::HashMap;
 use glam::Vec2;
 
 use super::node_key;

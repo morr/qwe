@@ -4,7 +4,7 @@
 use glam::Vec2;
 // карты города — на foldhash (см. `parse.rs`), std тут остался не по делу:
 // ключи — `(usize, bool)`, городская индексация и подсчёт, serde ни при чём
-use bevy::platform::collections::HashMap;
+use bevy_platform::collections::HashMap;
 
 use super::{Link, SIDEWALK_CELL, vertex_key, vertex_uses};
 use crate::map::grid::Grid;

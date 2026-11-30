@@ -125,6 +125,10 @@ bevy = { version = "0.20", default-features = false, features = [
     "bevy_feathers",
 ] }
 bevy_northstar = "0.8"
+# хэш-таблицы разбора OSM и уличной сети: тот же bevy_platform 0.20, что
+# реэкспортирует `bevy::platform`, — новых крейтов в дереве нет. Набор берёт
+# его напрямую: он готовится уехать в крейт разбора OSM без Bevy
+bevy_platform = "0.20"
 # бинарный снапшот MapData рядом с JSON-кешем (src/map/osm/snapshot.rs)
 bincode = "1.3"
 # deref-derives у кортеж-структур-тумблеров Debug-вкладки (src/ui/debug/):

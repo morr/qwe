@@ -4943,6 +4943,7 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "bevy_northstar",
+ "bevy_platform",
  "bincode",
  "derive_more",
  "earcutr",

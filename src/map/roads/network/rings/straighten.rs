@@ -22,7 +22,7 @@ use std::borrow::Cow;
 use std::f32::consts::{PI, TAU};
 use std::time::{Duration, Instant};
 
-use bevy::platform::collections::HashSet;
+use bevy_platform::collections::HashSet;
 use glam::Vec2;
 
 use super::super::{RoadNodes, node_key};

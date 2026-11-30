@@ -37,7 +37,7 @@ pub mod rings;
 pub mod sections;
 mod streets;
 
-use bevy::platform::collections::HashMap;
+use bevy_platform::collections::HashMap;
 use glam::Vec2;
 
 pub(in crate::map::roads) use self::streets::{MAX_BEND, arm_direction};

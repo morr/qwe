@@ -7,7 +7,7 @@
 //! стоят на мощёных дорожках, — тоже мощёная. Как рисуется то и другое —
 //! `roads.md`, **Paved paths**; здесь решается.
 
-use bevy::platform::collections::HashSet;
+use bevy_platform::collections::HashSet;
 use glam::Vec2;
 
 use super::vertex_key;

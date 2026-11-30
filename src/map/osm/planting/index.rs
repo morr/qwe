@@ -6,7 +6,7 @@
 //! Та же идиома, что у `entrances/index.rs`; политику посадки (сколько сажать,
 //! какие зазоры держать) задаёт [`super`].
 
-use bevy::platform::collections::HashMap;
+use bevy_platform::collections::HashMap;
 use glam::{IVec2, Vec2};
 
 use super::{

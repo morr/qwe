@@ -4,7 +4,7 @@
 
 use std::borrow::Cow;
 
-use bevy::platform::collections::{HashMap, HashSet};
+use bevy_platform::collections::{HashMap, HashSet};
 use glam::Vec2;
 
 use super::{
