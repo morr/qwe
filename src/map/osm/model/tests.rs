@@ -284,6 +284,17 @@ fn a_value_off_the_scale_is_clamped_on_the_read() {
     assert_eq!(at_default.corner_radius(), 1.0);
 }
 
+/// Обочина мостится плиткой ступенью: до 4 м — целиком, шире — только полоса
+/// у бордюра, без сужающейся кромки. Закон один для разбора (вырезает плитку
+/// из кварталов) и рисования.
+#[test]
+fn a_wide_verge_keeps_only_the_kerb_strip_paved() {
+    assert_eq!(paved_verge(3.0), 3.0);
+    assert_eq!(paved_verge(VERGE_PAVED_MAX), VERGE_PAVED_MAX);
+    assert_eq!(paved_verge(15.0), VERGE_KERB);
+    assert!(paved_verge(VERGE_PAVED_MAX + 1.0) < VERGE_PAVED_MAX);
+}
+
 /// Таблица решётки предикатов пути — [`RailLine::is_ground_track`] и
 /// [`RailLine::is_track_bridge`] — по носителям признаков. Трамвай не то и не
 /// другое при любом `bridge`: он живёт на проезжей части улицы, и на мосту

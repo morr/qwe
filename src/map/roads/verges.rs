@@ -16,7 +16,7 @@ use super::walls::Meadows;
 use super::{DrawnPiece, PieceKind};
 use crate::map::meshing::{MeshBuilder, miter_offsets};
 use crate::map::osm::RoadLine;
-use crate::map::osm::model::polyline_length;
+use crate::map::osm::model::{VERGE_KERB, VERGE_PAVED_MAX, paved_verge, polyline_length};
 use crate::map::spawn::GRASS_COLOR;
 use crate::map::spawn::RESIDENTIAL_COLOR;
 use crate::map::z::{Z_ROAD_VERGE, Z_ROAD_VERGE_LAWN, Z_ROAD_VERGE_YARD};
@@ -25,12 +25,6 @@ use crate::map::zoom::{ZoomBucket, ZoomLods};
 /// Шаг вершин обочины по месту ([`RoadLine::verge_profile`]), м: пробы
 /// стоят через пять.
 const VERGE_STEP: f32 = 2.5;
-
-/// Обочина шире этого, м, — газон, а не плитка ([`paved_verge`]): у
-/// многоэтажки между бордюром и тротуаром лежит газон, а сплошная плитка в
-/// пятнадцать метров до дома «заливала улицу бетоном» (Фрунзе в Туле,
-/// районный кадр d2). Уже — плитка до дорожки, как у углов центра.
-pub(super) const VERGE_PAVED_MAX: f32 = 4.0;
 
 /// Обочина шире этого, м, — на средней и дальней ступени зума
 /// ([`VergeLods`]) не рисуется вовсе: ни плиткой у бордюра, ни своим
@@ -61,8 +55,6 @@ pub(super) const MEADOW_PROBE_BEYOND: f32 = 3.0;
 /// На сколько обочина по месту заходит за торец своей улицы, м
 /// ([`push_verges`]): внахлёст с обочиной продолжения.
 pub(super) const VERGE_END_OVERLAP: f32 = 0.3;
-/// Полоса плитки у бордюра перед газоном широкой обочины, м.
-pub(super) const VERGE_KERB: f32 = 0.5;
 /// На сколько обочина заходит за ось своей дорожки, м ([`push_verges`]).
 /// Профиль обочины снят разбором по **сырым** осям улицы и дорожки, а лента
 /// ляжет по сглаженным: у Орджоникидзе (Орёл, у Ляшко) сглаженная ось улицы
@@ -107,24 +99,6 @@ impl VergeZoomBucket {
     /// своим индексом.
     pub fn draws_wide_verges(self) -> bool {
         self.index == 0
-    }
-}
-
-/// Сколько обочины шириной `verge` мостится плиткой от кромки: узкая —
-/// целиком, широкая — полосой [`VERGE_KERB`] у бордюра, а газон под ней
-/// ([`push_verges`]) — до дорожки. Её же вырезает из кварталов разбор
-/// (`osm/parse/verges.rs`): плитка обочины — не двор.
-///
-/// **Ступенью, без перехода.** Плитка сходила на полосу у бордюра за 2 м
-/// лишней ширины, и там, где дорожка медленно отходит от улицы, её кромка
-/// шла косой через всю обочину — тонкий косой клин газона между плиткой и
-/// дорожкой, а где профиль колебался у 4 м — зубцы (Орёл, витрина 03). Где
-/// плитка кончается, решает [`verge_runs`] — швом поперёк улицы.
-pub(crate) fn paved_verge(verge: f32) -> f32 {
-    if verge <= VERGE_PAVED_MAX {
-        verge
-    } else {
-        VERGE_KERB
     }
 }
 

@@ -30,11 +30,11 @@ use crate::map::along::{arclengths, densify, place_on_path};
 use crate::map::grid::Grid;
 use crate::map::meshing::{miter_offsets, ring_perimeter};
 use crate::map::osm::model::{
-    MapData, PolyArea, RoadLine, SidewalkSide, closest_on_segment, ring_area, sidewalk_band,
+    MapData, PolyArea, RoadLine, SidewalkSide, closest_on_segment, paved_verge, ring_area,
+    sidewalk_band,
 };
 use crate::map::parallel::in_parallel;
 use crate::map::roads::network::RoadNetwork;
-use crate::map::roads::paved_verge;
 use crate::map::shapes::{Contour, area_contours, contour_bounds, oriented, ring_of};
 
 /// Шаг точек обочины, м: вдвое реже рисунка (`roads/verges.rs`, 2.5 м) — профиль

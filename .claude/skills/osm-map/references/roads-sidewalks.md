@@ -187,7 +187,8 @@ on the paired side themselves (`roads-pairs-medians.md`, **Paired halves**).
   two streets' straight edges — the ribbons end at the node on straight butts and
   nothing else covers the corner. A third of the step turns each joint by 4–6°
   (`kerb_return_arcs_turn_smoothly_at_the_lawn`,
-  `a_road_corner_arc_is_cut_at_the_kerb_step`). **A wide verge is a lawn** (`paved_verge`): tile covers a verge up to
+  `a_road_corner_arc_is_cut_at_the_kerb_step`). **A wide verge is a lawn** (`paved_verge`, the
+  model's — `osm/model/roads.rs`, read by the parse too): tile covers a verge up to
   `VERGE_PAVED_MAX` 4 m whole; wider, only a `VERGE_KERB` 0.5 m strip at the kerb —
   **a step, not a ramp** (narrowing the tile over the extra width instead laid a thin
   slanted wedge of lawn between the tile and the footway, and teeth where the profile

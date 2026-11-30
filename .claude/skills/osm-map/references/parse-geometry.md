@@ -200,8 +200,8 @@ passes are `parse-buildings.md`.
     its neighbours go under the footway, and a sliver of yard stays on the tiles. So the
     block is asked as an area: it is
     intersected (`i_overlay`, NonZero) with the **paved strip** of every verge — from
-    the street's axis to `paved_verge(verge_at)` past the kerb (`roads/verges.rs::paved_verge`,
-    the drawing's own rule, now `pub(crate)`), less `VERGE_CUT_INSET` 0.5 m: the verge's
+    the street's axis to `paved_verge(verge_at)` past the kerb (`osm/model/roads.rs::paved_verge`,
+    the model's rule; the drawing lays the same tile), less `VERGE_CUT_INSET` 0.5 m: the verge's
     rim is the footway's axis, so a cut edge lies under the footway ribbon, and the half
     metre absorbs the smoothing of the drawn axis. Of that intersection only the **thin**
     pieces are subtracted — mean width `2·area / perimeter` under `SLIVER_WIDTH_MAX`

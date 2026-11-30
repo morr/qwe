@@ -70,7 +70,6 @@ pub use self::raw::mesh_roads;
 pub use self::ribbons::push_ribbon;
 pub use self::shape::{ROAD_JOIN, RoadJoin, RoadStyle};
 use self::shape::{ROAD_RIBBON, RoadShapeOnMap};
-pub(crate) use self::verges::paved_verge;
 pub use self::verges::{VergeLods, VergeZoomBucket};
 #[cfg(test)]
 use self::walls::Fortresses;

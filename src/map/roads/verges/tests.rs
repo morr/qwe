@@ -5,15 +5,11 @@ use crate::map::osm::{AreaKind, LotKind, MapData, RoadLine, fixture};
 use crate::map::roads::{RoadShape, RoadStyle, build_roads, mesh_roads};
 use crate::map::surface::LayerMesh;
 
-/// Обочина до дорожки: узкая — плиткой целиком, широкая — газоном до
-/// дорожки с полосой плитки у бордюра (дворы Фрунзе, районный кадр d2).
+/// Обочина до дорожки на рисунке: узкая — плиткой целиком, широкая — газоном
+/// до дорожки с полосой плитки у бордюра (дворы Фрунзе, районный кадр d2).
+/// Сам закон ширины (`osm::model::paved_verge`) проверен у модели.
 #[test]
 fn a_wide_verge_is_a_lawn_with_a_paved_kerb_strip() {
-    assert_eq!(paved_verge(3.0), 3.0);
-    assert_eq!(paved_verge(VERGE_PAVED_MAX), VERGE_PAVED_MAX);
-    assert_eq!(paved_verge(15.0), VERGE_KERB);
-    assert!(paved_verge(VERGE_PAVED_MAX + 1.0) < VERGE_PAVED_MAX);
-
     let verged = |verge: f32| {
         let mut map = one_street();
         map.roads[0].verges = [verge, 0.0];
