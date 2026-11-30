@@ -23,6 +23,9 @@ fn map_with_row(row: TreeRow) -> MapData {
     }
 }
 
+/// Окно тестовой карты, м — сцены стоят в квадрате 1000–5000 от угла.
+const WINDOW: Vec2 = Vec2::splat(8000.0);
+
 /// Посадка рядов при раскладке «шаг из OSM, если он есть» — то, что и
 /// работает по умолчанию.
 fn plant(map: &MapData, placement: TreeRowPlacement) -> Vec<PlantedTree> {
@@ -37,7 +40,7 @@ fn plant(map: &MapData, placement: TreeRowPlacement) -> Vec<PlantedTree> {
 
 fn plant_as(map: &MapData, layout: TreeRowLayout) -> Vec<PlantedTree> {
     let obstacles = Obstacles::build(map);
-    plant_rows(map, &obstacles, Occupied::default(), layout)
+    plant_rows(map, &obstacles, Occupied::default(), layout, WINDOW)
 }
 
 /// Сколько деревьев видно на такой плотности — то же, что делает
@@ -259,7 +262,7 @@ fn both_policies_start_from_the_same_wood() {
     occupied.insert(Vec2::new(1000.0, 1000.0));
 
     for layout in TreeRowLayout::ALL {
-        let planted = plant_rows(&map, &obstacles, occupied.clone(), layout);
+        let planted = plant_rows(&map, &obstacles, occupied.clone(), layout, WINDOW);
         assert!(
             planted
                 .iter()
@@ -322,7 +325,7 @@ fn wood_square() -> PolyArea {
 
 fn plant_nodes(map: &MapData) -> Vec<PlantedTree> {
     let obstacles = Obstacles::build(map);
-    plant_standalone(map, &obstacles, &mut Occupied::default())
+    plant_standalone(map, &obstacles, &mut Occupied::default(), WINDOW)
 }
 
 /// Нода в лесном полигоне пропускается: там дерево уже сажает
@@ -378,6 +381,24 @@ fn duplicate_standalone_nodes_collapse() {
     assert_eq!(plant_nodes(&map).len(), 1);
 }
 
+/// За краем окна не сажается: где кончается карта, говорит окно — аргумент
+/// посадки, — и нода за ним деревом не становится.
+#[test]
+fn nothing_is_planted_past_the_window() {
+    let mut map = MapData::default();
+    map.tree_nodes.push(node_at(900.0, 900.0));
+    map.tree_nodes.push(node_at(1100.0, 900.0));
+    let obstacles = Obstacles::build(&map);
+    let planted = plant_standalone(
+        &map,
+        &obstacles,
+        &mut Occupied::default(),
+        Vec2::new(1000.0, 1000.0),
+    );
+    assert_eq!(planted.len(), 1, "за краем окна посажено дерево");
+    assert_eq!(planted[0].0, Vec2::new(900.0, 900.0));
+}
+
 /// Порог одиночных — 0 (дерево из данных видно на любой плотности), радиус
 /// из `diameter_crown` доезжает как есть, без тега — разыгрывается в
 /// лесной вилке.
@@ -409,7 +430,7 @@ fn woods_keep_clear_of_preoccupied_spots() {
     let mut occupied = Occupied::default();
     let spot = Vec2::new(1050.0, 1050.0);
     occupied.insert(spot);
-    let (woods, _) = plant_woods(&map, &obstacles, &mut occupied);
+    let (woods, _) = plant_woods(&map, &obstacles, &mut occupied, WINDOW);
     assert!(!woods.is_empty());
     assert!(
         woods
@@ -428,7 +449,7 @@ fn standalone_trees_lead_the_planted_array() {
         ..MapData::default()
     };
     map.tree_nodes.push(node_at(2000.0, 2000.0));
-    let (standalone, woods, rows, _) = plant_trees(&map);
+    let (standalone, woods, rows, _) = plant_trees(&map, WINDOW);
     assert_eq!(standalone.len(), 1);
     assert!(
         !woods.is_empty(),
@@ -457,7 +478,7 @@ fn compose_toggles_exclude_sources() {
         ..MapData::default()
     };
     map.tree_nodes.push(node_at(2000.0, 2000.0));
-    let (standalone, woods, rows, _) = plant_trees(&map);
+    let (standalone, woods, rows, _) = plant_trees(&map, WINDOW);
     map.standalone_trees = standalone;
     map.wood_trees = woods;
     map.row_trees = rows;

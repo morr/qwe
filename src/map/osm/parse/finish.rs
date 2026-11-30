@@ -101,8 +101,9 @@ const ENTRANCE_SNAP_SCALE: f32 = 100.0;
 /// выпрямленный дом уносит свои вершины на новые места, и счёт, снятый до
 /// него, отвечал бы про старую карту.
 ///
-/// Входы вне ответа Overpass — только `knobs`: ширину полосы берёт шаг 0,
-/// навтайл — шаг 7. Глобалей проходы не читают.
+/// Входы вне ответа Overpass — только `knobs` и окно карты `window` (размер в
+/// метрах): ширину полосы берёт шаг 0, навтайл — шаг 7, окно — шаг 8, посадка
+/// (за краем окна деревьев нет). Глобалей проходы не читают.
 ///
 /// **Сырой OSM** (`knobs.raw`, [`super::RawOsm`]) пропускает все шаги, кроме
 /// размеченных дверей (шаг 3) и посадки (шаг 8); сеть улиц склеивается без
@@ -113,6 +114,7 @@ pub(in crate::map::osm::parse) fn finish_parse(
     map: &mut MapData,
     pending: &Pending,
     knobs: ParseKnobs,
+    window: Vec2,
 ) -> PassReport {
     map.knobs = knobs;
     let entrances = &pending.entrances;
@@ -203,7 +205,7 @@ pub(in crate::map::osm::parse) fn finish_parse(
     let generating = started.elapsed();
 
     let started = std::time::Instant::now();
-    let (standalone, mut woods, mut rows, asked) = plant_trees(map);
+    let (standalone, mut woods, mut rows, asked) = plant_trees(map, window);
     // второй уровень: сгенерированных деревьев нет — лес и аллеи не
     // сажаются, остаются деревья-ноды OSM
     if knobs.raw == RawOsm::Draw {

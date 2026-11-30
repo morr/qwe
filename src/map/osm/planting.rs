@@ -20,7 +20,6 @@ mod index;
 pub(super) use self::index::near_area_edge;
 use self::index::{Obstacles, Occupied};
 use crate::map::grid::Grid;
-use crate::settings::MAP_SIZE;
 
 /// Плотность деревьев при `TreeStyle::density == 1`: одно дерево на столько м²
 /// леса (1600 / 1.3 / 1.5 / 2 — плотность поднималась на 30%, затем ещё на 50%,
@@ -150,6 +149,13 @@ const TREE_ROW_SLIDE_STEP: f32 = 1.0;
 /// заметить такое на глаз в логе уже поздно.
 const TREE_ROW_MAX_TREES: usize = 1500;
 
+/// Внутри окна карты: `window` — его размер в метрах от юго-западного угла.
+/// За краем не сажают вовсе — карта там кончается. Размер приходит
+/// аргументом ([`plant_trees`]): у игры это её карта, у теста — своя.
+fn inside(pos: Vec2, window: Vec2) -> bool {
+    pos.x >= 0.0 && pos.y >= 0.0 && pos.x <= window.x && pos.y <= window.y
+}
+
 /// Лесные деревья: сажаются **только в лесных полигонах** (`natural=wood` /
 /// `landuse=forest`) — в OSM именно они, а не парк целиком, несут деревья;
 /// открытая часть парка обязана остаться полем. Аллеи вдоль улиц приходят
@@ -173,6 +179,7 @@ fn plant_woods(
     map: &MapData,
     obstacles: &Obstacles,
     occupied: &mut Occupied,
+    window: Vec2,
 ) -> (Vec<PlantedTree>, usize) {
     // (центр, радиус, плотность появления). Порог считается по номеру дерева
     // внутри своего массива: `n`-е посаженное дерево нужно уже на плотности
@@ -203,7 +210,7 @@ fn plant_woods(
             if !point_in_area(pos, wood) {
                 continue;
             }
-            if pos.x < 0.0 || pos.y < 0.0 || pos.x > MAP_SIZE.x || pos.y > MAP_SIZE.y {
+            if !inside(pos, window) {
                 continue;
             }
             let radius = TREE_MIN_RADIUS + next() * (TREE_MAX_RADIUS - TREE_MIN_RADIUS);
@@ -250,6 +257,7 @@ fn plant_standalone(
     map: &MapData,
     obstacles: &Obstacles,
     occupied: &mut Occupied,
+    window: Vec2,
 ) -> Vec<PlantedTree> {
     // леса и аллеи по габаритам в сетке: ноде не нужен перебор всех лесов и
     // всех рядов, кандидатов даёт одна ячейка (вставка кладёт площадь в
@@ -278,7 +286,7 @@ fn plant_standalone(
     let mut planted: Vec<PlantedTree> = Vec::new();
     for node in &map.tree_nodes {
         let pos = node.pos;
-        if pos.x < 0.0 || pos.y < 0.0 || pos.x > MAP_SIZE.x || pos.y > MAP_SIZE.y {
+        if !inside(pos, window) {
             continue;
         }
         let in_wood = woods
@@ -360,6 +368,7 @@ fn plant_rows(
     obstacles: &Obstacles,
     mut occupied: Occupied,
     layout: TreeRowLayout,
+    window: Vec2,
 ) -> Vec<PlantedTree> {
     let mut planted: Vec<PlantedTree> = Vec::new();
 
@@ -401,7 +410,7 @@ fn plant_rows(
             ) else {
                 continue;
             };
-            if pos.x < 0.0 || pos.y < 0.0 || pos.x > MAP_SIZE.x || pos.y > MAP_SIZE.y {
+            if !inside(pos, window) {
                 continue;
             }
             // шаг из данных — плотность задана картой, ползунок её не трогает
@@ -521,12 +530,18 @@ fn free_spot(
 /// деревьев было запрошено по площади (см. [`plant_woods`]). Источники лежат
 /// отдельными массивами — панели включают и выключают каждый сам по себе, а
 /// сводит их уже `MapData::compose_trees`.
-pub(super) fn plant_trees(map: &MapData) -> (Vec<PlantedTree>, Vec<PlantedTree>, RowTrees, usize) {
+///
+/// `window` — размер окна карты в метрах: за его краем не сажается ничего, и
+/// какой картой оно задано, посадка не знает.
+pub(super) fn plant_trees(
+    map: &MapData,
+    window: Vec2,
+) -> (Vec<PlantedTree>, Vec<PlantedTree>, RowTrees, usize) {
     let obstacles = Obstacles::build(map);
     let mut occupied = Occupied::default();
     // одиночные — первыми: лес и аллеи держат от них TREE_MIN_SPACING
-    let standalone = plant_standalone(map, &obstacles, &mut occupied);
-    let (woods, asked) = plant_woods(map, &obstacles, &mut occupied);
+    let standalone = plant_standalone(map, &obstacles, &mut occupied, window);
+    let (woods, asked) = plant_woods(map, &obstacles, &mut occupied, window);
 
     let mut rows = RowTrees::default();
     for layout in TreeRowLayout::ALL {
@@ -534,7 +549,7 @@ pub(super) fn plant_trees(map: &MapData) -> (Vec<PlantedTree>, Vec<PlantedTree>,
         // же лес и не видеть друг друга
         rows.set(
             layout,
-            plant_rows(map, &obstacles, occupied.clone(), layout),
+            plant_rows(map, &obstacles, occupied.clone(), layout, window),
         );
     }
     (standalone, woods, rows, asked)

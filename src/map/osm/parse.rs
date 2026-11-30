@@ -145,7 +145,7 @@ pub fn parse_response(
 ) -> MapData {
     let (mut map, pending, read) = read_elements(response, bounds);
     eprint!("{read}");
-    let passes = finish_parse(&mut map, &pending, knobs);
+    let passes = finish_parse(&mut map, &pending, knobs, bounds.size());
     eprint!("{passes}");
     map
 }

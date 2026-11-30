@@ -7,6 +7,7 @@ use crate::map::osm::MapData;
 use crate::map::osm::fixture::{Overpass, building, rect, residential_half, square, water_area};
 use crate::map::osm::model::Highway;
 use crate::map::osm::model::sidewalk_band;
+use crate::settings::MAP_SIZE;
 use bevy::math::Vec2;
 
 #[test]
@@ -269,7 +270,7 @@ fn finishing_the_parse_reports_what_each_pass_did() {
         );
 
     let (mut map, pending, _) = read(&scene);
-    let report = finish_parse(&mut map, &pending, ParseKnobs::default());
+    let report = finish_parse(&mut map, &pending, ParseKnobs::default(), MAP_SIZE);
 
     assert_eq!(report.drowned, 1);
     assert_eq!(report.squared, 1);

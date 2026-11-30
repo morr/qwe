@@ -42,6 +42,16 @@ impl GeoBounds {
         }
     }
 
+    /// Размер окна в метрах — каким его задали [`Self::around`]: ширина по
+    /// долготе, высота по широте. Разбор спрашивает размер у окна, а не у карты
+    /// игры ([`super::planting`]: за краем окна деревьев нет).
+    pub fn size(&self) -> Vec2 {
+        Vec2::new(
+            ((self.east - self.west) * self.lon_scale) as f32,
+            ((self.north - self.south) * self.lat_scale) as f32,
+        )
+    }
+
     pub fn project(&self, lat: f64, lon: f64) -> Vec2 {
         Vec2::new(
             ((lon - self.west) * self.lon_scale) as f32,

@@ -10,7 +10,11 @@ the map of the pipeline; tag coverage lives in `references/osm-coverage.md`.
 ## The parse seam: reading the elements, then finishing
 
 `parse(json, bounds, knobs)` is two halves with a line between them, and the line is what
-makes a single pass reachable. **`ParseKnobs { shape, navtile, raw }`** (`parse.rs`) are
+makes a single pass reachable. The **window** (`GeoBounds`) is the parse's other input
+that is not in the Overpass answer: the parse asks it its size in metres (`GeoBounds::size`)
+and the planting puts nothing past that edge — where the map ends is the window's
+say-so, never `settings::MAP_SIZE`, which the parse does not read. **`ParseKnobs
+{ shape, navtile, raw }`** (`parse.rs`) are
 the parse's inputs that are not in the Overpass answer: the road shape, of which the parse
 reads the **lane width** (the sections — and by the width the houses, blocks and lots
 move; the other four numbers are a way to draw), the navtile size (the
@@ -48,7 +52,7 @@ a map built by hand in a test carries the defaults.
   rings yellow, flat material at `Z_OSM_CONTOURS_OVERLAY` 29.5 over the network overlay — in the Debug tab
   (`OSM contours`) and in the roads gallery (`Contours`, `ROADS_CONTOURS=1`). It is the
   cheap half of the **raw OSM** question («data or our parse?»): no reload, one frame.
-- **`finish_parse(&mut MapData, &Pending, ParseKnobs) -> PassReport`** (`parse/finish.rs`) — the
+- **`finish_parse(&mut MapData, &Pending, ParseKnobs, window) -> PassReport`** (`parse/finish.rs`) — the
   **nine** finishing passes
   (step 0 is the street sections, `map::roads::network::sections`, since the width they
   set is read by the passes after them — and right before them the roundabout tail Ys
