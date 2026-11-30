@@ -50,7 +50,7 @@ use crate::map::osm::{RoadClass, RoadLine, TrafficSide};
 
 /// Длина клина на метр разницы ширин по умолчанию, м: полоса в 3.3 м
 /// появляется за 33 м — как отгон уширения на городской улице. В игре — ручка
-/// `Taper` ([`RoadShape::taper`](super::shape::RoadShape)); здесь — для тестов.
+/// `Taper` ([`RoadShape::taper`](crate::map::osm::model::RoadShape::taper)); здесь — для тестов.
 #[cfg(test)]
 pub const TAPER_PER_METER: f32 = 10.0;
 /// Разница ширин, которую клин ещё не выравнивает, м: сантиметры не видны.

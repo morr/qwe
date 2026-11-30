@@ -97,10 +97,15 @@ mechanics live in `CONTEXT.md` (**Style resources**); this is the roads-side res
   `bridge_casings` stays — it is the bridge curb (**Bridge layers** in
   `roads-bridges-wear.md`);
   `footprint::casing_width` stays for the tree-row band and the planting index.
-- **RoadShape plumbing** — the knobs' ranges sit beside the type and the accessors
-  clamp on read; signatures carry the shape: `mesh_roads(map, style, shape)`,
-  `mesh_cars(bucket, style, shape, map, layout)`, `axis::street_axes(.., &RoadShape)`.
-  The map follows **RoadShapeOnMap** (`settle_road_shape` copies after 0.35 s of
+- **RoadShape plumbing** — the shape's **data** (`RoadShape`: the five numbers, the
+  ranges beside it, the accessors that clamp on read) is the OSM model's (`osm::model`,
+  beside `RoadLine`) — the parse reads the lane width off it, the drawing all five. The
+  sliders are the app's: **`RoadShapeKnobs`** (`roads/shape.rs`, the settings resource)
+  turns into the data by `From`. Signatures carry the data:
+  `mesh_roads(map, style, shape)`, `mesh_cars(bucket, style, shape, map, layout)`,
+  `axis::street_axes(.., &RoadShape)`.
+  The map follows **RoadShapeOnMap** (the settled knobs — `.shape()` is the data;
+  `settle_road_shape` copies after 0.35 s of
   quiet, `seed_road_shape` at Startup, `register_pref::<RoadShapeOnMap>`);
   `roads::rebuilds_on` = `RoadStyle` | `RoadShapeOnMap` | `SunOnMap`,
   `cars::rebuilds_on` reads `RoadShapeOnMap` instead of `RoadStyle`.

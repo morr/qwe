@@ -72,7 +72,7 @@ panel** with four tabs (`ui/shell.rs`).
   follows. **Sun** (`ui/sun.rs`) and the Roads shape sliders write their knob resource
   like any other kit row, but the map follows a **settled copy**: `map::sun::settle_sun`
   copies `SunStyle` into `SunOnMap`,
-  `settle_road_shape` copies `RoadShape` into
+  `settle_road_shape` copies `RoadShapeKnobs` into
   `RoadShapeOnMap`, each after a quiet period — a rebuild per drag step would cost
   hundreds of ms. The debounce sits between the setting and the map, not inside the
   panel, precisely so a section stays a section. Ranges and per-knob rules —
@@ -496,7 +496,7 @@ panel** with four tabs (`ui/shell.rs`).
   registered group, with the deliberate exceptions named there. Deliberately
   untracked: `SavedCameraView` (changes every frame of a camera drag;
   `camera::track_camera_view` debounces it and saves by hand) and the slider-written
-  `SunStyle`/`RoadShape` (they write per drag step; the file gets them through their
+  `SunStyle`/`RoadShapeKnobs` (they write per drag step; the file gets them through their
   settled copies `SunOnMap`/`RoadShapeOnMap`, which *are* tracked).
   `IfChanged` re-checks
   the whole file's change ticks itself, so two resources changing in one frame still

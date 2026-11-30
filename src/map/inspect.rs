@@ -39,13 +39,12 @@
 
 use bevy::prelude::*;
 
-use crate::map::RoadShape;
 use crate::map::RoadShapeOnMap;
 use crate::map::RoadStyle;
 use crate::map::footprint::{FENCE_BAND_WIDTH, distance_to_polyline};
 use crate::map::grid::Grid;
 use crate::map::osm::model::{
-    AreaLayer, FenceKind, MapData, PolyArea, RailKind, RoadAreaKind, RoadLine, lower,
+    AreaLayer, FenceKind, MapData, PolyArea, RailKind, RoadAreaKind, RoadLine, RoadShape, lower,
     point_in_polygon, ring_bounds,
 };
 use crate::map::roads::pockets::kerb_pocket_outlines;
@@ -734,14 +733,14 @@ pub fn rebuild_index(
     // свежесть кусков: вставки `poll_job` применяются в конце кадра Done, а
     // спавн-цепочка (`StateTransition`) кладёт новые `DrawnPieces` до первого
     // Update следующего кадра — между ними эта система не запустится.
-    if index.pending_shape == Some(shape.0) {
+    if index.pending_shape == Some(shape.shape()) {
         let started = std::time::Instant::now();
         index.apply_pieces(&pieces.0);
         info!("inspect index: pieces applied in {:.1?}", started.elapsed());
         return;
     }
     let started = std::time::Instant::now();
-    *index = InspectIndex::rebuild(&map, &shape.0, &pieces.0);
+    *index = InspectIndex::rebuild(&map, &shape.shape(), &pieces.0);
     info!("inspect index: rebuilt in {:.1?}", started.elapsed());
 }
 

@@ -30,9 +30,12 @@ pub use geometry::{
     ring_vertex_mean, signed_ring_area,
 };
 pub use roads::{
-    Highway, KerbParking, LaneTurn, Pavement, RoadArea, RoadAreaKind, RoadClass, RoadLine,
-    RoadNode, RoadNodeKind, SIDEWALK_WIDTH_RANGE, SidewalkProfile, SidewalkSide,
-    is_row_participant, kerb_parking, parkable, sidewalk_band,
+    CORNER_RADIUS_MAX, CORNER_RADIUS_MIN, CORNER_RADIUS_STEP, CURVE_TOLERANCE_MAX,
+    CURVE_TOLERANCE_MIN, CURVE_TOLERANCE_STEP, Highway, KerbParking, LANE_WIDTH_DEFAULT,
+    LANE_WIDTH_MAX, LANE_WIDTH_MIN, LANE_WIDTH_STEP, LaneTurn, MEDIAN_GAP_MAX, MEDIAN_GAP_MIN,
+    MEDIAN_GAP_STEP, Pavement, RoadArea, RoadAreaKind, RoadClass, RoadLine, RoadNode, RoadNodeKind,
+    RoadShape, SIDEWALK_WIDTH_RANGE, SidewalkProfile, SidewalkSide, TAPER_MAX, TAPER_MIN,
+    TAPER_STEP, is_row_participant, kerb_parking, parkable, sidewalk_band,
 };
 pub use trees::{
     PlantedTree, RowTrees, TreeCompose, TreeNode, TreeRow, TreeRowLayout, TreeRowPlacement, TreeSet,

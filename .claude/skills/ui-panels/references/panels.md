@@ -31,12 +31,13 @@ Noise.
   `BuildingHeightMode` case would remesh every building layer on a toggle whose only
   effect is one merged mesh (`map::industry::rebuild_industry`). It is read with the
   buildings because a cylinder stands on the ground and leans by the houses' own lift.
-- **Roads** (`ui/roads.rs`) — the shape of the road first — five sliders on `RoadShape`
-  (`map/roads/shape.rs`): **Lane width** (2.75–3.75 m, printed `3.30 m`), **Taper**
+- **Roads** (`ui/roads.rs`) — the shape of the road first — five sliders on
+  `RoadShapeKnobs` (`map/roads/shape.rs`; the data they turn into, `RoadShape`, is the OSM
+  model's — `osm-map`): **Lane width** (2.75–3.75 m, printed `3.30 m`), **Taper**
   (5–20, `10x`), **Curve tolerance** (0–5 m, `3.0 m`, `OSM` at 0), **Median gap**
   (1–6 m, `3.0 m`), **Corner radius** (0.5–2, `1.0x`). The table is `pub fn
   shape_knobs()`, re-exported as `qwe::ui::shape_knobs` and shared with the roads
-  gallery, so the two panels' scales cannot drift. A drag writes `RoadShape` on every
+  gallery, so the two panels' scales cannot drift. A drag writes `RoadShapeKnobs` on every
   step but the map follows the settled `RoadShapeOnMap` (the SKILL.md debounce law — a
   rebuild of axes, pairs, nodes and the car row per step). Lane
   width, once settled, **reloads the world** (`city::reload_world` on `parse_knobs_diverged` —
@@ -47,7 +48,7 @@ Noise.
   the carriageway, and it is deliberately not a `RoadStyle` field: that would remesh
   every road layer on a toggle whose only effect is one merged mesh
   (`map::tram::rebuild_tram`). Under it, the second foreign resource in the section — so
-  `add_knobs` is registered four times over (`RoadShape`, `RoadStyle`, `TramStyle`,
+  `add_knobs` is registered four times over (`RoadShapeKnobs`, `RoadStyle`, `TramStyle`,
   `CarStyle`): **Cars** and **Occupancy** on `CarStyle` — a toggle (on by default) and a
   slider (0–100 %, step 5, printed as a percent), for the same reason and with the same
   shape, rebuilding only `map::cars::rebuild_cars`. Its drag needs no debounce, and that

@@ -1,6 +1,7 @@
 //! Слой дорог, аллей и стен Кремля: по ленте на `RoadLine`/`WallLine`, слитой
 //! в merged-меш на класс. Тумблеры слоёв — ресурс [`RoadStyle`], форма —
-//! [`RoadShape`] (`roads/shape.rs`); оба переключаются на лету панелью
+//! [`RoadShape`] (данные — `osm::model`, ручки — `roads/shape.rs`); оба
+//! переключаются на лету панелью
 //! (`ui/roads.rs`, `ui/road_paint.rs`), и правка пересобирает только эти слои
 //! ([`rebuild_roads`]). Рельсовые пути — в `map/rail.rs`, трамвай — в
 //! `map/tram.rs`: у обоих свой стиль и свой зум-LOD, и пересобираются они по
@@ -68,7 +69,7 @@ pub use self::node_paint::CrossingMode;
 pub use self::raw::mesh_roads;
 pub use self::ribbons::push_ribbon;
 pub use self::shape::{ROAD_JOIN, RoadJoin, RoadStyle};
-use self::shape::{ROAD_RIBBON, RoadShape, RoadShapeOnMap};
+use self::shape::{ROAD_RIBBON, RoadShapeOnMap};
 pub(crate) use self::verges::paved_verge;
 pub use self::verges::{VergeLods, VergeZoomBucket};
 #[cfg(test)]
@@ -80,6 +81,7 @@ use crate::map::meshing::LaneFrame;
 use crate::map::meshing::MeshBuilder;
 #[cfg(test)]
 use crate::map::osm::model::RoadNodeKind;
+use crate::map::osm::model::RoadShape;
 use crate::map::osm::{MapData, RoadClass, RoadLine};
 use crate::map::surface::{self, LayerCost, LayerMaterials, LayerMesh, spawn_layers};
 #[cfg(test)]
@@ -461,7 +463,7 @@ pub fn rebuild_roads(
     map: Res<MapData>,
     existing: Query<Entity, With<RoadLayerTag>>,
 ) {
-    let skeleton = road_skeleton(&map, &style, &shape.0);
+    let skeleton = road_skeleton(&map, &style, &shape.shape());
     let build = build_roads_steps(&skeleton, &[*verge]);
     adopt_road_build(
         &mut commands,
@@ -534,7 +536,7 @@ pub fn show_road_steps(
         // строится зря (~1 с, раз на смену стиля) — как и слитая дверь
         // строила полный шаг зря; узкая дверь без общих фаз усложнила бы
         // `RoadCommon`
-        let skeleton = road_skeleton(&map, &style, &shape.0);
+        let skeleton = road_skeleton(&map, &style, &shape.shape());
         let build = build_roads_steps(&skeleton, &[VergeZoomBucket::at(step)]);
         adopt_road_build(
             &mut commands,

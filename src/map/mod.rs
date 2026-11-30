@@ -73,13 +73,11 @@ pub use self::osm::{TREE_DENSITY_MAX, TreeRowPlacement};
 // `ROAD_COLOR` наружу по той же причине: ряд машин витрины обязан стоять на
 // том же асфальте, что в городе
 pub use self::roads::{CrossingMode, ROAD_COLOR, RoadJoin, RoadStyle};
-// форма дорог: ресурс ручек формы (панель игры и витрины `roads`) и
-// глобаль ширины полосы, которую витрина ставит перед разбором сама
+// ручки формы дорог (панель игры и витрины `roads`) с их осевшей копией и
+// глобаль ширины полосы, которую витрина ставит перед разбором сама; сами
+// данные формы — модельные (`osm::model::RoadShape`)
 pub use self::roads::shape::{
-    CORNER_RADIUS_MAX, CORNER_RADIUS_MIN, CORNER_RADIUS_STEP, CURVE_TOLERANCE_MAX,
-    CURVE_TOLERANCE_MIN, CURVE_TOLERANCE_STEP, LANE_WIDTH_MAX, LANE_WIDTH_MIN, LANE_WIDTH_STEP,
-    MEDIAN_GAP_MAX, MEDIAN_GAP_MIN, MEDIAN_GAP_STEP, RoadShape, RoadShapeOnMap, TAPER_MAX,
-    TAPER_MIN, TAPER_STEP, lane_width, set_lane_width, settle_road_shape,
+    RoadShapeKnobs, RoadShapeOnMap, lane_width, set_lane_width, settle_road_shape,
 };
 // краска и колея: ресурс ручек Paint/Wear (панель игры и витрины `roads`), а
 // материал краски — витринам, которые поднимают материалы поверхностей сами
@@ -176,8 +174,8 @@ impl Plugin for MapPlugin {
             // она же и запускает пересборки
             .init_resource::<SunStyle>()
             .register_type::<SunStyle>()
-            .init_resource::<RoadShape>()
-            .register_type::<RoadShape>()
+            .init_resource::<RoadShapeKnobs>()
+            .register_type::<RoadShapeKnobs>()
             // ресурсы, которые настройки не трогают: поле до подсчёта посадки,
             // зум-ступени слоёв, кеш размещения машин
             .init_resource::<ConiferField>()

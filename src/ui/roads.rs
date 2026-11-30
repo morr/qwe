@@ -1,10 +1,11 @@
 //! Секция Roads: форма дорог и то, что на них стоит. Сверху — ползунки
-//! `RoadShape` (`map::roads::shape`): ширина полосы, длина клина между
+//! ручек формы (`RoadShapeKnobs`, `map::roads::shape`; сами данные —
+//! модельные `osm::model::RoadShape`): ширина полосы, длина клина между
 //! сечениями, допуск оси, зазор разделительной и радиус скругления бордюра;
 //! под ними — тумблер тротуаров (`RoadStyle`). Краска и износ ушли в свою
 //! секцию, Road paint (`ui/road_paint.rs`).
 //!
-//! Ползунки формы пишут `RoadShape` на каждом делении, но карта следует за
+//! Ползунки формы пишут `RoadShapeKnobs` на каждом делении, но карта следует за
 //! `RoadShapeOnMap` — копией, которая доезжает до неё после паузы
 //! (`shape::settle_road_shape`): пересборка осей, пар, узлов и ряда машин
 //! на каждое пройденное деление стоила бы сотни миллисекунд. Ширина полосы,
@@ -26,12 +27,12 @@
 use bevy::prelude::*;
 
 use crate::map::cars::{CAR_OCCUPANCY_MAX, CAR_OCCUPANCY_MIN, CAR_OCCUPANCY_STEP};
-use crate::map::{
+use crate::map::osm::model::{
     CORNER_RADIUS_MAX, CORNER_RADIUS_MIN, CORNER_RADIUS_STEP, CURVE_TOLERANCE_MAX,
-    CURVE_TOLERANCE_MIN, CURVE_TOLERANCE_STEP, CarStyle, LANE_WIDTH_MAX, LANE_WIDTH_MIN,
-    LANE_WIDTH_STEP, MEDIAN_GAP_MAX, MEDIAN_GAP_MIN, MEDIAN_GAP_STEP, RoadShape, RoadStyle,
-    TAPER_MAX, TAPER_MIN, TAPER_STEP, TramStyle,
+    CURVE_TOLERANCE_MIN, CURVE_TOLERANCE_STEP, LANE_WIDTH_MAX, LANE_WIDTH_MIN, LANE_WIDTH_STEP,
+    MEDIAN_GAP_MAX, MEDIAN_GAP_MIN, MEDIAN_GAP_STEP, TAPER_MAX, TAPER_MIN, TAPER_STEP,
 };
+use crate::map::{CarStyle, RoadShapeKnobs, RoadStyle, TramStyle};
 use crate::ui::knob::{AddKnobsExt, CycleBinding, SliderBinding, spawn_cycle_row, spawn_knob};
 use crate::ui::rows::{ROW_LEFT_PX, on_off};
 use crate::ui::shell::{SectionSlot, SettingsPanes, SettingsTab, spawn_section};
@@ -46,7 +47,7 @@ pub struct UiRoadStylePlugin;
 impl Plugin for UiRoadStylePlugin {
     fn build(&self, app: &mut App) {
         // подписи вслед за ресурсом — и на клик по кнопке, и на правку по BRP
-        app.add_knobs::<RoadShape>()
+        app.add_knobs::<RoadShapeKnobs>()
             .add_knobs::<RoadStyle>()
             .add_knobs::<TramStyle>()
             .add_knobs::<CarStyle>()
@@ -63,7 +64,7 @@ impl Plugin for UiRoadStylePlugin {
 fn build_roads_section(
     mut commands: Commands,
     panes: Res<SettingsPanes>,
-    shape: Res<RoadShape>,
+    shape: Res<RoadShapeKnobs>,
     style: Res<RoadStyle>,
     tram: Res<TramStyle>,
     cars: Res<CarStyle>,
@@ -127,10 +128,10 @@ fn build_roads_section(
     commands.entity(occupancy).insert(CarOccupancyRow);
 }
 
-/// Ползунки формы дорог — подпись и привязка к полю `RoadShape`. Одна таблица
-/// на панель игры и панель витрины `roads`: подбирать значения удобнее там,
-/// рядом с эталоном, и шкалы у двух панелей не должны разойтись.
-pub fn shape_knobs() -> [(&'static str, SliderBinding<RoadShape>); 5] {
+/// Ползунки формы дорог — подпись и привязка к полю ручек `RoadShapeKnobs`.
+/// Одна таблица на панель игры и панель витрины `roads`: подбирать значения
+/// удобнее там, рядом с эталоном, и шкалы у двух панелей не должны разойтись.
+pub fn shape_knobs() -> [(&'static str, SliderBinding<RoadShapeKnobs>); 5] {
     [
         (
             "Lane width",

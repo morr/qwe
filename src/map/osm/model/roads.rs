@@ -1,6 +1,6 @@
 //! Дорожный словарь модели: классы и значения `highway`, сама [`RoadLine`] с
-//! её тротуарным профилем, закон стоянки у бордюра и узловое сырьё этапов
-//! узла — [`RoadNode`] и [`RoadArea`].
+//! её тротуарным профилем, закон стоянки у бордюра, форма дорог
+//! ([`RoadShape`]) и узловое сырьё этапов узла — [`RoadNode`] и [`RoadArea`].
 
 use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -397,6 +397,85 @@ pub fn kerb_parking(road: &RoadLine, side: usize) -> KerbParking {
 /// узлы разметки из тех же узлов.
 pub fn is_row_participant(road: &RoadLine) -> bool {
     road.highway != Highway::Path
+}
+
+/// Ширина полосы улицы, м. Проезд уже на столько же, на сколько дефолтная
+/// улица шире его дефолта (3.3 против 3.0).
+pub const LANE_WIDTH_MIN: f32 = 2.75;
+pub const LANE_WIDTH_MAX: f32 = 3.75;
+pub const LANE_WIDTH_STEP: f32 = 0.05;
+pub const LANE_WIDTH_DEFAULT: f32 = 3.3;
+/// Длина клина на метр разницы ширин, м.
+pub const TAPER_MIN: f32 = 5.0;
+pub const TAPER_MAX: f32 = 20.0;
+pub const TAPER_STEP: f32 = 1.0;
+/// Насколько ось может уйти от точек OSM, м; `0` — ось как в OSM.
+pub const CURVE_TOLERANCE_MIN: f32 = 0.0;
+pub const CURVE_TOLERANCE_MAX: f32 = 5.0;
+pub const CURVE_TOLERANCE_STEP: f32 = 0.5;
+/// Зазор между половинами разделённой улицы, до которого между ними асфальт
+/// с двойной сплошной, м; шире — газон с бордюром.
+pub const MEDIAN_GAP_MIN: f32 = 1.0;
+pub const MEDIAN_GAP_MAX: f32 = 6.0;
+pub const MEDIAN_GAP_STEP: f32 = 0.5;
+/// Множитель таблицы радиусов бордюра по классам (`roads/corners.rs`).
+pub const CORNER_RADIUS_MIN: f32 = 0.5;
+pub const CORNER_RADIUS_MAX: f32 = 2.0;
+pub const CORNER_RADIUS_STEP: f32 = 0.1;
+
+/// Форма дорог — то, что двигает геометрию, а не краску: ширина полосы,
+/// длина клина между сечениями, допуск оси, зазор разделительной и радиус
+/// скругления бордюра.
+///
+/// Данные, а не ресурс, и их читают обе половины карты: разбор — ширину
+/// полосы (ширина дороги идёт из сечения, а по ширине двигаются дома, дворы
+/// и стоянки), рисование — все пять чисел (оси, пары, узлы, скругления и
+/// ряд машин). Ползунки панели — не здесь: игра держит свой ресурс настроек
+/// и превращает его в эту структуру. Значения вне шкалы (старый
+/// `settings.toml`, BRP) обрезаются на чтении — геттерами.
+#[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
+pub struct RoadShape {
+    pub lane_width: f32,
+    pub taper: f32,
+    pub curve_tolerance: f32,
+    pub median_gap: f32,
+    pub corner_radius: f32,
+}
+
+impl Default for RoadShape {
+    fn default() -> Self {
+        Self {
+            lane_width: LANE_WIDTH_DEFAULT,
+            taper: 10.0,
+            curve_tolerance: 3.0,
+            median_gap: 3.0,
+            corner_radius: 1.0,
+        }
+    }
+}
+
+impl RoadShape {
+    pub fn lane_width(&self) -> f32 {
+        self.lane_width.clamp(LANE_WIDTH_MIN, LANE_WIDTH_MAX)
+    }
+
+    pub fn taper(&self) -> f32 {
+        self.taper.clamp(TAPER_MIN, TAPER_MAX)
+    }
+
+    pub fn curve_tolerance(&self) -> f32 {
+        self.curve_tolerance
+            .clamp(CURVE_TOLERANCE_MIN, CURVE_TOLERANCE_MAX)
+    }
+
+    pub fn median_gap(&self) -> f32 {
+        self.median_gap.clamp(MEDIAN_GAP_MIN, MEDIAN_GAP_MAX)
+    }
+
+    pub fn corner_radius(&self) -> f32 {
+        self.corner_radius
+            .clamp(CORNER_RADIUS_MIN, CORNER_RADIUS_MAX)
+    }
 }
 
 /// Доля ширины улицы на тротуар с каждой стороны и её пределы, м: у

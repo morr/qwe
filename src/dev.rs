@@ -245,7 +245,7 @@ fn on_probe_layers(
     // они рассыпаются в сущности (куски — уже слои живого мира выше).
     let layout = ParkingLayout::new(&map);
     let (surfaces, _) = mesh_surfaces(&map, &layout);
-    let (roads, _) = mesh_roads(&map, *road_style, road_shape.0, *verge_bucket);
+    let (roads, _) = mesh_roads(&map, *road_style, road_shape.shape(), *verge_bucket);
     let (rails, _) = mesh_rails(*rail_bucket, &map.rails);
     let (fences, _) = mesh_fences(*fence_bucket, &map.fences, &map.roads);
     let (buildings, _) =

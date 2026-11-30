@@ -4,7 +4,8 @@
 
 use super::network::RoadNetwork;
 use super::paint;
-use super::{RoadReport, RoadShape, RoadStyle, VergeZoomBucket, mesh_roads};
+use super::{RoadReport, RoadStyle, VergeZoomBucket, mesh_roads};
+use crate::map::osm::model::RoadShape;
 use crate::map::osm::parse::lots::GROUND_MIN_AREA;
 use crate::map::osm::{AreaKind, LotKind, MapData, RoadClass, RoadLine, fixture};
 use crate::map::surface::LayerMesh;

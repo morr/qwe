@@ -34,13 +34,14 @@ use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 
 use crate::map::SunOnMap;
 use crate::map::meshing::MeshBuilder;
+use crate::map::osm::model::RoadShape;
 use crate::map::osm::parse::{DrawBuildout, RawOsm};
 use crate::map::osm::{MapData, RoadLine, TrafficSide};
 use crate::map::parallel::{self, in_parallel};
 use crate::map::parking::ParkingLayout;
 use crate::map::roads::network::{RoadNetwork, RoadNodes};
 use crate::map::roads::pockets::{self, KerbLots};
-use crate::map::roads::shape::{RoadShape, RoadShapeOnMap};
+use crate::map::roads::shape::RoadShapeOnMap;
 use crate::map::roads::tapers::Tapers;
 use crate::map::roads::{Drawn, axis};
 use crate::map::shadow;
@@ -283,7 +284,7 @@ pub(crate) fn rebuild_cars(
 ) {
     // снятый слой не расставляет ничего — ни каркаса, ни разрывов
     let placed = if shown_detail(*bucket, *style, map.knobs.raw).is_some() {
-        placement.refresh(*style, road_shape.0, &map, &layout)
+        placement.refresh(*style, road_shape.shape(), &map, &layout)
     } else {
         false
     };

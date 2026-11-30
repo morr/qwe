@@ -1,14 +1,17 @@
-//! Форма дорог — то, что двигает геометрию, а не краску: ширина полосы,
-//! длина клина между сечениями, допуск оси, зазор разделительной и радиус
-//! скругления бордюра.
+//! Ручки формы дорог — того, что двигает геометрию, а не краску: ширина
+//! полосы, длина клина между сечениями, допуск оси, зазор разделительной и
+//! радиус скругления бордюра. Сами числа — данные модели ([`RoadShape`],
+//! `osm::model`), их читают разбор и рисование; здесь — ресурс ползунков и
+//! то, как его значения доезжают до карты.
 //!
 //! Свой ресурс, а не поля [`RoadStyle`]: три цены
 //! пересборки — три ресурса. `RoadPaintStyle` — юниформы, протяжка не стоит
 //! ничего; `RoadStyle` — тумблеры слоёв, одна пересборка на клик; здесь —
 //! ползунки, у которых каждое деление пересобирало бы оси, пары, узлы и ряд
-//! машин всего города. Поэтому карта следует не за [`RoadShape`], а за
-//! [`RoadShapeOnMap`] — копией, которая доезжает до карты после паузы
-//! ([`settle_road_shape`]), тем же приёмом, что `SunStyle` → `SunOnMap`.
+//! машин всего города. Поэтому карта следует не за ручками
+//! ([`RoadShapeKnobs`]), а за [`RoadShapeOnMap`] — копией, которая доезжает
+//! до карты после паузы ([`settle_road_shape`]), тем же приёмом, что
+//! `SunStyle` → `SunOnMap`.
 //!
 //! **Ширина полосы — особая**: её читает разбор (`network::sections` —
 //! ширина дороги из сечения, а по ширине двигаются дома, дворы и стоянки), так
@@ -29,40 +32,19 @@ use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 use super::node_paint::CrossingMode;
 use crate::map::meshing::{RibbonCap, RibbonJoin};
 use crate::map::osm::MapData;
-
-/// Ширина полосы улицы, м. Проезд уже на столько же, на сколько дефолтная
-/// улица шире его дефолта (3.3 против 3.0).
-pub const LANE_WIDTH_MIN: f32 = 2.75;
-pub const LANE_WIDTH_MAX: f32 = 3.75;
-pub const LANE_WIDTH_STEP: f32 = 0.05;
-pub const LANE_WIDTH_DEFAULT: f32 = 3.3;
-/// Длина клина на метр разницы ширин, м.
-pub const TAPER_MIN: f32 = 5.0;
-pub const TAPER_MAX: f32 = 20.0;
-pub const TAPER_STEP: f32 = 1.0;
-/// Насколько ось может уйти от точек OSM, м; `0` — ось как в OSM.
-pub const CURVE_TOLERANCE_MIN: f32 = 0.0;
-pub const CURVE_TOLERANCE_MAX: f32 = 5.0;
-pub const CURVE_TOLERANCE_STEP: f32 = 0.5;
-/// Зазор между половинами разделённой улицы, до которого между ними асфальт
-/// с двойной сплошной, м; шире — газон с бордюром.
-pub const MEDIAN_GAP_MIN: f32 = 1.0;
-pub const MEDIAN_GAP_MAX: f32 = 6.0;
-pub const MEDIAN_GAP_STEP: f32 = 0.5;
-/// Множитель таблицы радиусов бордюра по классам (`roads/corners.rs`).
-pub const CORNER_RADIUS_MIN: f32 = 0.5;
-pub const CORNER_RADIUS_MAX: f32 = 2.0;
-pub const CORNER_RADIUS_STEP: f32 = 0.1;
+use crate::map::osm::model::{LANE_WIDTH_DEFAULT, LANE_WIDTH_MAX, LANE_WIDTH_MIN, RoadShape};
 
 /// Сколько ползунок должен простоять, чтобы форма доехала до карты, с.
 const SHAPE_SETTLE: f32 = 0.35;
 
-/// Форма дорог; панель Roads и BRP, сохраняется между запусками. Значения
-/// вне шкалы (старый `settings.toml`, BRP) обрезаются на чтении.
+/// Ручки формы дорог; панель Roads и BRP, сохраняются между запусками. Пять
+/// полей — те же, что у [`RoadShape`]: это он с ролями ресурса настроек, в
+/// него ручки и превращаются. Значения вне шкалы (старый `settings.toml`,
+/// BRP) обрезаются уже там, на чтении.
 #[derive(Resource, Reflect, SettingsGroup, Clone, Copy, PartialEq, Debug)]
 #[reflect(Resource, SettingsGroup, Default)]
 #[settings_group(group = "road_shape")]
-pub struct RoadShape {
+pub struct RoadShapeKnobs {
     pub lane_width: f32,
     pub taper: f32,
     pub curve_tolerance: f32,
@@ -70,72 +52,74 @@ pub struct RoadShape {
     pub corner_radius: f32,
 }
 
-impl Default for RoadShape {
+impl Default for RoadShapeKnobs {
     fn default() -> Self {
+        RoadShape::default().into()
+    }
+}
+
+impl From<RoadShapeKnobs> for RoadShape {
+    fn from(knobs: RoadShapeKnobs) -> Self {
         Self {
-            lane_width: LANE_WIDTH_DEFAULT,
-            taper: 10.0,
-            curve_tolerance: 3.0,
-            median_gap: 3.0,
-            corner_radius: 1.0,
+            lane_width: knobs.lane_width,
+            taper: knobs.taper,
+            curve_tolerance: knobs.curve_tolerance,
+            median_gap: knobs.median_gap,
+            corner_radius: knobs.corner_radius,
         }
     }
 }
 
-impl RoadShape {
-    pub fn lane_width(&self) -> f32 {
-        self.lane_width.clamp(LANE_WIDTH_MIN, LANE_WIDTH_MAX)
-    }
-
-    pub fn taper(&self) -> f32 {
-        self.taper.clamp(TAPER_MIN, TAPER_MAX)
-    }
-
-    pub fn curve_tolerance(&self) -> f32 {
-        self.curve_tolerance
-            .clamp(CURVE_TOLERANCE_MIN, CURVE_TOLERANCE_MAX)
-    }
-
-    pub fn median_gap(&self) -> f32 {
-        self.median_gap.clamp(MEDIAN_GAP_MIN, MEDIAN_GAP_MAX)
-    }
-
-    pub fn corner_radius(&self) -> f32 {
-        self.corner_radius
-            .clamp(CORNER_RADIUS_MIN, CORNER_RADIUS_MAX)
+impl From<RoadShape> for RoadShapeKnobs {
+    fn from(shape: RoadShape) -> Self {
+        Self {
+            lane_width: shape.lane_width,
+            taper: shape.taper,
+            curve_tolerance: shape.curve_tolerance,
+            median_gap: shape.median_gap,
+            corner_radius: shape.corner_radius,
+        }
     }
 }
 
-/// Форма, с которой карта **уже собрана**: за ней следуют пересборки дорог и
-/// машин (`rebuilds_on`), а не за ползунком.
+/// Форма, с которой карта **уже собрана**: осевшие ручки, за ними следуют
+/// пересборки дорог и машин (`rebuilds_on`), а не за ползунком. Данные для
+/// сборки — [`Self::shape`].
 #[derive(Resource, Reflect, Clone, Copy, PartialEq, Debug, Default)]
 #[reflect(Resource, Default)]
-pub struct RoadShapeOnMap(pub RoadShape);
+pub struct RoadShapeOnMap(pub RoadShapeKnobs);
 
-/// Стартовая форма: настройки лежат на `RoadShape` ещё до первого
-/// расписания, и карта собирается с ними.
-pub fn seed_road_shape(shape: Res<RoadShape>, mut on_map: ResMut<RoadShapeOnMap>) {
-    on_map.set_if_neq(RoadShapeOnMap(*shape));
+impl RoadShapeOnMap {
+    /// Осевшие ручки данными модели — со значениями, обрезанными по шкале.
+    pub fn shape(&self) -> RoadShape {
+        self.0.into()
+    }
+}
+
+/// Стартовая форма: настройки лежат на ручках ещё до первого расписания, и
+/// карта собирается с ними.
+pub fn seed_road_shape(knobs: Res<RoadShapeKnobs>, mut on_map: ResMut<RoadShapeOnMap>) {
+    on_map.set_if_neq(RoadShapeOnMap(*knobs));
 }
 
 /// Оседание ползунка: форма доезжает до карты, когда его перестали тянуть.
 pub fn settle_road_shape(
-    shape: Res<RoadShape>,
+    knobs: Res<RoadShapeKnobs>,
     mut on_map: ResMut<RoadShapeOnMap>,
     time: Res<Time<Real>>,
     mut idle: Local<f32>,
 ) {
-    if on_map.0 == *shape {
+    if on_map.0 == *knobs {
         *idle = 0.0;
         return;
     }
-    if shape.is_changed() {
+    if knobs.is_changed() {
         *idle = 0.0;
     } else {
         *idle += time.delta_secs();
     }
     if *idle >= SHAPE_SETTLE {
-        on_map.0 = *shape;
+        on_map.0 = *knobs;
     }
 }
 
@@ -260,28 +244,17 @@ impl Default for RoadStyle {
 mod tests {
     use super::*;
 
-    #[test]
-    fn a_value_off_the_scale_is_clamped_on_the_read() {
-        let shape = RoadShape {
-            lane_width: 9.0,
-            curve_tolerance: -1.0,
-            ..default()
-        };
-        assert_eq!(shape.lane_width(), LANE_WIDTH_MAX);
-        assert_eq!(shape.curve_tolerance(), CURVE_TOLERANCE_MIN);
-    }
-
     /// Ползунок доезжает до карты не сразу: пока его тянут, `RoadShapeOnMap`
     /// стоит на месте, и пересборка не заказана.
     #[test]
     fn the_slider_settles_into_the_map_only_after_a_pause() {
         let mut app = App::new();
-        app.init_resource::<RoadShape>()
+        app.init_resource::<RoadShapeKnobs>()
             .init_resource::<RoadShapeOnMap>()
             .init_resource::<Time<Real>>()
             .add_systems(Update, settle_road_shape);
         app.update();
-        app.world_mut().resource_mut::<RoadShape>().taper = 15.0;
+        app.world_mut().resource_mut::<RoadShapeKnobs>().taper = 15.0;
         app.update();
         assert_eq!(app.world().resource::<RoadShapeOnMap>().0.taper, 10.0);
         let step = std::time::Duration::from_secs_f32(SHAPE_SETTLE / 2.0);

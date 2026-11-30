@@ -288,7 +288,7 @@ fn parse_knobs_diverged(
 ) -> bool {
     let Some(map) = map else { return false };
     let parsed_with = ParseKnobs {
-        lane_width: shape.map_or(map.knobs.lane_width, |shape| shape.0.lane_width()),
+        lane_width: shape.map_or(map.knobs.lane_width, |shape| shape.shape().lane_width()),
         navtile: navtile.map_or(map.knobs.navtile, |navtile| navtile.size()),
         raw: raw.as_deref().copied().unwrap_or(map.knobs.raw),
     };
@@ -319,7 +319,7 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
     use super::*;
-    use crate::map::RoadShape;
+    use crate::map::RoadShapeKnobs;
 
     /// Спрашивает условие перезагрузки о мире, разобранном с шириной полосы
     /// по умолчанию, при осевшей ручке `lane_width`.
@@ -327,7 +327,7 @@ mod tests {
         let mut world = World::new();
         world.insert_resource(MapData::default());
         if let Some(lane_width) = settled {
-            world.insert_resource(RoadShapeOnMap(RoadShape {
+            world.insert_resource(RoadShapeOnMap(RoadShapeKnobs {
                 lane_width,
                 ..default()
             }));
@@ -337,7 +337,7 @@ mod tests {
 
     #[test]
     fn a_settled_lane_width_off_the_parsed_one_reloads_the_world() {
-        let default = RoadShape::default().lane_width;
+        let default = RoadShapeKnobs::default().lane_width;
         assert!(!moved(Some(default)));
         assert!(moved(Some(default + 0.2)));
         // сцена без `MapPlugin` — ручки нет, перезагружать нечего
@@ -353,18 +353,18 @@ mod tests {
             let mut map = MapData::default();
             map.knobs.lane_width = lane_width;
             world.insert_resource(map);
-            world.insert_resource(RoadShapeOnMap(RoadShape {
+            world.insert_resource(RoadShapeOnMap(RoadShapeKnobs {
                 lane_width: settled,
                 ..default()
             }));
             world.run_system_once(parse_knobs_diverged).unwrap()
         };
-        let default = RoadShape::default().lane_width;
+        let default = RoadShapeKnobs::default().lane_width;
         assert!(!parsed(3.5, 3.5));
         assert!(parsed(3.5, default));
         // мира ещё нет (карта не вставлена) — сравнивать не с чем
         let mut world = World::new();
-        world.insert_resource(RoadShapeOnMap(RoadShape::default()));
+        world.insert_resource(RoadShapeOnMap::default());
         assert!(!world.run_system_once(parse_knobs_diverged).unwrap());
     }
 

@@ -7,6 +7,7 @@ use crate::map::meshing::MeshBuilder;
 use crate::map::meshing::distance_to_path;
 use crate::map::osm::fixture;
 use crate::map::osm::fixture::{rail, street};
+use crate::map::osm::model::RoadShape;
 use crate::map::osm::model::{RailKind, RailLine, SidewalkSide};
 use crate::map::osm::{Highway, MapData, RoadLine};
 use crate::map::roads::Axis;
@@ -15,7 +16,6 @@ use crate::map::roads::SIDEWALK_COLOR;
 use crate::map::roads::fixtures::{divided_avenue, ground_with_roads, layer, with_network};
 use crate::map::roads::network::{RoadNetwork, RoadNodes};
 use crate::map::roads::ribbons::push_sidewalk;
-use crate::map::roads::shape::RoadShape;
 use crate::map::roads::tapers::{TAPER_PER_METER, Tapers};
 use crate::map::roads::{RoadStyle, VergeZoomBucket, mesh_roads};
 

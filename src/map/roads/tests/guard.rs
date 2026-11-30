@@ -13,7 +13,7 @@ fn guard_yard() -> App {
     app.init_resource::<City>()
         .init_resource::<NavtileBase>()
         .insert_resource(MapData::default())
-        .insert_resource(RoadShapeOnMap(RoadShape::default()))
+        .insert_resource(RoadShapeOnMap::default())
         .init_resource::<RebuildRan>();
     app.add_systems(
         Update,

@@ -36,7 +36,8 @@
 //! экономить тут нечего.
 //!
 //! Пример не трогает конфиг игры: ни `PrefsPlugin`, ни `MapPlugin` — `City`,
-//! `RoadStyle` и `RoadShape` здесь обычные ресурсы с игровыми дефолтами.
+//! `RoadStyle` и ручки формы `RoadShapeKnobs` здесь обычные ресурсы с игровыми
+//! дефолтами.
 //! Ползунки формы доезжают до примеров после паузы (`settle_road_shape`), как
 //! в игре; осевшая ширина полосы уходит в разбор аргументом (`ParseKnobs`),
 //! так что пример с другой шириной разобран заново, а не растянут.
@@ -127,9 +128,9 @@ use qwe::map::trees::{
 };
 use qwe::map::{
     BuildingHeightMode, DrawnPieces, FenceZoomBucket, GROUND_COLOR, MeshBuilder, PaintMaterial,
-    ParkingLayout, RailZoomBucket, RoadBuild, RoadPaintStyle, RoadShape, RoadShapeOnMap, RoadStyle,
-    RoofStyle, SunOnMap, SurfaceStyle, TramStyle, TramZoomBucket, VergeZoomBucket, apply_sun,
-    build_roads, mesh_fences, mesh_map_cars, mesh_rails, mesh_surfaces, mesh_tram,
+    ParkingLayout, RailZoomBucket, RoadBuild, RoadPaintStyle, RoadShapeKnobs, RoadShapeOnMap,
+    RoadStyle, RoofStyle, SunOnMap, SurfaceStyle, TramStyle, TramZoomBucket, VergeZoomBucket,
+    apply_sun, build_roads, mesh_fences, mesh_map_cars, mesh_rails, mesh_surfaces, mesh_tram,
     mesh_tree_row_band, set_lane_width, settle_road_shape, spawn_road_meshes, spawn_road_paint,
 };
 use qwe::ui::knob::AddKnobsExt;
@@ -350,7 +351,7 @@ fn main() {
     .add_plugins((InspectPlugin, DevPlugin, UiInspectorPlugin::standalone()))
     .insert_resource(start_city())
     .init_resource::<RoadStyle>()
-    .init_resource::<RoadShape>()
+    .init_resource::<RoadShapeKnobs>()
     .init_resource::<RoadShapeOnMap>()
     .init_resource::<RoadPaintStyle>()
     .init_resource::<RoofStyle>()
@@ -368,7 +369,7 @@ fn main() {
     .insert_resource(start_raw())
     // подписи строк стиля ведёт кит — по разу на ресурс, как в игре
     .add_knobs::<RoadStyle>()
-    .add_knobs::<RoadShape>()
+    .add_knobs::<RoadShapeKnobs>()
     .add_knobs::<RoadPaintStyle>()
     .add_knobs::<Overlays>()
     .add_knobs::<RawOsm>()
@@ -753,7 +754,7 @@ fn load_reference(path: &std::path::Path) -> Option<Image> {
 /// примеров получает её аргументом (`ParseKnobs`) из той же осевшей ручки, и
 /// `reload` по этой же правке соберёт их заново.
 fn apply_lane_width(shape: Res<RoadShapeOnMap>) {
-    set_lane_width(shape.0.lane_width());
+    set_lane_width(shape.shape().lane_width());
 }
 
 /// Следующий пример очереди: срез OSM → игровой `parse` → игровые `mesh_*`
@@ -783,7 +784,7 @@ fn build_next(
     // ширина полосы — осевшей ручки, как у игры; навтайл витрина не
     // переключает, двери она не рисует; сырой OSM — строки `Raw OSM`
     let knobs = ParseKnobs {
-        lane_width: road_shape.0.lane_width(),
+        lane_width: road_shape.shape().lane_width(),
         raw: *raw,
         ..ParseKnobs::default()
     };
@@ -823,7 +824,7 @@ fn build_next(
         ruts,
         tram: tram_tracks,
         pieces: road_pieces,
-    } = build_roads(&map, *road_style, road_shape.0, verge);
+    } = build_roads(&map, *road_style, road_shape.shape(), verge);
     // отрисованные куски — ресурсом: семантический индекс витрины отвечает
     // ими так же, как в игре
     commands.insert_resource(DrawnPieces(road_pieces));
@@ -856,7 +857,7 @@ fn build_next(
                 "1" => None,
                 other => other.parse::<f32>().ok(),
             });
-        let (cars, _) = mesh_map_cars(&map, &road_shape.0, &layout, occupancy);
+        let (cars, _) = mesh_map_cars(&map, &road_shape.shape(), &layout, occupancy);
         spawn_layers(
             &mut commands,
             &mut meshes,
@@ -882,7 +883,7 @@ fn build_next(
             &materials.layers,
             clip(vec![qwe::map::mesh_rut_overlay(
                 &ruts,
-                road_shape.0.lane_width(),
+                road_shape.shape().lane_width(),
             )]),
             SampleLayer,
         );
@@ -1082,7 +1083,7 @@ fn sync_current_map(
         return;
     };
     let knobs = ParseKnobs {
-        lane_width: road_shape.0.lane_width(),
+        lane_width: road_shape.shape().lane_width(),
         raw: *raw,
         ..ParseKnobs::default()
     };

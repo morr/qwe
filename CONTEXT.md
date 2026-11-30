@@ -204,7 +204,8 @@ Summary; the mechanism — **world-lifecycle skill** (states and the warmup hold
   `AppState::Loading`; the scene is torn down, the new extract downloaded and parsed, the
   same navmesh refilled, the camera reset. Gated on `in_state(Playing)`: restarting a load
   on top of a running one would put two threads into one navmesh. A settled new navtile
-  size or **lane width** (`RoadShape`) reloads the same way, same city, camera kept.
+  size or **lane width** (the `RoadShapeKnobs` slider) reloads the same way, same city,
+  camera kept.
 - **`DespawnOnExit(AppState::Playing)`** — the *only* thing that clears the old city. Every
   world entity must carry it; the rule and the list of spawn sites live in **CLAUDE.md**
   ("World entities"), and `loading.rs::warn_leftover_world_entities` warns when something
@@ -913,8 +914,11 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   and **solid**, and the **row** (`pockets::RowBreaks`). Wider fills are pushed after
   narrower ones, and a junction's **leading road** after all of its arms.
 - **Style resources** — each is BRP-writable, persisted, and a change rebuilds only its
-  own layers from the unchanged `MapData`: **RoadStyle**, **RoadShape** (`map/roads/shape.rs`,
-  ranges beside it, clamped on read; the map follows **RoadShapeOnMap**, the copy that
+  own layers from the unchanged `MapData`: **RoadStyle**, the road shape — its data is
+  **RoadShape** (the OSM model's, `map/osm/model/roads.rs`: the five numbers, their ranges
+  beside it, clamped on read), its sliders are **RoadShapeKnobs** (`map/roads/shape.rs`,
+  the settings resource that turns into the data by `From`); the map follows
+  **RoadShapeOnMap**, the settled copy of the sliders that
   settles 0.35 s after the last slider step; **a settled new lane width is a world
   reload** — the parse reads it). **Any smoothing works on a *copy*** — `RoadLine::points`
   are load-bearing for navmesh, arches, planting and entrances. Then

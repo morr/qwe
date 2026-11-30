@@ -24,15 +24,14 @@ use super::drawn::{Axis, Drawn};
 use super::junctions::{self, MarkingBreaks, node_key};
 use super::network::RoadNodes;
 use super::node_paint::ZEBRA_LENGTH;
-use super::shape::RoadShape;
 use super::tapers::{self, Tapers};
 use super::{ROAD_COLOR, SIDEWALK_COLOR, is_carriageway};
 use crate::map::along::{arclengths, nearest_on_path, place_on_path};
 use crate::map::grid::Grid;
 use crate::map::meshing::{Break, MeshBuilder, miter_offsets};
 use crate::map::osm::model::{
-    KerbParking, distance_to_area, is_row_participant, kerb_parking, parkable, polyline_length,
-    ring_bounds,
+    KerbParking, RoadShape, distance_to_area, is_row_participant, kerb_parking, parkable,
+    polyline_length, ring_bounds,
 };
 use crate::map::osm::{MapData, PolyArea, RoadLine, RoadNode, RoadNodeKind, TrafficSide};
 use crate::map::seed::{Lcg, seed_from_point};

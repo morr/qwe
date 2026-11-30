@@ -14,13 +14,13 @@ use super::node_paint::CrossingMode;
 use super::paint::Station;
 use super::raw::mesh_raw_roads;
 use super::ruts::RutLines;
-use super::shape::RoadShape;
 use super::tram_lay::TramTracks;
 use super::turns::Turns;
 use super::{
     RoadReport, RoadStyle, VergeZoomBucket, corners, gores, junctions, node_paint, paint, turns,
 };
 use crate::map::osm::MapData;
+use crate::map::osm::model::RoadShape;
 use crate::map::osm::parse::DrawBuildout;
 use crate::map::parallel::in_parallel_owned;
 use crate::map::surface::LayerMesh;

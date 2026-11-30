@@ -121,10 +121,11 @@ place to look at a road-network defect end to end:
   headless Chrome gets a `limited` stub) is in the docs of
   `examples/demos/roads/samples.rs`.
 - The panel mirrors the game's (`examples/demos/roads/panel.rs`): the city select (the
-  game's own `qwe::ui::spawn_city_select`), a **Roads** header (the five `RoadShape`
+  game's own `qwe::ui::spawn_city_select`), a **Roads** header (the five `RoadShapeKnobs`
   sliders + Sidewalks), a **Road paint** header (Markings, Paint, Crossings, Stop lines,
   Arrows, Wear, Turn wear) and four data rows — `Network`, `Ruts`, `Contours`, `Raw OSM`;
-  a change rebuilds every sample. The gallery settles `RoadShape`
+  a change rebuilds every sample. The gallery settles the knobs (`RoadShapeKnobs` →
+  `RoadShapeOnMap`)
   like the game, hands the settled lane width to `parse_response` in `ParseKnobs` and sets
   the paint's lane-width global (`apply_lane_width`) before re-parsing its samples.
   `ROADS_SHOT=path.png` takes a frame and exits — counting the shared

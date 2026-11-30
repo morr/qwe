@@ -51,7 +51,7 @@ use crate::navigation::{Navmesh, PolymeshBuild, snap_portal_position};
 pub struct StyleSnapshot {
     pub height_mode: BuildingHeightMode,
     pub road_style: RoadStyle,
-    pub road_shape: crate::map::RoadShape,
+    pub road_shape: crate::map::osm::model::RoadShape,
     pub trees: TreeStyle,
     pub tree_rows: TreeRowStyle,
     pub noise: ConiferNoiseStyle,
@@ -490,7 +490,7 @@ mod tests {
         StyleSnapshot {
             height_mode: BuildingHeightMode::default(),
             road_style: RoadStyle::default(),
-            road_shape: crate::map::RoadShape::default(),
+            road_shape: crate::map::osm::model::RoadShape::default(),
             trees: TreeStyle::default(),
             tree_rows: TreeRowStyle::default(),
             noise: ConiferNoiseStyle::default(),

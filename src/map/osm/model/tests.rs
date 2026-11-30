@@ -265,6 +265,25 @@ fn only_a_street_on_the_ground_is_parkable_and_every_driven_road_breaks_the_row(
     }
 }
 
+/// Форма дороги обрезается по шкале на чтении: ручка (старый `settings.toml`,
+/// BRP) может принести всё что угодно, а разбор и рисование получают число из
+/// диапазона — геттером, а не полем.
+#[test]
+fn a_value_off_the_scale_is_clamped_on_the_read() {
+    let shape = RoadShape {
+        lane_width: 9.0,
+        curve_tolerance: -1.0,
+        ..default()
+    };
+    assert_eq!(shape.lane_width(), LANE_WIDTH_MAX);
+    assert_eq!(shape.curve_tolerance(), CURVE_TOLERANCE_MIN);
+    let at_default = RoadShape::default();
+    assert_eq!(at_default.lane_width(), LANE_WIDTH_DEFAULT);
+    assert_eq!(at_default.taper(), 10.0);
+    assert_eq!(at_default.median_gap(), 3.0);
+    assert_eq!(at_default.corner_radius(), 1.0);
+}
+
 /// Таблица решётки предикатов пути — [`RailLine::is_ground_track`] и
 /// [`RailLine::is_track_bridge`] — по носителям признаков. Трамвай не то и не
 /// другое при любом `bridge`: он живёт на проезжей части улицы, и на мосту

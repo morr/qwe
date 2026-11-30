@@ -43,11 +43,10 @@ use super::merges;
 use super::network::pairs::{Pairs, pairable};
 use super::network::{self, RoadNetwork, RoadNodes, StreetWay};
 use super::rings::{self, Rings};
-use super::shape::RoadShape;
 use super::tapers::Tapers;
 use crate::map::along::{nearest_on_path, simplify};
 use crate::map::meshing::arc_steps;
-use crate::map::osm::model::RailLine;
+use crate::map::osm::model::{RailLine, RoadShape};
 use crate::map::osm::{RoadClass, RoadLine};
 use crate::map::smooth::Smoothing;
 

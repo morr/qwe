@@ -63,8 +63,9 @@ use bevy::sprite_render::AlphaMode2d;
 use bevy::window::PrimaryWindow;
 use qwe::camera::{hovering_ui, zoom_to_cursor};
 use qwe::map::cars::{cars_mesh, drawn_axes};
+use qwe::map::osm::model::RoadShape;
 use qwe::map::osm::{RoadLine, TrafficSide};
-use qwe::map::{CarStyle, GROUND_COLOR, MeshBuilder, ROAD_COLOR, RibbonCap, RibbonJoin, RoadShape};
+use qwe::map::{CarStyle, GROUND_COLOR, MeshBuilder, ROAD_COLOR, RibbonCap, RibbonJoin};
 use qwe::ui::knob::AddKnobsExt;
 use qwe::ui::{PANEL_WIDTH_PX, UI_SCREEN_EDGE_PX_OFFSET};
 

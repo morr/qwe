@@ -35,7 +35,7 @@ use bevy::shader::Shader;
 use bevy::state::app::StatesPlugin;
 use qwe::camera::SavedCameraView;
 use qwe::map::sun::{SunOnMap, SunStyle};
-use qwe::map::{RoadShape, RoadShapeOnMap};
+use qwe::map::{RoadShapeKnobs, RoadShapeOnMap};
 use qwe::prefs::{SavePrefs, TrackedPrefs};
 use qwe::{
     camera, city, demon, determinism, dev, diagnostics, frame_phases, human, loading, map,
@@ -100,13 +100,13 @@ fn every_registered_settings_group_is_tracked() {
     // Осознанные не-отслеживаемые группы: у каждой запись запускает другой
     // ресурс, и отслеживать саму группу — значит будить запись не вовремя.
     // `SavedCameraView` меняется каждый кадр протяжки камеры — пишет его
-    // дебаунс `camera::track_camera_view`; `SunStyle` и `RoadShape` —
+    // дебаунс `camera::track_camera_view`; `SunStyle` и ручки формы `RoadShapeKnobs` —
     // пишут на каждом пройденном делении ползунка, в файл уезжают через
     // оседание, отслеживается их осевшая копия (`SunOnMap`/`RoadShapeOnMap`).
     const UNTRACKED: [TypeId; 3] = [
         TypeId::of::<SavedCameraView>(),
         TypeId::of::<SunStyle>(),
-        TypeId::of::<RoadShape>(),
+        TypeId::of::<RoadShapeKnobs>(),
     ];
 
     let mut untracked = Vec::new();

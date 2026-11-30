@@ -457,7 +457,7 @@ by hand would hand out uncommitted spawns, treat it read-only), `HumanStyle`,
 `BuildingHeightMode`, `TreeStyle` (its `.shape` field is the `TreeShape` enum — the
 type is registered for the `res set TreeStyle .shape` deserialization but is not itself
 a resource), `TreeRowStyle`, `ConiferNoiseStyle`,
-`RoadStyle`, `RoadShape` / `RoadShapeOnMap` (a write to `RoadShape` reaches the map
+`RoadStyle`, `RoadShapeKnobs` / `RoadShapeOnMap` (a write to `RoadShapeKnobs` reaches the map
 through `RoadShapeOnMap` after 0.35 s of quiet — `settle_road_shape`; `.lane_width`
 reloads the world), `RoadPaintStyle` (uniforms — nothing rebuilds), `CarStyle`,
 `TramStyle`, `IndustryStyle`, `SurfaceStyle`,
@@ -532,7 +532,7 @@ $b res set TreeRowStyle .enabled false            # …аллеи (панель 
 $b res set PathfindingAlgorithm . '"Hpa"'
 $b res set RoadStyle .sidewalks false             # тротуары / разметка улиц
 $b res set RoadStyle .markings false
-$b res set RoadShape .taper 20                    # форма дорог (5..20): до карты доезжает через RoadShapeOnMap
+$b res set RoadShapeKnobs .taper 20               # форма дорог (5..20): до карты доезжает через RoadShapeOnMap
 $b res set RoadPaintStyle .paint 0.5              # краска 0..1 — юниформ, без пересборки
 $b res set CarStyle .visible false                # слой припаркованных машин
 $b res set CarStyle .occupancy 1.0                # …и доля занятых мест, 0..1

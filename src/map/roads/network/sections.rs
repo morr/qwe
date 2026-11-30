@@ -36,7 +36,7 @@ use crate::map::shapes::is_ring;
 
 /// Насколько полоса дворового проезда уже полосы улицы, м: 3.0 против 3.3.
 /// Ширина полосы улицы — одна на весь город, ручка `Lane width`
-/// ([`RoadShape::lane_width`](crate::map::roads::shape::RoadShape::lane_width)).
+/// ([`RoadShape::lane_width`](crate::map::osm::model::RoadShape::lane_width)).
 const SERVICE_LANE_NARROWING: f32 = 0.3;
 /// Кромка проезжей части с каждой стороны, м: лоток у бордюра, по которому
 /// не едут.
@@ -378,7 +378,7 @@ mod tests {
 
     use super::*;
     use crate::map::osm::fixture::street;
-    use crate::map::roads::shape::LANE_WIDTH_DEFAULT;
+    use crate::map::osm::model::LANE_WIDTH_DEFAULT;
 
     fn piece(from: f32, to: f32, lanes: Option<u8>) -> RoadLine {
         let mut road = street(vec![Vec2::new(from, 0.0), Vec2::new(to, 0.0)], 8.0);

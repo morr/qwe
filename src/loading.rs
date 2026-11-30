@@ -13,12 +13,12 @@ use crate::camera::{
 };
 use crate::city::City;
 use crate::grid::NavtileBase;
-use crate::map::RoadShape;
+use crate::map::osm::model::RoadShape;
 use crate::map::osm::parse::{ParseKnobs, RawOsm};
 use crate::map::osm::{JobState, LoadedWorld, MapLoadJob, OVERPASS_MIRRORS, start_load_thread};
 use crate::map::{
-    BuildingHeightMode, CarStyle, ConiferNoiseStyle, PreparedMeshes, RoadShapeOnMap, RoadStyle,
-    StyleSnapshot, TreeRowStyle, TreeStyle,
+    BuildingHeightMode, CarStyle, ConiferNoiseStyle, PreparedMeshes, RoadShapeKnobs,
+    RoadShapeOnMap, RoadStyle, StyleSnapshot, TreeRowStyle, TreeStyle,
 };
 use crate::movement::{
     PathfindingRequest, PathfindingTask, SimPosition, UrgentPath, waits_for_camera,
@@ -262,7 +262,7 @@ fn start_job(
 #[derive(SystemParam)]
 struct ParseInputs<'w> {
     navtile: Res<'w, NavtileBase>,
-    shape: Option<Res<'w, RoadShape>>,
+    shape: Option<Res<'w, RoadShapeKnobs>>,
     raw: Option<Res<'w, RawOsm>>,
 }
 
@@ -274,7 +274,9 @@ impl ParseInputs<'_> {
             lane_width: self
                 .shape
                 .as_deref()
-                .map_or(ParseKnobs::default().lane_width, RoadShape::lane_width),
+                .map_or(ParseKnobs::default().lane_width, |knobs| {
+                    RoadShape::from(*knobs).lane_width()
+                }),
             raw: self.raw.as_deref().copied().unwrap_or_default(),
         }
     }
@@ -318,7 +320,7 @@ impl<'w, 's> MeshInputs<'w, 's> {
             road_shape: self
                 .road_shape
                 .as_deref()
-                .map(|shape| shape.0)
+                .map(RoadShapeOnMap::shape)
                 .unwrap_or_default(),
             trees: self.trees.as_deref().cloned().unwrap_or_default(),
             tree_rows: self.tree_rows.as_deref().cloned().unwrap_or_default(),

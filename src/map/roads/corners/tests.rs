@@ -3,7 +3,6 @@ use super::super::VergeZoomBucket;
 use super::super::drawn::Drawn;
 use super::super::network::pairs::PairRun;
 use super::super::scraps::Scraps;
-use super::super::shape::RoadShape;
 use super::super::tapers::Taper;
 use super::gather::Fill;
 use super::*;
@@ -11,6 +10,7 @@ use crate::map::RoadStyle;
 use crate::map::meshing::MeshBuilder;
 use crate::map::osm::Highway;
 use crate::map::osm::fixture::street;
+use crate::map::osm::model::RoadShape;
 use crate::map::osm::model::point_in_polygon;
 use crate::map::osm::model::sidewalk_band;
 use crate::map::osm::{MapData, RoadClass, RoadLine};
@@ -1210,7 +1210,7 @@ fn a_nose_and_its_gore_keep_to_a_kerb_narrowed_by_a_far_taper() {
         &Drawn::new(
             &map,
             &crate::map::roads::RoadStyle::default(),
-            &crate::map::roads::shape::RoadShape::default(),
+            &crate::map::osm::model::RoadShape::default(),
         ),
         1.0,
         VergeZoomBucket::for_zoom(0.0),

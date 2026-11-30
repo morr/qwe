@@ -8,11 +8,10 @@ use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 
 use crate::city::City;
 use crate::grid::DEFAULT_NAVTILE_SIZE;
-use crate::map::osm::model::{MapData, TrafficSide, TreeRowLayout};
+use crate::map::osm::model::{LANE_WIDTH_DEFAULT, MapData, TrafficSide, TreeRowLayout};
 use crate::map::osm::overpass::{GeoBounds, LatLon, OverpassResponse};
 use crate::map::roads::network::sections::SectionReport;
 use crate::map::roads::rings;
-use crate::map::roads::shape::LANE_WIDTH_DEFAULT;
 
 /// Разбор — две половины, и между ними шов.
 ///

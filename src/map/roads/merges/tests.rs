@@ -5,6 +5,7 @@ use bevy::prelude::*;
 use super::{MedianEnd, Merge, Merges, merge_axis, merge_bands, merge_ramps, merges};
 use crate::map::meshing::LaneFrame;
 use crate::map::osm::fixture::street;
+use crate::map::osm::model::RoadShape;
 use crate::map::osm::{Highway, MapData, RoadLine, RoadNode, RoadNodeKind};
 use crate::map::roads::VergeZoomBucket;
 use crate::map::roads::corners::kerb_returns;
@@ -14,7 +15,7 @@ use crate::map::roads::junctions::marking_breaks;
 use crate::map::roads::network::pairs::Pairs;
 use crate::map::roads::network::{RoadNetwork, RoadNodes};
 use crate::map::roads::node_paint::{CrossingMode, NodePaint, NodePaintStyle};
-use crate::map::roads::shape::{RoadShape, lane_width};
+use crate::map::roads::shape::lane_width;
 use crate::map::roads::tapers::{TAPER_PER_METER, Tapers};
 
 /// Полотно в `lanes` полос: ширина — как из сечения.

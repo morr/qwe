@@ -2,7 +2,7 @@
 //!
 //! Виджеты — игровые киты (`qwe::ui`), а ручки — те же строки, что в секциях
 //! Roads и Road paint панели игры, привязанные к тем же ресурсам: ползунки
-//! формы (`RoadShape`, таблица `qwe::ui::shape_knobs`) и тумблеры слоёв
+//! формы (ручки `RoadShapeKnobs`, таблица `qwe::ui::shape_knobs`) и тумблеры слоёв
 //! (`RoadStyle`) пересобирают все примеры, так что форму и краску можно
 //! сравнивать на одном и том же узле. Ползунки Paint, Wear и Turn wear —
 //! `RoadPaintStyle` (таблица `qwe::ui::paint_knobs`), юниформы материалов:
@@ -14,7 +14,7 @@
 use bevy::prelude::*;
 use qwe::city::City;
 use qwe::map::osm::parse::RawOsm;
-use qwe::map::{CrossingMode, RoadPaintStyle, RoadShape, RoadStyle};
+use qwe::map::{CrossingMode, RoadPaintStyle, RoadShapeKnobs, RoadStyle};
 use qwe::ui::knob::{CycleBinding, spawn_cycle_row, spawn_knob};
 use qwe::ui::{
     GROUP_HEADER_PAD_PX, PANEL_WIDTH_PX, UI_SCREEN_EDGE_PX_OFFSET, paint_knobs, panel_background,
@@ -50,7 +50,7 @@ pub(crate) fn spawn_panel(
     mut commands: Commands,
     assets: Res<AssetServer>,
     city: Res<City>,
-    shape: Res<RoadShape>,
+    shape: Res<RoadShapeKnobs>,
     style: Res<RoadStyle>,
     paint: Res<RoadPaintStyle>,
     overlay: Res<Overlays>,
