@@ -1129,7 +1129,7 @@ Summary; the mechanism and the measurements — **navigation-deep skill** (polym
   (0.6 m). **A start that had to be snapped stays in the polyline as its own second point**,
   so every segment after that snap hop is one the funnel or `smoothed` vouched for. Coasting
   and lunge `line_of_sight` stay grid tests.
-- **tiny_city / parity tests** (`map/osm/fixture.rs`, `navigation/parity_tests.rs`) — the
+- **tiny_city / parity tests** (`map/world_fixtures.rs`, `navigation/parity_tests.rs`) — the
   shared `MapData` fixture from which **both fills** are built and must agree probe by probe:
   the executable form of "one rule for both fills". Run after touching either fill; **new
   fill rules add a zone here, not a hand-built `MapData`.**

@@ -2,6 +2,7 @@ use super::build::{inflate_ring, ribbon_outline};
 use super::*;
 use crate::map::osm::fixture;
 use crate::map::osm::model::WaterKind;
+use crate::map::world_fixtures;
 use crate::settings::{
     MAP_SIZE, POLYMESH_CHUNK_TARGET_METERS, POLYMESH_FLAT_CHUNK_METERS, POLYMESH_SEARCH_DELTA,
     POLYMESH_SEARCH_STEPS,
@@ -534,7 +535,7 @@ fn live_panel() -> PolymeshDebug {
 /// чужого радиуса).
 #[test]
 fn the_thread_mesh_stamps_the_panel_it_was_built_under() {
-    let map = fixture::tiny_city().map;
+    let map = world_fixtures::tiny_city().map;
     let panel_a = thread_panel();
     let panel_b = live_panel();
 
@@ -560,7 +561,7 @@ fn the_thread_mesh_stamps_the_panel_it_was_built_under() {
 fn a_thread_mesh_built_for_panel_a_does_not_satisfy_panel_b() {
     let mut app = App::new();
     app.add_plugins(TaskPoolPlugin::default());
-    let map = fixture::tiny_city().map;
+    let map = world_fixtures::tiny_city().map;
     let panel_a = thread_panel();
     let panel_b = live_panel();
 
@@ -603,7 +604,7 @@ fn a_thread_mesh_built_for_panel_a_does_not_satisfy_panel_b() {
 fn the_thread_mesh_built_under_the_live_panel_does_not_rebuild() {
     let mut app = App::new();
     app.add_plugins(TaskPoolPlugin::default());
-    let map = fixture::tiny_city().map;
+    let map = world_fixtures::tiny_city().map;
     let panel_a = thread_panel();
 
     let mut poly = PolyNavmesh::default();

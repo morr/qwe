@@ -596,7 +596,7 @@ fn a_far_runner_escapes_at_the_edge() {
 /// LOD-системы переведут из `SimPipeline::Live` в общую ветку.
 #[test]
 fn no_far_tag_appears_in_a_deterministic_run() {
-    let yard = crate::map::osm::fixture::crowded_yard();
+    let yard = crate::map::world_fixtures::crowded_yard();
     let mut navmesh = crate::navigation::Navmesh::default();
     navmesh.fill_from_mapdata(&yard.map);
     let mut app = crate::determinism::replay::replay_app(yard.map, navmesh, yard.portal, 7, 64);

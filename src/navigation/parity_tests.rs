@@ -1,5 +1,5 @@
 //! Паритет двух заполнений: сетка и полигональный меш строятся из одной
-//! `MapData` ([`crate::map::osm::fixture::tiny_city`]) и обязаны дать
+//! `MapData` ([`crate::map::world_fixtures::tiny_city`]) и обязаны дать
 //! одинаковые вердикты — и по достижимости пар точек, и по проходимости
 //! одиночных проб. Это исполняемая форма инварианта «одно правило для двух
 //! заполнений»: до этих тестов он держался на одном общем предикате
@@ -17,7 +17,8 @@ use super::{
     find_path_polymesh,
 };
 use crate::grid::world_to_tile;
-use crate::map::osm::fixture::{TinyCity, building, rect, stream, tiny_city, wall};
+use crate::map::osm::fixture::{building, rect, stream, wall};
+use crate::map::world_fixtures::{TinyCity, tiny_city};
 
 /// Радиус агента меша — маленький: пробные точки стоят от кромок дальше
 /// инфляции, паритет сверяет правила заливки, а не толщину раздувания.

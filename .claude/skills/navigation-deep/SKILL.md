@@ -287,7 +287,7 @@ inserts the resource instead.
   `is_passable`, so the pass would re-test the predicate the spawn had just applied and
   could not find anyone. No mesh exists at that
   moment either — its build is async and starts in the same `OnEnter`.
-- **tiny_city / parity tests** (`map/osm/fixture.rs`, `navigation/parity_tests.rs`) —
+- **tiny_city / parity tests** (`map/world_fixtures.rs`, `navigation/parity_tests.rs`) —
   one `MapData` fixture with a zone per fill-rule class (river + only bridge, culvert,
   full-height wall building with an arch wider than `PASSAGE_MAX_WIDTH`, dry-span
   bridge with curbs and a joining street sharing a node, water multipolygon with an

@@ -250,7 +250,7 @@ mod tests {
     /// разброса вокруг [`PortalPos`], куда бы ни смотрел жребий.
     #[test]
     fn a_wave_releases_around_the_portal() {
-        let yard = crate::map::osm::fixture::crowded_yard();
+        let yard = crate::map::world_fixtures::crowded_yard();
         let mut navmesh = Navmesh::default();
         navmesh.fill_from_mapdata(&yard.map);
         navmesh.prune_unreachable(yard.portal);
@@ -274,7 +274,7 @@ mod tests {
     /// (`tests/determinism.rs`): заливка по `MapData`, прунинг от портала.
     #[test]
     fn wave_positions_land_on_passable_tiles() {
-        let yard = crate::map::osm::fixture::crowded_yard();
+        let yard = crate::map::world_fixtures::crowded_yard();
         let mut navmesh = Navmesh::default();
         navmesh.fill_from_mapdata(&yard.map);
         navmesh.prune_unreachable(yard.portal);

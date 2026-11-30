@@ -353,7 +353,7 @@ and it was previously invisible from `loading.rs`, where the claim about it is w
 ### The replay check
 
 `determinism/replay.rs`, `tests/determinism.rs`, `examples/acceptance/determinism_replay.rs`
-— same machinery, two scales: the test runs a synthetic yard (`fixture::crowded_yard`,
+— same machinery, two scales: the test runs a synthetic yard (`world_fixtures::crowded_yard`,
 dozens of pawns, 96 ticks, ~1 s in `cargo test`); the example runs Tula with 20 000 pawns
 for minutes.
 

@@ -13,7 +13,7 @@
 //! по путям, а ход по пути линеен по времени, и подать его одним кадром или
 //! тридцатью безразлично. Расхождение родится на порогах — радиусе паники,
 //! броске демона, — а для них толпа и портал должны стоять друг на друге
-//! (`fixture::crowded_yard`).
+//! (`world_fixtures::crowded_yard`).
 //!
 //! Второй по важности — [`a_restart_replays_the_run`]: он гоняет второй прогон
 //! в ТОМ ЖЕ `App` и потому ловит состояние, пережившее сброс. Оба дефекта, на
@@ -31,7 +31,7 @@ use bevy::ecs::reflect::ReflectComponent;
 use bevy::prelude::*;
 use qwe::determinism::replay::{Fingerprint, Progress, replay_app, run_to_tick};
 use qwe::grid::tile_center;
-use qwe::map::osm::fixture::{Yard, crowded_yard};
+use qwe::map::world_fixtures::{Yard, crowded_yard};
 use qwe::navigation::{Backend, Navmesh};
 use qwe::restart::RestartEvent;
 
