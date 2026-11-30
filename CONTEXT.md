@@ -520,7 +520,8 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   of air-handling units — **the deliberate exception to "a cell grid places a feature,
   it never *is* the feature"**: real skylights stand on the frame's columns, by the
   ruler.
-- **House footprint** (`map/buildings/mod.rs::HouseFootprint`) — the **minimum-area
+- **House footprint** (`map/osm/buildings/footprint.rs::HouseFootprint`) — a fact of the
+  city, kept with the OSM model and read by the drawing layer: the **minimum-area
   bounding rectangle** of a building's outline, the one owner of "which way this
   building faces and how big it is". Computed **once per building** at the start of the
   layer build (`mesh_buildings`) and handed down ready-made to everyone who used to
@@ -1780,7 +1781,7 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   `City` in `city.rs`, its only reader; only `METERS_PER_DEG_LAT` stays, because it belongs
   to the projection rather than to a city.
   Detail — **species-behavior** and **navigation-deep** skills.
-- OSM pipeline: `src/map/osm/{overpass,download,parse,model}.rs`; rendering:
+- OSM pipeline: `src/map/osm/{overpass,download,parse,model,buildings}.rs`; rendering:
   `src/map/{meshing,spawn}.rs`. Detail — **osm-map skill** (`SKILL.md` is the map; its
   `references/` carry the parse passes, roads, parking and cars, the other layers,
   buildings, trees, doors, the tag coverage audit and the crown-algorithm write-up).

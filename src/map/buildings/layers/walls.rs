@@ -8,8 +8,9 @@ use bevy::prelude::*;
 
 use crate::map::buildings::arches::{ArchOpening, WallCells};
 use crate::map::buildings::material::{DOOR_CODE, WallKind, WallLook, building_seed};
-use crate::map::buildings::{HouseFootprint, shade_by_light};
+use crate::map::buildings::shade_by_light;
 use crate::map::meshing::{MeshBuilder, PARAPET_CELLS, WallFrame, WallMark};
+use crate::map::osm::buildings::HouseFootprint;
 use crate::map::osm::model::srgba_of;
 use crate::map::osm::{AreaKind, BuildingUse, PolyArea};
 use crate::map::seed::seed_from_point;

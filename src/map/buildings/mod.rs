@@ -51,7 +51,8 @@ pub use self::roofs::{RoofShape, ShapeFacts, shape_facts};
 pub(crate) use self::shadows::clamped_length;
 use self::shadows::{ShadowSweeps, roof_shadow_builder, shadow_builder};
 use self::temples::Sanctuary;
-use crate::map::meshing::{MeshBuilder, min_area_rect};
+use crate::map::meshing::MeshBuilder;
+use crate::map::osm::buildings::HouseFootprint;
 use crate::map::osm::{MapData, PolyArea, RoadLine};
 use crate::map::surface::{self, LayerCost, LayerMaterials, LayerMesh, MaterialSpec};
 use crate::map::z::Z_BUILDING;
@@ -777,64 +778,6 @@ impl Lean {
     /// наклоном, а не остаться на дефолтном.
     pub(super) fn depth(self, at: Vec2) -> f32 {
         at.dot(self.dir())
-    }
-}
-
-/// Пятно дома: минимальный по площади описанный прямоугольник его внешнего
-/// контура, CCW, первое ребро вдоль длинной оси ([`min_area_rect`]).
-///
-/// Единственный владелец концепции «как этот дом повёрнут и каких он
-/// размеров». Раньше прямоугольника-владельца не было: ось фактуры кровли,
-/// глубина корпуса, этажность по форме пятна, торец фасада у балконов, план
-/// храма и прямоугольник двускатной крыши каждый считали свой
-/// `min_area_rect` на тех же вершинах, и один дом проходил перебор рёбер
-/// несколько раз за сборку слоя. Теперь пятно считается **один раз на дом**
-/// в начале сборки ([`Self::all`], [`mesh_buildings`]) и передаётся
-/// билдерам готовым; свой перебор на своих вершинах оставили только те, кто
-/// считает его не по внешнему контуру дома (куски разрезанного гаражного
-/// контура, доли храма, крестовая кровля).
-///
-/// `None` у [`Self::of`] — вырожденное кольцо (меньше трёх вершин или без
-/// рёбер); потребитель без готового пятна в любом случае умеет ответить на
-/// него сам — той же веткой, что раньше стояла после его собственного
-/// `min_area_rect`.
-#[derive(Clone, Copy)]
-pub(super) struct HouseFootprint {
-    /// Углы прямоугольника по обходу; `rect[0] → rect[1]` — длинная сторона.
-    rect: [Vec2; 4],
-}
-
-impl HouseFootprint {
-    /// Пятно этого дома — тот же `min_area_rect` на тех же вершинах, что
-    /// считали потребители по отдельности, поэтому значения не меняются.
-    pub(super) fn of(building: &PolyArea) -> Option<Self> {
-        Some(Self {
-            rect: min_area_rect(&building.outer)?,
-        })
-    }
-
-    /// Пятна всех домов списка — по индексу дома, как сам список.
-    pub(super) fn all(buildings: &[PolyArea]) -> Vec<Option<Self>> {
-        buildings.iter().map(Self::of).collect()
-    }
-
-    /// Длинная ось пятна — единичный вектор первого ребра. `None` —
-    /// прямоугольник выродился: длинная сторона нулевой длины.
-    pub(super) fn axis(self) -> Option<Vec2> {
-        (self.rect[1] - self.rect[0]).try_normalize()
-    }
-
-    /// Углы прямоугольника по обходу, длинная сторона первой.
-    pub(super) fn rect(self) -> [Vec2; 4] {
-        self.rect
-    }
-
-    /// Длина и ширина пятна — стороны прямоугольника, длинная первой.
-    pub(super) fn size(self) -> (f32, f32) {
-        (
-            (self.rect[1] - self.rect[0]).length(),
-            (self.rect[2] - self.rect[1]).length(),
-        )
     }
 }
 
