@@ -2,6 +2,7 @@ use super::super::Meadows;
 use super::super::VergeZoomBucket;
 use super::super::drawn::Drawn;
 use super::super::network::pairs::PairRun;
+use super::super::network::{DRIVE_RADIUS, MAJOR_RADIUS, STREET_RADIUS};
 use super::super::scraps::Scraps;
 use super::super::tapers::Taper;
 use super::gather::Fill;

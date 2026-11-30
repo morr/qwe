@@ -9,8 +9,8 @@ use bevy::prelude::*;
 use super::zebras::{ArmPlan, RingEntry, align_pair, join_zebras, zebra_at};
 use super::{
     ARM_CROSSING_REACH, Arm, Crossing, CrossingMode, EDGE_INSET, Junction, JunctionArm, NodeAlong,
-    NodePaint, NodePaintStyle, PAINT_CLEAR, PASS_ALIGN, Partner, PavedIsland, Pocket, SIGN_REACH,
-    STOP_WIDTH, StopLine, Throat, Walk, ZEBRA_LENGTH, ZEBRA_SETBACK, zone,
+    NodePaint, NodePaintStyle, PAINT_CLEAR, Partner, PavedIsland, Pocket, SIGN_REACH, STOP_WIDTH,
+    StopLine, Throat, Walk, ZEBRA_LENGTH, ZEBRA_SETBACK, zone,
 };
 use crate::map::footprint::distance_to_polyline;
 use crate::map::grid::Grid;
@@ -18,6 +18,7 @@ use crate::map::meshing::Break;
 use crate::map::osm::{Highway, MapData, RoadLine, RoadNodeKind, TrafficSide};
 use crate::map::roads::junctions::{JUNCTION_MARGIN, SharedNode, Visit, node_key};
 use crate::map::roads::lane_count;
+use crate::map::roads::network::PASS_ALIGN;
 use crate::map::roads::paint::{axis_offset, lane_frame};
 use crate::map::roads::shape::lane_width;
 

@@ -1,11 +1,11 @@
 use bevy::prelude::*;
 
-use crate::map::osm::{Highway, RoadClass, RoadLine};
+use crate::map::osm::{Highway, RoadClass};
 
 use super::{
-    DIRT_RADIUS, DRIVE_RADIUS, MAJOR_RADIUS, NOSE_MAX_ANGLE, NOSE_MIN_ANGLE, NOSE_RADIUS,
-    NOSE_REACH, NOSE_SHARE, PATH_RADIUS, STREET_RADIUS, ccw_angle,
+    DIRT_RADIUS, NOSE_MAX_ANGLE, NOSE_MIN_ANGLE, NOSE_RADIUS, NOSE_REACH, NOSE_SHARE, ccw_angle,
 };
+use crate::map::roads::network::road_radius;
 
 /// Одна дорога, выходящая из узла.
 pub(super) struct Arm<'d> {
@@ -147,7 +147,7 @@ pub(super) struct FarTaper {
 }
 
 /// Радиус бордюра между двумя лучами узла — по младшему классу пары (см.
-/// [`MAJOR_RADIUS`]); между двумя грунтовками — не больше [`DIRT_RADIUS`].
+/// [`road_radius`]); между двумя грунтовками — не больше [`DIRT_RADIUS`].
 pub(super) fn kerb_radius(first: &Arm, second: &Arm) -> f32 {
     let radius = class_radius(first).min(class_radius(second));
     if first.unpaved && second.unpaved {
@@ -169,34 +169,5 @@ pub(super) fn nose_radius(radius: f32, scale: f32) -> f32 {
 }
 
 fn class_radius(arm: &Arm) -> f32 {
-    radius_of(arm.class, arm.highway)
-}
-
-/// Радиус бордюра дороги по её классу — без ручки `Corner radius`. Им клин
-/// у шва решает, прикрывает ли примыкание уступ (`roads/tapers.rs`).
-pub(in crate::map::roads) fn road_radius(road: &RoadLine) -> f32 {
-    radius_of(road.class, road.highway)
-}
-
-fn radius_of(class: RoadClass, highway: Highway) -> f32 {
-    if class == RoadClass::Alley {
-        return PATH_RADIUS;
-    }
-    match highway {
-        Highway::Motorway
-        | Highway::Trunk
-        | Highway::Primary
-        | Highway::Secondary
-        | Highway::MotorwayLink
-        | Highway::TrunkLink
-        | Highway::PrimaryLink
-        | Highway::SecondaryLink => MAJOR_RADIUS,
-        Highway::Tertiary
-        | Highway::TertiaryLink
-        | Highway::Residential
-        | Highway::Unclassified => STREET_RADIUS,
-        // жилая зона, проезд и переезд через тротуар (дорожка, нарисованная
-        // асфальтом, — `network::driveway_crossings`)
-        Highway::LivingStreet | Highway::Service | Highway::Path => DRIVE_RADIUS,
-    }
+    road_radius(arm.class, arm.highway)
 }

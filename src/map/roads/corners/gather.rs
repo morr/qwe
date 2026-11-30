@@ -8,6 +8,7 @@ use crate::map::meshing::{butt_direction, ribbon_merge_distance, ribbon_vertices
 use crate::map::osm::RoadClass;
 use crate::map::osm::model::{RoadLine, VERGE_PAVED_MAX, polyline_length};
 use crate::map::parallel::in_parallel;
+use crate::map::roads::network::{MAX_ANGLE, MIN_ANGLE};
 use crate::map::roads::{DrawnPiece, PieceKind, VergeZoomBucket};
 use crate::map::spawn::GRASS_COLOR;
 use crate::map::z::{
@@ -15,10 +16,10 @@ use crate::map::z::{
 };
 
 use super::{
-    ALLEY_COLOR, Arm, Drawn, FarTaper, KERB_PAD_RUN, KerbLayers, MAX_ANGLE, MIN_ANGLE, MIN_ARM,
-    Meadows, PROBE_STEP, ROAD_COLOR, SIDEWALK_COLOR, STRAIGHT_TOLERANCE, Scraps,
-    UNPAVED_ROAD_COLOR, VERGE_YARD_COLOR, YardBounds, bend, fillet, is_nose, kerb_pad, kerb_radius,
-    node_key, nose, nose_radius, obtuse_corner, outer_corner, rounded, tile_overlaps,
+    ALLEY_COLOR, Arm, Drawn, FarTaper, KERB_PAD_RUN, KerbLayers, MIN_ARM, Meadows, PROBE_STEP,
+    ROAD_COLOR, SIDEWALK_COLOR, STRAIGHT_TOLERANCE, Scraps, UNPAVED_ROAD_COLOR, VERGE_YARD_COLOR,
+    YardBounds, bend, fillet, is_nose, kerb_pad, kerb_radius, node_key, nose, nose_radius,
+    obtuse_corner, outer_corner, rounded, tile_overlaps,
 };
 
 /// Слой, в который ложится нос ([`KerbReturns::noses`]).

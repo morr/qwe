@@ -23,6 +23,12 @@
 //! единственный проход, который двигает модель, — [`pairs`] находит и
 //! разводит половины разделённых улиц. Рисования здесь нет: оверлей сети
 //! поверх карты лежит снаружи, в `roads/network_overlay.rs`.
+//!
+//! Здесь же — правила луча узла, общие поиску клиньев и отрисовке: полоса
+//! углов поворота ([`MIN_ANGLE`]..[`MAX_ANGLE`]), соосность двух плеч
+//! ([`PASS_ALIGN`]) и радиус бордюра по классу дороги ([`road_radius`]).
+//! Одно определение на двоих: поиск предсказывает, что закроет рисунок, и
+//! потому читает те же числа, что и рисунок.
 
 pub mod pairs;
 pub mod sections;
@@ -36,7 +42,7 @@ pub use self::streets::{RoadNetwork, Street, StreetWay};
 use super::junctions::node_key;
 use crate::map::grid::Grid;
 use crate::map::osm::model::{closest_on_segment, point_in_area, polyline_length, ring_bounds};
-use crate::map::osm::{MapData, PolyArea, RoadClass, RoadLine};
+use crate::map::osm::{Highway, MapData, PolyArea, RoadClass, RoadLine};
 use crate::map::parallel::in_parallel;
 
 /// Зазор между висячим торцом и **краем** дороги впереди, м, который стежок
@@ -54,6 +60,58 @@ const CELL: f32 = 32.0;
 /// Торец меряет направление по звену не короче этого, м: слипшиеся точки OSM
 /// дают случайное направление.
 const MIN_TAIL: f32 = 0.5;
+
+/// Угол между лучами узла, ниже которого скруглению не хватает места: дуга
+/// вытягивается в длинный клин, и угол закрывается носом (`corners`). С
+/// [`MAX_ANGLE`] — полоса поворота: только в ней узел краски считает угол
+/// углом (`node_paint::is_corner`).
+pub(in crate::map::roads) const MIN_ANGLE: f32 = 25.0 * std::f32::consts::PI / 180.0;
+/// Угол между лучами узла, начиная с которого это продолжение дороги, а не
+/// поворот. Скругление до `OBTUSE_MAX` (`corners`) кладёт там широкую кромку,
+/// почти соосные плечи — дело клина сечений (`roads/tapers.rs`), а тупой
+/// продолжатель широкой растит устью встречные клинья.
+pub(in crate::map::roads) const MAX_ANGLE: f32 = 155.0 * std::f32::consts::PI / 180.0;
+/// Косинус, круче которого два плеча узла не лежат на одной прямой: 15°.
+/// Мельче — дрожание оси OSM (эхо `SHARED_MAX_BEND` оси, `axis.rs`), круче —
+/// поворот: двусторонняя улица узел насквозь не проходит, её линии рвутся
+/// (`node_paint`; R22, Путейская), а стык с разницей ширин — не «одна дорога
+/// продолжается», и сужающий клин на нём не кладётся (`roads/tapers.rs`).
+pub(in crate::map::roads) const PASS_ALIGN: f32 = 0.966;
+
+/// Радиус бордюра угла по классу дороги, м; у пары берётся меньший. Между
+/// проспектами (`trunk`…`secondary` и их съезды) — 10 м, с улицей
+/// (`tertiary`, жилая, `unclassified`) — 6, с проездом, жилой зоной или
+/// переездом через тротуар — 2.5, между пешеходными дорожками — 2.
+pub(in crate::map::roads) const MAJOR_RADIUS: f32 = 10.0;
+pub(in crate::map::roads) const STREET_RADIUS: f32 = 6.0;
+pub(in crate::map::roads) const DRIVE_RADIUS: f32 = 2.5;
+pub(in crate::map::roads) const PATH_RADIUS: f32 = 2.0;
+
+/// Радиус бордюра дороги по её классу, м, — без ручки `Corner radius`. Им
+/// клин у шва решает, прикрывает ли примыкание уступ (`roads/tapers.rs`), а
+/// скругления углов (`corners`) — какого радиуса дуга между двумя лучами.
+pub(in crate::map::roads) fn road_radius(class: RoadClass, highway: Highway) -> f32 {
+    if class == RoadClass::Alley {
+        return PATH_RADIUS;
+    }
+    match highway {
+        Highway::Motorway
+        | Highway::Trunk
+        | Highway::Primary
+        | Highway::Secondary
+        | Highway::MotorwayLink
+        | Highway::TrunkLink
+        | Highway::PrimaryLink
+        | Highway::SecondaryLink => MAJOR_RADIUS,
+        Highway::Tertiary
+        | Highway::TertiaryLink
+        | Highway::Residential
+        | Highway::Unclassified => STREET_RADIUS,
+        // жилая зона, проезд и переезд через тротуар (дорожка, нарисованная
+        // асфальтом, — `network::driveway_crossings`)
+        Highway::LivingStreet | Highway::Service | Highway::Path => DRIVE_RADIUS,
+    }
+}
 
 /// Общие узлы дорог: через какие узлы прошли две дороги и больше и какие
 /// именно. Ключ — квантованная точка.

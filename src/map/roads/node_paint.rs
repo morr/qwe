@@ -52,11 +52,11 @@ use std::collections::BTreeMap;
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 
-use super::corners::{MAX_ANGLE, MIN_ANGLE};
 use super::drawn::{Axis, Drawn};
 #[cfg(test)]
 use super::is_carriageway;
 use super::junctions::{JUNCTION_MARGIN, SharedNode, Visit, node_key};
+use super::network::{MAX_ANGLE, MIN_ANGLE};
 use super::paint::{ArrowMarks, LineBreaks, PaintGround, Painter, trim_stop_line, whole_bars};
 use super::ruts::RutLines;
 use super::shape::RoadStyle;
@@ -96,15 +96,6 @@ pub const STOP_WIDTH: f32 = 0.4;
 /// стоп-линии, м. Метр — столько же, сколько было видно, пока линия гасла у
 /// разрыва за метр; теперь она обрывается резко на самом краю разрыва.
 const PAINT_CLEAR: f32 = 1.0;
-
-/// Косинус, круче которого два плеча своей улицы (хорды на [`PASS_CHORD`]
-/// по нарисованному пути) не лежат на одной прямой: 15° —
-/// двусторонняя улица узел насквозь не проходит, её линии рвутся (R22,
-/// Путейская); односторонней нечем ломаться углом — осевой нет. Эхо
-/// `SHARED_MAX_BEND` оси (`axis.rs`): мельче — дрожание оси OSM, круче —
-/// поворот, который закреплённый узел дугой не скругляет, и осевая сплошной
-/// легла бы через узел углом.
-pub(in crate::map::roads) const PASS_ALIGN: f32 = 0.966;
 
 /// Кусок линий между двумя разрывами короче этого — не рисуется: одинокий
 /// штрих между узлом и зеброй читается мусором.
@@ -794,7 +785,7 @@ fn zone(drawn: &[&RoadLine], node: &SharedNode) -> f32 {
 
 /// Угол двух улиц: в узле кончаются торцами ровно две дороги разных улиц, и
 /// их нарисованные оси (хорды на [`PASS_CHORD`] — угол линий у самого узла)
-/// сходятся под углом от `corners::MIN_ANGLE` до `MAX_ANGLE` — тем же, под
+/// сходятся под углом от `MIN_ANGLE` до `MAX_ANGLE` — тем же, под
 /// которым `corners.rs` скругляет там бордюр. [`SharedNode::is_junction`]
 /// такой узел считает швом, и линии обеих улиц сходились в нём углом
 /// (Белгород, Пушкина и Народный бульвар, 3171, 3553 — R22). Соосный шов и

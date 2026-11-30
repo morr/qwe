@@ -37,12 +37,10 @@
 
 use bevy::prelude::*;
 
-use super::corners::{MAX_ANGLE, road_radius};
 use super::drawn::Drawn;
 use super::junctions::node_key;
 use super::lane_count;
-use super::network::{RoadNetwork, RoadNodes, arm_direction};
-use super::node_paint::PASS_ALIGN;
+use super::network::{MAX_ANGLE, PASS_ALIGN, RoadNetwork, RoadNodes, arm_direction, road_radius};
 use super::paint::{WedgeEnd, wedge_frames};
 use super::ribbons::{wedge_halves, wedge_middle};
 use crate::map::along::cut;
@@ -255,7 +253,8 @@ fn free_sides(
                 // угол (Тула, витрина 22, 2 → 4 полосы). Улице (6 м) и
                 // проспекту (10) такой уступ тонет в скруглениях.
                 let step = (drawn[wide].width - drawn[narrow].width) / 2.0;
-                let radius = road_radius(drawn[other]).min(road_radius(drawn[wide]));
+                let by_class = |road: &RoadLine| road_radius(road.class, road.highway);
+                let radius = by_class(drawn[other]).min(by_class(drawn[wide]));
                 if step > radius {
                     continue;
                 }

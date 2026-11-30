@@ -27,7 +27,8 @@ from the street axis (`roads-streets-network.md`, **The street axis**).
   the axis vertices. Arms of one class are sorted by angle, and between neighbours
   25°–155° apart the
   corner of the two facing edges is found, a circle is fitted tangent to both — its
-  radius **by the minor class of the pair** (`corners/arm.rs::kerb_radius`): `MAJOR_RADIUS` 10 m between
+  radius **by the minor class of the pair** (`corners/arm.rs::kerb_radius`, by the table of
+  `network::road_radius`): `MAJOR_RADIUS` 10 m between
   avenues (`trunk`…`secondary` and their links),
   `STREET_RADIUS` 6 m with a street (`tertiary`, residential, `unclassified`),
   `DRIVE_RADIUS` 2.5 m with a drive, a living street or a driveway crossing,

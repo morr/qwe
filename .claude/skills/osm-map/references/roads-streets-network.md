@@ -103,7 +103,7 @@ axis prepares straight edges for in `roads-corners.md`.
     covers nothing, its layer hides no step). The side with the
     arm keeps its full width up to the node, as before: the joining road's asphalt and
     the kerb returns cover the step there — **but only an arm whose kerb radius is at
-    least the step** (`corners/arm.rs::road_radius` of the arm and the wide road, the smaller,
+    least the step** (`network::road_radius` of the arm and the wide road by class, the smaller,
     against half the width difference). A covered step still reads as a **tooth** when it
     is higher than the corner beside it — a drive's radius does not swallow a lane's
     step; a street's 6 m or an avenue's 10 m corner does. Such a side is free,

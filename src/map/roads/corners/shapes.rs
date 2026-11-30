@@ -6,11 +6,11 @@ use crate::map::along::{arclengths, nearest_on_path};
 use crate::map::geometry::{arc_steps, miter_offsets};
 use crate::map::osm::RoadClass;
 use crate::map::osm::model::ring_area;
+use crate::map::roads::network::{MAX_ANGLE, MIN_ANGLE};
 
 use super::{
-    Arm, BEND_FIT, BEND_OVERLAP, BEND_REACH, BEND_SETTLE, KERB_PAD_RUN, KERB_PAD_WIDTH, MAX_ANGLE,
-    MIN_ANGLE, MIN_OUTER, MIN_RADIUS, NOSE_MAX_ANGLE, OBTUSE_MAX, OUTER_OVERLAP, OVERLAP,
-    ccw_angle, ccw_between,
+    Arm, BEND_FIT, BEND_OVERLAP, BEND_REACH, BEND_SETTLE, KERB_PAD_RUN, KERB_PAD_WIDTH, MIN_OUTER,
+    MIN_RADIUS, NOSE_MAX_ANGLE, OBTUSE_MAX, OUTER_OVERLAP, OVERLAP, ccw_angle, ccw_between,
 };
 
 /// Наружный угол от луча `first` против часовой стрелки до луча `second`, если
