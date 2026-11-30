@@ -5,7 +5,6 @@
 use bevy::math::Vec2;
 
 use crate::city::City;
-use crate::grid::DEFAULT_NAVTILE_SIZE;
 use crate::map::osm::model::{MapData, RoadShape, TrafficSide, TreeRowLayout};
 use crate::map::osm::overpass::{GeoBounds, LatLon, OverpassResponse};
 use crate::map::osm::query::city_bounds;
@@ -30,6 +29,14 @@ pub fn parse(json: &str, city: City, knobs: ParseKnobs) -> Result<MapData, Strin
     Ok(parse_response(&response, city, knobs))
 }
 
+/// Номинальный размер навтайла, м — вход [`ParseKnobs::navtile`] по умолчанию
+/// и размер, при котором генератор дверей проверяется тестами (`entrances`):
+/// зазор перед дверью считается от ячейки. Навтайл навигации — не наш: живой
+/// размер принадлежит сетке игры и приходит аргументом, а её умолчание равно
+/// номиналу (ассерт в `grid.rs`) — панель открывается на размере, под который
+/// двери рассчитаны.
+pub const NOMINAL_NAVTILE_SIZE: f32 = 2.0;
+
 /// Входы разбора, которых нет в ответе Overpass. Раньше обе были процессными
 /// глобалями, которые разбор читал сам (`shape::lane_width()`,
 /// `grid::navtile_size()`): у `parse(json, city)` было два невидимых входа, и
@@ -44,8 +51,9 @@ pub struct ParseKnobs {
     /// двигаются дома, кварталы и стоянки. Остальные числа формы — способ
     /// рисовать, разбор их не читает ([`Self::diverged`]).
     pub shape: RoadShape,
-    /// Размер навтайла, м (`NavtileBase::size`): зазор, который генератор
-    /// дверей проверяет перед стеной (шаг 7).
+    /// Размер навтайла, м — живой размер сетки игры: зазор, который генератор
+    /// дверей проверяет перед стеной (шаг 7). По умолчанию —
+    /// [`NOMINAL_NAVTILE_SIZE`].
     pub navtile: f32,
     /// Режим **сырого OSM** ([`RawOsm`]): какие наши достройки выключены.
     pub raw: RawOsm,
@@ -57,7 +65,7 @@ impl ParseKnobs {
     /// где нужна константа.
     pub const DEFAULT: Self = Self {
         shape: RoadShape::DEFAULT,
-        navtile: DEFAULT_NAVTILE_SIZE,
+        navtile: NOMINAL_NAVTILE_SIZE,
         raw: RawOsm::Off,
     };
 

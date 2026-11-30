@@ -16,7 +16,9 @@ reads the **lane width** (the sections — and by the width the houses, blocks a
 move; the other four numbers are a way to draw), the navtile size (the
 door generator's clearance, one tile in front of a door, carried by
 `entrances::FootprintIndex`) and the **Raw OSM** level (below). **The parse reads no process global** —
-`Default` is the knobs' defaults (3.3 m, 2 m) — the fixture, the tests, the bench and the replay parse with it; the game's
+`Default` is the knobs' defaults (3.3 m, and the parse's own nominal navtile
+`NOMINAL_NAVTILE_SIZE`, 2 m — `grid.rs` asserts that the game's default equals it, so the
+panel opens on the size the doors are cut for) — the fixture, the tests, the bench and the replay parse with it; the game's
 load thread gets the knobs from `loading.rs::start_job`, the roads gallery the shape off
 its own `RoadShapeOnMap`. `finish_parse` stores them in the map as
 **`MapData::knobs`** — the snapshot of what the world was parsed with, which the
