@@ -217,7 +217,7 @@ panel** with four tabs (`ui/shell.rs`).
   The translucent layer therefore never doubles over itself, and `sync_pinned_highlights`
   redraws only on a pin/checkbox change, an index rebuild, a road-style change or a
   stripe-width shift.
-  **A `MapData` change clears all pins** (city switch, the gallery's sample
+  **A `WorldMap` change clears all pins** (city switch, the gallery's sample
   crossing, a tree-set rebuild): the pinned `FeatureRef`s pointed into the old map.
   **A highlight in a user screenshot is the
   user's pointer, not the subject of the question**: a shot with a translucent yellow

@@ -28,6 +28,7 @@ use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 use bevy::tasks::futures::check_ready;
 use bevy::tasks::{AsyncComputeTaskPool, Task};
 
+use crate::map::WorldMap;
 use crate::map::osm::model::{FenceLine, MapData, PolyArea, RoadLine, WallLine, WaterLine};
 use crate::settings::{POLYMESH_CHUNK_TARGET_METERS, POLYMESH_FLAT_CHUNK_METERS};
 
@@ -418,7 +419,7 @@ impl PolymeshInput {
 /// текущий радиус нет и таск под него не летит. Смена радиуса при летящем
 /// таске отменяет старый — результат он бы всё равно отдал в мусор.
 pub fn sync_polymesh_build(
-    map: Res<MapData>,
+    map: Res<WorldMap>,
     debug: Res<PolymeshDebug>,
     mut poly: ResMut<PolyNavmesh>,
 ) {

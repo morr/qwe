@@ -30,8 +30,8 @@ use bevy::prelude::*;
 use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 
 use super::node_paint::CrossingMode;
+use crate::map::WorldMap;
 use crate::map::meshing::{RibbonCap, RibbonJoin};
-use crate::map::osm::MapData;
 use crate::map::osm::model::{LANE_WIDTH_DEFAULT, LANE_WIDTH_MAX, LANE_WIDTH_MIN, RoadShape};
 
 /// Сколько ползунок должен простоять, чтобы форма доехала до карты, с.
@@ -145,7 +145,7 @@ pub fn set_lane_width(width: f32) {
 /// На входе в мир, раньше его сборки и перенастройки материалов: краска,
 /// траектории и колея асфальта ложатся по той же сетке полос, по которой
 /// разбор вывел ширину дорог, даже если ручку тронули, пока мир грузился.
-pub fn adopt_lane_width(map: Res<MapData>) {
+pub fn adopt_lane_width(map: Res<WorldMap>) {
     set_lane_width(map.knobs.shape.lane_width());
 }
 

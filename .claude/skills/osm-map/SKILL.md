@@ -176,7 +176,7 @@ a screenshot belongs to.
 
 ## MapData — the parsed model
 
-`map/osm/model.rs`; the resource stays resident after spawn. The **field catalog** —
+`map/osm/model.rs` — plain data; the world holds it through the thin `WorldMap` resource (`map/world_map.rs`), which stays resident after spawn. The **field catalog** —
 per type, every field's parse provenance, consumers and invariants, starting with why
 the ten `Vec<PolyArea>` layers are not `AreaKind` written twice — is
 `references/model.md`. **RoadLine** —

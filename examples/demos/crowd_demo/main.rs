@@ -91,7 +91,7 @@ use qwe::city::MAP_CENTER_PORTAL_POS;
 use qwe::diagnostics::SIM_SEPARATION_MS;
 use qwe::human::{HumanStyle, pick_wander_targets};
 use qwe::loading::{AppState, PlayPhase};
-use qwe::map::osm::MapData;
+use qwe::map::WorldMap;
 use qwe::movement::{
     MovableReachedDestinationEvent, SeparationLab, SeparationStyle, SlotLab, SlotSearch,
 };
@@ -241,7 +241,7 @@ fn main() {
     .add_sub_state::<PlayPhase>()
     // `Determinism` не вставляем сознательно: `separate_pawns` идёт под
     // `run_if(not(deterministic))` и в детерминированном режиме выключен
-    .init_resource::<MapData>()
+    .init_resource::<WorldMap>()
     .init_resource::<HumanStyle>()
     .init_resource::<DemoConfig>()
     .init_resource::<Scenario>()

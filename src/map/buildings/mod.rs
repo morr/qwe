@@ -48,9 +48,10 @@ pub use self::roofs::{RoofShape, ShapeFacts, shape_facts};
 pub(crate) use self::shadows::clamped_length;
 use self::shadows::{ShadowSweeps, roof_shadow_builder, shadow_builder};
 use self::temples::Sanctuary;
+use crate::map::WorldMap;
 use crate::map::meshing::MeshBuilder;
 use crate::map::osm::buildings::{HouseFootprint, height_mix, height_of, height_or_default};
-use crate::map::osm::{MapData, PolyArea, RoadLine};
+use crate::map::osm::{PolyArea, RoadLine};
 use crate::map::surface::{self, LayerCost, LayerMaterials, LayerMesh, MaterialSpec};
 use crate::map::z::Z_BUILDING;
 use crate::map::zoom::{ZoomBucket, ZoomLods};
@@ -680,7 +681,7 @@ pub(crate) fn rebuild_buildings(
     mut meshes: ResMut<Assets<Mesh>>,
     materials: LayerMaterials,
     mode: Res<BuildingHeightMode>,
-    map: Res<MapData>,
+    map: Res<WorldMap>,
     layers: Query<Entity, With<BuildingLayerTag>>,
     shadows: Query<Entity, With<BuildingShadowTag>>,
 ) {

@@ -10,6 +10,7 @@ use qwe::human::{
     HUMAN_SPEED_SPREAD, Human, HumanFirstWanderTag, HumanStyle, HumanWanderTag, Pace,
     WanderHeading, WanderPause,
 };
+use qwe::map::WorldMap;
 use qwe::map::osm::{MapData, WallLine};
 use qwe::map::z::unit_z;
 use qwe::movement::{
@@ -95,7 +96,7 @@ pub(crate) fn respawn_scenario(
     config: Res<DemoConfig>,
     scenario: Res<Scenario>,
     navmesh: Res<ArcNavmesh>,
-    mut map: ResMut<MapData>,
+    mut map: ResMut<WorldMap>,
     mut poly: ResMut<PolyNavmesh>,
     mut polymesh: ResMut<PolymeshDebug>,
     mut misses: ResMut<PathMisses>,
@@ -440,7 +441,8 @@ pub(crate) fn drive_routes(
             // пешка в пакет не входит вовсе — слот занимать рано, и занятым в
             // индексе он числиться не должен
             .filter(|(_, _, route, position, _)| {
-                lab.claim_at <= 0.0 || position.get().distance(route.legs[route.next]) <= lab.claim_at
+                lab.claim_at <= 0.0
+                    || position.get().distance(route.legs[route.next]) <= lab.claim_at
             })
             .map(|(entity, _, route, position, claim)| {
                 (

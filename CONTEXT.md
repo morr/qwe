@@ -167,7 +167,7 @@ Summary; the mechanism — **world-lifecycle skill** (states and the warmup hold
   behind it now nets −0.39 s on the owner's Paris view and −0.27 s on Tula (journal 66).
   A serial construction survives only as the pin's reference (`prepare.rs`
   `build_world_meshes`, `#[cfg(test)]`). `Done` carries the whole
-  world: `MapData`, the portal, the prebuilt `InspectIndex` and the meshed layers
+  world: the map (`WorldMap`), the portal, the prebuilt `InspectIndex` and the meshed layers
   (`WorldMeshes` in a
   `PreparedMeshes` resource), styles snapshotted at thread start (including the entry
   zoom — the fence layer is built for the bucket the camera will open on;
@@ -242,18 +242,26 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   metres** and fed through the real `parse` — so it comes back **without ground pockets**
   (**The assembled map**): a fixture tests the parse's rules, not the drawing. **Add a
   tag case here, not another literal.**
-- **MapData** (`map/osm/model.rs`) — the parsed map resource, resident after spawn. The
-  per-field catalog — provenance, consumers, invariants — is the **osm-map skill**,
+- **MapData** (`map/osm/model.rs`) — the parsed map as plain data: a value the game,
+  the tests and the offline benches all work with, no world needed. The per-field
+  catalog — provenance, consumers, invariants — is the **osm-map skill**,
   `references/model.md`.
+- **WorldMap** (`map/world_map.rs`) — the parsed map as the world holds it: a thin
+  Bevy resource wrapping `MapData` and dereferencing to it — what a system takes as
+  `Res<WorldMap>` and what stays resident after spawn (debug, rebuilds). The two are
+  split so that the data can move into a crate without Bevy and only the carrier
+  stays with the game.
   - **The ten `Vec<PolyArea>` and `AreaKind` are not the same fact twice** — the vector
     says which *layer* an area is drawn in, the kind says which *member of that layer* it
     is, and three vectors hold more than one member. The layer set itself is enumerated
     once — **`AreaLayer`** (`model/areas.rs`): a descriptor table where a layer names its
-    `MapData` field, its contours-snapshot and probe-index membership and its probe
-    z+label (pockets are in the index but deliberately not in the contours snapshot —
-    the snapshot is taken before the pass that seeds them). The contours snapshot, the
-    inspect index and the plain surface layers take their membership from it; a new
-    area kind is a `MapData` field plus one row.
+    `MapData` field, its contours-snapshot and probe-index membership and its probe hit
+    (an `AreaTag` — what the area lies on — plus a label; the inspector maps the tag
+    to its z, the model does not know the drawing order; pockets are in the index but
+    deliberately not in the contours snapshot — the snapshot is taken before the pass
+    that seeds them). The contours snapshot, the inspect index and the plain surface
+    layers take their membership from it; a new area kind is a `MapData` field plus
+    one row.
   - **PolyArea** — polygon with holes, rings open. `AreaKind: Building | Kremlin | Water |
     Park | Wood | Grass | Sand | Residential | Industrial | Parking | Pitch(PitchKind)`;
     **only Wood carries trees**; `colours` are the **tagged colours** (`building:colour` /
@@ -1642,7 +1650,7 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   yard composition, paving scraps, junction corner pieces — recorded by world entry and
   each full rebuild, at that build's verge zoom step, so a hit answers what the last
   build drew — verge zone included, wide-verge pieces following the rebuild's step,
-  not the current zoom), built once per load, rebuilt when `MapData`, the road shape
+  not the current zoom), built once per load, rebuilt when `WorldMap`, the road shape
   **or the drawn pieces** change; a
   hit carries the feature label and the z of the layer it draws in, top layer first; bare
   ground is **not** a hit —
@@ -1671,7 +1679,7 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   covering the region — three overlapping rotate three colours; each pin
   carries its **own dense border** (`PIN_BORDER_ALPHA` 0.85, `stripe * 0.25` wide,
   along its full contour), so an intersection reads as the borders crossing; a
-  `MapData` change (city switch, gallery sample crossing) clears all
+  `WorldMap` change (city switch, gallery sample crossing) clears all
   pins. `InspectOrigin` — the
   world→map shift: zero in the game, in the roads gallery the shift of the **current**
   sample — the one whose viewport the cursor is in, else the framed one — so the panel,
@@ -1776,7 +1784,7 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   shows live): features of `MapData` at the point **and the drawn road pieces** — the
   verge's tile/lawn/yard, scraps, junction corners — with their layer z — the answer to
   "what *is* this" beside the layers' "which mesh draws it". Works in the roads gallery
-  too (it inserts `MapData` and the probe's input resources itself).
+  too (it inserts `WorldMap` and the probe's input resources itself).
 - **BRP** — `RemoteHttpPlugin` on port 15702; drive it via the `live-app` skill's `brp`
   script only.
 

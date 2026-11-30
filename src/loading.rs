@@ -18,7 +18,7 @@ use crate::map::osm::parse::{ParseKnobs, RawOsm};
 use crate::map::osm::{JobState, LoadedWorld, MapLoadJob, OVERPASS_MIRRORS, start_load_thread};
 use crate::map::{
     BuildingHeightMode, CarStyle, ConiferNoiseStyle, PreparedMeshes, RoadShapeKnobs,
-    RoadShapeOnMap, RoadStyle, StyleSnapshot, TreeRowStyle, TreeStyle,
+    RoadShapeOnMap, RoadStyle, StyleSnapshot, TreeRowStyle, TreeStyle, WorldMap,
 };
 use crate::movement::{
     PathfindingRequest, PathfindingTask, SimPosition, UrgentPath, waits_for_camera,
@@ -557,7 +557,7 @@ fn poll_job(
                 map.walls.len(),
                 map.trees.len(),
             );
-            commands.insert_resource(map);
+            commands.insert_resource(WorldMap(map));
             commands.insert_resource(PortalPos(portal));
             // база inspect-индекса собрана потоком загрузки: на входе в мир
             // догоняются только куски дорог (`rebuild_index`), полная

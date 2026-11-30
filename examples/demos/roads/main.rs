@@ -132,8 +132,9 @@ use qwe::map::{
     BuildingHeightMode, DrawnPieces, FenceZoomBucket, GROUND_COLOR, MeshBuilder, PaintMaterial,
     ParkingLayout, RailZoomBucket, RoadBuild, RoadPaintStyle, RoadShapeKnobs, RoadShapeOnMap,
     RoadStyle, RoofStyle, SunOnMap, SurfaceStyle, TramStyle, TramZoomBucket, VergeZoomBucket,
-    apply_sun, build_roads, mesh_fences, mesh_map_cars, mesh_rails, mesh_surfaces, mesh_tram,
-    mesh_tree_row_band, set_lane_width, settle_road_shape, spawn_road_meshes, spawn_road_paint,
+    WorldMap, apply_sun, build_roads, mesh_fences, mesh_map_cars, mesh_rails, mesh_surfaces,
+    mesh_tram, mesh_tree_row_band, set_lane_width, settle_road_shape, spawn_road_meshes,
+    spawn_road_paint,
 };
 use qwe::ui::knob::AddKnobsExt;
 use qwe::ui::{
@@ -1090,7 +1091,7 @@ fn sync_current_map(
         raw: *raw,
         ..ParseKnobs::default()
     };
-    commands.insert_resource(assemble_response(&sample.osm, *city, knobs));
+    commands.insert_resource(WorldMap(assemble_response(&sample.osm, *city, knobs)));
 }
 
 /// Сдвиг только что заспавненных слоёв примера на его место в колонке. Ловит

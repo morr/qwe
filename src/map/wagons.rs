@@ -25,12 +25,13 @@
 
 use bevy::prelude::*;
 
+use crate::map::WorldMap;
 use crate::map::along::{arclengths, place_on_path};
 use crate::map::grid::Grid;
 use crate::map::meshing::MeshBuilder;
 use crate::map::osm::model::distance_to_segment;
 use crate::map::osm::parse::{DrawBuildout, RawOsm};
-use crate::map::osm::{MapData, RailKind, RailLine, ServiceTrack};
+use crate::map::osm::{RailKind, RailLine, ServiceTrack};
 use crate::map::seed::{Lcg, seed_from_point};
 use crate::map::shadow;
 use crate::map::surface::{LayerMaterials, LayerMesh, MaterialSpec, swap_layers};
@@ -141,7 +142,7 @@ pub fn rebuild_wagons(
     mut meshes: ResMut<Assets<Mesh>>,
     materials: LayerMaterials,
     bucket: Res<WagonZoomBucket>,
-    map: Res<MapData>,
+    map: Res<WorldMap>,
     existing: Query<Entity, With<WagonLayerTag>>,
 ) {
     let (layers, report) = mesh_wagons(*bucket, map.knobs.raw, &map.rails);

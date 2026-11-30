@@ -33,8 +33,9 @@ use noise::{NoiseFn, Simplex};
 
 use super::TREE_NOISE_MIX_DEFAULT;
 use super::{TreeRowStyle, TreeStyle};
+use crate::map::WorldMap;
 use crate::map::osm::model::TreeSet;
-use crate::map::osm::{MapData, TreeCompose, TreeRowLayout};
+use crate::map::osm::{TreeCompose, TreeRowLayout};
 
 /// Длина волны поля, м: единица шума на столько метров. Массив — это не волна
 /// шума, а её **вершина**: отсекая верхние 10 %, получаешь острова втрое-вчетверо
@@ -335,7 +336,7 @@ pub fn resample_field(
 /// смене города ресурс заменяется целиком, а `Local` пережил бы замену и решил,
 /// что для нового города работа сделана.
 pub fn recompose_row_trees(
-    mut map: ResMut<MapData>,
+    mut map: ResMut<WorldMap>,
     style: Res<TreeStyle>,
     rows: Res<TreeRowStyle>,
     noise: Res<ConiferNoiseStyle>,
@@ -354,7 +355,7 @@ pub fn recompose_row_trees(
 /// нового города свой набор деревьев, а старые значения к нему не относятся.
 pub fn build_conifer_field(
     mut field: ResMut<ConiferField>,
-    map: Res<MapData>,
+    map: Res<WorldMap>,
     style: Res<TreeStyle>,
     noise: Res<ConiferNoiseStyle>,
 ) {
@@ -374,7 +375,7 @@ pub fn build_conifer_field(
 /// второй resample, а правка цвета листвы не платит вовсе.
 pub fn retune_conifer_field(
     mut field: ResMut<ConiferField>,
-    map: Res<MapData>,
+    map: Res<WorldMap>,
     style: Res<TreeStyle>,
     noise: Res<ConiferNoiseStyle>,
 ) {

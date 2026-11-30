@@ -31,6 +31,7 @@ use bevy::tasks::{AsyncComputeTaskPool, Task, futures::check_ready};
 use std::time::{Duration, Instant};
 
 use crate::map::SunOnMap;
+use crate::map::WorldMap;
 use crate::map::footprint::{BridgeDecks, fence_gaps, fence_pieces};
 use crate::map::geometry::sweep_convex;
 use crate::map::meshing::{MeshBuilder, RibbonCap, RibbonJoin};
@@ -147,7 +148,7 @@ pub fn rebuild_fences(
     mut meshes: ResMut<Assets<Mesh>>,
     materials: LayerMaterials,
     bucket: Res<FenceZoomBucket>,
-    map: Res<MapData>,
+    map: Res<WorldMap>,
     mut prepared: ResMut<PreparedMeshes>,
     mut build: ResMut<FenceBuild>,
     existing: Query<Entity, With<FenceLayerTag>>,
@@ -193,7 +194,7 @@ pub struct FenceBuild {
 pub fn queue_fence_rebuild(
     mut commands: Commands,
     bucket: Res<FenceZoomBucket>,
-    map: Res<MapData>,
+    map: Res<WorldMap>,
     mut build: ResMut<FenceBuild>,
     existing: Query<Entity, With<FenceLayerTag>>,
 ) {

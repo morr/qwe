@@ -7,6 +7,7 @@ use crate::human::components::{
     Human, HumanFirstWanderTag, HumanWanderTag, PanicRecoil, WanderHeading, WanderPause,
 };
 use crate::human::lod::FarTag;
+use crate::map::WorldMap;
 use crate::map::osm::{MapData, PolyArea};
 use crate::movement::{
     Movable, NeedsWanderTarget, SimPosition, assert_ready_to_pick, point_in_cone,
@@ -184,7 +185,7 @@ pub fn pick_wander_targets(
     mut commands: Commands,
     time: Res<Time>,
     backend: Res<Backend>,
-    map: Res<MapData>,
+    map: Res<WorldMap>,
     seed: Res<WorldSeed>,
     determinism: Option<Res<crate::determinism::Determinism>>,
     mut query: Query<

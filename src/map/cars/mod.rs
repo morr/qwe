@@ -33,6 +33,7 @@ use bevy::prelude::*;
 use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 
 use crate::map::SunOnMap;
+use crate::map::WorldMap;
 use crate::map::meshing::MeshBuilder;
 use crate::map::osm::model::RoadShape;
 use crate::map::osm::parse::{DrawBuildout, RawOsm};
@@ -277,7 +278,7 @@ pub(crate) fn rebuild_cars(
     // форма дорог: ряд стоит по той же ломаной, по которой `map::roads`
     // кладёт ленту асфальта
     road_shape: Res<RoadShapeOnMap>,
-    map: Res<MapData>,
+    map: Res<WorldMap>,
     layout: Res<ParkingLayout>,
     mut placement: ResMut<CarPlacement>,
     existing: Query<Entity, With<CarLayerTag>>,

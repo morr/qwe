@@ -74,7 +74,7 @@ pub use self::roads::shape_knobs;
 // селект города — игре и витрине `roads`
 pub use self::city::{spawn_city_select, sync_city_label};
 use crate::loading::{AppState, PlayPhase};
-use crate::map::osm::MapData;
+use crate::map::WorldMap;
 use crate::map::{TreeRowStyle, TreeStyle};
 
 pub const UI_SCREEN_EDGE_PX_OFFSET: f32 = 8.0;
@@ -174,7 +174,7 @@ pub fn panel_font(assets: &AssetServer) -> InheritableFont {
 /// Деревья считаются по собранному набору с учётом ползунка плотности и
 /// тумблеров источников — то есть ровно столько крон и стоит на карте.
 fn sync_panel_counts(
-    map: Res<MapData>,
+    map: Res<WorldMap>,
     style: Res<TreeStyle>,
     mut labels: Query<(&PanelCount, &mut Text)>,
 ) {
@@ -519,8 +519,8 @@ impl Plugin for UiPlugin {
             // `resource_changed` без `resource_exists` паникует до загрузки
             // карты, а `and_then` не вычисляет правую часть зря
             sync_panel_counts.run_if(
-                resource_exists::<MapData>.and_then(
-                    resource_changed::<MapData>
+                resource_exists::<WorldMap>.and_then(
+                    resource_changed::<WorldMap>
                         .or_else(resource_changed::<TreeStyle>)
                         .or_else(resource_changed::<TreeRowStyle>),
                 ),

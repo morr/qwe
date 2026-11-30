@@ -8,6 +8,7 @@
 
 use bevy::prelude::*;
 
+use crate::map::WorldMap;
 use crate::map::buildings;
 use crate::map::meshing::MeshBuilder;
 use crate::map::osm::parse::DrawBuildout;
@@ -603,7 +604,7 @@ pub fn rebuild_tree_row_band(
     mut meshes: ResMut<Assets<Mesh>>,
     materials: LayerMaterials,
     style: Res<TreeRowStyle>,
-    map: Res<MapData>,
+    map: Res<WorldMap>,
     existing: Query<Entity, With<TreeRowBandTag>>,
 ) {
     swap_layers(

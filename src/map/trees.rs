@@ -18,9 +18,10 @@ use self::crown::{
 };
 use crate::map::SunOnMap;
 use crate::map::TREE_DENSITY_MAX;
+use crate::map::WorldMap;
 use crate::map::meshing::MeshBuilder;
 use crate::map::osm::model::TreeSet;
-use crate::map::osm::{MapData, TreeRowLayout, TreeRowPlacement};
+use crate::map::osm::{TreeRowLayout, TreeRowPlacement};
 use crate::map::prepare::PreparedMeshes;
 use crate::map::roads::RoadJoin;
 use crate::map::smooth::Smoothing;
@@ -669,7 +670,7 @@ pub fn rebuild_trees(
     materials: TreeMaterials,
     style: Res<TreeStyle>,
     bucket: Res<TreeZoomBucket>,
-    map: Res<MapData>,
+    map: Res<WorldMap>,
     field: ResMut<ConiferField>,
     stream: ResMut<CrownStream>,
     shown: ResMut<TreeLodShown>,

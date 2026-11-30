@@ -34,11 +34,11 @@ use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 
 use crate::map::buildings::{clamped_length, drawn_lift, shade_by_light};
 use crate::map::meshing::{MeshBuilder, RibbonCap, RibbonJoin};
-use crate::map::osm::{MapData, PipeLine, Structure, StructureKind};
+use crate::map::osm::{PipeLine, Structure, StructureKind};
 use crate::map::shadow;
 use crate::map::surface::{LayerMaterials, LayerMesh, MaterialSpec, swap_layers};
 use crate::map::z::{Z_INDUSTRY, Z_INDUSTRY_SHADOW, Z_INDUSTRY_WALL, Z_PIPE, Z_PIPE_SHADOW};
-use crate::map::{BuildingHeightMode, SHADOW_COLOR, SunOnMap, shadow_dir};
+use crate::map::{BuildingHeightMode, SHADOW_COLOR, SunOnMap, WorldMap, shadow_dir};
 use crate::prefs::retuned;
 
 /// Сторон в круге. Двадцать четыре: у резервуара в двадцать метров это грань
@@ -135,7 +135,7 @@ pub fn rebuild_industry(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     materials: LayerMaterials,
-    map: Res<MapData>,
+    map: Res<WorldMap>,
     mode: Res<BuildingHeightMode>,
     style: Res<IndustryStyle>,
     existing: Query<Entity, With<IndustryLayerTag>>,

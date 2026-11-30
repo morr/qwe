@@ -14,7 +14,7 @@ use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 use crate::grid::NavtileBase;
 use crate::loading::AppState;
 use crate::map::RoadShapeOnMap;
-use crate::map::osm::MapData;
+use crate::map::WorldMap;
 use crate::map::osm::parse::{ParseKnobs, RawOsm};
 use crate::prefs::{PrefsExt, retuned};
 use crate::settings::MAP_SIZE;
@@ -257,7 +257,7 @@ pub(crate) fn world_reloading(
     navtile: Res<NavtileBase>,
     shape: Option<Res<RoadShapeOnMap>>,
     raw: Option<Res<RawOsm>>,
-    map: Option<Res<MapData>>,
+    map: Option<Res<WorldMap>>,
 ) -> bool {
     // отметку навтайла читаем до передачи ресурса в разбор: `Res` не Copy,
     // а разбору нужен сам размер — тело `retuned` то же (changed && !added)
@@ -286,7 +286,7 @@ fn parse_knobs_diverged(
     shape: Option<Res<RoadShapeOnMap>>,
     navtile: Option<Res<NavtileBase>>,
     raw: Option<Res<RawOsm>>,
-    map: Option<Res<MapData>>,
+    map: Option<Res<WorldMap>>,
 ) -> bool {
     let Some(map) = map else { return false };
     let parsed_with = ParseKnobs {
@@ -327,7 +327,7 @@ mod tests {
     /// по умолчанию, при осевшей ручке `lane_width`.
     fn moved(settled: Option<f32>) -> bool {
         let mut world = World::new();
-        world.insert_resource(MapData::default());
+        world.insert_resource(WorldMap::default());
         if let Some(lane_width) = settled {
             world.insert_resource(RoadShapeOnMap(RoadShapeKnobs {
                 lane_width,
@@ -371,7 +371,7 @@ mod tests {
             },
         ] {
             let mut world = World::new();
-            world.insert_resource(MapData::default());
+            world.insert_resource(WorldMap::default());
             world.insert_resource(RoadShapeOnMap(knobs));
             assert!(!world.run_system_once(parse_knobs_diverged).unwrap());
         }
@@ -383,7 +383,7 @@ mod tests {
     fn the_reload_compares_the_knob_with_the_width_the_map_was_parsed_with() {
         let parsed = |lane_width: f32, settled: f32| {
             let mut world = World::new();
-            let mut map = MapData::default();
+            let mut map = WorldMap::default();
             map.knobs.shape.lane_width = lane_width;
             world.insert_resource(map);
             world.insert_resource(RoadShapeOnMap(RoadShapeKnobs {
@@ -407,7 +407,7 @@ mod tests {
     fn a_raw_osm_off_the_parsed_one_reloads_the_world() {
         let parsed_with = |knobs_raw: RawOsm, settled: Option<RawOsm>| {
             let mut world = World::new();
-            let mut map = MapData::default();
+            let mut map = WorldMap::default();
             map.knobs.raw = knobs_raw;
             world.insert_resource(map);
             if let Some(settled) = settled {

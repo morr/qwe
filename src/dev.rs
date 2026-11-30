@@ -22,9 +22,9 @@ use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 
 use crate::grid::world_to_tile;
 use crate::loading::AppState;
+use crate::map::WorldMap;
 use crate::map::buildings::{BuildingHeightMode, BuildingPlan, mesh_buildings};
 use crate::map::inspect::{InspectIndex, InspectOrigin, hit_line};
-use crate::map::osm::MapData;
 use crate::map::surface::MapLayer;
 use crate::map::z::unit_z;
 use crate::map::{
@@ -186,7 +186,7 @@ struct LiveLayer<'a> {
 /// `map::surface::LayerMaterials`.
 #[derive(SystemParam)]
 struct ProbeSources<'w> {
-    map: Res<'w, MapData>,
+    map: Res<'w, WorldMap>,
     road_style: Res<'w, RoadStyle>,
     road_shape: Res<'w, RoadShapeOnMap>,
     verge_bucket: Res<'w, VergeZoomBucket>,

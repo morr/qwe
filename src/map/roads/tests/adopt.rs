@@ -9,6 +9,7 @@ use bevy::ecs::query::QueryFilter;
 use bevy::ecs::system::{In, RunSystemOnce};
 
 use super::super::*;
+use crate::map::WorldMap;
 use crate::map::buildings::material::{RoofMaterial, RoofStyle};
 use crate::map::osm::fixture;
 use crate::map::roads::paint::{PaintLayer, PaintMaterial, PaintTag};
@@ -274,7 +275,7 @@ fn the_road_enters_the_world_by_one_tail() {
 #[test]
 fn the_step_crossing_toggles_visibility_without_a_rebuild() {
     let mut world = world_with_materials();
-    world.insert_resource(MapData::default());
+    world.insert_resource(WorldMap::default());
     world.insert_resource(RoadStyle::default());
     world.insert_resource(RoadShapeOnMap::default());
     world.insert_resource(VergeZoomBucket::at(0));
@@ -325,7 +326,7 @@ fn the_crossing_completes_the_missing_step() {
     {
         let world = app.world_mut();
         seed_materials(world);
-        world.insert_resource(narrow_street());
+        world.insert_resource(WorldMap(narrow_street()));
         world.insert_resource(RoadStyle::default());
         world.insert_resource(RoadShapeOnMap::default());
         world.insert_resource(VergeZoomBucket::at(0));

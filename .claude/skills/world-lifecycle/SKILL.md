@@ -150,7 +150,7 @@ tolerance every Retry would panic on `PoisonError` forever — the recovery exis
 the next load overwrites the whole grid. Readers only run in `Playing`, which a failed
 load never enters.
 
-`Done` is the whole world: `poll_job` inserts `MapData`, `PortalPos`, the prebuilt
+`Done` is the whole world: `poll_job` inserts the map (`WorldMap`), `PortalPos`, the prebuilt
 **`InspectIndex`** and a
 **`PreparedMeshes`** resource; `OnEnter(Playing)` then only *spawns* — `spawn_map` (parking
 layout resource, surfaces, the road split build — common layers once, both steps' own

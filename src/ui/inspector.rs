@@ -32,11 +32,11 @@ use bevy::window::PrimaryWindow;
 use super::speed::{HUD_COLUMN_WIDTH_PX, RightHudColumn};
 use crate::camera::{cursor_world, drag_pan, key_pan, pointer_over_ui, zoom_to_cursor};
 use crate::dev::{VirtualCursor, cursor_position};
+use crate::map::WorldMap;
 use crate::map::inspect::{
     FeatureRef, Hit, InspectIndex, InspectOrigin, InspectViewport, PinnedFill, feature_shape,
     hit_line, mesh_feature, mesh_pins, pin_stripe, pinned_line,
 };
-use crate::map::osm::MapData;
 use crate::map::surface::{LayerMaterials, LayerMesh, MaterialSpec, swap_layers};
 use crate::map::z::{Z_INSPECTOR_HIGHLIGHT, Z_INSPECTOR_PINS};
 use crate::map::{RoadStyle, TreeStyle};
@@ -478,7 +478,7 @@ fn update_camera_text(
 /// `ui/mod.rs`).
 #[derive(SystemParam)]
 struct InspectorInputs<'w> {
-    map: Option<Res<'w, MapData>>,
+    map: Option<Res<'w, WorldMap>>,
     index: Res<'w, InspectIndex>,
     origin: Res<'w, InspectOrigin>,
     viewport: Res<'w, InspectViewport>,
@@ -894,7 +894,7 @@ fn sync_inspector_highlight(
     enabled: Res<InspectorHighlight>,
     state: Res<InspectorHitsState>,
     pinned: Res<InspectorPinned>,
-    map: Option<Res<MapData>>,
+    map: Option<Res<WorldMap>>,
     roads: Res<RoadStyle>,
     layer: HighlightLayer,
     mut drawn: Local<(Option<FeatureRef>, f32)>,
@@ -993,7 +993,7 @@ fn sync_inspector_highlight(
 fn sync_pinned_highlights(
     enabled: Res<InspectorHighlight>,
     mut pinned: ResMut<InspectorPinned>,
-    map: Option<Res<MapData>>,
+    map: Option<Res<WorldMap>>,
     roads: Res<RoadStyle>,
     layer: HighlightLayer,
     mut drawn: Local<usize>,

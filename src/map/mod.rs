@@ -51,6 +51,9 @@ mod tram;
 pub mod trees;
 mod wagons;
 mod water;
+// ресурс-носитель разобранной карты: сама `MapData` — обычная структура,
+// роль ресурса Bevy берёт этот тонкий тип
+mod world_map;
 pub mod z;
 mod zoom;
 
@@ -78,6 +81,8 @@ pub use self::geometry::min_area_rect;
 // (`car_gallery` рисует под рядами саму проезжую часть)
 pub use self::meshing::{MeshBuilder, RibbonCap, RibbonJoin, merge_close_points};
 pub use self::osm::{TREE_DENSITY_MAX, TreeRowPlacement};
+// карта в мире — ресурс-носитель: системы принимают `Res<WorldMap>`
+pub use self::world_map::WorldMap;
 // `ROAD_COLOR` наружу по той же причине: ряд машин витрины обязан стоять на
 // том же асфальте, что в городе
 pub use self::roads::{CrossingMode, ROAD_COLOR, RoadJoin, RoadStyle};

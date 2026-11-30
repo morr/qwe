@@ -3,7 +3,7 @@ use bevy::prelude::*;
 use super::super::*;
 use crate::city::City;
 use crate::grid::NavtileBase;
-use crate::map::osm::MapData;
+use crate::map::WorldMap;
 
 #[derive(Resource, Default)]
 struct RebuildRan(u32);
@@ -12,7 +12,7 @@ fn guard_yard() -> App {
     let mut app = App::new();
     app.init_resource::<City>()
         .init_resource::<NavtileBase>()
-        .insert_resource(MapData::default())
+        .insert_resource(WorldMap::default())
         .insert_resource(RoadShapeOnMap::default())
         .init_resource::<RebuildRan>();
     app.add_systems(
@@ -57,7 +57,7 @@ fn a_rebuild_runs_when_the_width_moves_without_a_reload() {
         .0
         .lane_width += 0.2;
     app.world_mut()
-        .resource_mut::<MapData>()
+        .resource_mut::<WorldMap>()
         .knobs
         .shape
         .lane_width += 0.2;

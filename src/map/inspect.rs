@@ -41,6 +41,7 @@ use bevy::prelude::*;
 
 use crate::map::RoadShapeOnMap;
 use crate::map::RoadStyle;
+use crate::map::WorldMap;
 use crate::map::footprint::{FENCE_BAND_WIDTH, distance_to_polyline};
 use crate::map::grid::Grid;
 use crate::map::osm::model::{
@@ -726,7 +727,7 @@ impl Plugin for InspectPlugin {
             .init_resource::<InspectIndex>()
             // смену ресурсов судит сама система (см. `rebuild_index`), условие
             // только гейтит отсутствие карты до первой загрузки
-            .add_systems(Update, rebuild_index.run_if(resource_exists::<MapData>));
+            .add_systems(Update, rebuild_index.run_if(resource_exists::<WorldMap>));
     }
 }
 
@@ -742,7 +743,7 @@ impl Plugin for InspectPlugin {
 /// две лишние пересборки на входе в мир при `is_changed() == false` внутри,
 /// по четверти секунды каждая, и всё это в окне warmup-холда).
 pub fn rebuild_index(
-    map: Res<MapData>,
+    map: Res<WorldMap>,
     shape: Res<RoadShapeOnMap>,
     pieces: Res<DrawnPieces>,
     mut index: ResMut<InspectIndex>,

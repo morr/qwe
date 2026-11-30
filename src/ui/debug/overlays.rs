@@ -11,7 +11,7 @@ use super::{DebugConiferNoise, DebugNavmesh, DebugOsmContours, DebugRoadNetwork,
 use crate::camera::Viewport;
 use crate::grid::{grid_size, navtile_size};
 use crate::loading::AppState;
-use crate::map::osm::MapData;
+use crate::map::WorldMap;
 use crate::map::surface::{LayerMaterials, swap_layers};
 use crate::map::z::{Z_CONIFER_NOISE_OVERLAY, Z_NAVMESH_OVERLAY};
 use crate::map::{
@@ -36,7 +36,7 @@ pub(super) struct RoadNetworkOverlayMarker;
 pub(super) fn sync_road_network_overlay(
     mut commands: Commands,
     show: Res<DebugRoadNetwork>,
-    map: Res<MapData>,
+    map: Res<WorldMap>,
     mut meshes: ResMut<Assets<Mesh>>,
     materials: LayerMaterials,
     overlay: Query<Entity, With<RoadNetworkOverlayMarker>>,
@@ -91,7 +91,7 @@ pub(super) struct OsmContoursOverlayMarker;
 pub(super) fn sync_osm_contours_overlay(
     mut commands: Commands,
     show: Res<DebugOsmContours>,
-    map: Res<MapData>,
+    map: Res<WorldMap>,
     mut meshes: ResMut<Assets<Mesh>>,
     materials: LayerMaterials,
     overlay: Query<Entity, With<OsmContoursOverlayMarker>>,
@@ -170,7 +170,7 @@ pub(super) fn render_grid(mut gizmos: Gizmos) {
 /// Входы в здания — кружок на каждую дверь. Как и у movepath, рисуется
 /// гизмо каждый кадр и отсекается по вьюпорту: дверей на карте под десять
 /// тысяч, и гизмо на всю карту разом кладёт кадр.
-pub(super) fn render_doors(map: Res<MapData>, frame: Res<Viewport>, mut gizmos: Gizmos) {
+pub(super) fn render_doors(map: Res<WorldMap>, frame: Res<Viewport>, mut gizmos: Gizmos) {
     let view = frame.with_margin(DOORS_VIEW_SCREENS);
 
     for building in &map.buildings {

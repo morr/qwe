@@ -75,6 +75,7 @@ pub use self::verges::{VergeLods, VergeZoomBucket};
 use self::walls::Fortresses;
 use self::walls::Meadows;
 use crate::map::SunOnMap;
+use crate::map::WorldMap;
 use crate::map::meshing::LaneFrame;
 #[cfg(test)]
 use crate::map::meshing::MeshBuilder;
@@ -459,7 +460,7 @@ pub fn rebuild_roads(
     style: Res<RoadStyle>,
     shape: Res<RoadShapeOnMap>,
     verge: Res<VergeZoomBucket>,
-    map: Res<MapData>,
+    map: Res<WorldMap>,
     existing: Query<Entity, With<RoadLayerTag>>,
 ) {
     let skeleton = road_skeleton(&map, &style, &shape.shape());
@@ -498,7 +499,7 @@ pub fn show_road_steps(
     verge: Res<VergeZoomBucket>,
     style: Res<RoadStyle>,
     shape: Res<RoadShapeOnMap>,
-    map: Res<MapData>,
+    map: Res<WorldMap>,
     mut present: Local<Vec<bool>>,
     mut layers: Query<(&LodStep, &mut Visibility), (With<RoadLayerTag>, Without<paint::PaintTag>)>,
     // въезду нужен весь список дорожных слоёв (дверь умеет и заменить их) —

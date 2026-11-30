@@ -49,6 +49,7 @@ use super::{Determinism, SimTick};
 use crate::demon::Demon;
 use crate::human::{Human, PopulationSize};
 use crate::loading::{AppState, PlayPhase};
+use crate::map::WorldMap;
 use crate::map::osm::MapData;
 use crate::movement::{MovableState, SimPosition};
 use crate::navigation::{ArcNavmesh, Navmesh};
@@ -171,7 +172,7 @@ pub fn replay_app(
         // `Time<Virtual>` по замеренной нагрузке, а это настенные часы в
         // содержимом тика
         .init_resource::<crate::sim_time::SimLoad>()
-        .insert_resource(map)
+        .insert_resource(WorldMap(map))
         .insert_resource(PortalPos(portal))
         .insert_resource(WorldSeed(seed))
         .insert_resource(PopulationSize(population))

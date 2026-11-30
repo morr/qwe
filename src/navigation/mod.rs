@@ -24,7 +24,7 @@ pub use self::polymesh::{
 };
 use crate::grid::NavtileBase;
 use crate::loading::{AppState, PlayPhase, WorldInitSet};
-use crate::map::osm::model::MapData;
+use crate::map::WorldMap;
 use crate::prefs::PrefsExt;
 
 /// Ответ асинхронного поиска пути (снимается в
@@ -385,7 +385,7 @@ impl Plugin for NavigationPlugin {
                     // resource_changed без resource_exists паникует до
                     // загрузки карты (BRP может дёрнуть тумблер в Loading)
                     sync_polymesh_build.run_if(
-                        resource_exists::<MapData>
+                        resource_exists::<WorldMap>
                             .and_then(resource_changed::<PolymeshDebug>)
                             .and_then(in_state(AppState::Playing)),
                     ),
