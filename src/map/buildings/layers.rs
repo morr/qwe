@@ -230,8 +230,8 @@ pub(super) fn extrusion_builder(
 ) -> (Vec<MeshBuilder>, RoofMix) {
     use bevy::platform::collections::HashMap;
 
-    use crate::map::parallel::in_parallel;
     use crate::map::surface::MAP_CHUNK;
+    use qwe_osm::parallel::in_parallel;
 
     let lean = Lean::of();
 

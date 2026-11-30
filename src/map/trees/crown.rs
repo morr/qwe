@@ -11,9 +11,9 @@ use bevy::prelude::*;
 use super::{TreeShape, TreeStyle};
 use crate::map::meshing::{MeshBuilder, RibbonCap, RibbonJoin};
 use crate::map::osm::model::signed_ring_area;
-use crate::map::seed::Lcg;
 use crate::map::{SHADOW_COLOR, shadow_dir, sun_stretch};
 use crate::settings::{TREE_DETAIL_STROKE, TREE_OUTLINE_STROKE};
+use qwe_osm::seed::Lcg;
 
 /// Насколько контур и штрихи уведены к цвету листвы. Ноль — прежние чернила
 /// watabou, единица — крона без рисунка вовсе; 0.62 оставляет тень края и

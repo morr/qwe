@@ -7,13 +7,13 @@ use crate::map::along::{arclengths, place_on_path};
 use crate::map::meshing::{butt_direction, ribbon_merge_distance, ribbon_vertices};
 use crate::map::osm::RoadClass;
 use crate::map::osm::model::{RoadLine, VERGE_PAVED_MAX, polyline_length};
-use crate::map::parallel::in_parallel;
 use crate::map::roads::network::{MAX_ANGLE, MIN_ANGLE};
 use crate::map::roads::{DrawnPiece, PieceKind, VergeZoomBucket};
 use crate::map::spawn::GRASS_COLOR;
 use crate::map::z::{
     Z_ALLEY, Z_ROAD, Z_ROAD_VERGE, Z_ROAD_VERGE_LAWN, Z_ROAD_VERGE_YARD, Z_SIDEWALK, Z_UNPAVED_ROAD,
 };
+use qwe_osm::parallel::in_parallel;
 
 use super::{
     ALLEY_COLOR, Arm, Drawn, FarTaper, KERB_PAD_RUN, KerbLayers, MIN_ARM, Meadows, PROBE_STEP,

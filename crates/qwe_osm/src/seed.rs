@@ -16,10 +16,10 @@
 use glam::Vec2;
 
 /// ГПСЧ Лемера (Park–Miller), как в Village.js: `seed = 48271·seed mod 2³¹−1`.
-pub(crate) struct Lcg(u32);
+pub struct Lcg(u32);
 
 impl Lcg {
-    pub(crate) fn new(seed: u32) -> Self {
+    pub fn new(seed: u32) -> Self {
         Self((seed % 0x7FFF_FFFF).max(1))
     }
 
@@ -33,7 +33,7 @@ impl Lcg {
     /// отвергнуто.
     ///
     /// [`range`]: Self::range
-    pub(crate) fn next_f32(&mut self) -> f32 {
+    pub fn next_f32(&mut self) -> f32 {
         self.0 = ((u64::from(self.0) * 48271) % 0x7FFF_FFFF) as u32;
         (self.0 as f32 / 2_147_483_647.0).min(1.0 - f32::EPSILON / 2.0)
     }
@@ -42,17 +42,17 @@ impl Lcg {
     /// `from + t·(to − from)` округляется, и на длинном диапазоне результат
     /// всё ещё может совпасть с `to`. Где важна именно полуоткрытость — как в
     /// длине сцепа у вагонов, — кламп ставится на месте.
-    pub(crate) fn range(&mut self, from: f32, to: f32) -> f32 {
+    pub fn range(&mut self, from: f32, to: f32) -> f32 {
         from + self.next_f32() * (to - from)
     }
 
     /// Среднее трёх uniform — колокол на (0,1) со средним 0.5.
-    pub(crate) fn gauss3(&mut self) -> f32 {
+    pub fn gauss3(&mut self) -> f32 {
         (self.next_f32() + self.next_f32() + self.next_f32()) / 3.0
     }
 
     /// Сумма четырёх uniform / 2 − 1 — колокол на (−1,1) со средним 0.
-    pub(crate) fn bell4(&mut self) -> f32 {
+    pub fn bell4(&mut self) -> f32 {
         (self.next_f32() + self.next_f32() + self.next_f32() + self.next_f32()) / 2.0 - 1.0
     }
 }
@@ -60,7 +60,7 @@ impl Lcg {
 /// Посев от опорной точки — три перемешивающих раунда, чтобы соседние по
 /// координате объекты не попадали в один слот таблицы. Сантиметры, а не
 /// метры: два дома на одной улице отличаются десятками сантиметров.
-pub(crate) fn seed_from_point(point: Vec2) -> u32 {
+pub fn seed_from_point(point: Vec2) -> u32 {
     let x = (point.x * 100.0) as i32 as u32;
     let y = (point.y * 100.0) as i32 as u32;
     let mut hash = x ^ y.rotate_left(16);
@@ -89,7 +89,7 @@ pub(crate) fn seed_from_point(point: Vec2) -> u32 {
 /// PCG/Knuth-овские. Значения обеих машин входят в контракт повтора, а потому
 /// двери и деревья на [`Lcg`] не переводятся: во всех городах сдвинулась бы
 /// каждая дверь и каждое дерево.
-pub(crate) fn lcg_seeded_by(point: Vec2) -> impl FnMut() -> f32 {
+pub fn lcg_seeded_by(point: Vec2) -> impl FnMut() -> f32 {
     let mut state: u64 =
         0x9E37_79B9_7F4A_7C15 ^ (point.x.to_bits() as u64) ^ ((point.y.to_bits() as u64) << 32);
     move || {

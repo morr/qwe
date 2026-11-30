@@ -42,10 +42,10 @@ use glam::Vec2;
 
 pub use self::streets::{MAX_BEND, arm_direction};
 pub use self::streets::{RoadNetwork, Street, StreetWay};
-use crate::map::grid::Grid;
 use crate::map::osm::model::{closest_on_segment, point_in_area, polyline_length, ring_bounds};
 use crate::map::osm::{Highway, MapData, PolyArea, RoadClass, RoadLine};
-use crate::map::parallel::in_parallel;
+use qwe_osm::grid::Grid;
+use qwe_osm::parallel::in_parallel;
 
 /// Зазор между висячим торцом и **краем** дороги впереди, м, который стежок
 /// ещё закрывает. Шесть метров — это тротуар с газоном между проездом и

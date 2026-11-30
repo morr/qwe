@@ -1,5 +1,5 @@
 use super::*;
-use crate::map::geometry::distance_to_path;
+use qwe_osm::geometry::distance_to_path;
 
 #[test]
 fn chaikin_keeps_endpoints() {

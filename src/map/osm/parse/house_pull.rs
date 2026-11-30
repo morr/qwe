@@ -7,10 +7,10 @@ use glam::Vec2;
 use bevy_platform::collections::HashMap;
 
 use super::{Link, SIDEWALK_CELL, vertex_key, vertex_uses};
-use crate::map::grid::Grid;
 use crate::map::osm::model::{
     AreaKind, BuildingUse, MapData, closest_on_segment, point_in_polygon, ring_bounds,
 };
+use qwe_osm::grid::Grid;
 
 /// Зазор между стеной и внешним краем нарисованного тротуара, м. Треть метра
 /// оставляла дом вплотную к тротуару, а в 2.5D крыша ещё и наклоняется к

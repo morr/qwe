@@ -50,8 +50,8 @@ pub(super) fn extent_x(builder: &MeshBuilder) -> (f32, f32) {
 fn diag_window() {
     use crate::city::City;
     use crate::map::osm::assemble::assemble_response;
-    use crate::map::osm::overpass::OverpassResponse;
     use crate::map::osm::parse::ParseKnobs;
+    use qwe_osm::overpass::OverpassResponse;
     let path = std::env::var("QWE_DIAG_JSON").unwrap();
     let city = match std::env::var("QWE_DIAG_CITY").unwrap().as_str() {
         "oryol" => City::Oryol,

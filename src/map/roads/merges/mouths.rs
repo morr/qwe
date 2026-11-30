@@ -23,7 +23,6 @@ use bevy::prelude::*;
 
 use super::{away, merges};
 use crate::map::along::densify;
-use crate::map::ease::smoothstep;
 use crate::map::osm::RoadLine;
 use crate::map::osm::model::polyline_length;
 use crate::map::roads::is_carriageway;
@@ -31,6 +30,7 @@ use crate::map::roads::network::node_key;
 use crate::map::roads::network::pairs::Pairs;
 use crate::map::roads::network::{RoadNetwork, RoadNodes};
 use crate::map::roads::tapers::Tapers;
+use qwe_osm::ease::smoothstep;
 
 /// Сдвиг устья меньше этого, м, не разводится: половины и так у кромок.
 const MOUTH_MIN_OFFSET: f32 = 0.5;

@@ -13,7 +13,6 @@ use super::{
     StopLine, Throat, Walk, ZEBRA_LENGTH, ZEBRA_SETBACK, zone,
 };
 use crate::map::footprint::distance_to_polyline;
-use crate::map::grid::Grid;
 use crate::map::meshing::Break;
 use crate::map::osm::{Highway, MapData, RoadLine, RoadNodeKind, TrafficSide};
 use crate::map::roads::junctions::{JUNCTION_MARGIN, SharedNode, Visit};
@@ -21,6 +20,7 @@ use crate::map::roads::lane_count;
 use crate::map::roads::network::{PASS_ALIGN, node_key};
 use crate::map::roads::paint::{axis_offset, lane_frame};
 use crate::map::roads::shape::lane_width;
+use qwe_osm::grid::Grid;
 
 pub(super) const STOP_GAP: f32 = 1.0;
 /// Сколько свободной дороги нужно за стоп-линией, м: две машины в очереди.

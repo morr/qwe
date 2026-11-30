@@ -15,7 +15,7 @@ use glam::Vec2;
 ///
 /// Тем же допуском отсекаются веера на почти прямых изломах — см.
 /// `meshing::MeshBuilder::push_join_fan`.
-pub(super) const ARC_TOLERANCE: f32 = 0.05;
+pub const ARC_TOLERANCE: f32 = 0.05;
 
 /// Потолок числа хорд в дуге — страховка от вырожденного радиуса.
 pub(super) const MAX_ARC_STEPS: usize = 12;
@@ -71,7 +71,7 @@ pub fn min_area_rect(ring: &[Vec2]) -> Option<[Vec2; 4]> {
 ///
 /// Та же величина, что даёт `osm::model::signed_ring_area`; копия здесь ровно
 /// потому, что геометрия не должна зависеть от OSM-модели — это чистые точки.
-pub(super) fn signed_area(ring: &[Vec2]) -> f32 {
+pub fn signed_area(ring: &[Vec2]) -> f32 {
     let count = ring.len();
     (0..count)
         .map(|index| ring[index].perp_dot(ring[(index + 1) % count]))
@@ -82,7 +82,7 @@ pub(super) fn signed_area(ring: &[Vec2]) -> f32 {
 /// Периметр замкнутого кольца (последнее ребро — от конца к началу). Одна
 /// копия на всю карту: здесь, в чистой геометрии, — её знают и модель с
 /// разбором, и слои, а сама она не знает ни тех, ни других.
-pub(crate) fn ring_perimeter(ring: &[Vec2]) -> f32 {
+pub fn ring_perimeter(ring: &[Vec2]) -> f32 {
     let count = ring.len();
     (0..count)
         .map(|index| ring[index].distance(ring[(index + 1) % count]))
@@ -99,14 +99,14 @@ pub(crate) fn ring_perimeter(ring: &[Vec2]) -> f32 {
 /// короткую сторону плана дома с дворами (`osm::buildings::classify::equivalent_width`,
 /// у каре и буквы Г — ширина крыла), — по той же причине, что и
 /// [`ring_perimeter`]: чистая геометрия, одна на всю карту.
-pub(crate) fn equivalent_width(perimeter: f32, area: f32) -> f32 {
+pub fn equivalent_width(perimeter: f32, area: f32) -> f32 {
     let semi = perimeter / 2.0;
     (semi - (semi * semi - 4.0 * area).max(0.0).sqrt()) / 2.0
 }
 
 /// Длина дуги в каждой точке ломаной и полная длина; у замкнутой — с
 /// замыкающим сегментом.
-pub(super) fn arclengths(path: &[Vec2], closed: bool) -> (Vec<f32>, f32) {
+pub fn arclengths(path: &[Vec2], closed: bool) -> (Vec<f32>, f32) {
     let mut along = Vec::with_capacity(path.len());
     let mut total = 0.0;
     for (index, point) in path.iter().enumerate() {
@@ -122,7 +122,7 @@ pub(super) fn arclengths(path: &[Vec2], closed: bool) -> (Vec<f32>, f32) {
 }
 
 /// Длина дуги в ближайшей к `point` точке ломаной.
-pub(super) fn project_onto_path(path: &[Vec2], along: &[f32], point: Vec2, closed: bool) -> f32 {
+pub fn project_onto_path(path: &[Vec2], along: &[f32], point: Vec2, closed: bool) -> f32 {
     let mut best = (f32::INFINITY, 0.0);
     // у замкнутого пути сегментов столько же, сколько точек: последний идёт
     // от хвоста к голове
@@ -183,7 +183,7 @@ pub fn sweep_convex(outline: &[Vec2], offset: Vec2) -> Vec<Vec2> {
 
 /// Сколько хорд нужно дуге радиуса `radius` на `sweep` радиан, чтобы стрелка
 /// хорды осталась в пределах [`ARC_TOLERANCE`].
-pub(crate) fn arc_steps(radius: f32, sweep: f32) -> usize {
+pub fn arc_steps(radius: f32, sweep: f32) -> usize {
     let max_step = if radius > ARC_TOLERANCE {
         2.0 * (1.0 - ARC_TOLERANCE / radius).acos()
     } else {
@@ -203,7 +203,7 @@ const MITER_LIMIT: f32 = 1.5;
 /// (`MeshBuilder::push_ribbon`, `map/meshing.rs` игры), и для навмеша
 /// (бордюры моста): полосы, заблокированные в сетке, совпадают с
 /// нарисованными по построению.
-pub(crate) fn miter_offsets(path: &[Vec2], closed: bool, half_width: f32) -> Vec<Vec2> {
+pub fn miter_offsets(path: &[Vec2], closed: bool, half_width: f32) -> Vec<Vec2> {
     let count = path.len();
     (0..count)
         .map(|index| {
@@ -264,9 +264,9 @@ pub fn segments_cross(a: Vec2, b: Vec2, c: Vec2, d: Vec2) -> bool {
 
 /// Расстояние от точки до ломаной — мерка тестов на геометрию лент: ни одна
 /// вершина не имеет права уйти от осевой дальше, чем обещает примитив. Одна
-/// на тесты мешинга, дорог и рельсов.
-#[cfg(test)]
-pub(crate) fn distance_to_path(point: Vec2, path: &[Vec2]) -> f32 {
+/// на тесты мешинга, дорог и рельсов. Открыта без `cfg(test)`: эти тесты
+/// живут в игре, а под `cfg(test)` её видно только тестам самого крейта.
+pub fn distance_to_path(point: Vec2, path: &[Vec2]) -> f32 {
     path.windows(2)
         .map(|segment| {
             let span = segment[1] - segment[0];

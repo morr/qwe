@@ -13,7 +13,7 @@ use crate::map::meshing::{MeshBuilder, PARAPET_CELLS, WallFrame, WallMark};
 use crate::map::osm::buildings::{BALCONY_STOREYS_MIN, HouseFootprint, building_seed};
 use crate::map::osm::model::STOREY_HEIGHT;
 use crate::map::osm::{AreaKind, BuildingUse, PolyArea};
-use crate::map::seed::seed_from_point;
+use qwe_osm::seed::seed_from_point;
 
 /// Осветление верхних вершин стены — дешёвый вертикальный градиент.
 pub(super) const WALL_TOP_LIGHTEN: f32 = 0.15;

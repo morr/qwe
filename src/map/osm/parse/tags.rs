@@ -15,7 +15,7 @@ use crate::map::osm::model::{
     RoadAreaKind, RoadClass, RoadNodeKind, ServiceTrack, SidewalkSide, StructureKind, WaterKind,
     polyline_length,
 };
-use crate::map::osm::overpass::Element;
+use qwe_osm::overpass::Element;
 
 mod buildings;
 

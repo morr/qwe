@@ -46,10 +46,10 @@ use super::network::{self, RoadNetwork, RoadNodes, StreetWay};
 use super::rings;
 use super::tapers::Tapers;
 use crate::map::along::{nearest_on_path, simplify};
-use crate::map::geometry::arc_steps;
 use crate::map::osm::model::{RailLine, RoadShape};
 use crate::map::osm::{RoadClass, RoadLine};
 use crate::map::smooth::Smoothing;
+use qwe_osm::geometry::arc_steps;
 
 /// Доля допуска оси, которую берёт упрощение, — остальное берёт дуга: из
 /// трёх метров по умолчанию метр уходит на дрожание вершин OSM, два — на

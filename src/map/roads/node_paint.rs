@@ -62,10 +62,10 @@ use super::ruts::RutLines;
 use super::shape::RoadStyle;
 use super::turns::{JunctionWear, Turns};
 use crate::map::along::{arclengths, nearest_on_path, place_on_path};
-use crate::map::grid::Grid;
 use crate::map::meshing::{Break, MeshBuilder};
 use crate::map::osm::model::{point_in_polygon, ring_bounds};
-use crate::map::parallel::in_parallel;
+use qwe_osm::grid::Grid;
+use qwe_osm::parallel::in_parallel;
 
 mod cluster;
 mod ends;

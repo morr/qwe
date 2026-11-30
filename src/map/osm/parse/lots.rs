@@ -32,17 +32,17 @@ use i_overlay::mesh::float::outline::offset::OutlineOffset;
 use i_overlay::mesh::float::style::{LineCap, LineJoin, OutlineStyle};
 
 use super::{LANDUSE_OVERLAP, SIDEWALK_CELL};
-use crate::map::grid::Grid;
 use crate::map::osm::model::{
     AreaKind, FenceLine, LotKind, MapData, PolyArea, RoadClass, RoadLine, distance_to_area,
     distance_to_outline, distance_to_segment, point_in_area, point_in_polygon, ring_area,
     ring_bounds, signed_ring_area,
 };
-use crate::map::parallel::in_parallel;
 use crate::map::shapes::{
     ARC, Contour, Shape, area_contours, contour_area, contour_bounds, point_in_shape, ring_of,
     shape_area, stroke,
 };
+use qwe_osm::grid::Grid;
+use qwe_osm::parallel::in_parallel;
 
 /// Радиус замыкания, м: зазор между площадкой и полотном **уже двух радиусов**
 /// заливается. Четырнадцать метров — это ряд мест с проездом (5.2 + 6) и

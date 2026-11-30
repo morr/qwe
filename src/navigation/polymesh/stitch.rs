@@ -14,7 +14,7 @@ use super::{ChunkComponents, ChunkGraph, GraphNode, chunk_index};
 // в release-сборке импорт рядом с остальными висит мёртвым грузом.
 #[cfg(debug_assertions)]
 use super::chunk_cell;
-use crate::map::parallel::in_parallel;
+use qwe_osm::parallel::in_parallel;
 
 /// Компоненты связности слоя: flood fill по соседству полигонов через общие
 /// вершины. Считать можно только **до** сшивки — она метит индексы в

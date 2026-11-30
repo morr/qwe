@@ -22,8 +22,8 @@ use super::{
 use crate::map::osm::MapData;
 use crate::map::osm::model::RoadShape;
 use crate::map::osm::raw_osm::{DrawBuildout, disables};
-use crate::map::parallel::in_parallel_owned;
 use crate::map::surface::LayerMesh;
+use qwe_osm::parallel::in_parallel_owned;
 
 /// Всё, что выходит из одной сборки дорожной области ([`build_roads`]):
 /// слои и отчёт — то же, что отдаёт [`mesh_roads`], — и три побочных

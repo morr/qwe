@@ -32,13 +32,13 @@ use super::{
     CAR_PITCH, END_MARGIN, PARK_SKEW_DEGREES, PARK_SLOP, SURROUNDINGS_STEP, clear_of_break,
 };
 use crate::map::along::{arclengths, place_on_path};
-use crate::map::grid::Grid;
 use crate::map::meshing::Break;
 use crate::map::osm::model::{Highway, distance_to_segment, point_in_area, ring_bounds};
 use crate::map::osm::{MapData, PolyArea, RoadLine};
 use crate::map::roads::network::RoadNodes;
 use crate::map::roads::pockets::RowBreaks;
-use crate::map::seed::{Lcg, seed_from_point};
+use qwe_osm::grid::Grid;
+use qwe_osm::seed::{Lcg, seed_from_point};
 
 /// Проезд короче этого, м, — въезд к подъезду или в гараж: ряд на нём стоял бы
 /// поперёк чужого выезда.

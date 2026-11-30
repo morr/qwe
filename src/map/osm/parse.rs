@@ -5,9 +5,9 @@
 use glam::Vec2;
 
 use crate::map::osm::model::{MapData, RoadShape, TrafficSide, TreeRowLayout};
-use crate::map::osm::overpass::{GeoBounds, LatLon, OverpassResponse};
 use crate::map::roads::network::rings;
 use crate::map::roads::network::sections::SectionReport;
+use qwe_osm::overpass::{GeoBounds, LatLon, OverpassResponse};
 
 /// Разбор — две половины, и между ними шов.
 ///

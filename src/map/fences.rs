@@ -33,7 +33,6 @@ use std::time::{Duration, Instant};
 use crate::map::SunOnMap;
 use crate::map::WorldMap;
 use crate::map::footprint::{BridgeDecks, fence_gaps, fence_pieces};
-use crate::map::geometry::sweep_convex;
 use crate::map::meshing::{MeshBuilder, RibbonCap, RibbonJoin};
 use crate::map::osm::{FenceKind, FenceLine, MapData, RoadLine};
 use crate::map::prepare::PreparedMeshes;
@@ -42,6 +41,7 @@ use crate::map::surface::{LayerCost, LayerMaterials, LayerMesh, MaterialSpec, sw
 use crate::map::z::Z_FENCE;
 use crate::map::zoom::{ZoomBucket, ZoomLods};
 use crate::prefs::retuned;
+use qwe_osm::geometry::sweep_convex;
 
 /// Высота забора, м: по ней считается длина тени тем же котангенсом высоты
 /// солнца, что у домов и вагонов. Двухметровый глухой забор частного сектора.

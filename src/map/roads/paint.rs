@@ -44,12 +44,12 @@ use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 use super::network::RoadNetwork;
 use super::node_paint::{STOP_WIDTH, StopLine, Throat, ZEBRA_LENGTH, Zebra};
 use super::shape::lane_width;
-use crate::map::ease::smoothstep;
+use qwe_osm::ease::smoothstep;
 
-use crate::map::grid::Grid;
 use crate::map::meshing::{Break, LaneFrame};
 use crate::map::osm::model::polyline_length;
 use crate::map::osm::{RoadLine, TrafficSide};
+use qwe_osm::grid::Grid;
 
 mod frames;
 mod ground;

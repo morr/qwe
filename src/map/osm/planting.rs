@@ -8,7 +8,7 @@ use crate::map::osm::model::{
     MapData, PlantedTree, RowTrees, TreeRowLayout, TreeRowPlacement, distance_to_segment,
     point_in_area, polyline_length, ring_area, ring_bounds,
 };
-use crate::map::seed::lcg_seeded_by;
+use qwe_osm::seed::lcg_seeded_by;
 
 mod index;
 
@@ -19,7 +19,7 @@ mod index;
 #[cfg(test)]
 pub(super) use self::index::near_area_edge;
 use self::index::{Obstacles, Occupied};
-use crate::map::grid::Grid;
+use qwe_osm::grid::Grid;
 
 /// Плотность деревьев при `TreeStyle::density == 1`: одно дерево на столько м²
 /// леса (1600 / 1.3 / 1.5 / 2 — плотность поднималась на 30%, затем ещё на 50%,

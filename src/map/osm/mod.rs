@@ -15,7 +15,6 @@ pub mod entrances;
 pub mod fixture;
 mod ground_pockets;
 pub mod model;
-pub mod overpass;
 pub mod parse;
 mod planting;
 pub mod query;

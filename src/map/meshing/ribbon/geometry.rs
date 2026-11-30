@@ -5,7 +5,7 @@
 
 use bevy::prelude::*;
 
-use crate::map::geometry::ARC_TOLERANCE;
+use qwe_osm::geometry::ARC_TOLERANCE;
 
 /// Вершина на длине дуги `at`, если та внутри какого-то сегмента и не ближе
 /// `merge_distance` к его концам. Отвечает, нашёлся ли такой сегмент, — чтобы

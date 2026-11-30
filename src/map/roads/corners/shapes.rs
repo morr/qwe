@@ -3,10 +3,10 @@ use std::f32::consts::PI;
 use bevy::prelude::*;
 
 use crate::map::along::{arclengths, nearest_on_path};
-use crate::map::geometry::{arc_steps, miter_offsets};
 use crate::map::osm::RoadClass;
 use crate::map::osm::model::ring_area;
 use crate::map::roads::network::{MAX_ANGLE, MIN_ANGLE};
+use qwe_osm::geometry::{arc_steps, miter_offsets};
 
 use super::{
     Arm, BEND_FIT, BEND_OVERLAP, BEND_REACH, BEND_SETTLE, KERB_PAD_RUN, KERB_PAD_WIDTH, MIN_OUTER,

@@ -26,8 +26,9 @@ pub use fences::{FENCE_GATE_WIDTH, FenceGap, FenceGapCache, FenceIndex, fence_ga
 
 use self::fences::GAP_CELL;
 
-use super::geometry::miter_offsets;
-use super::grid::Grid;
+use qwe_osm::geometry::miter_offsets;
+use qwe_osm::grid::Grid;
+
 use super::osm::model::{
     FenceLine, RoadLine, WallLine, WaterLine, distance_to_segment, ring_bounds,
 };

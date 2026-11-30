@@ -31,9 +31,9 @@ use crate::map::meshing::MeshBuilder;
 use crate::map::osm::PolyArea;
 use crate::map::osm::buildings::{BuildingClass, BuildingKind, classify};
 use crate::map::osm::model::{point_in_area, signed_ring_area};
-use crate::map::seed::Lcg;
 use crate::map::shadow;
 use crate::map::shadow_dir;
+use qwe_osm::seed::Lcg;
 
 mod placement;
 

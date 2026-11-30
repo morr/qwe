@@ -27,15 +27,15 @@ use i_overlay::float::single::SingleFloatOverlay;
 
 use super::LANDUSE_OVERLAP;
 use crate::map::along::{arclengths, densify, place_on_path};
-use crate::map::geometry::{miter_offsets, ring_perimeter};
-use crate::map::grid::Grid;
 use crate::map::osm::model::{
     MapData, PolyArea, RoadLine, SidewalkSide, closest_on_segment, paved_verge, ring_area,
     sidewalk_band,
 };
-use crate::map::parallel::in_parallel;
 use crate::map::roads::network::RoadNetwork;
 use crate::map::shapes::{Contour, area_contours, contour_bounds, oriented, ring_of};
+use qwe_osm::geometry::{miter_offsets, ring_perimeter};
+use qwe_osm::grid::Grid;
+use qwe_osm::parallel::in_parallel;
 
 /// Шаг точек обочины, м: вдвое реже рисунка (`roads/verges.rs`, 2.5 м) — профиль
 /// обочины ([`RoadLine::verge_profile`]) и так снят пробами через пять

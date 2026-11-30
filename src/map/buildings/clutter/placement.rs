@@ -8,8 +8,8 @@ use super::PLACE_TRIES;
 use super::RoofItem;
 use crate::map::osm::PolyArea;
 use crate::map::osm::model::{point_in_area, signed_ring_area};
-use crate::map::seed::Lcg;
 use crate::map::shadow_dir;
+use qwe_osm::seed::Lcg;
 
 /// Зазор между соседними коробками, м. Ноль означал бы «можно вплотную», а
 /// два блока кондиционера стенка в стенку читаются как один длинный ящик.

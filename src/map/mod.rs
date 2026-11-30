@@ -6,32 +6,17 @@ pub mod buildings;
 // публичен по той же причине: витрина `car_gallery` расставляет ряды его же
 // вызовом (`cars_mesh`), а стенд кузовов рисует машины его же `body`
 pub mod cars;
-// кривая плавного перехода — одна на всю карту: разводка половин, клинья и
-// кромки слияния обязаны идти друг по другу
-mod ease;
 mod fences;
 pub mod footprint;
-// свободная геометрия над точками: её читают и сборщик мешей, и модель с
-// разбором, а она не знает ни тех, ни других. Видна всему крейту ради
-// `navigation/polymesh`: бордюры моста считаются теми же miter-офсетами
-pub(crate) mod geometry;
-// виден всему крейту ради `navigation/navmesh.rs`: лента моста индексируется
-// той же сеткой, что и всё на карте. Не `pub`, в отличие от соседей выше и
-// ниже: у тех потребитель снаружи крейта (витрины, офлайн-аудит), а у сетки
-// все вызывающие внутри — то же сужение, каким шов вернул `spawn_layer` и
-// `LayerMaterial` в приватные
-pub(crate) mod grid;
 mod industry;
 pub mod inspect;
 mod meshing;
 pub mod osm;
-pub(crate) mod parallel;
 mod parking;
 mod pitch;
 mod prepare;
 mod rail;
 mod roads;
-mod seed;
 // публичен ради стенда кузовов витрины `car_gallery`: он рисует тень машины
 // тем же правилом длины, каким её рисует слой города (`shadow::offset`), а не
 // своей копией выражения
@@ -77,9 +62,6 @@ pub use self::rail::measure_rails;
 pub use self::roads::measure_roads;
 pub use self::spawn::measure_surfaces;
 pub use self::tram::measure_tram;
-// `min_area_rect` наружу — витринам кровель, которые меряют план дома тем же
-// прямоугольником, что и игра (`roof_gallery`)
-pub use self::geometry::min_area_rect;
 // `RibbonCap`/`RibbonJoin` наружу — витринам, которые кладут ленту сами
 // (`car_gallery` рисует под рядами саму проезжую часть)
 pub use self::meshing::{MeshBuilder, RibbonCap, RibbonJoin, merge_close_points};

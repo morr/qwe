@@ -24,7 +24,6 @@ use super::{
 use crate::map::meshing::{MeshBuilder, push_shape};
 use crate::map::osm::model::polyline_length;
 use crate::map::osm::{RoadClass, RoadLine};
-use crate::map::parallel::in_parallel;
 use crate::map::rail::{CrossedStreet, mesh_level_crossings};
 use crate::map::surface::{LayerMesh, MaterialSpec, SurfaceKind};
 use crate::map::z::{
@@ -32,6 +31,7 @@ use crate::map::z::{
     Z_ROAD_MEDIAN, Z_ROAD_VERGE, Z_ROAD_VERGE_LAWN, Z_ROAD_VERGE_YARD, Z_SIDEWALK, Z_UNPAVED_ROAD,
     Z_WALL,
 };
+use qwe_osm::parallel::in_parallel;
 
 /// Обочинный уклад одной ступени: её скругления и обочины — в своих
 /// сборщиках, вклады в лоскуты и куски — при ней. Общие фазы кладут мимо

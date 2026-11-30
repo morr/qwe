@@ -2,8 +2,8 @@
 
 use glam::Vec2;
 
-use crate::map::geometry::min_area_rect;
 use crate::map::osm::PolyArea;
+use qwe_osm::geometry::min_area_rect;
 
 /// Пятно дома: минимальный по площади описанный прямоугольник его внешнего
 /// контура, CCW, первое ребро вдоль длинной оси ([`min_area_rect`]).

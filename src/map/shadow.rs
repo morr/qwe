@@ -93,7 +93,7 @@ pub fn penumbra(direction: Vec2) -> f32 {
 /// метр, у забора и машины треть, **потому что и тень там втрое-вдесятеро
 /// короче**.
 pub fn push_union(builder: &mut MeshBuilder, contours: &[Vec<[f32; 2]>], blur: f32) {
-    use crate::map::parallel::in_parallel;
+    use qwe_osm::parallel::in_parallel;
 
     let shapes = union_of_dense(contours);
     let color = SHADOW_COLOR.to_linear();
@@ -247,7 +247,7 @@ fn union_tiled(contours: &[Vec<[f32; 2]>], dense: bool) -> Vec<Vec<Vec<[f32; 2]>
     }
     use bevy::platform::collections::HashMap;
 
-    use crate::map::parallel::in_parallel;
+    use qwe_osm::parallel::in_parallel;
 
     let mut by_cell: HashMap<IVec2, Vec<Vec<[f32; 2]>>> = HashMap::new();
     for contour in contours {
@@ -293,7 +293,7 @@ fn union_tiled(contours: &[Vec<[f32; 2]>], dense: bool) -> Vec<Vec<Vec<[f32; 2]>
     // у кластера — место его первой фигуры; для теней это контракт
     // картинки, как и для самой группировки по клеткам.
     let boxes: Vec<[f32; 4]> = tiled.iter().map(|shape| ring_box(&shape[0])).collect();
-    use crate::map::grid::Grid;
+    use qwe_osm::grid::Grid;
     let mut grid: Grid<usize> = Grid::new(COMPONENT_GRID);
     for (index, &[min_x, min_y, max_x, max_y]) in boxes.iter().enumerate() {
         grid.insert(Vec2::new(min_x, min_y), Vec2::new(max_x, max_y), index);
@@ -397,7 +397,7 @@ pub(crate) fn difference_of(
     }
     use bevy::platform::collections::HashMap;
 
-    use crate::map::parallel::in_parallel;
+    use qwe_osm::parallel::in_parallel;
 
     let clip_boxes: Vec<[f32; 4]> = clips.iter().map(|ring| ring_box(ring)).collect();
     // клетка свипов и рамка их общей геометрии: накапливается по ходу группировки
@@ -505,7 +505,7 @@ pub(crate) fn difference_of_shapes(
     }
     use bevy::platform::collections::HashMap;
 
-    use crate::map::parallel::in_parallel;
+    use qwe_osm::parallel::in_parallel;
 
     let clip_boxes: Vec<[f32; 4]> = clips.iter().map(|ring| ring_box(ring)).collect();
     // клетка фигуры и рамка всей её геометрии: рамка — по всем контурам

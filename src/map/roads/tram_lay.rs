@@ -33,10 +33,10 @@ use bevy::prelude::*;
 
 use super::network::pairs::Median;
 use crate::map::along::{arclengths, densify, nearest_on_path, simplify};
-use crate::map::ease::smoothstep;
-use crate::map::grid::Grid;
 use crate::map::osm::model::{RailKind, RailLine, closest_on_segment};
 use crate::map::osm::{RoadClass, RoadLine};
+use qwe_osm::ease::smoothstep;
+use qwe_osm::grid::Grid;
 
 /// Расстояние между осями двух путей на полотне, м: вагон 2.6 м и зазор
 /// между встречными вагонами.

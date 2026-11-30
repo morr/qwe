@@ -129,8 +129,8 @@ use qwe::city::City;
 use qwe::map::osm::crop::{self, Cropper, GeoRect};
 use qwe::map::osm::download::city_extract;
 use qwe::map::osm::model::distance_to_segment;
-use qwe::map::osm::overpass::{Element, GeoBounds, LatLon, OverpassResponse};
 use qwe::map::osm::query::{cache_path, city_bounds};
+use qwe_osm::overpass::{Element, GeoBounds, LatLon, OverpassResponse};
 use serde::Deserialize;
 
 /// Дорога считается проходящей через узел, если её осевая ближе этого к центру

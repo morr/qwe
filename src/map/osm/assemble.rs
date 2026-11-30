@@ -15,9 +15,9 @@
 use crate::city::City;
 use crate::map::osm::ground_pockets;
 use crate::map::osm::model::MapData;
-use crate::map::osm::overpass::OverpassResponse;
 use crate::map::osm::parse::{self, ParseKnobs};
 use crate::map::osm::query::city_bounds;
+use qwe_osm::overpass::OverpassResponse;
 
 /// Карта города из текста выгрузки Overpass.
 pub fn assemble(json: &str, city: City, knobs: ParseKnobs) -> Result<MapData, String> {

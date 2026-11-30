@@ -30,7 +30,6 @@ use std::borrow::Cow;
 
 use bevy::prelude::*;
 
-use crate::map::grid::Grid;
 use crate::map::meshing::{MeshBuilder, RibbonCap, RibbonJoin};
 use crate::map::osm::{RailKind, RailLine};
 use crate::map::prepare::PreparedMeshes;
@@ -40,6 +39,7 @@ use crate::map::z::{
     Z_RAIL, Z_RAIL_BRIDGE, Z_RAIL_BRIDGE_STEEL, Z_RAIL_BRIDGE_TIE, Z_RAIL_STEEL, Z_RAIL_TIE,
 };
 use crate::map::zoom::{LodStep, ZoomBucket, ZoomLods};
+use qwe_osm::grid::Grid;
 
 /// Цвета одного вида пути. Действующий путь — щебень, креозотная шпала и
 /// накатанная до блеска головка рельса; заброшенный — тот же путь, заросший:

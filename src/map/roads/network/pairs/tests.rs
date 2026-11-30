@@ -3,13 +3,13 @@ use std::borrow::Cow;
 use glam::Vec2;
 
 use super::{ALIGN_TRANSITION, PAIR_MIN, PAVED_MIN_GAP, PairRun, Pairs, TRAM_BED_MAX_GAP};
-use crate::map::geometry::distance_to_path;
 use crate::map::osm::fixture::{rail, street};
 use crate::map::osm::model::RoadShape;
 use crate::map::osm::model::{RailKind, RailLine};
 use crate::map::osm::{Highway, RoadLine};
 use crate::map::roads::network::{RoadNetwork, RoadNodes};
 use crate::map::roads::tapers::{TAPER_PER_METER, Tapers};
+use qwe_osm::geometry::distance_to_path;
 
 /// Разделительная уже, чем столько, — асфальт: дефолт ручки `Median gap`.
 fn median_gap() -> f32 {

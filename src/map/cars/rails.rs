@@ -15,10 +15,10 @@
 use bevy::math::Vec2;
 
 use super::body::Car;
-use crate::map::grid::Grid;
 use crate::map::osm::model::closest_on_segment;
 use crate::map::osm::{RailKind, RailLine};
 use crate::map::rail::deck_width;
+use qwe_osm::grid::Grid;
 
 /// Зазор между кузовом и кромкой балластного плеча, м. С плечом
 /// магистрального пути (5 м × 1.22 / 2 ≈ 3 м) кузов стоит не ближе 5.5 м от

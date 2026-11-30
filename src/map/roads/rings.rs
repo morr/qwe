@@ -32,13 +32,13 @@ use super::network::rings::{Fitted, Ring, Rings, SAMPLE_STEP, fit_rings, is_appr
 use super::shape::RoadStyle;
 use super::turns::{LaneEnd, curve};
 use crate::map::along::nearest_on_path;
-use crate::map::geometry::miter_offsets;
 use crate::map::meshing::{MeshBuilder, RibbonCap, RibbonJoin, push_shape};
 use crate::map::osm::model::{point_in_polygon, ring_bounds};
 use crate::map::osm::{PolyArea, RoadClass, RoadLine};
-use crate::map::parallel::in_parallel;
 use crate::map::shapes::{Shape, area_contours, oriented};
 use crate::map::spawn::GRASS_COLOR;
+use qwe_osm::geometry::miter_offsets;
+use qwe_osm::parallel::in_parallel;
 
 /// Угол, под которым подход приходит в узел кольца, к ходу кольца, рад.
 const ENTRY_ANGLE: f32 = 25.0 * std::f32::consts::PI / 180.0;

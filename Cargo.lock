@@ -4953,12 +4953,24 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "pathfinding",
  "polyanya",
+ "qwe_osm",
  "rand 0.10.3",
  "serde",
  "serde_json",
  "tracing",
  "ureq",
  "wgpu",
+]
+
+[[package]]
+name = "qwe_osm"
+version = "0.1.0"
+dependencies = [
+ "bevy_platform",
+ "glam",
+ "serde",
+ "serde_json",
+ "tracing",
 ]
 
 [[package]]

@@ -25,10 +25,10 @@ use glam::Vec2;
 
 use super::HouseFootprint;
 use super::heights::inferred_height;
-use crate::map::geometry::min_area_rect;
 use crate::map::osm::model::{STOREY_HEIGHT, is_big_box, is_fortress_tower, signed_ring_area};
 use crate::map::osm::{AreaKind, BuildingUse, PolyArea, Sacred, SacredForm};
-use crate::map::seed::seed_from_point;
+use qwe_osm::geometry::min_area_rect;
+use qwe_osm::seed::seed_from_point;
 
 /// Чем здание оказалось, когда все развилки разобраны.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -370,7 +370,7 @@ pub(super) fn is_deep_hull(building: &PolyArea, fp: Option<HouseFootprint>) -> b
 /// Короткая сторона прямоугольника с той же площадью и тем же периметром, что у
 /// плана: корень `w² − (P/2)·w + A = 0`. Площадь — за вычетом дворов, периметр —
 /// с их контурами; сам корень считает общая с шириной парковочной полосы
-/// [`crate::map::geometry::equivalent_width`].
+/// [`qwe_osm::geometry::equivalent_width`].
 fn equivalent_width(building: &PolyArea) -> f32 {
     let area = signed_ring_area(&building.outer).abs()
         - building
@@ -378,13 +378,13 @@ fn equivalent_width(building: &PolyArea) -> f32 {
             .iter()
             .map(|hole| crate::map::osm::model::signed_ring_area(hole).abs())
             .sum::<f32>();
-    let perimeter = crate::map::geometry::ring_perimeter(&building.outer)
+    let perimeter = qwe_osm::geometry::ring_perimeter(&building.outer)
         + building
             .holes
             .iter()
-            .map(|hole| crate::map::geometry::ring_perimeter(hole))
+            .map(|hole| qwe_osm::geometry::ring_perimeter(hole))
             .sum::<f32>();
-    crate::map::geometry::equivalent_width(perimeter, area)
+    qwe_osm::geometry::equivalent_width(perimeter, area)
 }
 
 #[cfg(test)]

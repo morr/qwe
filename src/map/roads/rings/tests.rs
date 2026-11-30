@@ -10,9 +10,9 @@ use super::super::{
 };
 use super::RING_KERB_LINE;
 use super::*;
-use crate::map::geometry::distance_to_path;
 use crate::map::osm::fixture::street;
 use crate::map::osm::{AreaKind, Highway, MapData, PolyArea, RoadLine, fixture};
+use qwe_osm::geometry::distance_to_path;
 
 const CENTER: Vec2 = Vec2::new(200.0, 100.0);
 const RADIUS: f32 = 30.0;

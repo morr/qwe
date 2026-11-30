@@ -39,7 +39,6 @@ use crate::map::osm::model::RoadShape;
 use crate::map::osm::parse::RawOsm;
 use crate::map::osm::raw_osm::{DrawBuildout, disables};
 use crate::map::osm::{MapData, RoadLine, TrafficSide};
-use crate::map::parallel::{self, in_parallel};
 use crate::map::parking::ParkingLayout;
 use crate::map::roads::network::{RoadNetwork, RoadNodes};
 use crate::map::roads::pockets::{self, KerbLots};
@@ -52,6 +51,7 @@ use crate::map::z::Z_CAR;
 use crate::map::zoom::{ZoomBucket, ZoomLods};
 use crate::prefs::retuned;
 use crate::settings::{CAR_DETAIL_MAX_ZOOM, CAR_MAX_ZOOM, CAR_SILHOUETTE_MAX_ZOOM};
+use qwe_osm::parallel::{self, in_parallel};
 
 pub mod body;
 mod rails;
@@ -93,7 +93,7 @@ use crate::map::osm::{PolyArea, model::distance_to_segment};
 #[allow(unused_imports)]
 use crate::map::roads::{Axis, paint};
 #[allow(unused_imports)]
-use crate::map::seed::Lcg;
+use qwe_osm::seed::Lcg;
 #[allow(unused_imports)]
 pub(crate) use street::park_along;
 

@@ -7,10 +7,10 @@ use bevy::prelude::*;
 use super::ribbons::push_ribbon;
 use super::verges::{MEADOW_PROBE_BEYOND, MEADOW_PROBES};
 use super::{ROAD_JOIN, WALL_COLOR};
-use crate::map::grid::Grid;
 use crate::map::meshing::MeshBuilder;
 use crate::map::osm::model::{point_in_area, polyline_length, ring_bounds};
 use crate::map::osm::{AreaKind, MapData, PolyArea};
+use qwe_osm::grid::Grid;
 
 /// Шаг, с которым осевая крепостной стены проверяется на «стоит ли тут
 /// здание стены», м.

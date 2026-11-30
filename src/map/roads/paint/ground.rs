@@ -4,9 +4,9 @@
 use bevy::prelude::*;
 
 use super::{RUT_OFFSET, ZEBRA_FILL, ZEBRA_PERIOD};
-use crate::map::grid::Grid;
 use crate::map::roads::node_paint::{STOP_WIDTH, StopLine, ZEBRA_LENGTH, Zebra};
 use crate::map::roads::turns::JunctionWear;
+use qwe_osm::grid::Grid;
 
 /// Звено зебры поперёк дороги, м: полоса краски периода [`ZEBRA_PERIOD`].
 pub(super) const ZEBRA_BAR: f32 = ZEBRA_PERIOD * ZEBRA_FILL;

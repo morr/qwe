@@ -4,7 +4,7 @@
 use glam::Vec2;
 
 use crate::map::osm::model::{AreaKind, MapData, PolyArea, point_in_polygon};
-use crate::map::osm::overpass::{Element, GeoBounds, Member};
+use qwe_osm::overpass::{Element, GeoBounds, Member};
 
 use super::{area_colours, area_height, area_kind, area_storeys, area_use};
 use super::{collapse_slivers, project_points};

@@ -4,11 +4,11 @@
 
 use glam::{IVec2, Vec2};
 
-use crate::map::grid::Grid;
 use crate::map::osm::model::{
     AreaKind, PolyArea, RoadLine, closest_on_segment, distance_to_segment, point_in_area,
     ring_bounds, signed_ring_area,
 };
+use qwe_osm::grid::Grid;
 
 /// Сторона ячейки индекса дорог, м.
 const ROAD_CELL: f32 = 60.0;

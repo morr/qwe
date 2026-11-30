@@ -16,14 +16,14 @@ use crate::map::footprint::{
     CurbCoverage, JOIN_EPSILON, channel_band, curb_bands, deck_band, fence_band, fence_gaps,
     passage_band, wall_band,
 };
-use crate::map::geometry::miter_offsets;
 use crate::map::merge_close_points;
 use crate::map::osm::model::{signed_ring_area, water_line_caps};
-use crate::map::parallel::in_parallel;
 use crate::map::shadow::{difference_of_shapes, union_of};
 use crate::settings::{
     MAP_SIZE, POLYMESH_MAP_EDGE_MARGIN, POLYMESH_SEARCH_DELTA, POLYMESH_SEARCH_STEPS,
 };
+use qwe_osm::geometry::miter_offsets;
+use qwe_osm::parallel::in_parallel;
 
 /// Упрощение контуров препятствий (Visvalingam–Whyatt внутри polyanya),
 /// метры. Не косметика: boolean оставляет отрезки в доли миллиметра, CDT на

@@ -1,7 +1,7 @@
 use super::*;
 use crate::camera::{MAX_ZOOM, MIN_ZOOM};
-use crate::map::geometry::distance_to_path;
 use crate::map::osm::fixture;
+use qwe_osm::geometry::distance_to_path;
 
 /// Ширины балласта из OSM (`osm/parse/tags.rs`): магистральный путь,
 /// light_rail / метро, заброшенный. Экранные пороги обязаны держаться на

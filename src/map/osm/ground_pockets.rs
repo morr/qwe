@@ -77,14 +77,14 @@ use i_overlay::mesh::float::style::{LineCap, LineJoin, OutlineStyle, StrokeStyle
 
 use super::parse::LANDUSE_OVERLAP;
 use super::parse::verges::{Cover, verge_rings};
-use crate::map::grid::Grid;
 use crate::map::osm::model::{
     AreaKind, BuildingUse, MapData, PolyArea, RoadClass, RoadLine, closest_on_segment,
     distance_to_segment, ring_area,
 };
-use crate::map::parallel::in_parallel;
 use crate::map::roads::network::rings::islands as ring_islands;
 use crate::map::shapes::{Contour, Shape, area_contours, contour_bounds, oriented, ring_of};
+use qwe_osm::grid::Grid;
+use qwe_osm::parallel::in_parallel;
 
 use crate::map::footprint::distance_to_polyline;
 use crate::map::roads::corner_paving_contours;

@@ -22,10 +22,10 @@ use bevy::prelude::*;
 
 use super::paint::RUT_OFFSET;
 use crate::map::MeshBuilder;
-use crate::map::geometry::miter_offsets;
 use crate::map::meshing::{LaneFrame, RibbonCap, RibbonJoin};
 use crate::map::surface::{LayerMesh, MaterialSpec};
 use crate::map::z::Z_RUT_OVERLAY;
+use qwe_osm::geometry::miter_offsets;
 
 /// Толщина оси полосы, м.
 const LANE_AXIS_WIDTH: f32 = 0.2;

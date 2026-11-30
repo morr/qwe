@@ -12,10 +12,10 @@ use glam::Vec2;
 
 use super::vertex_key;
 use crate::map::along::densify;
-use crate::map::grid::Grid;
 use crate::map::osm::model::{
     MapData, Pavement, PolyArea, RoadClass, RoadLine, point_in_area, ring_bounds,
 };
+use qwe_osm::grid::Grid;
 
 /// Шаг, с которым дорожка без тега меряет, по зелени ли она идёт, м.
 const PAVEMENT_PROBE_STEP: f32 = 10.0;

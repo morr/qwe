@@ -8,6 +8,18 @@ edition = "2024"
 # `cargo run --example determinism_replay` работает как раньше.
 autoexamples = false
 
+# Игра и разбор OpenStreetMap — два члена одного воркспейса: общий `target/`,
+# общий lock, общие линты. Разбор вынесен из игры (`crates/qwe_osm`, без Bevy),
+# чтобы правка разбора пересобирала его, а не движок. `default-members` — оба,
+# поэтому `cargo build` / `test` / `clippy` без `-p` по-прежнему покрывают всё
+[workspace]
+members = [".", "crates/qwe_osm"]
+default-members = [".", "crates/qwe_osm"]
+
+[workspace.lints.clippy]
+type_complexity = "allow"
+wildcard_imports = "warn"
+
 # demos — оконные, для человека: запустил и смотришь
 [[example]]
 name = "blood_gallery"
@@ -149,6 +161,9 @@ pathfinding = "4"
 # общие, отдельный инстанс glam больше не нужен. recast (импорт из rerecast)
 # не используется — выключен вместе с дефолтами
 polyanya = { version = "0.18", default-features = false, features = ["async"] }
+# разбор OpenStreetMap без Bevy (`crates/qwe_osm`): модель карты, парсинг
+# выгрузки и уличная сеть. Игра читает их как `qwe_osm::…`
+qwe_osm = { path = "crates/qwe_osm" }
 rand = "0.10"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -195,6 +210,6 @@ opt-level = 3
 [profile.dev.package.objc2]
 debug-assertions = false
 
-[lints.clippy]
-type_complexity = "allow"
-wildcard_imports = "warn"
+[lints]
+# одни линты на воркспейс — таблица выше, в `[workspace.lints]`
+workspace = true

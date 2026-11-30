@@ -28,7 +28,7 @@ use crate::map::roads::network::sections::EDGE_WIDTH;
 use crate::map::roads::pockets::{self, KerbLots, Kerbside, POCKET_WIDTH, RowBreaks};
 use crate::map::roads::{Axis, Drawn};
 use crate::map::roads::{is_carriageway, lane_count, paint};
-use crate::map::seed::{Lcg, seed_from_point};
+use qwe_osm::seed::{Lcg, seed_from_point};
 
 /// Шаг парковочного места вдоль улицы, м: машина плюс просвет. Одно число с
 /// местом вдоль бордюра в кармане-стоянке — живёт у раскладки, машины его читают.

@@ -12,10 +12,10 @@ use super::drawn::Drawn;
 use super::network::RoadNodes;
 use super::ribbons::BAND_SEAM_OVERLAP;
 use crate::map::along::cut;
-use crate::map::geometry::miter_offsets;
 use crate::map::meshing::MeshBuilder;
 use crate::map::osm::model::polyline_length;
 use crate::map::osm::{RoadClass, RoadLine};
+use qwe_osm::geometry::miter_offsets;
 
 /// Мостик: дорожка класса Alley по мосту. Арка (`passage`) идёт сквозь дом,
 /// а не над настилом, — мостиком не считается.

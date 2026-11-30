@@ -36,8 +36,8 @@ use super::node_paint::{Junction, JunctionArm, PaintJunctions};
 use super::paint::{axis_offset, lane_frame};
 use super::shape::lane_width;
 use crate::map::along::{arclengths, cut, place_on_path};
-use crate::map::geometry::miter_offsets;
 use crate::map::osm::{LaneTurn, RoadLine, TrafficSide};
+use qwe_osm::geometry::miter_offsets;
 
 /// Хвост траектории за кромкой узла, м — столько же, на скольких колея
 /// полосы набирает силу от разрыва (`WEAR_FADE` в `surface.wesl`).

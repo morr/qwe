@@ -11,7 +11,7 @@ use glam::Vec2;
 use super::{Pending, ReadReport, read_elements};
 use crate::map::osm::fixture::{Overpass, closed, square, street};
 use crate::map::osm::model::{Highway, MapData, Pavement, RoadLine};
-use crate::map::osm::overpass::OverpassResponse;
+use qwe_osm::overpass::OverpassResponse;
 
 // Окно тестовой карты и его центр — общие фикстуры (`fixture::window`,
 // `fixture::WINDOW`); перепоказаны здесь, чтобы тест разбора брал сцену из

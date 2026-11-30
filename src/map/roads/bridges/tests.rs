@@ -6,11 +6,11 @@ use super::super::{
     mesh_roads,
 };
 use super::*;
-use crate::map::geometry::distance_to_path;
 use crate::map::osm::model::Pavement;
 use crate::map::osm::{Highway, MapData, RoadLine, fixture};
 use crate::map::roads::push_ribbon;
 use crate::map::shadow_dir;
+use qwe_osm::geometry::distance_to_path;
 
 /// Одинокий мост из одного way: оба торца свободны, пролёт — своя длина.
 /// Разбор про склейку — у [`Bridges`], здесь она не при чём.

@@ -31,9 +31,9 @@
 
 use glam::Vec2;
 
-use crate::map::geometry::segments_cross;
-use crate::map::grid::Grid;
 use crate::map::osm::{MapData, RailKind, RailLine};
+use qwe_osm::geometry::segments_cross;
+use qwe_osm::grid::Grid;
 
 /// Самый длинный разрыв, который ещё сшивается, м: двухполосная улица с
 /// тротуарами — 15–20 м, четырёхполосная — под 30.

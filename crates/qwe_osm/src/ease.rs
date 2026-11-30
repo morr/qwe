@@ -5,7 +5,7 @@
 /// (`roads/network/pairs.rs`), кромку слияния (`roads/merges.rs`) и
 /// раскладку полос на его клине (`roads/paint.rs::MergeRamp`), которые
 /// обязаны идти друг по другу.
-pub(crate) fn smoothstep(t: f32) -> f32 {
+pub fn smoothstep(t: f32) -> f32 {
     let t = t.clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }

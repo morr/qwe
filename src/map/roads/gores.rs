@@ -28,14 +28,14 @@ use i_overlay::mesh::int::style::{IntLineJoin, IntOutlineStyle};
 use i_overlay::mesh::math::MathMode;
 
 use crate::map::along::{arclengths, densify, place_on_path, tip_of};
-use crate::map::geometry::min_area_rect;
 use crate::map::meshing::{MeshBuilder, push_shape};
 use crate::map::osm::model::{RoadLine, distance_to_segment, polyline_length, ring_bounds};
-use crate::map::parallel::in_parallel;
 use crate::map::shapes::{
     ARC, Contour, RING_EPSILON, Shape, contour_area, contour_bounds, is_ring, oriented,
     point_in_shape, ring_of, stroke,
 };
+use qwe_osm::geometry::min_area_rect;
+use qwe_osm::parallel::in_parallel;
 
 pub(super) mod mouths;
 pub(super) mod splitters;
@@ -151,7 +151,7 @@ impl Gores {
         // вершину каждого полотна, и линейный скан всех узлов на такой вопрос
         // — десятки миллисекунд на Париже. Ответ — «да/нет», порядок и дубли
         // ответа не важны, сетка возвращает ровно то же множество
-        let mut knot_grid = crate::map::grid::Grid::new(ARM_SNAP * 4.0);
+        let mut knot_grid = qwe_osm::grid::Grid::new(ARM_SNAP * 4.0);
         for knot in &knots {
             knot_grid.insert(*knot, *knot, *knot);
         }

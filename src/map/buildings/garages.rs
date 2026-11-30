@@ -34,11 +34,11 @@
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 
-use crate::map::geometry::min_area_rect;
-use crate::map::grid::Grid;
 use crate::map::osm::buildings::building_seed;
 use crate::map::osm::model::{distance_to_segment, ring_area, ring_bounds, signed_ring_area};
 use crate::map::osm::{BuildingUse, PolyArea};
+use qwe_osm::geometry::min_area_rect;
+use qwe_osm::grid::Grid;
 
 /// Зазор, ближе которого два гаража считаются одним прогоном, м. Боксы обычно
 /// стоят стена к стене, но контуры в OSM разведены на десятки сантиметров.

@@ -29,13 +29,13 @@
 
 use bevy::prelude::*;
 
-use crate::map::geometry::miter_offsets;
-use crate::map::grid::Grid;
 use crate::map::meshing::{Break, MeshBuilder, RibbonBreaks, RibbonCap, RibbonJoin, RibbonShape};
 use crate::map::osm::model::{point_in_area, point_in_polygon, ring_bounds, signed_ring_area};
 use crate::map::osm::{PolyArea, WaterLine, water_line_caps};
-use crate::map::parallel::in_parallel;
 use crate::map::smooth::{Smoothing, smooth_path};
+use qwe_osm::geometry::miter_offsets;
+use qwe_osm::grid::Grid;
+use qwe_osm::parallel::in_parallel;
 
 /// Цвет глубокой воды — площадной и ленты русла.
 pub const WATER_COLOR: Color = Color::srgb(0.655, 0.804, 0.910);

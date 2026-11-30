@@ -14,10 +14,10 @@ use i_overlay::mesh::float::style::{LineCap, LineJoin, OutlineStyle, StrokeStyle
 
 use super::GORE_MIN_AREA;
 use crate::map::osm::model::{distance_to_segment, point_in_polygon, ring_bounds};
-use crate::map::parallel::in_parallel;
 use crate::map::shapes::{
     ARC, Contour, Shape, contour_area, contour_bounds, is_ring, oriented, ring_of,
 };
+use qwe_osm::parallel::in_parallel;
 
 /// Устье больше этого, м², — уже квартал между улицами, а не пустота в узле.
 pub(super) const MOUTH_MAX_AREA: f32 = 250.0;
@@ -159,7 +159,7 @@ pub(in crate::map::roads) fn mouths(
     if holes.is_empty() {
         return Vec::new();
     }
-    let mut grid = crate::map::grid::Grid::new(MOUTH_CELL);
+    let mut grid = qwe_osm::grid::Grid::new(MOUTH_CELL);
     for (index, hole) in holes.iter().enumerate() {
         let (low, high) = ring_bounds(hole);
         grid.insert(low, high, index);
@@ -191,7 +191,7 @@ pub(in crate::map::roads) fn mouths(
             }
         }
     }
-    let mut paved_grid = crate::map::grid::Grid::new(MOUTH_CELL);
+    let mut paved_grid = qwe_osm::grid::Grid::new(MOUTH_CELL);
     for (index, outline) in paved.iter().enumerate() {
         let (low, high) = ring_bounds(outline);
         paved_grid.insert(low, high, index);
@@ -252,7 +252,7 @@ pub(in crate::map::roads) fn clear_crossings(
 
 /// Доля пустоты `hole`, которую уже мостит асфальт узла `paved` (скругления
 /// и носы — они ложатся до лент): по пробам через [`MOUTH_PAVED_PROBE`].
-fn paved_share(hole: &[Vec2], paved: &[&[Vec2]], grid: &crate::map::grid::Grid<usize>) -> f32 {
+fn paved_share(hole: &[Vec2], paved: &[&[Vec2]], grid: &qwe_osm::grid::Grid<usize>) -> f32 {
     let (low, high) = ring_bounds(hole);
     let near = grid.near(low, high);
     let (mut inside, mut covered) = (0usize, 0usize);

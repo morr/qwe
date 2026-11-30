@@ -12,7 +12,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Сколько потоков брать: по числу ядер, не меньше одного.
-pub(crate) fn workers() -> usize {
+pub fn workers() -> usize {
     std::thread::available_parallelism().map_or(1, usize::from)
 }
 
@@ -22,7 +22,7 @@ pub(crate) fn workers() -> usize {
 /// окраины в десятки раз, и поток с кучей центральных плиток держал бы всех.
 /// Одно задание (или одно ядро) считается на вызывающем потоке: поток ради
 /// него стоил бы дороже, чем оно само у маленького города или витрины.
-pub(crate) fn in_parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
+pub fn in_parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
     let workers = workers().min(items.len());
     if workers <= 1 {
         return items.iter().map(work).collect();
@@ -58,10 +58,7 @@ pub(crate) fn in_parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R 
 /// владельца. Для проходов, чей вход — состояние, которое иначе пришлось бы
 /// клонировать ради параллели (финал ступени дорожной сборки,
 /// `roads/build.rs::build_roads_steps`): клон стоит дороже самой параллели.
-pub(crate) fn in_parallel_owned<T: Send, R: Send>(
-    items: Vec<T>,
-    work: impl Fn(T) -> R + Sync,
-) -> Vec<R> {
+pub fn in_parallel_owned<T: Send, R: Send>(items: Vec<T>, work: impl Fn(T) -> R + Sync) -> Vec<R> {
     let workers = workers().min(items.len());
     if workers <= 1 {
         return items.into_iter().map(work).collect();

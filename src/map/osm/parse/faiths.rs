@@ -11,7 +11,7 @@ use crate::map::osm::model::{
     AreaKind, BuildingUse, Faith, MapData, PolyArea, Sacred, SacredForm, point_in_polygon,
     ring_area, ring_bounds, signed_ring_area,
 };
-use crate::map::seed::seed_from_point;
+use qwe_osm::seed::seed_from_point;
 
 /// Как далеко от храма ещё стоит его часть — колокольня рядом, придел, м.
 const CHURCH_PART_REACH: f32 = 30.0;

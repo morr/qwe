@@ -1,7 +1,7 @@
 use super::*;
-use crate::map::geometry::distance_to_path;
 use crate::map::osm::fixture::street;
 use crate::map::shapes::is_ring;
+use qwe_osm::geometry::distance_to_path;
 
 /// Оси при допуске `tolerance`, м: 3 — дефолт ручки, 0 — ось по OSM.
 fn axes(roads: &[RoadLine], tolerance: f32) -> Vec<Vec<Vec2>> {

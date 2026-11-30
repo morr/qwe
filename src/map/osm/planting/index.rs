@@ -13,11 +13,11 @@ use super::{
     TREE_CROWN_REACH, TREE_KERB_CLEARANCE, TREE_MAX_RADIUS, TREE_MIN_SPACING, TREE_SHORE_CLEARANCE,
     TREE_WALL_CLEARANCE,
 };
-use crate::map::grid::Grid;
 use crate::map::osm::model::{
     MapData, PolyArea, casing_width, distance_to_outline, distance_to_segment, point_in_area,
     ring_bounds,
 };
+use qwe_osm::grid::Grid;
 
 /// Сторона ячейки индексов близости, м. Того же порядка, что `FOOTPRINT_CELL`
 /// (30) у генератора входов: в ячейке должно лежать несколько кандидатов, а не
@@ -205,7 +205,7 @@ impl<'a> Obstacles<'a> {
 }
 
 /// Сетка занятых мест со стороной ячейки [`TREE_MIN_SPACING`] — **не**
-/// [`Grid`](crate::map::grid::Grid), и это осознанно: у неё обратное
+/// [`Grid`](qwe_osm::grid::Grid), и это осознанно: у неё обратное
 /// соглашение. Всё на карте кладётся рамкой, раздутой на собственный радиус, и
 /// спрашивается одной ячейкой; здесь кладётся голая точка, а радиус знает
 /// спрашивающий, поэтому обходятся девять соседних ячеек. Заводить ради

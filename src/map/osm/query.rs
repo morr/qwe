@@ -7,10 +7,10 @@ use std::path::PathBuf;
 
 use bevy::log::{info, warn};
 
-use super::overpass::{GeoBounds, LatLon};
 use super::parse::ParseKnobs;
 use crate::city::City;
 use crate::settings::{MAP_SIZE, METERS_PER_DEG_LAT};
+use qwe_osm::overpass::{GeoBounds, LatLon};
 
 /// Окно карты игры — `MAP_SIZE` вокруг гео-центра города. Разбору всё равно,
 /// откуда окно: к городу его привязывает игра, фикстурам хватает любого.

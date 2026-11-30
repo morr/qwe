@@ -29,8 +29,8 @@
 use bevy::platform::collections::HashMap;
 
 use super::model::RoadClass;
-use super::overpass::{Element, GeoBounds, LatLon, Member, OverpassResponse};
 use super::parse::road_class;
+use qwe_osm::overpass::{Element, GeoBounds, LatLon, Member, OverpassResponse};
 
 /// Теги границы, которые переживают резку: имя страны читает подпись
 /// витрины, `driving_side` — разбор.

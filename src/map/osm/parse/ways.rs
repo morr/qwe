@@ -5,7 +5,7 @@ use crate::map::osm::model::{
     FenceLine, MapData, PipeLine, PolyArea, RailLine, RoadArea, RoadClass, RoadLine, TrafficSide,
     TreeRow, WallLine, WaterLine,
 };
-use crate::map::osm::overpass::{Element, GeoBounds};
+use qwe_osm::overpass::{Element, GeoBounds};
 
 use super::project_points;
 use super::{

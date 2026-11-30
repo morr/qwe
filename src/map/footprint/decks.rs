@@ -6,8 +6,8 @@
 use bevy::prelude::*;
 
 use super::fences::{GAP_CELL, segment_in_circle};
-use crate::map::grid::Grid;
 use crate::map::osm::model::RoadLine;
+use qwe_osm::grid::Grid;
 
 /// Нарисованные настилы мостов — то, что закрывает собой ограду сверху.
 ///

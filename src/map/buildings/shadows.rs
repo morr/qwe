@@ -21,15 +21,15 @@ use bevy::prelude::*;
 use super::arches::{ArchOpenings, arch_openings};
 use super::temples::Sanctuary;
 use super::{HouseFootprint, Lean, height_of, lift_of_footprint};
-use crate::map::geometry::sweep_convex;
-use crate::map::grid::Grid;
 use crate::map::meshing::MeshBuilder;
 use crate::map::osm::buildings::classify;
 use crate::map::osm::model::{ring_bounds, signed_ring_area};
 use crate::map::osm::{BuildingUse, PolyArea};
-use crate::map::parallel::in_parallel;
 use crate::map::shadow;
 use crate::map::{SHADOW_COLOR, shadow_dir, sun_stretch};
+use qwe_osm::geometry::sweep_convex;
+use qwe_osm::grid::Grid;
+use qwe_osm::parallel::in_parallel;
 
 /// Границы длины тени, м, **при дефолтном солнце**: у сарая тень обязана
 /// остаться заметной, у башни — не накрыть полкарты. Сама длина считается из

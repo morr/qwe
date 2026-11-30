@@ -23,9 +23,9 @@ use super::model::{
     AreaKind, BuildingUse, FenceKind, FenceLine, Highway, MapData, PolyArea, RailKind, RailLine,
     RoadClass, RoadLine, SidewalkSide, WallLine, WaterKind, WaterLine,
 };
-use super::overpass::{GeoBounds, LatLon};
 use super::parse::ParseKnobs;
 use crate::map::roads::network::sections;
+use qwe_osm::overpass::{GeoBounds, LatLon};
 
 pub fn rect(min: Vec2, max: Vec2) -> Vec<Vec2> {
     vec![min, Vec2::new(max.x, min.y), max, Vec2::new(min.x, max.y)]

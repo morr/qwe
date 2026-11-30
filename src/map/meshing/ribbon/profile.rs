@@ -4,8 +4,8 @@
 
 use bevy::prelude::*;
 
-use crate::map::geometry::{arclengths, project_onto_path};
 use crate::map::meshing::{Break, RibbonBreaks};
+use qwe_osm::geometry::{arclengths, project_onto_path};
 
 use super::FAR_FROM_BREAKS;
 use super::geometry::{

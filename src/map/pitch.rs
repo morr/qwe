@@ -13,10 +13,10 @@
 
 use bevy::prelude::*;
 
-use crate::map::geometry::min_area_rect;
 use crate::map::meshing::MeshBuilder;
 use crate::map::osm::model::signed_ring_area;
 use crate::map::osm::{AreaKind, PitchKind, PolyArea};
+use qwe_osm::geometry::min_area_rect;
 
 /// Цвета покрытий. Не карта, а снимок: газон футбольного поля насыщеннее
 /// газона двора, асфальтовая коробка синее и темнее улицы, тартан рыжий.

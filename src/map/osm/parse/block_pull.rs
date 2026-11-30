@@ -5,8 +5,8 @@ use glam::Vec2;
 
 use super::verges;
 use super::{LANDUSE_OVERLAP, Link, SIDEWALK_CELL};
-use crate::map::grid::Grid;
 use crate::map::osm::model::{MapData, RoadClass, RoadLine, closest_on_segment, signed_ring_area};
+use qwe_osm::grid::Grid;
 
 /// Зазор между краем квартала и внешним краем нарисованного полотна, м,
 /// который ещё дотягивается. Больше — это уже не щель, а настоящий промежуток

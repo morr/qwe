@@ -21,7 +21,6 @@ use super::{
     RUT_SIGMA, Station, ZEBRA_PERIOD, axis_offset,
 };
 use crate::map::along::{arclengths, place_on_path};
-use crate::map::geometry::miter_offsets;
 use crate::map::meshing::{
     Break, LaneFrame, MeshBuilder, PaintStation, break_distances, break_profile,
 };
@@ -33,6 +32,7 @@ use crate::map::roads::{is_carriageway, lane_count};
 use crate::map::shapes::{Shape, is_ring, ring_of};
 use crate::map::surface::{LayerMesh, MaterialSpec};
 use crate::map::z::{Z_BRIDGE_PAINT, Z_ROAD_ISLANDS, Z_ROAD_PAINT, Z_ROAD_WEAR, Z_ROAD_WEAR_MASK};
+use qwe_osm::geometry::miter_offsets;
 
 /// Острейший угол, рад, до которого вершина внутренней кромки обводки
 /// островка ещё ставится острой (`LineJoin::Miter` у `i_overlay`).

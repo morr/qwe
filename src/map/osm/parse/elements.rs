@@ -5,7 +5,7 @@ use glam::Vec2;
 
 use crate::map::osm::contours::OsmContours;
 use crate::map::osm::model::{MapData, RoadNode, Structure, TreeNode, ring_vertex_mean};
-use crate::map::osm::overpass::{Element, GeoBounds, OverpassResponse};
+use qwe_osm::overpass::{Element, GeoBounds, OverpassResponse};
 
 use super::ReadReport;
 use super::{

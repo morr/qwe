@@ -12,12 +12,12 @@ use super::{
     point_bits,
 };
 use crate::map::along::{arclengths, nearest_on_path, place_on_path, simplify};
-use crate::map::ease::smoothstep;
 use crate::map::osm::model::polyline_length;
 use crate::map::osm::{RoadClass, RoadLine};
 use crate::map::roads::network::node_key;
 use crate::map::roads::network::{RoadNetwork, RoadNodes};
 use crate::map::roads::tapers::{self, Tapers};
+use qwe_osm::ease::smoothstep;
 
 /// Сколько метров оси у закреплённого узла разводка не трогает вовсе: там
 /// ложится скругление бордюра к поперечной улице (`roads/corners.rs`), а оно

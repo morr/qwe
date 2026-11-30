@@ -37,9 +37,9 @@ use std::time::Instant;
 use bevy::prelude::*;
 
 use super::{HouseFootprint, Lean, building_center, lift_of_footprint};
-use crate::map::grid::Grid;
 use crate::map::osm::PolyArea;
 use crate::map::osm::model::ring_bounds;
+use qwe_osm::grid::Grid;
 
 /// Шаг выборки поперёк подъёма, м. Меньше метра смысла не имеет: столько же
 /// стоит и вся неточность контура, а флигель уже метра шириной виден.
@@ -65,7 +65,7 @@ pub(super) fn draw_order(
     lean: Lean,
     footprints: &[Option<HouseFootprint>],
 ) -> Vec<usize> {
-    use crate::map::parallel::in_parallel;
+    use qwe_osm::parallel::in_parallel;
 
     let started = Instant::now();
     let drawn: Vec<Drawn> = buildings

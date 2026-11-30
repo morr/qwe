@@ -10,10 +10,10 @@ use bevy::prelude::*;
 use super::network::pairs::BandPiece;
 use super::shape::{ROAD_JOIN, RoadJoin};
 use crate::map::along::cut;
-use crate::map::geometry::miter_offsets;
 use crate::map::meshing::{MeshBuilder, RibbonCap};
 use crate::map::osm::model::polyline_length;
 use crate::map::shapes::is_ring;
+use qwe_osm::geometry::miter_offsets;
 
 /// Лента выбранного стиля — `RoadJoin` через [`RoadJoin::ribbon_shape`]. Общая
 /// с подложкой аллей (`map::spawn`): у неё те же три настройки, что у дорог, и

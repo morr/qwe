@@ -7,12 +7,12 @@ use super::super::fixtures::{divided_avenue, ground_with_roads, layer, with_netw
 use super::super::network::pairs::{PAVED_MIN_GAP, PairRun, Pairs};
 use super::super::network::{RoadNetwork, RoadNodes};
 use super::super::*;
-use crate::map::geometry::distance_to_path;
 use crate::map::osm::Highway;
 use crate::map::osm::fixture;
 use crate::map::osm::fixture::street;
 use crate::map::osm::model::SidewalkSide;
 use crate::map::roads::ribbons::push_sidewalk;
+use qwe_osm::geometry::distance_to_path;
 
 /// Половина проспекта: одностороннее полотно в `lanes` полос по `points`.
 fn half(points: Vec<Vec2>, lanes: u8) -> RoadLine {

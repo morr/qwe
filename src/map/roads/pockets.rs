@@ -27,15 +27,15 @@ use super::node_paint::ZEBRA_LENGTH;
 use super::tapers::{TAPER_MAX_SHARE, Tapers};
 use super::{ROAD_COLOR, SIDEWALK_COLOR, is_carriageway};
 use crate::map::along::{arclengths, cut, nearest_on_path, place_on_path};
-use crate::map::geometry::miter_offsets;
-use crate::map::grid::Grid;
 use crate::map::meshing::{Break, MeshBuilder};
 use crate::map::osm::model::{
     KerbParking, RoadShape, distance_to_area, is_row_participant, kerb_parking, parkable,
     polyline_length, ring_bounds,
 };
 use crate::map::osm::{MapData, PolyArea, RoadLine, RoadNode, RoadNodeKind, TrafficSide};
-use crate::map::seed::{Lcg, seed_from_point};
+use qwe_osm::geometry::miter_offsets;
+use qwe_osm::grid::Grid;
+use qwe_osm::seed::{Lcg, seed_from_point};
 
 /// Ширина кармана за кромкой проезжей части, м: машина при параллельной
 /// стоянке и полметра до бордюра.

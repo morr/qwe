@@ -5,12 +5,12 @@ use bevy::prelude::*;
 
 use super::{Arm, CLUSTER_CELL, EDGE_INSET, PAINT_CLEAR, Walk, ZEBRA_LENGTH, ZEBRA_SETBACK, Zebra};
 use crate::map::along::arclengths;
-use crate::map::grid::Grid;
 use crate::map::meshing::Break;
 use crate::map::osm::RoadLine;
-use crate::map::parallel::in_parallel;
 use crate::map::roads::is_carriageway;
 use crate::map::roads::network::pairs::TRAM_BED_MAX_GAP;
+use qwe_osm::grid::Grid;
+use qwe_osm::parallel::in_parallel;
 
 /// Насколько зебры могут зайти одна на другую краями, м.
 const OVERLAP_SLACK: f32 = 0.2;

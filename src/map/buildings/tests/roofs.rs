@@ -5,10 +5,10 @@ use super::super::fixtures::{building, oblong, square};
 use super::super::roofs::*;
 use super::super::*;
 use super::support::house;
-use crate::map::geometry::min_area_rect;
 use crate::map::osm::buildings::{building_seed, classify};
 use crate::map::osm::model::signed_ring_area;
 use crate::map::osm::{AreaKind, BuildingUse};
+use qwe_osm::geometry::min_area_rect;
 
 #[test]
 fn a_pitched_roof_goes_on_houses_and_small_boxes_only() {

@@ -33,10 +33,10 @@
 
 use glam::Vec2;
 
-use crate::map::grid::Grid;
 use crate::map::osm::PolyArea;
 use crate::map::osm::buildings::height_or_default;
 use crate::map::osm::model::{STOREY_HEIGHT, ring_vertex_mean, signed_ring_area};
+use qwe_osm::grid::Grid;
 
 /// Радиус, в котором читается застройка, м: примерно квартал. Меньше — и ряд
 /// вдоль улицы менялся бы от дома к дому; больше — и частный сектор рядом с
