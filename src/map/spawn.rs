@@ -11,7 +11,7 @@ use bevy::prelude::*;
 use crate::map::WorldMap;
 use crate::map::buildings;
 use crate::map::meshing::MeshBuilder;
-use crate::map::osm::parse::DrawBuildout;
+use crate::map::osm::raw_osm::{DrawBuildout, disables};
 use crate::map::osm::{AreaKind, AreaLayer, MapData, PolyArea, TreeRow};
 use crate::map::parking;
 use crate::map::pitch;
@@ -403,7 +403,7 @@ pub fn mesh_surfaces(
     // сырой OSM, второй уровень: стоянка и площадка — своими полигонами, без
     // раскладки мест и разметки поля (`osm::parse::RawOsm`)
     let mut parking_lines = MeshBuilder::default();
-    if !map.knobs.raw.disables(DrawBuildout::LotMarkings) {
+    if !disables(map.knobs.raw, DrawBuildout::LotMarkings) {
         for (area, stalls) in AreaLayer::Parking.field(map).iter().zip(&parking_layout.0) {
             parking::push_markings(&mut parking_lines, area, stalls);
         }
@@ -419,7 +419,7 @@ pub fn mesh_surfaces(
         push_area(&mut pitches, area, pitch::color(kind), &PITCH_RIM);
     }
     let mut pitch_lines = MeshBuilder::default();
-    if !map.knobs.raw.disables(DrawBuildout::LotMarkings) {
+    if !disables(map.knobs.raw, DrawBuildout::LotMarkings) {
         for area in AreaLayer::Pitch.field(map) {
             pitch::push_markings(&mut pitch_lines, area);
         }

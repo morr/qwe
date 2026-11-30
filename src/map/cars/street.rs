@@ -18,7 +18,7 @@ use super::yard;
 use crate::map::along::{arclengths, place_on_path};
 use crate::map::meshing::Break;
 use crate::map::osm::model::{RoadShape, distance_to_segment, parkable, ring_vertex_mean};
-use crate::map::osm::parse::DrawBuildout;
+use crate::map::osm::raw_osm::{DrawBuildout, disables};
 use crate::map::osm::{MapData, PolyArea, RoadLine, TrafficSide};
 use crate::map::parking::{ParkingLayout, Stall};
 use crate::map::prepare::PreparedMeshes;
@@ -134,7 +134,7 @@ pub(in crate::map::cars) fn park_on(
     started: std::time::Instant,
 ) -> ParkedCars {
     // сырой OSM, второй уровень: машины — наша достройка, их нет вовсе
-    if map.knobs.raw.disables(DrawBuildout::ParkedCars) {
+    if disables(map.knobs.raw, DrawBuildout::ParkedCars) {
         return ParkedCars {
             took: started.elapsed(),
             ..Default::default()
@@ -231,7 +231,7 @@ pub(crate) fn place(
     layout: &ParkingLayout,
 ) -> CarPlacement {
     let mut placement = CarPlacement::default();
-    if !map.knobs.raw.disables(DrawBuildout::ParkedCars) {
+    if !disables(map.knobs.raw, DrawBuildout::ParkedCars) {
         placement.refresh(style, shape, map, layout);
     }
     placement

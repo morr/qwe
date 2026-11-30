@@ -30,7 +30,8 @@ use crate::map::along::{arclengths, place_on_path};
 use crate::map::grid::Grid;
 use crate::map::meshing::MeshBuilder;
 use crate::map::osm::model::distance_to_segment;
-use crate::map::osm::parse::{DrawBuildout, RawOsm};
+use crate::map::osm::parse::RawOsm;
+use crate::map::osm::raw_osm::{DrawBuildout, disables};
 use crate::map::osm::{RailKind, RailLine, ServiceTrack};
 use crate::map::seed::{Lcg, seed_from_point};
 use crate::map::shadow;
@@ -206,7 +207,7 @@ impl std::fmt::Display for WagonReport {
 /// [`WagonReport::hidden`], а не нулём в `standing`.
 ///
 /// Так же снимает слой **сырой OSM** второго уровня
-/// ([`RawOsm::disables`] с [`DrawBuildout::StandingWagons`]): веер и сцепы —
+/// ([`disables`] с [`DrawBuildout::StandingWagons`]): веер и сцепы —
 /// наша расстановка, в данных вагонов нет, ровно как машин (`cars::park_on`).
 pub(crate) fn mesh_wagons(
     bucket: WagonZoomBucket,
@@ -214,7 +215,7 @@ pub(crate) fn mesh_wagons(
     rails: &[RailLine],
 ) -> (Vec<LayerMesh>, WagonReport) {
     let started = std::time::Instant::now();
-    let hidden = bucket.index > 0 || raw.disables(DrawBuildout::StandingWagons);
+    let hidden = bucket.index > 0 || disables(raw, DrawBuildout::StandingWagons);
     let wagons = if hidden {
         Vec::new()
     } else {

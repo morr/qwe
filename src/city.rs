@@ -16,6 +16,7 @@ use crate::loading::AppState;
 use crate::map::RoadShapeOnMap;
 use crate::map::WorldMap;
 use crate::map::osm::parse::{ParseKnobs, RawOsm};
+use crate::map::osm::raw_osm::RawOsmKnobs;
 use crate::prefs::{PrefsExt, retuned};
 use crate::settings::MAP_SIZE;
 
@@ -256,7 +257,7 @@ pub(crate) fn world_reloading(
     city: Res<City>,
     navtile: Res<NavtileBase>,
     shape: Option<Res<RoadShapeOnMap>>,
-    raw: Option<Res<RawOsm>>,
+    raw: Option<Res<RawOsmKnobs>>,
     map: Option<Res<WorldMap>>,
 ) -> bool {
     // отметку навтайла читаем до передачи ресурса в разбор: `Res` не Copy,
@@ -285,14 +286,14 @@ pub(crate) fn world_reloading(
 fn parse_knobs_diverged(
     shape: Option<Res<RoadShapeOnMap>>,
     navtile: Option<Res<NavtileBase>>,
-    raw: Option<Res<RawOsm>>,
+    raw: Option<Res<RawOsmKnobs>>,
     map: Option<Res<WorldMap>>,
 ) -> bool {
     let Some(map) = map else { return false };
     let parsed_with = ParseKnobs {
         shape: shape.map_or(map.knobs.shape, |shape| shape.shape()),
         navtile: navtile.map_or(map.knobs.navtile, |navtile| navtile.size()),
-        raw: raw.as_deref().copied().unwrap_or(map.knobs.raw),
+        raw: raw.map_or(map.knobs.raw, |raw| RawOsm::from(*raw)),
     };
     map.knobs.diverged(&parsed_with)
 }
@@ -405,7 +406,7 @@ mod tests {
     /// `Parse`, при ручке `Off` перезагружается, при `Parse` стоит.
     #[test]
     fn a_raw_osm_off_the_parsed_one_reloads_the_world() {
-        let parsed_with = |knobs_raw: RawOsm, settled: Option<RawOsm>| {
+        let parsed_with = |knobs_raw: RawOsm, settled: Option<RawOsmKnobs>| {
             let mut world = World::new();
             let mut map = WorldMap::default();
             map.knobs.raw = knobs_raw;
@@ -415,8 +416,8 @@ mod tests {
             }
             world.run_system_once(parse_knobs_diverged).unwrap()
         };
-        assert!(!parsed_with(RawOsm::Parse, Some(RawOsm::Parse)));
-        assert!(parsed_with(RawOsm::Parse, Some(RawOsm::Off)));
+        assert!(!parsed_with(RawOsm::Parse, Some(RawOsmKnobs::Parse)));
+        assert!(parsed_with(RawOsm::Parse, Some(RawOsmKnobs::Off)));
         // ручки нет — «не двигалась», перезагружать нечего
         assert!(!parsed_with(RawOsm::Parse, None));
     }

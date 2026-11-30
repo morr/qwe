@@ -30,7 +30,7 @@
 //! - `Antialias` — сглаживание кромок карты (`4x` ⇄ `Off`, `post::Antialias`);
 //! - `Navtile` — сторона ячейки навигации (`grid::NavtileBase`, смена
 //!   перезагружает мир);
-//! - `Raw OSM` — сырой OSM (`map::osm::parse::RawOsm`): `Off` → `parse`
+//! - `Raw OSM` — сырой OSM (`map::osm::raw_osm::RawOsmKnobs`): `Off` → `parse`
 //!   (доводочные проходы разбора выключены) → `parse+draw` (и достройки
 //!   отрисовки); смена перезагружает мир.
 //!
@@ -62,7 +62,7 @@ use crate::camera::CameraPositionMode;
 use crate::grid::NavtileBase;
 use crate::loading::{AppState, WorldInitSet};
 use crate::map::RutLines;
-use crate::map::osm::parse::RawOsm;
+use crate::map::osm::raw_osm::RawOsmKnobs;
 use crate::map::trees::{ConiferNoiseStyle, TreeRowStyle, TreeStyle};
 use crate::movement::DrawMovePaths;
 use crate::navigation::PolymeshDebug;
@@ -244,7 +244,7 @@ impl Plugin for UiDebugTogglesPlugin {
             .add_knobs::<CameraPositionMode>()
             .add_knobs::<Antialias>()
             .add_knobs::<NavtileBase>()
-            .add_knobs::<RawOsm>()
+            .add_knobs::<RawOsmKnobs>()
             .add_systems(Startup, build_debug_tab.in_set(UiBuildSet::Sections))
             // тумблер, восстановленный из настроек, менялся до того, как
             // navmesh был заполнен и поле хвои посчитано, — красим слои ещё
@@ -341,7 +341,7 @@ fn build_debug_tab(
     position_mode: Res<CameraPositionMode>,
     antialias: Res<Antialias>,
     navtile: Res<NavtileBase>,
-    raw_osm: Res<RawOsm>,
+    raw_osm: Res<RawOsmKnobs>,
 ) {
     let pane = panes.pane(SettingsTab::Debug);
 
@@ -414,7 +414,7 @@ fn build_debug_tab(
         ROW_LEFT_PX,
         &*raw_osm,
         CycleBinding {
-            cycle: |raw: &mut RawOsm| *raw = raw.next(),
+            cycle: |raw: &mut RawOsmKnobs| *raw = raw.next(),
             text: |raw| raw.label().to_string(),
         },
     );

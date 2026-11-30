@@ -36,7 +36,8 @@ use crate::map::SunOnMap;
 use crate::map::WorldMap;
 use crate::map::meshing::MeshBuilder;
 use crate::map::osm::model::RoadShape;
-use crate::map::osm::parse::{DrawBuildout, RawOsm};
+use crate::map::osm::parse::RawOsm;
+use crate::map::osm::raw_osm::{DrawBuildout, disables};
 use crate::map::osm::{MapData, RoadLine, TrafficSide};
 use crate::map::parallel::{self, in_parallel};
 use crate::map::parking::ParkingLayout;
@@ -176,7 +177,7 @@ pub fn detail_for(bucket: usize) -> Option<CarDetail> {
 /// второго уровня: машины — наша достройка, в данных их нет). Одно условие
 /// на адаптер, дверь слоя и меш кузовов: снятый слой не расставляет ничего.
 fn shown_detail(bucket: CarZoomBucket, style: CarStyle, raw: RawOsm) -> Option<CarDetail> {
-    detail_for(bucket.index).filter(|_| style.visible && !raw.disables(DrawBuildout::ParkedCars))
+    detail_for(bucket.index).filter(|_| style.visible && !disables(raw, DrawBuildout::ParkedCars))
 }
 
 /// Замер слоя машин без мира — для офлайн-бенча, по той же причине, что и

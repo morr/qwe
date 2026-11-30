@@ -467,13 +467,14 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   `map/osm/contours_overlay.rs`) — the map's geometry as the element loop read it, **before
   any finishing pass**, drawn as an overlay. **The contour sits on the defect — the data;
   it does not — our processing.**
-- **Raw OSM** (`parse.rs::RawOsm`, `ParseKnobs::raw`) — the map with our own additions
+- **Raw OSM** (`parse.rs::RawOsm`, `ParseKnobs::raw`; the setting row holds its Bevy
+  twin `RawOsmKnobs`, `map/osm/raw_osm.rs`) — the map with our own additions
   switched off, to tell a data defect from a processing one: **`Parse`** skips every
   finishing pass but the mapped doors; **`Draw`** adds no drawing additions on top —
   it disables the whole **`DrawBuildout`** set, the enumerated draw build-outs
   (decorated roads, lot/pitch markings, parked cars, standing wagons, planted trees);
-  a consumer asks `RawOsm::disables` for its own member, so the integrity of the level
-  is the model's list, not branch discipline. A parse input, so switching it
+  a consumer asks `raw_osm::disables` for its own member, so the integrity of the level
+  is the list's, not branch discipline. A parse input, so switching it
   **reloads the world**.
 - **ParseKnobs** (`map/osm/parse.rs`) — the parse's inputs that are not in the Overpass
   answer: `shape` (the whole `RoadShape`, of which the parse reads the lane width),

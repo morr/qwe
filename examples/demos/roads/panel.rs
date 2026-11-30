@@ -13,7 +13,7 @@
 
 use bevy::prelude::*;
 use qwe::city::City;
-use qwe::map::osm::parse::RawOsm;
+use qwe::map::osm::raw_osm::RawOsmKnobs;
 use qwe::map::{CrossingMode, RoadPaintStyle, RoadShapeKnobs, RoadStyle};
 use qwe::ui::knob::{CycleBinding, spawn_cycle_row, spawn_knob};
 use qwe::ui::{
@@ -54,7 +54,7 @@ pub(crate) fn spawn_panel(
     style: Res<RoadStyle>,
     paint: Res<RoadPaintStyle>,
     overlay: Res<Overlays>,
-    raw: Res<RawOsm>,
+    raw: Res<RawOsmKnobs>,
 ) {
     let panel = commands
         .spawn((
@@ -216,7 +216,7 @@ pub(crate) fn spawn_panel(
         ROW_LEFT_PX,
         &*raw,
         CycleBinding {
-            cycle: |raw: &mut RawOsm| *raw = raw.next(),
+            cycle: |raw: &mut RawOsmKnobs| *raw = raw.next(),
             text: |raw| raw.label().to_string(),
         },
     );

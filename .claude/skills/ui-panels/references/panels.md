@@ -218,7 +218,8 @@ stays plain `register_pref`: its `Show` row lives in the Nav tab, so it has no l
 here and needs no row sync. `DrawMovePaths` keeps its `register_pref` at its owner
 (`movement`) and only adds the trait impl and `add_knobs` here.
 
-- **`Raw OSM`** cycles `map::osm::parse::RawOsm` (`Off` → `parse` → `parse+draw`,
+- **`Raw OSM`** cycles `map::osm::raw_osm::RawOsmKnobs` (the setting twin of the
+  parse's `RawOsm`; `Off` → `parse` → `parse+draw`,
   persisted `debug.raw_osm`, registered by `MapPlugin`); it is a parse input, so it
   sits beside Navtile and reloads the world the same way (`city::parse_knobs_diverged`
   compares it with the parsed snapshot, `MapData::knobs`).

@@ -19,6 +19,9 @@ pub mod overpass;
 pub mod parse;
 mod planting;
 pub mod query;
+// сырой OSM глазами игры — ручка панели и перечень снятых достроек отрисовки;
+// сам уровень — значение разбора (`parse::RawOsm`)
+pub mod raw_osm;
 pub mod snapshot;
 
 pub use self::download::{JobState, LoadedWorld, MapLoadJob, OVERPASS_MIRRORS, start_load_thread};

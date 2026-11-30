@@ -308,9 +308,10 @@ would put two threads into one navmesh.
 
 The same reload path is taken by the **navtile size** cycler, with one difference: the camera
 stays where it was (same city, same spot under inspection). A settled new **lane width**
-reloads the same way, and so does **Raw OSM** (`RawOsm`, Debug → World build):
+reloads the same way, and so does **Raw OSM** (`RawOsmKnobs`, Debug → World build):
 `parse_knobs_diverged` (city.rs) builds the knobs as they stand — the settled
-`RoadShapeOnMap`, the navtile resource, `RawOsm` — and hands them to
+`RoadShapeOnMap`, the navtile resource, `RawOsmKnobs` converted into the parse's
+`RawOsm` — and hands them to
 `ParseKnobs::diverged`, the snapshot's own comparison against `MapData::knobs`: the list of
 **parse inputs** lives at the snapshot — the lane width of the road shape, the navtile, the
 raw level — so a new parse input joins the comparison there, with its line. The other four

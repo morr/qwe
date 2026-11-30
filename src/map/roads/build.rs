@@ -21,7 +21,7 @@ use super::{
 };
 use crate::map::osm::MapData;
 use crate::map::osm::model::RoadShape;
-use crate::map::osm::parse::DrawBuildout;
+use crate::map::osm::raw_osm::{DrawBuildout, disables};
 use crate::map::parallel::in_parallel_owned;
 use crate::map::surface::LayerMesh;
 
@@ -131,7 +131,7 @@ pub fn build_roads(
 ) -> RoadBuild {
     // сырой OSM, второй уровень: ни одной достройки отрисовки — и колеи нет,
     // и пути трамвая лежат, где их провёл картограф
-    if map.knobs.raw.disables(DrawBuildout::DecoratedRoads) {
+    if disables(map.knobs.raw, DrawBuildout::DecoratedRoads) {
         let (layers, report) = mesh_raw_roads(map, style);
         return RoadBuild {
             layers,

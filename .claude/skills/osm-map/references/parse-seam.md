@@ -102,9 +102,12 @@ a map built by hand in a test carries the defaults.
   `cars::surroundings::Surroundings` once, over the buildings left after the drowned pass, and
   hands it to `infer_sidewalks(&mut roads, &Surroundings)` — no lazy `OnceCell`, no reader
   rebuilding it; the parse is the one place outside the cars layer that asks it.
-- **Raw OSM** — `ParseKnobs::raw: RawOsm` (`Off` / `Parse` / `Draw`, a persisted
-  settings group `debug.raw_osm`, the Debug tab's `Raw OSM` row beside `Navtile`, the
-  gallery's `Raw OSM` row / `ROADS_RAW=parse|draw`). With any level on, `finish_parse`
+- **Raw OSM** — `ParseKnobs::raw: RawOsm` (`Off` / `Parse` / `Draw`), a plain value of the
+  parse: its Bevy roles — a persisted settings group `debug.raw_osm`, the Debug tab's
+  `Raw OSM` row beside `Navtile`, the gallery's `Raw OSM` row / `ROADS_RAW=parse|draw` —
+  sit on the twin **`RawOsmKnobs`** (`map/osm/raw_osm.rs`, the `RoadShapeKnobs` shape), and
+  the load thread and `parse_knobs_diverged` convert the knob into the level. With any
+  level on, `finish_parse`
   skips: `rings::straighten_tails`; `sections::apply` — replaced by
   **`sections::apply_raw`**, which still glues the network (the drawing and the network
   overlay read it, and gluing changes no data) but infers no lanes: only a way with a
@@ -121,10 +124,13 @@ a map built by hand in a test carries the defaults.
   woods and rows are thrown away: no generated trees. The `Draw` level also stands no cars
   and no wagons (`cars::park_on`, `wagons::mesh_wagons`) and draws roads raw
   (`references/roads.md`). **The draw additions are an enumerated set**
-  (`parse.rs::DrawBuildout`: decorated roads, lot/pitch markings, parked cars, standing
-  wagons, planted trees) — `RawOsm::Draw` disables it whole, and each consumer asks
-  `RawOsm::disables(DrawBuildout::…)` for its own member; a new draw build-out joins the
-  enum and its `ALL` line instead of growing a private branch. The skipped passes report
+  (`map/osm/raw_osm.rs::DrawBuildout`: decorated roads, lot/pitch markings, parked cars,
+  standing wagons, planted trees) — `RawOsm::Draw` disables it whole, and each consumer asks
+  `raw_osm::disables(raw, DrawBuildout::…)` for its own member; a new draw build-out joins
+  the enum and its `ALL` line instead of growing a private branch. The list and the question
+  live on the game's side, beside the knob: the parse knows only the level (on `Draw` it
+  plants no woods and rows), and the question is a free function because the level is the
+  parse's type and a method cannot be hung on it from here. The skipped passes report
   zeros, and
   `PassReport` opens with an `osm parse: RAW OSM (…)` line so the zeros are not read as
   "nothing to do". The world comes up on it: navmesh and spawn read roads and outlines, and

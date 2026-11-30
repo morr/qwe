@@ -3,8 +3,6 @@
 //! `super::planting`.
 
 use bevy::math::Vec2;
-use bevy::prelude::{Reflect, ReflectDefault, ReflectResource, Resource};
-use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 
 use crate::city::City;
 use crate::grid::DEFAULT_NAVTILE_SIZE;
@@ -78,11 +76,11 @@ impl ParseKnobs {
 }
 
 /// **Сырой OSM** — карта без наших достроек и правок данных, чтобы на кривом
-/// месте ответить «виноваты данные или наш разбор» за одно нажатие (строка
-/// `Raw OSM` секции World build вкладки Debug; витрина — `ROADS_RAW=parse|draw`).
-/// Меняет вход разбора, поэтому переключение перезагружает мир, как навтайл.
+/// месте ответить «виноваты данные или наш разбор» за одно нажатие. Меняет
+/// вход разбора, поэтому его переключение перезагружает мир, как навтайл.
 ///
-/// Два уровня:
+/// Здесь — уровень и только уровень: ручка, которую листает панель, и
+/// перечень достроек отрисовки — у игры (`super::raw_osm`). Два уровня:
 /// - [`RawOsm::Parse`] — [`finish_parse`] пропускает все доводочные проходы:
 ///   выпрямление хвостов колец, вывод сечений (ширину по полосам получает только
 ///   участок с тегом `lanes`), утопленников, достроенные тротуары и покрытие
@@ -90,28 +88,11 @@ impl ParseKnobs {
 ///   выпрямление домиков, сдвиги домов, кварталов и стоянок, засев карманов,
 ///   генерацию дверей. Размеченные двери (`attach_entrances`) остаются — это
 ///   данные;
-/// - [`RawOsm::Draw`] — то же, и ещё снят весь набор достроек отрисовки
-///   ([`DrawBuildout::ALL`]): дорога — простая лента по оси OSM без скруглений,
-///   склейки узлов, пар половин, разделительных, устьев, газонов обочин и
-///   разметки (`roads::mesh_raw_roads`); стоянка и площадка — своим полигоном
-///   без раскладки мест и разметки поля; ни машин, ни стоящих вагонов
-///   (`wagons::mesh_wagons`), ни сгенерированных деревьев (лес и аллеи не
-///   сажаются, остаются только деревья-ноды OSM).
-#[derive(
-    Resource,
-    Reflect,
-    SettingsGroup,
-    Clone,
-    Copy,
-    PartialEq,
-    Eq,
-    Debug,
-    Default,
-    serde::Serialize,
-    serde::Deserialize,
-)]
-#[reflect(Resource, SettingsGroup, Default)]
-#[settings_group(group = "debug", key = "raw_osm")]
+/// - [`RawOsm::Draw`] — то же, и ещё в разборе не сажаются сгенерированные
+///   деревья: остаются только деревья-ноды OSM. Достройки отрисовки — дорога
+///   простой лентой по оси OSM, стоянки без раскладки и разметки, без машин,
+///   вагонов и посаженных деревьев — снимает не разбор, а его потребитель.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub enum RawOsm {
     #[default]
     Off,
@@ -120,30 +101,13 @@ pub enum RawOsm {
 }
 
 impl RawOsm {
-    pub const ALL: [Self; 3] = [Self::Off, Self::Parse, Self::Draw];
-
     /// Пропускает ли разбор доводочные проходы — оба уровня.
-    pub(crate) fn skips_passes(self) -> bool {
+    pub fn skips_passes(self) -> bool {
         self != Self::Off
     }
 
-    /// Выключена ли достройка отрисовки `what`. Второй уровень снимает весь
-    /// набор ([`DrawBuildout::ALL`]): ответ «какие достройки выключены»
-    /// держит модель, а не потребитель — ветка называет свою достройку, и
-    /// новый член набора попадает под прицел сама, коль скоро её потребитель
-    /// спрашивает здесь.
-    pub fn disables(self, what: DrawBuildout) -> bool {
-        self == Self::Draw && DrawBuildout::ALL.contains(&what)
-    }
-
-    pub fn next(self) -> Self {
-        match self {
-            Self::Off => Self::Parse,
-            Self::Parse => Self::Draw,
-            Self::Draw => Self::Off,
-        }
-    }
-
+    /// Подпись уровня — её печатает отчёт разбора ([`PassReport`]), а строка
+    /// панели показывает ту же, так что строки живут здесь, одни.
     pub fn label(self) -> &'static str {
         match self {
             Self::Off => "Off",
@@ -151,52 +115,6 @@ impl RawOsm {
             Self::Draw => "parse+draw",
         }
     }
-
-    /// Уровень по слову (`off`, `parse`, `draw`) — для переменной окружения
-    /// витрины.
-    pub fn from_word(word: &str) -> Option<Self> {
-        match word.trim().to_ascii_lowercase().as_str() {
-            "off" | "0" | "" => Some(Self::Off),
-            "parse" | "1" => Some(Self::Parse),
-            "draw" | "2" => Some(Self::Draw),
-            _ => None,
-        }
-    }
-}
-
-/// Достройка отрисовки — то, что игра рисует сверх данных, чего в данных нет.
-/// Перечень здесь — целостность второго уровня сырого OSM: [`RawOsm::Draw`]
-/// снимает весь набор ([`Self::ALL`]), и потребитель называет свою достройку
-/// в вопросе ([`RawOsm::disables`]), а не держит личную ветку «мы — наша
-/// достройка». Новый член набора — вариант здесь, строка в [`Self::ALL`] и
-/// правка его потребителя на этот вопрос; перечисленные в доке
-/// [`RawOsm::Parse`] проходы — другой набор, свой у `finish_parse`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DrawBuildout {
-    /// Полная сборка дорог — склейка узлов, пары половин, разделительные,
-    /// устья, газоны обочин и разметка; на сыром OSM простая лента по оси
-    /// OSM (`roads::mesh_raw_roads`).
-    DecoratedRoads,
-    /// Разметка мест стоянок и разметка полей площадок; сама раскладка мест
-    /// при этом не считается (`spawn::mesh_surfaces`).
-    LotMarkings,
-    /// Ряды припаркованных машин.
-    ParkedCars,
-    /// Стоящие вагоны.
-    StandingWagons,
-    /// Посаженные деревья — лес и аллеи; остаются деревья-ноды OSM.
-    PlantedTrees,
-}
-
-impl DrawBuildout {
-    /// Весь набор достроек отрисовки — то, что снимает [`RawOsm::Draw`].
-    pub const ALL: &'static [Self] = &[
-        Self::DecoratedRoads,
-        Self::LotMarkings,
-        Self::ParkedCars,
-        Self::StandingWagons,
-        Self::PlantedTrees,
-    ];
 }
 
 impl Default for ParseKnobs {

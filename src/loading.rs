@@ -14,7 +14,8 @@ use crate::camera::{
 use crate::city::City;
 use crate::grid::NavtileBase;
 use crate::map::osm::model::RoadShape;
-use crate::map::osm::parse::{ParseKnobs, RawOsm};
+use crate::map::osm::parse::ParseKnobs;
+use crate::map::osm::raw_osm::RawOsmKnobs;
 use crate::map::osm::{JobState, LoadedWorld, MapLoadJob, OVERPASS_MIRRORS, start_load_thread};
 use crate::map::{
     BuildingHeightMode, CarStyle, ConiferNoiseStyle, PreparedMeshes, RoadShapeKnobs,
@@ -263,7 +264,7 @@ fn start_job(
 struct ParseInputs<'w> {
     navtile: Res<'w, NavtileBase>,
     shape: Option<Res<'w, RoadShapeKnobs>>,
-    raw: Option<Res<'w, RawOsm>>,
+    raw: Option<Res<'w, RawOsmKnobs>>,
 }
 
 impl ParseInputs<'_> {
@@ -275,7 +276,7 @@ impl ParseInputs<'_> {
                 .shape
                 .as_deref()
                 .map_or(RoadShape::DEFAULT, |knobs| RoadShape::from(*knobs)),
-            raw: self.raw.as_deref().copied().unwrap_or_default(),
+            raw: self.raw.as_deref().copied().unwrap_or_default().into(),
         }
     }
 }

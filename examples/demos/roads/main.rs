@@ -73,7 +73,7 @@
 //! контуры до доводочных проходов разбора поверх отрисовки;
 //! `ROADS_RUTS=1` — с оверлеем линий колеи (строка `Ruts`): оси полос с
 //! линиями колёс и траектории узлов;
-//! `ROADS_RAW=parse|draw` — сырой OSM (строка `Raw OSM`, `RawOsm`): без
+//! `ROADS_RAW=parse|draw` — сырой OSM (строка `Raw OSM`, `RawOsmKnobs`): без
 //! доводочных проходов разбора, а с `draw` — и без достроек отрисовки;
 //! `ROADS_CARS=1` кладёт в примеры и слой припаркованных машин (`full` — на
 //! каждое разрешённое место, число — своя занятость ряда);
@@ -119,7 +119,8 @@ use qwe::map::buildings::{
 };
 use qwe::map::inspect::{InspectOrigin, InspectPlugin, InspectViewport};
 use qwe::map::osm::assemble::assemble_response;
-use qwe::map::osm::parse::{ParseKnobs, RawOsm};
+use qwe::map::osm::parse::ParseKnobs;
+use qwe::map::osm::raw_osm::RawOsmKnobs;
 use qwe::map::surface::{
     LayerMesh, SurfaceMaterial, init_flat_materials, init_surface_materials,
     retune_surface_materials, retunes_on, spawn_layers,
@@ -375,7 +376,7 @@ fn main() {
     .add_knobs::<RoadShapeKnobs>()
     .add_knobs::<RoadPaintStyle>()
     .add_knobs::<Overlays>()
-    .add_knobs::<RawOsm>()
+    .add_knobs::<RawOsmKnobs>()
     .insert_resource(ClearColor(GROUND_COLOR))
     .add_systems(
         Startup,
@@ -418,7 +419,7 @@ fn main() {
                     .or_else(resource_changed::<RoadStyle>)
                     .or_else(resource_changed::<RoadShapeOnMap>)
                     .or_else(resource_changed::<Overlays>)
-                    .or_else(resource_changed::<RawOsm>)
+                    .or_else(resource_changed::<RawOsmKnobs>)
                     // список есть только под ROADS_SHOTS, resource_changed
                     // падает на отсутствии ресурса
                     .or_else(resource_exists_and_changed::<ShotList>)
@@ -456,7 +457,7 @@ fn main() {
 
 /// Режим сырого OSM, с которым открывается витрина: `ROADS_RAW=parse|draw`,
 /// иначе выключен. Строка `Raw OSM` панели листает его дальше.
-fn start_raw() -> RawOsm {
+fn start_raw() -> RawOsmKnobs {
     raw_from_value(std::env::var("ROADS_RAW").ok().as_deref())
 }
 
@@ -464,11 +465,12 @@ fn start_raw() -> RawOsm {
 /// нераспознанное слово — паникой, по правилу опечатки манифеста
 /// ([`read_shot_list`]): запуск должен падать loudly, а не снимать кадры
 /// «успешно» без заказанного режима.
-fn raw_from_value(value: Option<&str>) -> RawOsm {
+fn raw_from_value(value: Option<&str>) -> RawOsmKnobs {
     let Some(word) = value else {
-        return RawOsm::default();
+        return RawOsmKnobs::default();
     };
-    RawOsm::from_word(word).unwrap_or_else(|| panic!("ROADS_RAW={word}: ожидалось off|parse|draw"))
+    RawOsmKnobs::from_word(word)
+        .unwrap_or_else(|| panic!("ROADS_RAW={word}: ожидалось off|parse|draw"))
 }
 
 /// Город, с которого открывается витрина: `ROADS_CITY`, иначе игровой
@@ -773,7 +775,7 @@ fn build_next(
     road_style: Res<RoadStyle>,
     road_shape: Res<RoadShapeOnMap>,
     overlay: Res<Overlays>,
-    raw: Res<RawOsm>,
+    raw: Res<RawOsmKnobs>,
     mut gallery: ResMut<Gallery>,
     mut status: Single<&mut Text, With<StatusLine>>,
 ) {
@@ -789,7 +791,7 @@ fn build_next(
     // `Raw OSM`
     let knobs = ParseKnobs {
         shape: road_shape.shape(),
-        raw: *raw,
+        raw: (*raw).into(),
         ..ParseKnobs::default()
     };
     let map = assemble_response(&sample.osm, *city, knobs);
@@ -1072,7 +1074,7 @@ fn sync_current_map(
     gallery: Res<Gallery>,
     city: Res<City>,
     road_shape: Res<RoadShapeOnMap>,
-    raw: Res<RawOsm>,
+    raw: Res<RawOsmKnobs>,
     mut synced: Local<Option<usize>>,
 ) {
     let current = gallery.hovered.or(gallery.framed);
@@ -1088,7 +1090,7 @@ fn sync_current_map(
     };
     let knobs = ParseKnobs {
         shape: road_shape.shape(),
-        raw: *raw,
+        raw: (*raw).into(),
         ..ParseKnobs::default()
     };
     commands.insert_resource(WorldMap(assemble_response(&sample.osm, *city, knobs)));
@@ -1210,8 +1212,8 @@ mod tests {
     /// Опечатка в `ROADS_RAW` — паника, а не тихо выключенный режим.
     #[test]
     fn a_misspelled_raw_word_panics_instead_of_silently_turning_it_off() {
-        assert_eq!(raw_from_value(Some("parse")), RawOsm::Parse);
-        assert_eq!(raw_from_value(None), RawOsm::Off);
+        assert_eq!(raw_from_value(Some("parse")), RawOsmKnobs::Parse);
+        assert_eq!(raw_from_value(None), RawOsmKnobs::Off);
         assert!(std::panic::catch_unwind(|| raw_from_value(Some("pars"))).is_err());
     }
 }

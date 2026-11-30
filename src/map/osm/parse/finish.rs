@@ -12,7 +12,7 @@ use crate::map::roads::network::sections;
 use crate::map::roads::rings;
 
 use super::{
-    DrawBuildout, InferredSidewalks, ParseKnobs, PassReport, Pending, PlantedReport, PulledHouses,
+    InferredSidewalks, ParseKnobs, PassReport, Pending, PlantedReport, PulledHouses, RawOsm,
     StretchedAreas, drop_untagged_sidewalks, faiths, infer_sidewalks, lots, pavements,
     pull_areas_to_roads, pull_houses_off_sidewalks, rails, square_skewed_houses, verges,
 };
@@ -206,7 +206,7 @@ pub(in crate::map::osm::parse) fn finish_parse(
     let (standalone, mut woods, mut rows, asked) = plant_trees(map);
     // второй уровень: сгенерированных деревьев нет — лес и аллеи не
     // сажаются, остаются деревья-ноды OSM
-    if knobs.raw.disables(DrawBuildout::PlantedTrees) {
+    if knobs.raw == RawOsm::Draw {
         woods.clear();
         rows = Default::default();
     }

@@ -383,30 +383,6 @@ fn raw_osm_draw_plants_no_generated_trees() {
     assert_eq!(raw.trees.len(), 0);
 }
 
-/// Набор достроек отрисовки полон и снят целиком вторым уровнем: каждый
-/// член [`DrawBuildout::ALL`] отвечает «выключена» на [`RawOsm::Draw`] и
-/// «включена» ниже его. Целостность сырого OSM — вопрос модели, а не
-/// дисциплина веток потребителей.
-#[test]
-fn the_draw_buildout_set_is_complete_and_draw_disables_it_whole() {
-    let every = [
-        DrawBuildout::DecoratedRoads,
-        DrawBuildout::LotMarkings,
-        DrawBuildout::ParkedCars,
-        DrawBuildout::StandingWagons,
-        DrawBuildout::PlantedTrees,
-    ];
-    for what in every {
-        assert!(
-            DrawBuildout::ALL.contains(&what),
-            "{what:?} не попал в перечень набора"
-        );
-        assert!(RawOsm::Draw.disables(what), "{what:?} снят вторым уровнем");
-        assert!(!RawOsm::Off.disables(what));
-        assert!(!RawOsm::Parse.disables(what));
-    }
-}
-
 /// Сравнение снимка с ручками, с которыми мир должен быть разобран:
 /// расходится по каждому входу разбора, стоит при равных. Его зовёт условие
 /// перезагрузки мира (`city::parse_knobs_diverged`), так что вход без

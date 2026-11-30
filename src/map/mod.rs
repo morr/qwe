@@ -169,7 +169,7 @@ impl Plugin for MapPlugin {
             .add_plugins(Material2dPlugin::<roads::paint::PaintMaterial>::default())
             // сырой OSM — вход разбора (`loading::parse_knobs`); смена
             // перезагружает мир (`city::parse_knobs_diverged`)
-            .register_pref::<osm::parse::RawOsm>()
+            .register_pref::<osm::raw_osm::RawOsmKnobs>()
             // линии колеи кладёт сборка дорог (`roads::rebuild_roads`,
             // `spawn_map`); до первой сборки — пусто
             .init_resource::<RutLines>()
