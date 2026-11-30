@@ -86,7 +86,9 @@ in `main.rs`.
 - **Geo anchor** — a `*_GEO_CENTER` per city (Tula's puts the kremlin near frame center),
   beside `City` in `city.rs`, which is the only reader; the portal hints
   (`TULA_PORTAL_POS`, `NY_PORTAL_POS`, `MAP_CENTER_PORTAL_POS`) live there with them.
-  Projection is local equirectangular (`GeoBounds` in `map/osm/overpass.rs`): bbox SW
+  Projection is local equirectangular (`GeoBounds` in `map/osm/overpass.rs`, built by
+  `GeoBounds::around` from a center, a size and the metres-per-degree — the game's window
+  around a city is `map/osm/query.rs::city_bounds`): bbox SW
   corner → (0,0), f64 math, `MAP_SIZE`-sized bbox derived from the center, with
   `METERS_PER_DEG_LAT` in `settings.rs` — that one belongs to the projection, not to a
   city.
@@ -219,7 +221,7 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
 
 - **Overpass** — the Overpass API, queried once per city with `[out:json]` + `out geom`;
   bbox is `MAP_SIZE` around the `City` geo center; mirrors in `OVERPASS_URLS` tried in
-  order. **Bump `QUERY_VERSION` in `overpass.rs` whenever the query gains tags**
+  order. **Bump `QUERY_VERSION` in `map/osm/query.rs` whenever the query gains tags**
   (currently 15), or existing caches keep serving extracts that lack them.
 - **Driving side** (`TrafficSide: Right | Left`, `MapData::traffic_side`) — the
   `driving_side` tag of the country boundary the map's centre lies in (`is_in`, a second

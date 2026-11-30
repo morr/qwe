@@ -12,7 +12,8 @@ use super::{Pending, ReadReport, read_elements};
 use crate::city::City;
 use crate::map::osm::fixture::{Overpass, closed, square, street};
 use crate::map::osm::model::{Highway, MapData, Pavement, RoadLine};
-use crate::map::osm::overpass::{GeoBounds, OverpassResponse};
+use crate::map::osm::overpass::OverpassResponse;
+use crate::map::osm::query::city_bounds;
 use crate::settings::MAP_SIZE;
 
 /// Фикстуры строятся вокруг гео-центра Тулы — города по умолчанию.
@@ -91,7 +92,7 @@ pub(super) fn right_angles(ring: &[Vec2]) -> bool {
 pub(super) fn read(scene: &Overpass) -> (MapData, Pending, ReadReport) {
     let response: OverpassResponse =
         serde_json::from_str(&scene.json()).expect("фикстура строит валидный JSON");
-    read_elements(&response, &GeoBounds::for_city(CITY))
+    read_elements(&response, &city_bounds(CITY))
 }
 
 /// Словарь тегов теста — `&[(&str, &str)]` в `HashMap`.

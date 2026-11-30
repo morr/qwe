@@ -13,7 +13,7 @@
 
 use qwe::city::City;
 use qwe::map::osm::download::city_extract;
-use qwe::map::osm::{MapData, assemble, overpass, parse};
+use qwe::map::osm::{MapData, assemble, parse, query};
 use qwe::navigation::build_polymesh_from_map;
 
 fn main() {
@@ -60,7 +60,7 @@ fn main() {
 }
 
 fn load_map(city: City) -> MapData {
-    if !overpass::cache_path(city).exists() {
+    if !query::cache_path(city).exists() {
         println!("== {city:?}: no OSM cache, downloading ...");
     }
     let json =

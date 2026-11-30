@@ -35,6 +35,7 @@ use super::model::{
 };
 use super::overpass::GeoBounds;
 use super::parse::ParseKnobs;
+use super::query::city_bounds;
 use crate::city::City;
 use crate::map::roads::network::sections;
 use crate::settings::MAP_SIZE;
@@ -74,7 +75,7 @@ impl Overpass {
     pub fn new(city: City) -> Self {
         Self {
             city,
-            bounds: GeoBounds::for_city(city),
+            bounds: city_bounds(city),
             elements: vec![],
         }
     }

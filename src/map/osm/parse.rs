@@ -10,6 +10,7 @@ use crate::city::City;
 use crate::grid::DEFAULT_NAVTILE_SIZE;
 use crate::map::osm::model::{MapData, RoadShape, TrafficSide, TreeRowLayout};
 use crate::map::osm::overpass::{GeoBounds, LatLon, OverpassResponse};
+use crate::map::osm::query::city_bounds;
 use crate::map::roads::network::sections::SectionReport;
 use crate::map::roads::rings;
 
@@ -210,7 +211,7 @@ impl Default for ParseKnobs {
 /// круговой поездкой ни за чем. Карманов земли не сеет — их сеет
 /// [`super::assemble::assemble_response`] уже по разобранной карте.
 pub fn parse_response(response: &OverpassResponse, city: City, knobs: ParseKnobs) -> MapData {
-    let bounds = GeoBounds::for_city(city);
+    let bounds = city_bounds(city);
 
     let (mut map, pending, read) = read_elements(response, &bounds);
     eprint!("{read}");

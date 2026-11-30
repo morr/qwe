@@ -129,7 +129,8 @@ use qwe::city::City;
 use qwe::map::osm::crop::{self, Cropper, GeoRect};
 use qwe::map::osm::download::city_extract;
 use qwe::map::osm::model::distance_to_segment;
-use qwe::map::osm::overpass::{Element, GeoBounds, LatLon, OverpassResponse, cache_path};
+use qwe::map::osm::overpass::{Element, GeoBounds, LatLon, OverpassResponse};
+use qwe::map::osm::query::{cache_path, city_bounds};
 use serde::Deserialize;
 
 /// Дорога считается проходящей через узел, если её осевая ближе этого к центру
@@ -249,7 +250,7 @@ pub(crate) fn load(city: City, window: Option<ManifestSample>) -> Result<Vec<Sam
     if let Some(window) = window {
         manifest.samples = vec![window];
     }
-    let bounds = GeoBounds::for_city(city);
+    let bounds = city_bounds(city);
     let folder = data_dir().join(city.slug());
     let dump = std::env::var_os(DUMP_ENV).map(PathBuf::from);
 

@@ -122,7 +122,7 @@ a screenshot belongs to.
 
 - **Overpass** — the Overpass API (`overpass-api.de`), queried once with `[out:json]` +
   `out geom` (inline geometry, no node lookup). The full tag list lives in the query
-  itself (`overpass.rs`); the per-tag, per-city audit is `references/osm-coverage.md`.
+  itself (`osm/query.rs`); the per-tag, per-city audit is `references/osm-coverage.md`.
   The bbox is `MAP_SIZE` around the selected `City`'s geo center. `QUERY_VERSION`
   may only **grow**: caches stay on disk, so a reused number would silently
   serve extracts lacking the newer tags — bump it whenever the query gains tags. The
