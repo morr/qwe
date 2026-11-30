@@ -71,7 +71,10 @@ stand, how density works, and which resources restyle them.
     n in order" is its *beginning*, so a natural order would show half the avenue and
     half bare ground. Reversing the index bits makes every prefix spread over the whole
     row while keeping thinning monotone.
-  - **`TreeRowPlacement`, a toggle in the Tree rows section.** Road widths here are
+  - **`TreeRowPlacement`, a toggle in the Tree rows section.** The section holds the
+    Bevy-facing twin `TreeRowPlacementKnobs` (`map/trees.rs`): the model's enum is a plain
+    value, the twin carries the setting role and the row labels, and `tree_compose` converts
+    one into the other. Road widths here are
     *synthesised* from the highway class (8–16 m) and know nothing about real kerbs, so a
     mapped avenue routinely lies inside our road polygon. **`Keep`** (default) trusts the
     OSM position and rejects only what can never be right — inside a building or in water
@@ -375,7 +378,7 @@ accepted price for dropping the entity step there.
 - **TreeRowStyle** (resource, BRP-writable, persisted; section `ui/tree_rows.rs`, Map tab,
   under Trees) — the avenue knobs, split from TreeStyle the way Buildings is: `enabled` (rows
   on/off — removes both the row trees and the green band), `placement`
-  (`TreeRowPlacement`), `osm_spacing`, and the band's `join` / `smoothing` / `casing`
+   (`TreeRowPlacementKnobs` — see Tree rows above), `osm_spacing`, and the band's `join` / `smoothing` / `casing`
   (see Tree rows above). Which sources end up in `MapData::trees` is captured by
   **`TreeCompose`** (layout + woods/rows/standalone flags, `model/trees.rs`) — the value stored
   in `composed_for`, so `recompose_row_trees` re-merges only when the composition

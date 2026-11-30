@@ -307,7 +307,7 @@ impl ConiferField {
 pub(crate) fn tree_compose(style: &TreeStyle, rows: &TreeRowStyle) -> TreeCompose {
     TreeCompose {
         layout: TreeRowLayout {
-            placement: rows.placement,
+            placement: rows.placement.into(),
             osm_spacing: rows.osm_spacing,
         },
         woods: style.woods,

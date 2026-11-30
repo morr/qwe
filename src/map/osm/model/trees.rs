@@ -134,9 +134,11 @@ impl TreeSet {
 ///
 /// Живёт здесь, а не в `planting`, потому что по нему собирается
 /// [`MapData::trees`](super::MapData::trees): политика — часть состояния модели, а не только аргумент
-/// посадки. Переключается на лету из панели Tree rows (`TreeRowStyle::placement`),
-/// поэтому оба варианта считаются на загрузке разом (см. `planting::plant_rows`).
-#[derive(Reflect, Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+/// посадки. Игра переключает её на лету из панели Tree rows, поэтому обе
+/// раскладки считаются на загрузке разом (см. `planting::plant_rows`). Сама
+/// модель — только значение: порядок листания и подписи строк панели — у
+/// ручки в игре, а не здесь.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 pub enum TreeRowPlacement {
     /// Позиция из OSM как есть: выбрасываются только деревья в домах и в воде.
     ///
@@ -149,17 +151,6 @@ pub enum TreeRowPlacement {
     /// Занятое место — сдвиг вперёд по ряду до свободного; не нашлось на длине
     /// одного шага — дерева нет. Дороги и газоны при этом уважаются полностью.
     Slide,
-}
-
-impl TreeRowPlacement {
-    pub const ALL: [Self; 2] = [Self::Keep, Self::Slide];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Keep => "keep",
-            Self::Slide => "slide",
-        }
-    }
 }
 
 /// Что решает, **где именно** встанут деревья аллеи: политика размещения и то,

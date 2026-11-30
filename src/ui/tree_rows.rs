@@ -6,7 +6,7 @@
 
 use bevy::prelude::*;
 
-use crate::map::{RoadJoin, Smoothing, TreeRowPlacement, TreeRowStyle};
+use crate::map::{RoadJoin, Smoothing, TreeRowPlacementKnobs, TreeRowStyle};
 use crate::ui::knob::{AddKnobsExt, CycleBinding, spawn_cycle_row};
 use crate::ui::rows::{ROW_LEFT_PX, next_in, on_off};
 use crate::ui::shell::{SectionSlot, SettingsPanes, SettingsTab, spawn_section};
@@ -55,7 +55,7 @@ fn build_tree_rows_section(
         ROW_LEFT_PX,
         &*style,
         CycleBinding {
-            cycle: |style| style.placement = next_in(&TreeRowPlacement::ALL, style.placement),
+            cycle: |style| style.placement = next_in(&TreeRowPlacementKnobs::ALL, style.placement),
             text: |style| style.placement.label().to_string(),
         },
     );

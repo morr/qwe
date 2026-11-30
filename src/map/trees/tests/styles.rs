@@ -45,3 +45,24 @@ fn zero_variance_flattens_the_tints() {
         "множители должны расти от тёмного к светлому: {spread:?}"
     );
 }
+
+/// Ручка покрывает каждую политику модели: раскладки, собранные из её
+/// вариантов, — это ровно все раскладки модели.
+#[test]
+fn the_placement_knob_covers_every_model_placement() {
+    let from_knobs: Vec<TreeRowLayout> = TreeRowPlacementKnobs::ALL
+        .into_iter()
+        .flat_map(|placement| {
+            [true, false].map(|osm_spacing| TreeRowLayout {
+                placement: placement.into(),
+                osm_spacing,
+            })
+        })
+        .collect();
+    for layout in TreeRowLayout::ALL {
+        assert!(
+            from_knobs.contains(&layout),
+            "раскладка {layout:?} не собирается из ручки"
+        );
+    }
+}

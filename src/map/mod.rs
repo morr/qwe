@@ -80,7 +80,6 @@ pub use self::geometry::min_area_rect;
 // `RibbonCap`/`RibbonJoin` наружу — витринам, которые кладут ленту сами
 // (`car_gallery` рисует под рядами саму проезжую часть)
 pub use self::meshing::{MeshBuilder, RibbonCap, RibbonJoin, merge_close_points};
-pub use self::osm::TreeRowPlacement;
 // карта в мире — ресурс-носитель: системы принимают `Res<WorldMap>`
 pub use self::world_map::WorldMap;
 // `ROAD_COLOR` наружу по той же причине: ряд машин витрины обязан стоять на
@@ -141,7 +140,9 @@ pub use self::roads::{
 };
 pub use self::spawn::{mesh_surfaces, mesh_tree_row_band};
 pub use self::tram::{TramZoomBucket, mesh_tram};
-pub use self::trees::{ConiferField, ConiferNoiseStyle, TreeRowStyle, TreeShape, TreeStyle};
+pub use self::trees::{
+    ConiferField, ConiferNoiseStyle, TreeRowPlacementKnobs, TreeRowStyle, TreeShape, TreeStyle,
+};
 
 use bevy::prelude::*;
 use bevy::sprite_render::Material2dPlugin;
@@ -180,7 +181,7 @@ impl Plugin for MapPlugin {
             // метка слоёв: по ней их выбирают `brp layers`/`probe`/`hide`
             .register_type::<surface::MapLayer>()
             .register_type::<TreeShape>()
-            .register_type::<TreeRowPlacement>()
+            .register_type::<TreeRowPlacementKnobs>()
             // Ползуночные настройки, что пишут на каждом пройденном делении:
             // регистрируются без отслеживания, в файл уезжают через оседание —
             // отслеживается их осевшая копия (`SunOnMap`/`RoadShapeOnMap`),

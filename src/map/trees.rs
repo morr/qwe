@@ -184,6 +184,42 @@ impl Default for TreeStyle {
     }
 }
 
+/// Политика размещения дерева аллеи как ручка панели Tree rows: перечисление
+/// модели ([`TreeRowPlacement`]) плюс то, чего модели в её крейте не нужно, —
+/// роль настройки и подпись строки. Роль (`Reflect`) чужому типу не
+/// приписать, поэтому здесь двойник и `From` в одну сторону — из ручки в
+/// модель ([`tree_compose`]); обратно никто не ходит, модель ручку не пишет.
+#[derive(Reflect, Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum TreeRowPlacementKnobs {
+    /// Позиция из OSM как есть (`TreeRowPlacement::Keep`).
+    #[default]
+    Keep,
+    /// Занятое место — сдвиг вперёд по ряду до свободного (`TreeRowPlacement::Slide`).
+    Slide,
+}
+
+impl TreeRowPlacementKnobs {
+    /// Варианты в порядке листания строкой панели.
+    pub const ALL: [Self; 2] = [Self::Keep, Self::Slide];
+
+    /// Подпись строки панели.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Keep => "keep",
+            Self::Slide => "slide",
+        }
+    }
+}
+
+impl From<TreeRowPlacementKnobs> for TreeRowPlacement {
+    fn from(value: TreeRowPlacementKnobs) -> Self {
+        match value {
+            TreeRowPlacementKnobs::Keep => Self::Keep,
+            TreeRowPlacementKnobs::Slide => Self::Slide,
+        }
+    }
+}
+
 /// Стиль аллей (`natural=tree_row`) — своя панель Tree rows, отдельная от
 /// Trees так же, как Buildings: у аллей свой набор ручек — состав посадки и
 /// вид зелёной подложки. Вид крон аллейные деревья наследуют из [`TreeStyle`].
@@ -196,7 +232,7 @@ pub struct TreeRowStyle {
     /// Что делать с деревом аллеи, попавшим на занятое место. Обе раскладки
     /// посчитаны на загрузке, так что переключение только пересобирает
     /// `MapData::trees` (`recompose_row_trees`).
-    pub placement: TreeRowPlacement,
+    pub placement: TreeRowPlacementKnobs,
     /// Слушать ли шаг посадки из тегов OSM (`spacing` / `count`). `true` — такой
     /// ряд стоит целиком на любом шаге ползунка плотности, `false` — теги
     /// игнорируются и ряд подчиняется ползунку наравне с лесом. Меняет позиции,
@@ -214,7 +250,7 @@ impl Default for TreeRowStyle {
     fn default() -> Self {
         Self {
             enabled: true,
-            placement: TreeRowPlacement::default(),
+            placement: TreeRowPlacementKnobs::default(),
             osm_spacing: TreeRowLayout::default().osm_spacing,
             join: RoadJoin::default(),
             // задано явно, а не через `default()`: у дорог сглаживание — вкус, а
