@@ -9,13 +9,14 @@
 //! (98.7 км из 188) и 46 размеченных стоянок из 159 — то есть половина города
 //! была запаркована по нормам микрорайона.
 //!
-//! Мера квартала здесь одна — **средневзвешенная по пятну высота** застройки
+//! Мера окрестности здесь одна — **средневзвешенная по пятну высота** застройки
 //! в радиусе [`REACH`] от точки, в этажах. Взвешивание по пятну, а не по числу
 //! домов, — потому что иначе два десятка гаражей рядом с девятиэтажкой
 //! пересилили бы её числом, хотя машины стоят у неё, а не у них; и наоборот,
 //! в частном секторе сотня мелких домов даёт ту же высоту, что и десяток, —
-//! квартал не становится выше от того, что он гуще. Медиана читалась бы здесь
-//! хуже: граница между кварталами обязана быть мягкой, а средневзвешенная даёт
+//! окрестность не становится выше от того, что она гуще. Медиана читалась бы
+//! здесь хуже: граница между частным сектором и микрорайоном обязана быть
+//! мягкой, а средневзвешенная даёт
 //! плавный переход — одна секция на краю частного сектора уже немного
 //! поднимает его этажность, целый ряд секций поднимает до конца.
 //!
@@ -47,14 +48,14 @@ const REACH: f32 = 120.0;
 /// веер вагонов (`map::wagons::Fan`).
 const CELL: f32 = REACH;
 
-/// Этажность, ниже которой квартал читается как частный сектор, и выше
+/// Этажность, ниже которой окрестность читается как частный сектор, и выше
 /// которой — как микрорайон. Два этажа — это дом с мансардой и сарай рядом
 /// (`height_or_default` даёт частному дому в основном один этаж); пять —
 /// панельная секция, самая населённая ветка вывода этажей.
 const LOW_STOREYS: f32 = 2.0;
 const HIGH_STOREYS: f32 = 5.0;
 
-/// Во сколько раз плотнее обычного стоят машины в этих двух кварталах.
+/// Во сколько раз плотнее обычного стоят машины в этих двух окрестностях.
 /// Низкоэтажный — «намного реже»: четверть, то есть у бордюра машина
 /// примерно раз в полсотни метров, по машине на два-три участка. Многоэтажный
 /// — «немного плотнее»: прибавка в 15 %, не больше, потому что дальше ряд
@@ -64,30 +65,30 @@ const LOW_FILL: f32 = 0.25;
 const HIGH_FILL: f32 = 1.15;
 
 /// Дом в индексе: центр пятна, само пятно как вес и высота отрисовки.
-struct Block {
+struct Building {
     at: Vec2,
     weight: f32,
     height: f32,
 }
 
-/// Застройка города, разложенная по клеткам: по точке отдаёт множитель
-/// занятости мест вокруг неё.
+/// Застройка вокруг точки, разложенная по клеткам: по точке отдаёт множитель
+/// занятости мест рядом с ней.
 ///
 /// Строится заново на каждую пересборку слоя машин, а не кешируется на
 /// загрузку мира, — ровно по той же причине, по которой не кешируются разрывы
 /// на перекрёстках: по Туле это единицы миллисекунд на 7.6 тысячи домов, а
 /// весь слой машин — проценты от зданиевого.
-pub(crate) struct Districts {
-    blocks: Vec<Block>,
-    /// Номера домов из [`Self::blocks`] по ячейкам, до которых достаёт их
-    /// радиус — имя `blocks` занято самим вектором, в который они индексируют.
-    blocks_by_cell: Grid<u32>,
+pub(crate) struct Surroundings {
+    buildings: Vec<Building>,
+    /// Номера домов из [`Self::buildings`] по ячейкам, до которых достаёт их
+    /// радиус.
+    by_cell: Grid<u32>,
 }
 
-impl Districts {
+impl Surroundings {
     pub(crate) fn new(buildings: &[PolyArea]) -> Self {
-        let mut blocks = Vec::with_capacity(buildings.len());
-        let mut blocks_by_cell = Grid::new(CELL);
+        let mut indexed = Vec::with_capacity(buildings.len());
+        let mut by_cell = Grid::new(CELL);
         for building in buildings {
             let Some(at) = ring_vertex_mean(&building.outer) else {
                 continue;
@@ -96,17 +97,17 @@ impl Districts {
             if weight <= 0.0 {
                 continue;
             }
-            let index = blocks.len() as u32;
-            blocks.push(Block {
+            let index = indexed.len() as u32;
+            indexed.push(Building {
                 at,
                 weight,
                 height: height_or_default(building),
             });
-            blocks_by_cell.insert(at - REACH, at + REACH, index);
+            by_cell.insert(at - REACH, at + REACH, index);
         }
         Self {
-            blocks,
-            blocks_by_cell,
+            buildings: indexed,
+            by_cell,
         }
     }
 
@@ -126,18 +127,18 @@ impl Districts {
     /// стоит ничего.
     ///
     /// Её же читает разбор: тротуар у жилой улицы без тега решает та же мера
-    /// квартала (`osm::parse::infer_sidewalks`), чтобы машины у бордюра и
+    /// окрестности (`osm::parse::infer_sidewalks`), чтобы машины у бордюра и
     /// полоса вдоль него видели один и тот же частный сектор.
     pub(crate) fn storeys_at(&self, point: Vec2) -> Option<f32> {
         let mut weight = 0.0;
         let mut volume = 0.0;
-        for &index in self.blocks_by_cell.at(point) {
-            let block = &self.blocks[index as usize];
-            if block.at.distance_squared(point) > REACH * REACH {
+        for &index in self.by_cell.at(point) {
+            let building = &self.buildings[index as usize];
+            if building.at.distance_squared(point) > REACH * REACH {
                 continue;
             }
-            weight += block.weight;
-            volume += block.weight * block.height;
+            weight += building.weight;
+            volume += building.weight * building.height;
         }
         (weight > 0.0).then(|| volume / weight / STOREY_HEIGHT)
     }
@@ -148,7 +149,7 @@ mod tests {
     use super::*;
     use crate::map::osm::fixture::{building, square};
 
-    /// Дом со **своей** высотой: этажность квартала меряется тем же
+    /// Дом со **своей** высотой: этажность окрестности меряется тем же
     /// `height_or_default`, так что тег снимает с теста зависимость от вывода.
     fn house(at: Vec2, side: f32, height: f32) -> PolyArea {
         PolyArea {
@@ -159,8 +160,8 @@ mod tests {
 
     #[test]
     fn an_empty_neighbourhood_changes_nothing() {
-        let districts = Districts::new(&[]);
-        assert_eq!(districts.fill_at(Vec2::ZERO), 1.0);
+        let surroundings = Surroundings::new(&[]);
+        assert_eq!(surroundings.fill_at(Vec2::ZERO), 1.0);
     }
 
     #[test]
@@ -172,11 +173,11 @@ mod tests {
             .map(|i| house(Vec2::new(i as f32 * 40.0, 0.0), 28.0, 27.0))
             .collect();
         assert_eq!(
-            Districts::new(&houses).fill_at(Vec2::new(200.0, 0.0)),
+            Surroundings::new(&houses).fill_at(Vec2::new(200.0, 0.0)),
             LOW_FILL
         );
         assert_eq!(
-            Districts::new(&slabs).fill_at(Vec2::new(100.0, 0.0)),
+            Surroundings::new(&slabs).fill_at(Vec2::new(100.0, 0.0)),
             HIGH_FILL
         );
     }
@@ -189,7 +190,7 @@ mod tests {
             .map(|i| house(Vec2::new(i as f32 * 8.0, 40.0), 6.0, 3.0))
             .collect();
         scene.push(house(Vec2::new(80.0, 0.0), 30.0, 27.0));
-        let storeys = Districts::new(&scene)
+        let storeys = Surroundings::new(&scene)
             .storeys_at(Vec2::new(80.0, 20.0))
             .expect("дома рядом есть");
         assert!(storeys > HIGH_STOREYS, "{storeys} этажей");
@@ -200,7 +201,7 @@ mod tests {
         let mid: Vec<PolyArea> = (0..4)
             .map(|i| house(Vec2::new(i as f32 * 30.0, 0.0), 20.0, 10.5))
             .collect();
-        let fill = Districts::new(&mid).fill_at(Vec2::new(45.0, 0.0));
+        let fill = Surroundings::new(&mid).fill_at(Vec2::new(45.0, 0.0));
         assert!(
             fill > LOW_FILL && fill < HIGH_FILL,
             "{fill} — середина шкалы"
@@ -213,7 +214,7 @@ mod tests {
             house(Vec2::ZERO, 10.0, 3.0),
             house(Vec2::new(REACH * 2.5, 0.0), 40.0, 30.0),
         ];
-        let districts = Districts::new(&scene);
-        assert_eq!(districts.fill_at(Vec2::ZERO), LOW_FILL);
+        let surroundings = Surroundings::new(&scene);
+        assert_eq!(surroundings.fill_at(Vec2::ZERO), LOW_FILL);
     }
 }

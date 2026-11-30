@@ -3,7 +3,7 @@
 //! Здесь раскладка — что считается местом, что место запрещает (перекрёстки,
 //! сплошные, мосты) и какая доля мест занята (ползунок плюс застройка вокруг).
 //! Стиль, ступени зума и сборка меша — в родителе; кузова рисует
-//! [`super::body`], плотность квартала читает [`super::district`], дворовые
+//! [`super::body`], плотность по окрестности читает [`super::surroundings`], дворовые
 //! проезды расставляет [`super::yard`].
 
 use std::borrow::Cow;
@@ -12,8 +12,8 @@ use bevy::prelude::*;
 
 use super::CarStyle;
 use super::body::{self, Car, CarShape};
-use super::district::Districts;
 use super::rails;
+use super::surroundings::Surroundings;
 use super::yard;
 use crate::map::along::{arclengths, place_on_path};
 use crate::map::meshing::Break;
@@ -74,13 +74,13 @@ const SOLID_LINE_CLEARANCE: f32 = 3.0;
 /// вычёркивал бы места на всей длине прямой до него.
 const BREAK_BEND_SLACK_HALF_WIDTHS: f32 = 4.0;
 /// Через сколько метров улицы застройка вокруг перечитывается заново, м.
-/// Квартал не меняется от места к месту, а запрос к [`Districts`] на каждое из
+/// Окрестность не меняется от места к месту, а запрос к [`Surroundings`] на каждое из
 /// двадцати двух тысяч мест стоил бы больше, чем весь слой; полсотни метров —
 /// это пара участков частного сектора и торец секции, то есть тот масштаб, на
 /// котором застройка и в самом деле успевает смениться. Длинная улица,
 /// выходящая из частного сектора в микрорайон, при этом меняет плотность там,
 /// где меняется город, а не там, где кончается way.
-pub const DISTRICT_STEP: f32 = 48.0;
+pub const SURROUNDINGS_STEP: f32 = 48.0;
 /// Какая доля мест занята на **размеченной стоянке**, от малой к большой
 /// ([`lot_occupancy`]). Двор на пару десятков мест заставлен наполовину, а
 /// стоянка торгового центра на сотни мест почти пуста: забитым её видно только
@@ -88,7 +88,7 @@ pub const DISTRICT_STEP: f32 = 48.0;
 /// ползунок `CarStyle::occupancy`: тот про рваный ряд у бордюра, а полупустая
 /// стоянка — это другое наблюдение, и крутить их вместе нечем.
 ///
-/// Сверх этой доли стоянка домножается на множитель квартала ([`Districts`]),
+/// Сверх этой доли стоянка домножается на множитель окрестности ([`Surroundings`]),
 /// как и ряд у бордюра: размер стоянки и застройка вокруг — два независимых
 /// наблюдения, поэтому они перемножаются, а не спорят за одно число.
 pub const LOT_OCCUPANCY_SMALL: f32 = 0.5;
@@ -149,7 +149,7 @@ pub(in crate::map::cars) fn park_on(
     let breaks_took = breaks_started.elapsed();
     // застройка вокруг — тем же проходом и с тем же сроком жизни, что и
     // разрывы: индекс на 7.6 тысячи домов дешевле, чем повод его кешировать
-    let districts = Districts::new(&map.buildings);
+    let surroundings = Surroundings::new(&map.buildings);
     let axes = drawn.axes(Axis::Nodal);
     let mut cars = park_cars(
         &map.roads,
@@ -158,7 +158,7 @@ pub(in crate::map::cars) fn park_on(
         style,
         &axes,
         map.traffic_side,
-        &districts,
+        &surroundings,
         drawn.lots(),
     );
     // дворовые проезды — своим проходом: у них нет бордюра, и место каждой
@@ -169,10 +169,10 @@ pub(in crate::map::cars) fn park_on(
         &junctions,
         &axes,
         style.occupancy,
-        &districts,
+        &surroundings,
         &yard::Blocked::new(map),
     ));
-    cars.extend(fill_lots(&map.parking, &layout.0, &districts));
+    cars.extend(fill_lots(&map.parking, &layout.0, &surroundings));
     // последний шаг всех трёх расстановок: на путях и у самого балласта
     // машина не стоит (`rails.rs`)
     let keepout = rails::RailKeepout::new(&map.rails);
@@ -259,14 +259,14 @@ pub(in crate::map::cars) fn park_cars(
     style: CarStyle,
     axes: &[Cow<[Vec2]>],
     traffic: TrafficSide,
-    districts: &Districts,
+    surroundings: &Surroundings,
     lots: &KerbLots,
 ) -> Vec<Car> {
     let mut cars = Vec::new();
     let kerb = traffic.kerb();
     let density = Density {
         base: style.occupancy,
-        districts,
+        surroundings,
     };
     let decks: Vec<BridgeDeck> = roads.iter().filter_map(BridgeDeck::of).collect();
     let kerbsides = pockets::all_kerbsides(roads, shared, axes, junctions, traffic, lots);
@@ -338,16 +338,16 @@ pub(in crate::map::cars) fn park_cars(
 /// Машины на размеченных стоянках: то же место, что и у разметки
 /// (`map::parking::ParkingLayout`), — иначе машина встала бы мимо своей полосы.
 /// Занята доля мест по размеру стоянки ([`lot_occupancy`]) и по застройке
-/// вокруг неё ([`Districts`]): полная стоянка выглядит как автосалон, пустая —
+/// вокруг неё ([`Surroundings`]): полная стоянка выглядит как автосалон, пустая —
 /// как чертёж, а забитая стоянка посреди частного сектора — как чужой двор.
-fn fill_lots(lots: &[PolyArea], layout: &[Vec<Stall>], districts: &Districts) -> Vec<Car> {
+fn fill_lots(lots: &[PolyArea], layout: &[Vec<Stall>], surroundings: &Surroundings) -> Vec<Car> {
     let mut cars = Vec::new();
     for (lot, stalls) in lots.iter().zip(layout) {
         let mut rng = Lcg::new(lot_seed(lot));
         // квартал читается по центру пятна, а не по первой вершине контура,
         // которой стоянка засеяна: у вытянутой вдоль квартала стоянки угол и
         // середина стоят в разной застройке
-        let around = ring_vertex_mean(&lot.outer).map_or(1.0, |at| districts.fill_at(at));
+        let around = ring_vertex_mean(&lot.outer).map_or(1.0, |at| surroundings.fill_at(at));
         let occupancy = (lot_occupancy(stalls.len()) * around).clamp(0.0, 1.0);
         for stall in stalls {
             if rng.next_f32() >= occupancy {
@@ -438,7 +438,7 @@ impl<'a> BridgeDeck<'a> {
 /// домножает. Два числа, но одно решение, поэтому и один аргумент.
 pub struct Density<'a> {
     base: f32,
-    districts: &'a Districts,
+    surroundings: &'a Surroundings,
 }
 
 /// Где ряду стоять нельзя: перекрёстки этой улицы и мосты рядом с ней.
@@ -529,7 +529,7 @@ pub fn clear_of_break(
 /// рвался, то удваивался.
 ///
 /// [`Density`] — базовая доля занятых мест (ползунок `CarStyle`) и застройка,
-/// которая её домножает; квартал перечитывается раз в [`DISTRICT_STEP`]
+/// которая её домножает; окрестность перечитывается раз в [`SURROUNDINGS_STEP`]
 /// метров, потому что одна улица может выйти из частного сектора в микрорайон,
 /// и плотность обязана смениться там же, где меняется город.
 pub(crate) fn park_along(
@@ -554,7 +554,7 @@ pub(crate) fn park_along(
     // этой единственной длиной, а с пятью типами хэтчбек за фургоном проезжал
     // проверку с наложением до 0.7 м
     let mut last: Option<(Vec2, f32)> = None;
-    // застройка вокруг, перечитываемая раз в [`DISTRICT_STEP`] метров улицы, —
+    // застройка вокруг, перечитываемая раз в [`SURROUNDINGS_STEP`] метров улицы, —
     // дуговая координата прошлого чтения и его доля занятости
     let mut around: Option<(f32, f32)> = None;
     let mut step = END_MARGIN;
@@ -618,9 +618,9 @@ pub(crate) fn park_along(
         // зависит и остаётся на месте — поток ГПСЧ у ряда тот же, что и был,
         // меняется только то, какие из мест выживают
         let fill = match around {
-            Some((read_at, fill)) if at - read_at < DISTRICT_STEP => fill,
+            Some((read_at, fill)) if at - read_at < SURROUNDINGS_STEP => fill,
             _ => {
-                let fill = density.districts.fill_at(point);
+                let fill = density.surroundings.fill_at(point);
                 around = Some((at, fill));
                 fill
             }

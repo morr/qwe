@@ -4,7 +4,7 @@
 use bevy::math::Vec2;
 use bevy::platform::collections::{HashMap, HashSet};
 
-use crate::map::cars::district::Districts;
+use crate::map::cars::surroundings::Surroundings;
 use crate::map::osm::entrances::generate_entrances;
 use crate::map::osm::model::{MapData, TreeCompose, TreeRowLayout, point_in_area, ring_bounds};
 use crate::map::osm::planting::plant_trees;
@@ -139,12 +139,12 @@ pub(in crate::map::osm::parse) fn finish_parse(
             0,
         )
     } else {
-        // мера квартала — явный вход прохода: один `Districts` на все его
+        // мера окрестности — явный вход прохода: один `Surroundings` на все его
         // вопросы «сколько вокруг этажей», построенный по домам, оставшимся
         // после утопленников (утонувший дом в неё входить не должен)
         let sidewalks = {
-            let districts = Districts::new(&map.buildings);
-            infer_sidewalks(&mut map.roads, &districts)
+            let surroundings = Surroundings::new(&map.buildings);
+            infer_sidewalks(&mut map.roads, &surroundings)
         };
         let pavements = pavements::infer_pavements(pavements::InferPavementsCtx::of(map));
         let separate = verges::measure_footways_beside_streets(&mut map.roads, &map.network);

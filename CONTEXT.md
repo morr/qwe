@@ -360,7 +360,8 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
     `roads-sidewalks.md` (**Kerb pockets**).
   - **Sidewalk sides** — `sidewalk=*` decides which sides carry a sidewalk band; an
     **untagged** street has none on an unpaved surface, and a residential-class street
-    has them only among blocks of 3+ storeys on average (`parse::infer_sidewalks`); any
+    has them only where the surroundings average 3+ storeys (`parse::infer_sidewalks`,
+    over **`Surroundings`**); any
     carriageway loses an untagged side to a **separately mapped footway** beside it.
     A side with such a footway alongside carries a **verge** (`RoadLine::verges`,
     **by place** — `verge_profile` follows a footway that drifts or turns): sidewalk tile
@@ -776,8 +777,10 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   by reversing the way); **every car faces the traffic of its own kerb**. Cars also
   **fill the lots** — occupancy **falls with the lot's size**. **Yard rows** are the one
   place cars stand along a `service` drive, only among multi-storey housing, every body
-  **probed**. **How densely either parks is decided by the district** (`Districts`): the
-  area-weighted mean height within 120 m multiplies both shares. **A car is not a
+  **probed**. **How densely either parks is decided by the surroundings**
+  (**`Surroundings`**, `cars/surroundings.rs` — the built-up area around a point): the
+  area-weighted mean height within 120 m multiplies both shares, and the same reading
+  decides whether an untagged street gets sidewalks (`parse::infer_sidewalks`). **A car is not a
   rectangle** (`cars/body.rs`): a rounded silhouette with a cabin, by **body type**; each
   casts its own swept shadow, **not unioned** with neighbours'. **Decoration only** — in
   no navmesh and no simulation, deliberately. One merged mesh, a zoom bucket dropping

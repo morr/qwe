@@ -44,12 +44,12 @@ passes are `parse-buildings.md`.
 - **Sidewalks of untagged streets** (`parse/sidewalks.rs::infer_sidewalks`, right after the drowned
   buildings, which must not count) — a residential / unclassified / living street with no
   `sidewalk*` key (`SidewalkSide::Inferred` — the tristate is the whole "who is asked")
-  keeps its band only where the blocks along it average at least
-  `SIDEWALK_STOREYS_MIN` 3 storeys (`cars::district::Districts::storeys_at`, probed every
+  keeps its band only where the buildings around it average at least
+  `SIDEWALK_STOREYS_MIN` 3 storeys (`cars::surroundings::Surroundings::storeys_at`, probed every
   `SIDEWALK_PROBE_STEP` 40 m; nothing around counts as low) and loses it to `[None; 2]`
   otherwise; an unpaved one lost it already in `tags.rs::untagged_sidewalks`. The pass is
-  `infer_sidewalks(&mut roads, &Districts)` — the measure is its explicit input
-  (see the seam, `parse-seam.md`), and the three tests build the `Districts` straight from
+  `infer_sidewalks(&mut roads, &Surroundings)` — the measure is its explicit input
+  (see the seam, `parse-seam.md`), and the three tests build the `Surroundings` straight from
   the scene's houses (`infer_sidewalks_drops_the_band_only_among_low_blocks`
   and its two neighbours). Before
   the house pull and the block pull, so both push and pull against the sidewalk that is
@@ -389,7 +389,7 @@ passes are `parse-buildings.md`.
       the embankment); glue road pieces into one stroke per road, not per link.
   - Order: after the houses are pulled off the sidewalks, before door generation. It could
     stand anywhere in the tail — neither `landuse` nor `parking` reaches the navmesh, the
-    doors, tree planting or the parked cars' districts — and it is the only pass here whose
+     doors, tree planting or the parked cars' surroundings — and it is the only pass here whose
     effect is purely what is drawn. **After the squaring** (step 4) it must stay, though:
     `vertex_uses` counts a parking outline among the layers a house may share a vertex
     with, so a pulled edge would change which houses get squared.

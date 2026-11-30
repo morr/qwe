@@ -85,8 +85,8 @@ place to look at a road-network defect end to end:
   kilometres) are polygon-clipped; the tag-only `is_in` boundary (the `driving_side`
   carrier) is kept with its `name:*` tags dropped; nodes inside the window are kept (doors,
   trees today; crossings and signals once the query asks for them). `CROP_MARGIN` is 120 m
-  beyond the visible half — the reach the parked cars read their quarter by
-  (`cars::district`).
+  beyond the visible half — the reach the parked cars read their surroundings by
+  (`cars::surroundings`).
 - **The layers are clipped to the window as meshes** — `MeshBuilder::clip_to_rect`, per
   triangle, colour and the `Ribbon`/`Roof` attributes interpolated linearly, i.e. exactly as
   the GPU would, so nothing inside the window moves. A ground-coloured mask over the rest

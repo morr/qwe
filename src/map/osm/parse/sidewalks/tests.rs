@@ -102,10 +102,10 @@ fn an_untagged_street_takes_its_sidewalks_from_the_blocks_around() {
     assert_eq!(sides[4], [false; 2], "без домов вокруг — без полосы");
 }
 
-/// Дом со **своей** высотой посреди улицы: мера [`Districts`] читает высоту
+/// Дом со **своей** высотой посреди улицы: мера [`Surroundings`] читает высоту
 /// тем же `height_or_default`, что и слой машин, так что тег снимает тест с
 /// зависимости от вывода этажей. Высота `N` этажей — `N × STOREY_HEIGHT`.
-fn district_house(storeys: f32) -> Vec<PolyArea> {
+fn surroundings_house(storeys: f32) -> Vec<PolyArea> {
     vec![PolyArea {
         height: Some(storeys * STOREY_HEIGHT),
         ..building(square(Vec2::new(100.0, 0.0), 10.0), Vec::new())
@@ -117,14 +117,14 @@ fn district_house(storeys: f32) -> Vec<PolyArea> {
 #[test]
 fn infer_sidewalks_drops_the_band_only_among_low_blocks() {
     let mut roads = vec![inferred_street(Highway::Residential)];
-    let low = infer_sidewalks(&mut roads, &Districts::new(&district_house(2.0)));
+    let low = infer_sidewalks(&mut roads, &Surroundings::new(&surroundings_house(2.0)));
     assert_eq!((low.asked, low.dropped), (1, 1));
     assert_eq!(roads[0].sidewalks, [SidewalkSide::None; 2]);
 
     let mut roads = vec![inferred_street(Highway::Unclassified)];
     let tall = infer_sidewalks(
         &mut roads,
-        &Districts::new(&district_house(SIDEWALK_STOREYS_MIN)),
+        &Surroundings::new(&surroundings_house(SIDEWALK_STOREYS_MIN)),
     );
     assert_eq!((tall.asked, tall.dropped), (1, 0));
     assert_eq!(roads[0].sidewalks, [SidewalkSide::Inferred; 2]);
@@ -134,7 +134,7 @@ fn infer_sidewalks_drops_the_band_only_among_low_blocks() {
 #[test]
 fn infer_sidewalks_drops_the_band_where_nothing_stands_around() {
     let mut roads = vec![inferred_street(Highway::LivingStreet)];
-    let empty = infer_sidewalks(&mut roads, &Districts::new(&[]));
+    let empty = infer_sidewalks(&mut roads, &Surroundings::new(&[]));
     assert_eq!((empty.asked, empty.dropped), (1, 1));
     assert_eq!(roads[0].sidewalks, [SidewalkSide::None; 2]);
 }
@@ -152,7 +152,7 @@ fn infer_sidewalks_asks_only_inferred_residential_streets() {
         ..inferred_street(Highway::Residential)
     };
     let mut roads = vec![tagged, inferred_street(Highway::Tertiary), unpaved];
-    let report = infer_sidewalks(&mut roads, &Districts::new(&[]));
+    let report = infer_sidewalks(&mut roads, &Surroundings::new(&[]));
     assert_eq!((report.asked, report.dropped), (0, 0));
     assert_eq!(roads[0].sidewalks, [SidewalkSide::Tagged; 2]);
     assert_eq!(roads[1].sidewalks, [SidewalkSide::Inferred; 2]);

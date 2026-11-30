@@ -16,7 +16,7 @@
 //! «узкая улица», а как «не магистраль»; на снимке города плотнее всего
 //! запаркованы как раз жилые кварталы.
 //!
-//! **А насколько плотно — решает застройка вокруг** ([`district`]): в квартале
+//! **А насколько плотно — решает застройка вокруг** ([`surroundings`]): в квартале
 //! частных домов машин вчетверо меньше обычного, в микрорайоне — на 15 %
 //! больше. Множитель один на оба источника машин, и ряд у бордюра, и
 //! размеченную стоянку: наблюдение про частный сектор — одно, а то, что во
@@ -52,9 +52,9 @@ use crate::prefs::retuned;
 use crate::settings::{CAR_DETAIL_MAX_ZOOM, CAR_MAX_ZOOM, CAR_SILHOUETTE_MAX_ZOOM};
 
 pub mod body;
-pub(crate) mod district;
 mod rails;
 mod street;
+pub(crate) mod surroundings;
 mod yard;
 
 /// Дефолт, границы и шаг ползунка занятости мест ([`CarStyle::occupancy`]) —
@@ -72,15 +72,15 @@ const _: () = {
     );
 };
 
-use self::district::Districts;
+use self::surroundings::Surroundings;
 pub use body::{Car, CarDetail, CarShape};
 pub(crate) use street::place;
 pub use street::{CarPlacement, ParkedCars, seed_parked_cars};
 // Раскладка ряда и стоянок — в `street`; ре-экспорты держат прежние имена
 // здесь, для детей модуля (`tests`, `yard`) и внешних путей `cars::…`.
 pub use street::{
-    CAR_PITCH, CURB_GAP, DISTRICT_STEP, END_MARGIN, JUNCTION_CLEARANCE, LOT_OCCUPANCY_LARGE,
-    LOT_OCCUPANCY_SMALL, PARK_SKEW_DEGREES, PARK_SLOP, clear_of_break, lot_occupancy, park_all,
+    CAR_PITCH, CURB_GAP, END_MARGIN, JUNCTION_CLEARANCE, LOT_OCCUPANCY_LARGE, LOT_OCCUPANCY_SMALL,
+    PARK_SKEW_DEGREES, PARK_SLOP, SURROUNDINGS_STEP, clear_of_break, lot_occupancy, park_all,
 };
 pub(in crate::map::cars) use street::{park_cars, park_on};
 // Имена, которых в пространстве `cars` ждут не код модуля, а glob тестов
@@ -107,7 +107,7 @@ pub(crate) use street::park_along;
 pub struct CarStyle {
     pub visible: bool,
     /// Доля занятых мест у бордюра, 0..1 — печатается процентом. **База**, а
-    /// не итог: её домножает застройка вокруг ([`Districts`]), так что в
+    /// не итог: её домножает застройка вокруг ([`Surroundings`]), так что в
     /// частном секторе ряд вчетверо реже неё, а в микрорайоне на 15 % плотнее.
     /// Произведение прижато к единице, поэтому «100 %» на ползунке по-прежнему
     /// значит «все места заняты».
@@ -476,7 +476,7 @@ pub fn mesh_map_cars(
 /// асфальт: осевая у ленты и у ряда обязана быть одна; `detail` — ступень
 /// подробности, которую в игре выдаёт зум, а витрина показывает все три рядом.
 ///
-/// Домов у витрины нет вовсе, и пустой [`Districts`] здесь не заглушка, а
+/// Домов у витрины нет вовсе, и пустой [`Surroundings`] здесь не заглушка, а
 /// честное «квартала вокруг не прочесть»: множитель тогда ровно 1, и клетки
 /// показывают правило укладки, не смешанное с правилом плотности.
 pub fn cars_mesh(
@@ -492,7 +492,7 @@ pub fn cars_mesh(
     let tapers = Tapers::of_map(roads, &RoadNetwork::default(), shape.taper());
     let shared = RoadNodes::new(roads);
     let junctions = pockets::row_breaks(roads, &shared, &tapers, &[]);
-    let districts = Districts::new(&[]);
+    let surroundings = Surroundings::new(&[]);
     mesh_bodies(
         &park_cars(
             roads,
@@ -501,7 +501,7 @@ pub fn cars_mesh(
             style,
             &drawn_axes(roads, &shape),
             traffic,
-            &districts,
+            &surroundings,
             &KerbLots::new(&[]),
         ),
         detail,

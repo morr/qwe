@@ -15,7 +15,7 @@
 //!   асфальта так, что на нём остаётся полоса [`ON_ASPHALT`] — остальное на
 //!   траве, как во дворе и бывает;
 //! - **только среди многоэтажек**: плотность — доля между [`LOW_STOREYS`] и
-//!   [`HIGH_STOREYS`] этажности квартала ([`Districts::storeys_at`]); в частном
+//!   [`HIGH_STOREYS`] этажности окрестности ([`Surroundings::storeys_at`]); в частном
 //!   секторе машину ставят за забор, а не вдоль проезда, и там её нет вовсе;
 //! - **место проверяется по соседям** ([`Blocked`]): проезд идёт в паре метров
 //!   от фасада, по краю стоянки, вдоль дорожки, — и ряд, поставленный вслепую,
@@ -27,8 +27,10 @@ use std::borrow::Cow;
 use bevy::math::{Rot2, Vec2};
 
 use super::body::{self, Car, CarShape};
-use super::district::Districts;
-use super::{CAR_PITCH, DISTRICT_STEP, END_MARGIN, PARK_SKEW_DEGREES, PARK_SLOP, clear_of_break};
+use super::surroundings::Surroundings;
+use super::{
+    CAR_PITCH, END_MARGIN, PARK_SKEW_DEGREES, PARK_SLOP, SURROUNDINGS_STEP, clear_of_break,
+};
 use crate::map::along::{arclengths, place_on_path};
 use crate::map::grid::Grid;
 use crate::map::meshing::Break;
@@ -44,8 +46,8 @@ const MIN_DRIVE_LENGTH: f32 = 20.0;
 /// Сколько ширины машины остаётся на асфальте проезда, м; остальное — на
 /// газоне.
 const ON_ASPHALT: f32 = 0.6;
-/// Этажность квартала, ниже которой у проезда не стоят, и от которой ряд
-/// занят в полную долю. Два этажа — частный сектор (`cars::district`
+/// Этажность окрестности, ниже которой у проезда не стоят, и от которой ряд
+/// занят в полную долю. Два этажа — частный сектор (`cars::surroundings`
 /// читает его так же), пять — панельная секция.
 const LOW_STOREYS: f32 = 2.0;
 const HIGH_STOREYS: f32 = 5.0;
@@ -155,8 +157,8 @@ impl<'a> Blocked<'a> {
 
 /// Доля занятых мест у проезда в точке `point`: ноль в частном секторе и там,
 /// где домов рядом нет, полная [`YARD_SHARE`] ползунка среди многоэтажек.
-fn yard_fill(districts: &Districts, point: Vec2) -> f32 {
-    districts.storeys_at(point).map_or(0.0, |storeys| {
+fn yard_fill(surroundings: &Surroundings, point: Vec2) -> f32 {
+    surroundings.storeys_at(point).map_or(0.0, |storeys| {
         ((storeys - LOW_STOREYS) / (HIGH_STOREYS - LOW_STOREYS)).clamp(0.0, 1.0) * YARD_SHARE
     })
 }
@@ -169,7 +171,7 @@ pub(super) fn park_yards(
     junctions: &RowBreaks,
     axes: &[Cow<[Vec2]>],
     occupancy: f32,
-    districts: &Districts,
+    surroundings: &Surroundings,
     blocked: &Blocked,
 ) -> Vec<Car> {
     let mut cars = Vec::new();
@@ -202,7 +204,7 @@ pub(super) fn park_yards(
             &own,
             junctions.of(index),
             occupancy,
-            districts,
+            surroundings,
             blocked,
             &mut rng,
         );
@@ -220,7 +222,7 @@ fn park_drive(
     own: &[usize],
     junctions: &[Break],
     occupancy: f32,
-    districts: &Districts,
+    surroundings: &Surroundings,
     blocked: &Blocked,
     rng: &mut Lcg,
 ) {
@@ -253,9 +255,9 @@ fn park_drive(
             continue;
         }
         let fill = match around {
-            Some((read_at, fill)) if at - read_at < DISTRICT_STEP => fill,
+            Some((read_at, fill)) if at - read_at < SURROUNDINGS_STEP => fill,
             _ => {
-                let fill = yard_fill(districts, point);
+                let fill = yard_fill(surroundings, point);
                 around = Some((at, fill));
                 fill
             }

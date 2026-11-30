@@ -237,7 +237,7 @@ Every "what is near this point" answer on the map comes from one type.
 
 - **The step belongs to the grid** (`Grid::new(size)`) — an insert and a query cannot
   disagree about it. It stays an argument, not a module constant: the number is about
-  the domain — the doors' road index and footprints, the shadows, the car districts
+  the domain — the doors' road index and footprints, the shadows, the car surroundings
   each pick their own.
 - **The primitives and the conveniences on top.** `near_each(min, max)` — everything in
   the touched cells **as is**, duplicates included, in a fully determined order (cells

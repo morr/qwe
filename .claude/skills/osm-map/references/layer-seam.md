@@ -27,7 +27,7 @@ both pinned by tests:
 
 - an **empty list**, when the cutoff also saves work before the build — the fence's
   far bucket returns `Vec::new()` and never calls `fence_gaps` (8.7 ms on Tula), and
-  `mesh_cars` off or past the last step does neither breaks nor districts
+  `mesh_cars` off or past the last step does neither breaks nor surroundings
   (`fences/tests.rs::the_far_bucket_draws_nothing`);
 - the module's **usual layers with empty builders**, when there is nothing to save and
   the layer order is worth seeing in the test — the tram, the industry layer
@@ -165,7 +165,7 @@ layout)` (`Drawn::nodal(map, shape)` — the prepared roads the row stands on, b
 the adapter with the settled `RoadShape`, so the curve tolerance and the taper move
 the row with the ribbon; `references/roads.md`, **The drawn network**) takes the whole
 `MapData` (as `mesh_roads` does) and does the **assembly** as well — junction breaks,
-`Districts`, `park_cars`, `fill_lots` — because that assembly is exactly what the
+`Surroundings`, `park_cars`, `fill_lots` — because that assembly is exactly what the
 cutoff and the toggle gate. Off, or past the last zoom step, none of it runs and the
 list is empty, so a hidden layer still costs what the old `return` inside the system
 cost. The private `mesh_bodies(&[Car], CarDetail)` underneath is only the mesh; it
@@ -189,7 +189,7 @@ whole thing in one call, for the tests.
 (`placement`, with `breaks` as its share) and then `mesh_parked` once per detail step —
 the `cars *` rows are exactly a zoom crossing (`ParkingLayout::new` is built for it,
 outside the timer: it is the layer's input, not its cost); `cars_mesh` is
-the gallery's one door and builds with neither lots nor districts on purpose. The
+the gallery's one door and builds with neither lots nor surroundings on purpose. The
 steps the gallery repeats are the game's calls, not look-alikes: it breaks the row with
 `pockets::row_breaks` over `Tapers::of_map` (the bench takes the tapers off `Drawn`, the
 gallery over an empty network and no nodes, as its axes are), never the bare

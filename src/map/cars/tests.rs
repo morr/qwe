@@ -4,7 +4,7 @@
 //! (`fences/tests.rs`, `rail/tests.rs`, `wagons/tests.rs`): модуль слоя
 //! читается сверху вниз как слой, а не как слой с полутысячей строк проверок
 //! в хвосте.
-//! Плотность квартала проверяется своими тестами в [`super::district`] — здесь
+//! Плотность по окрестности проверяется своими тестами в [`super::surroundings`] — здесь
 //! индекс домов всегда пуст, чтобы правило укладки читалось без неё.
 
 use super::*;
@@ -51,8 +51,8 @@ fn park_with(roads: &[RoadLine], style: CarStyle) -> Vec<Car> {
 }
 
 /// Домов в сценах этих тестов нет: пустой индекс даёт множитель 1, и они
-/// проверяют укладку ряда, не смешанную с плотностью квартала — та
-/// проверяется своими тестами в [`super::district`].
+/// проверяют укладку ряда, не смешанную с плотностью по окрестности — та
+/// проверяется своими тестами в [`super::surroundings`].
 fn park_driving(roads: &[RoadLine], style: CarStyle, traffic: TrafficSide) -> Vec<Car> {
     park_cars(
         roads,
@@ -61,7 +61,7 @@ fn park_driving(roads: &[RoadLine], style: CarStyle, traffic: TrafficSide) -> Ve
         style,
         &drawn_axes(roads, &straight()),
         traffic,
-        &Districts::new(&[]),
+        &Surroundings::new(&[]),
         &KerbLots::new(&[]),
     )
 }
@@ -211,7 +211,7 @@ fn the_same_street_parks_thinner_in_a_private_sector() {
             CarStyle::default(),
             &drawn_axes(roads, &straight()),
             TrafficSide::Right,
-            &Districts::new(buildings),
+            &Surroundings::new(buildings),
             &KerbLots::new(&[]),
         )
         .len()
@@ -586,7 +586,7 @@ fn the_row_stays_on_the_drawn_asphalt_through_a_bend() {
         style,
         &drawn_axes(std::slice::from_ref(&road), &RoadShape::default()),
         TrafficSide::Right,
-        &Districts::new(&[]),
+        &Surroundings::new(&[]),
         &KerbLots::new(&[]),
     );
     assert!(!cars.is_empty());
@@ -835,7 +835,7 @@ fn the_row_clears_the_seam_taper_of_the_ribbon() {
         style,
         &drawn.axes(Axis::Nodal),
         map.traffic_side,
-        &Districts::new(&[]),
+        &Surroundings::new(&[]),
         drawn.lots(),
     );
     assert_eq!(cars.len(), report.cars);
@@ -884,7 +884,7 @@ fn yard_cars(map: &MapData) -> Vec<Car> {
         &pockets::row_breaks(&map.roads, drawn.nodes(), drawn.tapers(), &map.road_nodes),
         &drawn.axes(Axis::Nodal),
         1.0,
-        &Districts::new(&map.buildings),
+        &Surroundings::new(&map.buildings),
         &yard::Blocked::new(map),
     )
 }

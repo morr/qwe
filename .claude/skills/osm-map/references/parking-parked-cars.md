@@ -346,7 +346,7 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   - **half on the lawn**: no kerb, so the body stands with `ON_ASPHALT` 0.6 m of its
     width on the asphalt edge — offset `half + width/2 − 0.6` — and faces along the
     way;
-  - **only among flats**: the share is the district's storeys (`Districts::storeys_at`)
+  - **only among flats**: the share is the surroundings' storeys (`Surroundings::storeys_at`)
     ramped from 0 at `LOW_STOREYS` 2 to 1 at `HIGH_STOREYS` 5, × `YARD_SHARE` 0.8 ×
     `CarStyle::occupancy`; nothing where no house stands within 120 m. A private-house
     quarter parks behind its fences, not along the lane;
@@ -371,8 +371,9 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   layer on request (`ROADS_CARS=1`, `map::mesh_map_cars`) — that is how the yards are
   checked by eye; `ROADS_CARS=full` (or a number) sets the row's occupancy, so a rule
   that forbids a place shows on the shot rather than on a roll of the dice.
-- **How densely a place parks at all is decided by the district** (`cars/district.rs`,
-  `Districts`), and it multiplies **both** shares — the kerb row's
+- **How densely a place parks at all is decided by the surroundings**
+  (`cars/surroundings.rs`, `Surroundings` — the built-up area around a point, built over
+  every building contour), and it multiplies **both** shares — the kerb row's
   `CarStyle::occupancy` and the lot's `lot_occupancy`. Until it existed the layer
   knew only the width of the street and the size of the lot, and on the photo that is
   wrong twice over: a quarter of private houses parks in its own yards and shows
@@ -405,7 +406,7 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
     construction. Built **per placement** (`park_all`), i.e. once per world load and
     per occupancy or road-shape edit, not per zoom crossing — it is not kept after
     the placement.
-  - **Along a street the reading is refreshed every `DISTRICT_STEP` 48 m**, not per
+  - **Along a street the reading is refreshed every `SURROUNDINGS_STEP` 48 m**, not per
     place: a query per each of 22 k places would cost more than the whole layer, and
     a quarter does not change from car to car. Forty-eight metres is a couple of
     private plots or the end of a section — the scale at which the city does change —
@@ -417,9 +418,9 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
     draws and their order are untouched and nothing else in the layer moves. The
     product is clamped to `[0, 1]`, so `occupancy = 1` still means "every place
     taken" on the slider.
-  - **An empty `Districts` is a factor of 1 everywhere**, which is not a stub but the
+  - **An empty `Surroundings` is a factor of 1 everywhere**, which is not a stub but the
     honest "no quarter to read": that is what `car_gallery` (no buildings at all) and
     the row-layout tests in `cars/tests.rs` build with, so they check the laying-out
     rule unmixed with the density rule. The density rule has its own tests in
-    `district.rs` plus one end-to-end in `cars/tests.rs`
+    `surroundings.rs` plus one end-to-end in `cars/tests.rs`
     (`the_same_street_parks_thinner_in_a_private_sector`).

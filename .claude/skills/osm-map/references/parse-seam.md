@@ -72,9 +72,9 @@ a map built by hand in a test carries the defaults.
   (`sections::apply`, `compose_trees`, `square_skewed_houses` and
   `pull_houses_off_sidewalks` — ten and eleven fields through `vertex_uses`/`Obstacles` —
   `pull_areas_to_roads`, `pockets::fill_ground_pockets`).
-- **The district measure is an explicit input.** `finish_parse` builds
-  `cars::district::Districts` once, over the buildings left after the drowned pass, and
-  hands it to `infer_sidewalks(&mut roads, &Districts)` — no lazy `OnceCell`, no reader
+- **The surroundings measure is an explicit input.** `finish_parse` builds
+  `cars::surroundings::Surroundings` once, over the buildings left after the drowned pass, and
+  hands it to `infer_sidewalks(&mut roads, &Surroundings)` — no lazy `OnceCell`, no reader
   rebuilding it; the parse is the one place outside the cars layer that asks it.
 - **Raw OSM** — `ParseKnobs::raw: RawOsm` (`Off` / `Parse` / `Draw`, a persisted
   settings group `debug.raw_osm`, the Debug tab's `Raw OSM` row beside `Navtile`, the
