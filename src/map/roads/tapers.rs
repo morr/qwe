@@ -45,6 +45,7 @@ use super::network::{RoadNetwork, RoadNodes, arm_direction};
 use super::node_paint::PASS_ALIGN;
 use super::paint::{WedgeEnd, wedge_frames};
 use super::ribbons::{wedge_halves, wedge_middle};
+use crate::map::along::cut;
 use crate::map::meshing::{Break, LaneFrame, MeshBuilder, to_break_beyond};
 use crate::map::osm::model::polyline_length;
 use crate::map::osm::{RoadClass, RoadLine, TrafficSide};
@@ -389,28 +390,6 @@ pub fn fit(total: f32, lengths: [Option<f32>; 2]) -> [Option<f32>; 2] {
             .map(|length| length.min(total * TAPER_MAX_SHARE))
             .filter(|&length| length >= TAPER_MIN_LENGTH)
     })
-}
-
-/// Кусок ломаной между длинами дуги `from..to`. Им же режется тротуар у
-/// разделённой улицы (`roads::push_sidewalk`).
-pub(super) fn cut(path: &[Vec2], from: f32, to: f32) -> Vec<Vec2> {
-    let mut piece = Vec::new();
-    let mut run = 0.0;
-    for segment in path.windows(2) {
-        let length = segment[0].distance(segment[1]);
-        let (start, end) = (run, run + length);
-        run = end;
-        if end < from || start > to || length <= 0.0 {
-            continue;
-        }
-        let at =
-            |along: f32| segment[0].lerp(segment[1], ((along - start) / length).clamp(0.0, 1.0));
-        if piece.is_empty() {
-            piece.push(at(from.max(start)));
-        }
-        piece.push(at(to.min(end)));
-    }
-    piece
 }
 
 /// Клинья улицы: пары «срезанный путь, клин, торец» из головного и хвостового

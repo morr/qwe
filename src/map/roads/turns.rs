@@ -35,8 +35,7 @@ use super::lane_count;
 use super::node_paint::{Junction, JunctionArm, PaintJunctions};
 use super::paint::{axis_offset, lane_frame};
 use super::shape::lane_width;
-use super::tapers;
-use crate::map::along::{arclengths, place_on_path};
+use crate::map::along::{arclengths, cut, place_on_path};
 use crate::map::geometry::miter_offsets;
 use crate::map::osm::{LaneTurn, RoadLine, TrafficSide};
 
@@ -292,9 +291,9 @@ fn lane_back(path: &[Vec2], arm: &JunctionArm, offset: f32) -> Vec<Vec2> {
     // входящая едет к узлу: по ходу точек, если узел у конца пути
     let toward_end = -arm.dir > 0.0;
     let piece = if toward_end {
-        tapers::cut(path, (arm.edge - ARROW_BACK).max(0.0), arm.edge)
+        cut(path, (arm.edge - ARROW_BACK).max(0.0), arm.edge)
     } else {
-        tapers::cut(path, arm.edge, (arm.edge + ARROW_BACK).min(total))
+        cut(path, arm.edge, (arm.edge + ARROW_BACK).min(total))
     };
     if piece.len() < 2 {
         return Vec::new();

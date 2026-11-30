@@ -11,7 +11,7 @@ use bevy::prelude::*;
 use super::drawn::Drawn;
 use super::network::RoadNodes;
 use super::ribbons::BAND_SEAM_OVERLAP;
-use super::tapers;
+use crate::map::along::cut;
 use crate::map::geometry::miter_offsets;
 use crate::map::meshing::MeshBuilder;
 use crate::map::osm::model::polyline_length;
@@ -115,11 +115,11 @@ pub(super) fn push_path_flare(
     }
     let length = PATH_SEAM_FLARE.min(total / 2.0);
     let path = if end == 0 {
-        let mut path = tapers::cut(points, 0.0, length);
+        let mut path = cut(points, 0.0, length);
         path.reverse();
         path
     } else {
-        tapers::cut(points, total - length, total)
+        cut(points, total - length, total)
     };
     // по `path` — к торцу: полуширина растёт от своей к кромке бортика
     let Some(out) = path

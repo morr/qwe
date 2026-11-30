@@ -134,6 +134,18 @@ fn the_nearest_point_carries_its_arclength() {
     assert!(nearest_on_path(&[], Vec2::X).is_none());
 }
 
+/// Кусок между длинами дуги держит исходные вершины внутри и интерполирует
+/// на границах; отрезок мимо пути даёт пустой кусок.
+#[test]
+fn a_cut_keeps_the_vertices_inside_and_lerps_its_ends() {
+    let piece = cut(&straight(), 5.0, 15.0);
+    assert_eq!(piece.len(), 3);
+    assert_close(piece[0], Vec2::new(5.0, 0.0), "from");
+    assert_close(piece[1], Vec2::new(10.0, 0.0), "corner");
+    assert_close(piece[2], Vec2::new(10.0, 5.0), "to");
+    assert!(cut(&straight(), 30.0, 40.0).is_empty());
+}
+
 /// Дрожание тоньше допуска уходит, концы и вершины `keep` остаются.
 #[test]
 fn simplify_keeps_the_ends_and_the_anchors() {

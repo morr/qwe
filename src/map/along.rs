@@ -13,10 +13,10 @@
 //! расстоянию до предыдущего поставленного объекта, а не по дуговой координате.
 //!
 //! Сюда же — то, что смотрит на ломаную целиком, а не на звено: ближайшая
-//! точка с её дуговой координатой ([`nearest_on_path`]), упрощение Дугласа —
-//! Пекера ([`simplify`]), догущение до шага ([`densify`]) и торец с
-//! направлением наружу ([`tip_of`]). У каждого было по две-три копии в
-//! `roads/*`.
+//! точка с её дуговой координатой ([`nearest_on_path`]), кусок между длинами
+//! дуги ([`cut`]), упрощение Дугласа — Пекера ([`simplify`]), догущение до
+//! шага ([`densify`]) и торец с направлением наружу ([`tip_of`]). У каждого
+//! было по две-три копии в `roads/*`.
 
 use bevy::prelude::*;
 
@@ -123,6 +123,29 @@ pub(super) fn nearest_on_path(points: &[Vec2], point: Vec2) -> Option<(Vec2, f32
         run += link[0].distance(link[1]);
     }
     best.map(|(_, onto, along)| (onto, along))
+}
+
+/// Кусок ломаной между длинами дуги `from..to`. Им режется путь под клинья
+/// (`roads/tapers.rs::split`) и тротуар у разделённой улицы
+/// (`roads::push_sidewalk`).
+pub(super) fn cut(path: &[Vec2], from: f32, to: f32) -> Vec<Vec2> {
+    let mut piece = Vec::new();
+    let mut run = 0.0;
+    for segment in path.windows(2) {
+        let length = segment[0].distance(segment[1]);
+        let (start, end) = (run, run + length);
+        run = end;
+        if end < from || start > to || length <= 0.0 {
+            continue;
+        }
+        let at =
+            |along: f32| segment[0].lerp(segment[1], ((along - start) / length).clamp(0.0, 1.0));
+        if piece.is_empty() {
+            piece.push(at(from.max(start)));
+        }
+        piece.push(at(to.min(end)));
+    }
+    piece
 }
 
 /// Упрощение Дугласа — Пекера с допуском `tolerance`: индексы оставшихся

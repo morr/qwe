@@ -9,7 +9,7 @@ use bevy::prelude::*;
 
 use super::network::pairs::BandPiece;
 use super::shape::{ROAD_JOIN, RoadJoin};
-use super::tapers;
+use crate::map::along::cut;
 use crate::map::geometry::miter_offsets;
 use crate::map::meshing::{MeshBuilder, RibbonCap};
 use crate::map::osm::model::polyline_length;
@@ -160,7 +160,7 @@ pub(super) fn push_sidewalk_to_seams(
             }
             // контуром, а не `push_taper_sided`: тот сливает точки ближе
             // полуширины, и клин в 4 м при полосе в 10 м схлопывался в точку
-            let path = tapers::cut(body, start, end);
+            let path = cut(body, start, end);
             let (along, _) = crate::map::along::arclengths(&path);
             let miters = miter_offsets(&path, false, 1.0);
             let side_half = |side: usize, at: f32| {
@@ -250,7 +250,7 @@ fn push_band_piece(
     color: LinearRgba,
     trims: [bool; 2],
 ) {
-    let points = tapers::cut(body, from, to);
+    let points = cut(body, from, to);
     // полоса с одной стороны — лента на полтротуара в её сторону:
     // `miter_offsets` плюсом сдвигает влево
     let shift = match (left, right) {

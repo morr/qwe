@@ -24,9 +24,9 @@ use super::drawn::{Axis, Drawn};
 use super::junctions::{self, MarkingBreaks, node_key};
 use super::network::RoadNodes;
 use super::node_paint::ZEBRA_LENGTH;
-use super::tapers::{self, TAPER_MAX_SHARE, Tapers};
+use super::tapers::{TAPER_MAX_SHARE, Tapers};
 use super::{ROAD_COLOR, SIDEWALK_COLOR, is_carriageway};
-use crate::map::along::{arclengths, nearest_on_path, place_on_path};
+use crate::map::along::{arclengths, cut, nearest_on_path, place_on_path};
 use crate::map::geometry::miter_offsets;
 use crate::map::grid::Grid;
 use crate::map::meshing::{Break, MeshBuilder};
@@ -633,7 +633,7 @@ fn pockets_along(path: &[Vec2], breaks: &[Break], frontage: &[(f32, f32)]) -> Ve
 pub fn outline(path: &[Vec2], pocket: &Pocket, side: f32, [inner, outer]: [f32; 2]) -> Vec<Vec2> {
     let (full_from, full_to) = pocket.full();
     let edge = |from: f32, to: f32, shift: f32| -> Vec<Vec2> {
-        let piece = tapers::cut(path, from, to);
+        let piece = cut(path, from, to);
         let offsets = miter_offsets(&piece, false, side * shift);
         piece
             .iter()

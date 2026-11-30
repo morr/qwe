@@ -110,7 +110,7 @@ on the paired side themselves (`roads-pairs-medians.md`, **Paired halves**).
   **An asphalt street ending at a
   dirt road** — the only paved arm of its node, the node's other two or more arms dirt —
   stops at the dirt road's kerb: `corners/gather.rs::KerbReturns::setback` gives that end the widest dirt
-  arm's half width, and `mesh_roads` cuts the fill back by it (`tapers::cut`; not on an
+  arm's half width, and `mesh_roads` cuts the fill back by it (`along::cut`; not on an
   end under a taper) — otherwise the butt lay over the gravel as a square tongue up to
   the dirt road's axis, with a step on each side. An asphalt road crossing the
   dirt one (two paved arms) runs through as before. The sidewalk is already gone by

@@ -28,7 +28,7 @@ use super::bridges::Bridges;
 use super::drawn::Drawn;
 use super::footbridge::{is_footbridge, is_street_deck, runs_along};
 use super::{ALLEY_COLOR, SIDEWALK_COLOR};
-use crate::map::along::densify;
+use crate::map::along::{cut, densify};
 use crate::map::meshing::MeshBuilder;
 use crate::map::osm::model::{polyline_length, ring_bounds};
 use crate::map::osm::{RoadClass, RoadLine};
@@ -188,7 +188,7 @@ fn ground_apron(
         path.reverse();
     }
     let length = polyline_length(&path).min(GROUND_REACH);
-    let path = super::tapers::cut(&path, 0.0, length);
+    let path = cut(&path, 0.0, length);
     let street_path: &[Vec2] = &ribbon[street];
     let half = drawn[path_road].width / 2.0;
     let asphalt = drawn[street].width / 2.0;

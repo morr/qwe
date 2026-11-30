@@ -31,6 +31,7 @@ use super::rings::ApproachBand;
 use super::ruts::LaneRuts;
 use super::{RoadStyle, SIDEWALK_COLOR};
 use super::{bridges, footbridge, road_lanes, tapers};
+use crate::map::along::cut;
 use crate::map::meshing::{Break, LaneFrame, MeshBuilder};
 use crate::map::osm::model::polyline_length;
 use crate::map::osm::{RoadClass, RoadLine, TrafficSide};
@@ -324,7 +325,7 @@ impl<'a, 'm> RibbonLane<'a, 'm> {
             let setback = self.kerb.setback(index);
             let set_back: Option<Vec<Vec2>> =
                 (setback != [0.0; 2] && head.is_none() && tail.is_none())
-                    .then(|| tapers::cut(body, setback[0], polyline_length(body) - setback[1]))
+                    .then(|| cut(body, setback[0], polyline_length(body) - setback[1]))
                     .filter(|cut| cut.len() >= 2);
             let fill_body = set_back.as_deref().unwrap_or(body);
             match ring_index {
