@@ -263,7 +263,9 @@ Every "what is near this point" answer on the map comes from one type.
 - **`near` sorts because the mesh must not move between runs**; `near_each` is the
   escape hatch for values that are not `Ord` (`water.rs`
   indexes `(Vec2, Vec2)` edges) and for callers that already tolerate duplicates.
-- **The map is `bevy::platform::collections::HashMap`, not `std`'s** — the same
+- **The map is `bevy_platform::collections::HashMap`, not `std`'s** (`bevy::platform` is
+  that crate re-exported; the grid names it directly, as it leaves for a crate without
+  Bevy) — the same
   `hashbrown`, with `foldhash` in place of SipHash. A city-wide index is tens of thousands
   of inserts (the stitches alone index 14 642 buildings and water bodies), so at that
   traffic the hash *is* the price of the index, and an `IVec2` key has no use for a

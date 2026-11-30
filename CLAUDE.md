@@ -351,6 +351,12 @@ Current third-party crates and why they exist:
 - `earcutr` — polygon triangulation (with holes) for merged map meshes
 - `i_overlay` — boolean union of building shadow sweeps, so the translucent shadow
   layer never overlaps itself
+- `glam`, `bevy_platform`, `tracing` — each already in the tree through bevy, and taken
+  directly by the OSM parse and the street network: that set is to move into a crate
+  without Bevy, so it takes `Vec2` from `glam`, its hash maps from `bevy_platform` and
+  its one log line from `tracing` rather than from `bevy::math`, `bevy::platform` and
+  the prelude. Code there imports by name — no `bevy::prelude::*` — because a glob is
+  how a Bevy type (`Srgba`, once) hid in the model
 
 Before adding anything else, check `~/develop/bevy/bevy/crates/` for a first-party
 option — 0.19/0.20 absorbed a lot of what used to need crates (e.g. first-party `PanCamera`
@@ -376,11 +382,22 @@ those additions.
   world as a whole — a number two modules both read, the map
   size, a spawn rate; the z-ladder with its assert block is the map's own invariant and
   lives in `map/z.rs`. A number with exactly one owner belongs **beside that owner**: a
-  slider's `_MIN`/`_MAX`/`_STEP` range beside the resource whose field it bounds (the range
+  slider's `_MIN`/`_MAX`/`_STEP` range beside the resource whose field it bounds — or,
+  when that field is the panel's twin of a parse-model value, beside the value
+  (`LANE_WIDTH_MIN/MAX/STEP` sit with `RoadShape` in `map/osm/model/roads.rs`, not with
+  `RoadShapeKnobs`) — (the range
   is part of the model — it says which values that field may take, and a panel only renders
-  it; a resource that clamps on read, like `PolymeshDebug` or `SunStyle`, does so there), a rule
+  it; a value or resource that clamps on read, like `RoadShape`, `PolymeshDebug` or
+  `SunStyle`, does so there), a rule
   of a decision ladder beside its `decide.rs`. "It is a constant" is not itself a reason to
   put it in `settings.rs`
+- **A setting the parse reads is a plain value in the model; the panel holds its Bevy
+  twin.** The values the parse reads (`RoadShape`, `TreeRowPlacement`, `RawOsm` in
+  `map/osm/`) are plain data — no `Component`, `Resource` or `Reflect` derive — because
+  they are to move into a crate without Bevy. The roles live on a twin in the panel's
+  module, joined to the value by `From` (`RoadShape` ↔ `RoadShapeKnobs`,
+  `map/roads/shape.rs`). A new slider over something the parse reads gets the same pair;
+  a derive on the model type is how Bevy gets back in.
 - Clippy `type_complexity` is allowed globally; `wildcard_imports` warns
 - Formatting: block indent style, reorder imports (`.rustfmt.toml`); fmt needs the
   nightly rustfmt (see Verification)
