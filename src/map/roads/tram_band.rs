@@ -42,12 +42,12 @@ use super::tram_lay::{
 };
 use crate::map::along::simplify;
 use crate::map::grid::Grid;
-use crate::map::meshing::MeshBuilder;
+use crate::map::meshing::{MeshBuilder, push_shape};
 use crate::map::osm::model::{
     RailKind, RailLine, distance_to_segment, polyline_length, ring_bounds,
 };
 use crate::map::osm::{MapData, RoadClass, RoadLine};
-use crate::map::shapes::{ARC, Contour, Shape, push_shape, stroke};
+use crate::map::shapes::{ARC, Contour, Shape, stroke};
 
 /// На сколько контур разделительной двух настилов шире её самой, когда он
 /// режет полосу над рельсами ([`deck_cuts`]), м: кромки половин

@@ -21,12 +21,11 @@ use super::{
     node_paint, paint, pockets, ribbon_lane, rings, road_lanes, scraps, tapers, tram_band, verges,
     walls,
 };
-use crate::map::meshing::MeshBuilder;
+use crate::map::meshing::{MeshBuilder, push_shape};
 use crate::map::osm::model::polyline_length;
 use crate::map::osm::{RoadClass, RoadLine};
 use crate::map::parallel::in_parallel;
 use crate::map::rail::{CrossedStreet, mesh_level_crossings};
-use crate::map::shapes::push_shape;
 use crate::map::surface::{LayerMesh, MaterialSpec, SurfaceKind};
 use crate::map::z::{
     Z_ALLEY, Z_LOT_LINES, Z_LOT_SIDEWALK, Z_RAIL_CROSSING, Z_RING_GRASS, Z_RING_ISLAND, Z_ROAD,

@@ -37,9 +37,9 @@ use super::junctions::node_key;
 use super::scraps;
 use super::{ROAD_COLOR, SIDEWALK_COLOR, is_carriageway, lane_count};
 use crate::map::along::{arclengths, nearest_on_path, place_on_path};
-use crate::map::meshing::{Break, MeshBuilder, RibbonBreaks, RibbonCap, RibbonShape};
+use crate::map::meshing::{Break, MeshBuilder, RibbonBreaks, RibbonCap, RibbonShape, push_shape};
 use crate::map::osm::{MapData, RoadAreaKind, RoadLine, RoadNodeKind};
-use crate::map::shapes::{Shape, is_ring, oriented, push_shape};
+use crate::map::shapes::{Shape, is_ring, oriented};
 
 /// Длина островка-точки вдоль оси, м: зебра и по метру бордюра с каждой
 /// стороны.

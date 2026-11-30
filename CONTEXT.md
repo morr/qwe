@@ -686,9 +686,10 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   arclengths come off the OSM links.
 - **Shape vocabulary** (`map/shapes.rs`) — the one dialect of `i_overlay` on the map:
   `Contour` / `Shape`, `ARC`, `RING_EPSILON` with `is_ring`, `oriented` / `area_contours`
-  (the CCW-outer, CW-hole winding NonZero needs), the area helpers, `stroke` and
-  `push_shape`. **`stroke` takes «closed ring» as an argument**: a road ring is stroked
-  closed, the parse strokes its road pieces open whatever shape they come out.
+  (the CCW-outer, CW-hole winding NonZero needs), the area helpers and `stroke` — points
+  only, no meshing in it; `push_shape`, which lays a `Shape` into a `MeshBuilder`, is the
+  meshing's (`map/meshing.rs`). **`stroke` takes «closed ring» as an argument**: a road ring
+  is stroked closed, the parse strokes its road pieces open whatever shape they come out.
 - **Entrances** — real `entrance=*` nodes attach by exact vertex lookup; coverage is
   thin, so `map/osm/entrances/` **generates** doors for the rest. **How a building is
   doored is a property of the building** (`DoorPitch`): a dwelling by its **length** at a

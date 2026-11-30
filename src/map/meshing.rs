@@ -33,6 +33,7 @@ pub use self::ribbon::geometry::{
 pub use self::ribbon::profile::{break_distances, break_profile, to_break_beyond};
 use self::walls::Frame;
 pub use self::walls::{WallFrame, WallMark};
+use crate::map::shapes::{Shape, ring_of};
 
 /// Локальные координаты ленты для шейдера поверхностей (`map::surface`), в
 /// метрах. У ленты без полос — `[поперёк, до разрыва, полуширина, 0]`: по ним
@@ -790,6 +791,17 @@ impl MeshBuilder {
         mesh.insert_indices(Indices::U32(self.indices));
         mesh
     }
+}
+
+/// Фигура — в меш: внешнее кольцо с дырками. Словарь [`Shape`] знает только
+/// точки (`map::shapes`); кладёт их в меш мешинг.
+pub(crate) fn push_shape(builder: &mut MeshBuilder, shape: Shape, color: LinearRgba) {
+    let mut rings = shape.iter().map(ring_of);
+    let Some(outer) = rings.next() else {
+        return;
+    };
+    let holes: Vec<Vec<Vec2>> = rings.collect();
+    builder.push_polygon(&outer, &holes, color);
 }
 
 #[cfg(test)]

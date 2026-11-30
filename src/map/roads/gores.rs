@@ -28,12 +28,12 @@ use i_overlay::mesh::int::style::{IntLineJoin, IntOutlineStyle};
 use i_overlay::mesh::math::MathMode;
 
 use crate::map::along::{arclengths, densify, place_on_path, tip_of};
-use crate::map::meshing::{MeshBuilder, min_area_rect};
+use crate::map::meshing::{MeshBuilder, min_area_rect, push_shape};
 use crate::map::osm::model::{RoadLine, distance_to_segment, polyline_length, ring_bounds};
 use crate::map::parallel::in_parallel;
 use crate::map::shapes::{
     ARC, Contour, RING_EPSILON, Shape, contour_area, contour_bounds, is_ring, oriented,
-    point_in_shape, push_shape, ring_of, stroke,
+    point_in_shape, ring_of, stroke,
 };
 
 pub(super) mod mouths;

@@ -9,9 +9,10 @@ use i_overlay::float::single::SingleFloatOverlay;
 use i_overlay::mesh::float::style::LineCap;
 
 use crate::map::footprint::FENCE_BAND_WIDTH;
+use crate::map::meshing::push_shape;
 use crate::map::osm::model::{MapData, PolyArea};
 use crate::map::shapes::{
-    Contour, Shape, contour_bounds, is_ring, oriented, push_shape, ring_of, shape_area, stroke,
+    Contour, Shape, contour_bounds, is_ring, oriented, ring_of, shape_area, stroke,
 };
 use crate::map::{MeshBuilder, RoadStyle};
 

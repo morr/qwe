@@ -49,14 +49,13 @@ use i_overlay::mesh::float::style::{LineCap, LineJoin, OutlineStyle};
 use super::gores::Gores;
 use super::network::pairs::{Median, PAIR_MIN, samples};
 use super::{LOT_LINE_COLOR, RoadStyle, SIDEWALK_COLOR};
-use crate::map::meshing::{MeshBuilder, RibbonJoin};
+use crate::map::meshing::{MeshBuilder, RibbonJoin, push_shape};
 use crate::map::osm::model::{
     MapData, PolyArea, RoadLine, point_in_area, polyline_length, ring_bounds,
 };
 use crate::map::parking::{LOT_KERB, is_through};
 use crate::map::shapes::{
-    ARC, Contour, RING_EPSILON, Shape, area_contours, contour_area, is_ring, oriented, push_shape,
-    stroke,
+    ARC, Contour, RING_EPSILON, Shape, area_contours, contour_area, is_ring, oriented, stroke,
 };
 
 /// Размыкание бордюра, м: обрезок у́же двух таких снимается, углы скругляются.

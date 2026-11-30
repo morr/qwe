@@ -43,10 +43,10 @@ use super::network::pairs::{Median, Pairs, TRAM_BED_MAX_GAP};
 use super::node_paint::{MIN_RUN, PaintBreaks, ZEBRA_LENGTH, Zebra, short_runs};
 use super::{ROAD_COLOR, ROAD_JOIN, RoadJoin, SIDEWALK_COLOR, push_ribbon};
 use crate::map::along::{arclengths, nearest_on_path, place_on_path, tip_of};
-use crate::map::meshing::{Break, MeshBuilder};
+use crate::map::meshing::{Break, MeshBuilder, push_shape};
 use crate::map::osm::model::{closest_on_segment, polyline_length};
 use crate::map::parallel::in_parallel;
-use crate::map::shapes::{ARC, Shape, contour_area, oriented, point_in_shape, push_shape};
+use crate::map::shapes::{ARC, Shape, contour_area, oriented, point_in_shape};
 use crate::map::spawn::GRASS_COLOR;
 
 /// Насколько середина может не доходить до края разрыва перекрёстка, чтобы её

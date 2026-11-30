@@ -12,12 +12,14 @@
 //! Заодно это разводит `roads/lots.rs` и `roads/gores.rs`: восемь из этих имён
 //! жили в `lots.rs` как `pub(super)` ради одного `gores.rs`, и два модуля
 //! ссылались друг на друга по кругу — хотя ни одно из имён не про стоянку.
+//!
+//! Словарь знает только точки: положить фигуру в меш — дело мешинга
+//! (`meshing::push_shape`).
 
-use bevy::prelude::*;
+use bevy::math::Vec2;
 use i_overlay::mesh::float::stroke::offset::StrokeOffset;
 use i_overlay::mesh::float::style::{LineCap, LineJoin, StrokeStyle};
 
-use crate::map::meshing::MeshBuilder;
 use crate::map::osm::model::{PolyArea, point_in_polygon, ring_area, signed_ring_area};
 
 /// Скругление офсетов: длина хорды в долях радиуса (`LineJoin::Round`).
@@ -114,14 +116,4 @@ pub(crate) fn point_in_shape(point: Vec2, shape: &Shape) -> bool {
         .next()
         .is_some_and(|outer| point_in_polygon(point, &outer))
         && !rings.any(|hole| point_in_polygon(point, &hole))
-}
-
-/// Фигура — в меш: внешнее кольцо с дырками.
-pub(crate) fn push_shape(builder: &mut MeshBuilder, shape: Shape, color: LinearRgba) {
-    let mut rings = shape.iter().map(ring_of);
-    let Some(outer) = rings.next() else {
-        return;
-    };
-    let holes: Vec<Vec<Vec2>> = rings.collect();
-    builder.push_polygon(&outer, &holes, color);
 }

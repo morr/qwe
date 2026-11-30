@@ -34,11 +34,11 @@ use super::network::RoadNodes;
 use super::shape::RoadStyle;
 use super::turns::{LaneEnd, curve};
 use crate::map::along::nearest_on_path;
-use crate::map::meshing::{MeshBuilder, RibbonCap, RibbonJoin, miter_offsets};
+use crate::map::meshing::{MeshBuilder, RibbonCap, RibbonJoin, miter_offsets, push_shape};
 use crate::map::osm::model::{point_in_polygon, polyline_length, ring_bounds};
 use crate::map::osm::{PolyArea, RoadClass, RoadLine};
 use crate::map::parallel::in_parallel;
-use crate::map::shapes::{Shape, area_contours, is_ring, oriented, push_shape};
+use crate::map::shapes::{Shape, area_contours, is_ring, oriented};
 use crate::map::spawn::GRASS_COLOR;
 
 /// Шаг, с которым петля кольца выбирается для подгонки, м: вершины OSM

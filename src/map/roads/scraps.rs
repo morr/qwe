@@ -49,14 +49,12 @@ use super::islands::RoadIslands;
 use super::junctions::node_key;
 use super::{DrawnPiece, PieceKind};
 use crate::map::grid::Grid;
-use crate::map::meshing::{MeshBuilder, miter_offsets, ring_perimeter};
+use crate::map::meshing::{MeshBuilder, miter_offsets, push_shape, ring_perimeter};
 use crate::map::osm::model::{RoadLine, distance_to_segment, ring_bounds};
 use crate::map::osm::{MapData, RoadClass};
 use crate::map::parallel::in_parallel;
 use crate::map::roads::network::RoadNodes;
-use crate::map::shapes::{
-    Contour, Shape, contour_area, contour_bounds, oriented, push_shape, ring_of,
-};
+use crate::map::shapes::{Contour, Shape, contour_area, contour_bounds, oriented, ring_of};
 use crate::map::z::{Z_ROAD_VERGE, Z_SIDEWALK};
 
 /// Не больше этого, м², замкнутый кусок газона — лоскут: карман у угла
