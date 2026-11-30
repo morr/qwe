@@ -337,8 +337,9 @@ going through the curb pin tests
   assignment survives the same rebuilds (the CONTEXT.md Map-seed bullet carries this).
   A copy of either primitive is the defect this module exists against.
   The **parse** stage is deliberately not on it — doors (`osm/entrances/`) and tree planting
-  (`osm/planting.rs`) run on `rng::lcg_seeded_by`, a different point-seeded LCG, and rewiring
-  them would move every door and every tree in every city.
+  (`osm/planting.rs`) run on `lcg_seeded_by`, a different point-seeded LCG that lives in the
+  same module because it is seeded the same way (a stream per element, by the object's own
+  point), and rewiring them would move every door and every tree in every city.
 - **Measuring the layer build** — `cargo run --example map_meshing -- [city slug]`
   (`examples/bench/map_meshing.rs`) prints vertices and milliseconds per layer for every
   height mode × clutter bucket, plus the car layer's rows with its junction breaks split

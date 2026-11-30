@@ -42,7 +42,7 @@ use self::cohorts::{cohort_of, entrance_count, equivalent_length, plan_sections}
 use self::index::{FootprintIndex, PassageIndex, RoadIndex, ring_is_ccw};
 use crate::map::osm::model::{AreaKind, BuildingUse, MapData, PolyArea, is_big_box};
 use crate::map::parallel::in_parallel;
-use crate::rng::lcg_seeded_by;
+use crate::map::seed::lcg_seeded_by;
 
 /// Шаг расстановки входов вдоль одной грани, м — медиана зазора между
 /// соседними входами в OSM (26.7 м по пяти городам; 22.6 в Туле, где

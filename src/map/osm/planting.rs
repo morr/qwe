@@ -8,7 +8,7 @@ use crate::map::osm::model::{
     MapData, PlantedTree, RowTrees, TreeRowLayout, TreeRowPlacement, distance_to_segment,
     point_in_area, polyline_length, ring_area, ring_bounds,
 };
-use crate::rng::lcg_seeded_by;
+use crate::map::seed::lcg_seeded_by;
 
 mod index;
 

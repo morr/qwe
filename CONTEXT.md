@@ -659,7 +659,8 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   by the pool's global seed (`crown.rs::variant_rng`), not a point — planting is
   deterministic, so the assignment survives the same rebuilds; a fresh extract re-plants
   anyway. The parse stage keeps
-  its own point-seeded `rng::lcg_seeded_by`.
+  its own point-seeded `lcg_seeded_by` (same module, a different LCG; rewiring it onto
+  `Lcg` would move every door and every tree).
 - **Arclength walk** (`map/along.rs`) — `arclengths` + `place_on_path`, the one walk along
   a polyline's **whole** length, shared by every layer that places objects along linear
   geometry; the defect it exists against is a per-link walk that drops short links and
