@@ -22,9 +22,7 @@ mod decks;
 mod fences;
 
 pub use decks::BridgeDecks;
-pub use fences::{
-    FENCE_GATE_WIDTH, FenceGap, FenceGapCache, FenceIndex, fence_gaps, fence_pieces, segments_cross,
-};
+pub use fences::{FENCE_GATE_WIDTH, FenceGap, FenceGapCache, FenceIndex, fence_gaps, fence_pieces};
 
 use self::fences::GAP_CELL;
 

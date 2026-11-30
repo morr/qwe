@@ -31,7 +31,7 @@
 
 use bevy::math::Vec2;
 
-use crate::map::footprint::segments_cross;
+use crate::map::geometry::segments_cross;
 use crate::map::grid::Grid;
 use crate::map::osm::{MapData, RailKind, RailLine};
 
