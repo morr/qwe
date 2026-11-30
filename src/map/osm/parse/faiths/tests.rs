@@ -1,4 +1,4 @@
-use super::super::fixtures::{CENTER, CITY, HALF};
+use super::super::fixtures::{CENTER, HALF, window};
 use super::*;
 use crate::map::osm::fixture::{Overpass, building, square};
 use crate::map::osm::model::{BuildingUse, Faith, Sacred, SacredForm};
@@ -8,7 +8,7 @@ use bevy::math::Vec2;
 /// Колокольня — башня храма, барабан с `roof:shape=onion` — глава.
 #[test]
 fn a_place_of_worship_carries_its_faith_and_its_form() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(
             &[
                 ("building", "church"),
@@ -87,7 +87,7 @@ fn a_place_of_worship_carries_its_faith_and_its_form() {
 /// Часть храма без веры берёт её у храма, в котором стоит, — а не у города.
 #[test]
 fn a_part_of_a_church_takes_the_faith_of_its_church() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(
             &[
                 ("building", "cathedral"),
@@ -137,7 +137,7 @@ fn a_part_of_a_church_takes_the_faith_of_its_church() {
 /// Колокольня рядом с храмом, а не внутри него, — тоже его часть.
 #[test]
 fn a_bell_tower_beside_a_church_is_painted_with_it() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(
             &[
                 ("building", "church"),
@@ -164,7 +164,7 @@ fn a_bell_tower_beside_a_church_is_painted_with_it() {
 /// равно красится с собором: хозяин части — это хозяин её хозяина.
 #[test]
 fn a_bell_tower_beside_a_part_of_a_cathedral_is_painted_with_the_cathedral() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(
             &[
                 ("building", "cathedral"),
@@ -221,7 +221,7 @@ fn a_building_lying_on_a_church_becomes_its_annex() {
         ("religion", "christian"),
         ("denomination", "russian_orthodox"),
     ];
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(&church_tags, square(CENTER, 18.0))
         // музей в здании собора: чуть больше и тот же центр
         .area(

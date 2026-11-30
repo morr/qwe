@@ -1,5 +1,5 @@
 use super::super::ParseKnobs;
-use super::super::fixtures::{CENTER, CITY};
+use super::super::fixtures::{CENTER, window};
 use super::*;
 use crate::map::osm::MapData;
 use crate::map::osm::fixture::{
@@ -34,7 +34,7 @@ fn a_block_edge_is_pulled_under_the_asphalt() {
         CENTER + Vec2::new(-100.0, -7.0),
         CENTER + Vec2::new(-20.0, 60.0),
     );
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(&[("highway", "residential"), ("sidewalk", "both")], street)
         .area(&[("landuse", "residential")], near)
         .area(&[("landuse", "residential")], far.clone())
@@ -362,7 +362,7 @@ fn blocks_are_pulled_to_the_width_the_sections_gave() {
         CENTER + Vec2::new(-300.0, -60.0),
         CENTER + Vec2::new(-220.0, -12.0),
     );
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(
             &[
                 ("highway", "residential"),
@@ -398,7 +398,7 @@ fn a_block_corner_at_a_crossing_is_pulled_under_both_streets() {
         + sidewalk_band(2.0 * residential_half(ParseKnobs::DEFAULT));
     for gap in [3.0, 7.0] {
         let corner = edge + gap;
-        let map = Overpass::new(CITY)
+        let map = Overpass::new(window())
             .way(
                 &[("highway", "residential"), ("sidewalk", "both")],
                 vec![
@@ -443,7 +443,7 @@ fn a_block_corner_at_a_crossing_is_pulled_under_both_streets() {
 fn a_street_in_a_courtyard_shrinks_the_hole_to_its_asphalt() {
     let edge = residential_half(ParseKnobs::DEFAULT)
         + sidewalk_band(2.0 * residential_half(ParseKnobs::DEFAULT));
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(
             &[("highway", "residential"), ("sidewalk", "both")],
             vec![

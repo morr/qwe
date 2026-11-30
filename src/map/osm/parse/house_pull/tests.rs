@@ -1,5 +1,5 @@
 use super::super::ParseKnobs;
-use super::super::fixtures::{CENTER, CITY};
+use super::super::fixtures::{CENTER, window};
 use super::*;
 use crate::map::osm::MapData;
 use crate::map::osm::fixture::{Overpass, building, rect, residential_half, street};
@@ -39,7 +39,7 @@ fn a_house_on_the_sidewalk_is_pulled_back_into_the_block() {
         CENTER + Vec2::new(100.0, -14.0),
         CENTER + Vec2::new(112.0, -5.0),
     );
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(&[("highway", "residential")], street)
         .area(&[("building", "yes")], on_sidewalk.clone())
         .area(&[("building", "yes")], clear.clone())
@@ -134,7 +134,7 @@ fn a_pull_is_capped_and_stops_short_of_what_stands_behind() {
         CENTER + Vec2::new(150.0, 16.0),
         CENTER + Vec2::new(162.0, 26.0),
     );
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(&[("highway", "residential")], street)
         .area(&[("building", "yes")], deep.clone())
         .area(&[("building", "yes")], beside.clone())

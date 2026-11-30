@@ -1,4 +1,4 @@
-use super::super::fixtures::{CITY, HALF, corners};
+use super::super::fixtures::{HALF, corners, window};
 use super::*;
 use crate::map::osm::fixture::Overpass;
 use crate::map::osm::model::{RailKind, ServiceTrack};
@@ -7,7 +7,7 @@ use crate::map::osm::model::{RailKind, ServiceTrack};
 fn parses_rails_and_drops_station_furniture() {
     let (sw, se, ne, nw) = corners(HALF);
     // путь, платформа (отбрасывается), заброшенная ветка и трамвай на улице
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(&[("railway", "rail")], vec![sw, ne])
         .way(&[("railway", "platform")], vec![sw, ne])
         .way(&[("railway", "abandoned")], vec![se, nw])
@@ -40,7 +40,7 @@ fn parses_rails_and_drops_station_furniture() {
 #[test]
 fn a_track_on_a_bridge_is_marked_as_one() {
     let (sw, se, ne, nw) = corners(HALF);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(
             &[("railway", "rail"), ("bridge", "yes"), ("layer", "1")],
             vec![sw, ne],
@@ -63,7 +63,7 @@ fn at_grade_roads_pick_ground_streets_and_drives() {
     use crate::map::osm::model::Highway;
 
     let (sw, se, ne, nw) = corners(HALF);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(&[("highway", "residential")], vec![sw, ne])
         .way(&[("highway", "service")], vec![sw, se])
         .way(
@@ -90,7 +90,7 @@ fn service_tracks_are_the_siding_the_yard_and_the_spur() {
     let (sw, se, ne, nw) = corners(HALF);
     // станционные пути белого списка, съезд между главными ходами и сам
     // главный ход без `service` вовсе
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(&[("railway", "rail"), ("service", "siding")], vec![sw, ne])
         .way(&[("railway", "rail"), ("service", "yard")], vec![sw, se])
         .way(&[("railway", "rail"), ("service", "spur")], vec![se, nw])
@@ -120,7 +120,7 @@ fn service_tracks_are_the_siding_the_yard_and_the_spur() {
 fn underground_tracks_are_not_drawn() {
     let (sw, se, ne, nw) = corners(HALF);
     // подземные размечены по-разному: тоннелем, отрицательным слоем или обоими
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(
             &[("railway", "subway"), ("tunnel", "yes"), ("layer", "-1")],
             vec![sw, ne],

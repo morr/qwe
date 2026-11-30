@@ -1,5 +1,5 @@
 use super::fixtures::{
-    CENTER, CITY, HALF, corners, fixture, read, right_angles, skewed_house, wood_scene,
+    CENTER, HALF, WINDOW, corners, fixture, read, right_angles, skewed_house, window, wood_scene,
 };
 use super::lots::PavedLots;
 use super::*;
@@ -7,7 +7,6 @@ use crate::map::osm::MapData;
 use crate::map::osm::fixture::{Overpass, building, rect, residential_half, square, water_area};
 use crate::map::osm::model::Highway;
 use crate::map::osm::model::sidewalk_band;
-use crate::settings::MAP_SIZE;
 use bevy::math::Vec2;
 
 #[test]
@@ -44,7 +43,9 @@ fn takes_the_driving_side_from_the_innermost_boundary() {
             ("driving_side", side),
         ]
     };
-    let left = Overpass::new(CITY).relation(&country("left"), &[]).parse();
+    let left = Overpass::new(window())
+        .relation(&country("left"), &[])
+        .parse();
     assert_eq!(left.traffic_side, TrafficSide::Left);
 
     // регион после страны и перед ней: порядок в ответе ничего не решает
@@ -53,18 +54,18 @@ fn takes_the_driving_side_from_the_innermost_boundary() {
         ("admin_level", "4"),
         ("driving_side", "left"),
     ];
-    let after = Overpass::new(CITY)
+    let after = Overpass::new(window())
         .relation(&country("right"), &[])
         .relation(&region, &[])
         .parse();
     assert_eq!(after.traffic_side, TrafficSide::Left);
-    let before = Overpass::new(CITY)
+    let before = Overpass::new(window())
         .relation(&region, &[])
         .relation(&country("right"), &[])
         .parse();
     assert_eq!(before.traffic_side, TrafficSide::Left);
 
-    let untagged = Overpass::new(CITY)
+    let untagged = Overpass::new(window())
         .relation(&[("boundary", "administrative"), ("admin_level", "2")], &[])
         .parse();
     assert_eq!(untagged.traffic_side, TrafficSide::Right);
@@ -90,7 +91,7 @@ fn the_parse_reads_the_mapped_edge_for_blocks_and_the_verge_for_houses() {
             CENTER + Vec2::new(112.0, y + 14.7),
         )
     };
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(
             &[("highway", "residential"), ("sidewalk", "no")],
             street(0.0),
@@ -140,7 +141,7 @@ fn the_parse_reads_the_mapped_edge_for_blocks_and_the_verge_for_houses() {
 /// помнит, с какими входами разобрана.
 #[test]
 fn a_wider_lane_widens_the_section() {
-    let scene = Overpass::new(CITY)
+    let scene = Overpass::new(window())
         .way(
             &[("highway", "residential")],
             vec![CENTER - Vec2::X * HALF, CENTER + Vec2::X * HALF],
@@ -189,7 +190,7 @@ fn a_wider_lane_widens_the_section() {
 /// живым, и топит его отдельный проход.
 #[test]
 fn reading_the_elements_leaves_the_passes_undone() {
-    let scene = Overpass::new(CITY)
+    let scene = Overpass::new(window())
         .area(&[("natural", "water")], square(CENTER, 100.0))
         .area(&[("building", "yes")], square(CENTER, 10.0));
 
@@ -207,7 +208,7 @@ fn reading_the_elements_leaves_the_passes_undone() {
 #[test]
 fn reading_the_elements_reports_what_it_skipped() {
     let (sw, se, ..) = corners(HALF);
-    let torn = Overpass::new(CITY)
+    let torn = Overpass::new(window())
         .relation(
             &[
                 ("boundary", "administrative"),
@@ -227,7 +228,7 @@ fn reading_the_elements_reports_what_it_skipped() {
 
     // без границы в ответе сторона движения неизвестна, и карта рисуется
     // правосторонней — отчёт говорит именно «неизвестна», а не «правая»
-    let (map, _, report) = read(&Overpass::new(CITY));
+    let (map, _, report) = read(&Overpass::new(window()));
     assert_eq!(report.unclosed_rings, 0);
     assert!(report.traffic_side.is_none());
     assert_eq!(map.traffic_side, TrafficSide::Right);
@@ -254,7 +255,7 @@ fn a_pass_runs_on_a_hand_built_map() {
 /// счётчики, что уходили в лог восемью `eprintln!`, теперь можно сравнить.
 #[test]
 fn finishing_the_parse_reports_what_each_pass_did() {
-    let scene = Overpass::new(CITY)
+    let scene = Overpass::new(window())
         .area(&[("natural", "water")], square(CENTER, 100.0))
         // тонет
         .area(&[("building", "yes")], square(CENTER, 10.0))
@@ -270,7 +271,7 @@ fn finishing_the_parse_reports_what_each_pass_did() {
         );
 
     let (mut map, pending, _) = read(&scene);
-    let report = finish_parse(&mut map, &pending, ParseKnobs::default(), MAP_SIZE);
+    let report = finish_parse(&mut map, &pending, ParseKnobs::default(), WINDOW);
 
     assert_eq!(report.drowned, 1);
     assert_eq!(report.squared, 1);
@@ -302,7 +303,7 @@ fn finishing_the_parse_reports_what_each_pass_did() {
 /// жилая улица без тегов `lanes` и `sidewalk*`.
 fn raw_scene(raw: RawOsm) -> MapData {
     let (sw, se, ..) = corners(HALF);
-    Overpass::new(CITY)
+    Overpass::new(window())
         .node(&[("entrance", "main")], skewed_house(CENTER)[1])
         .area(&[("building", "house")], skewed_house(CENTER))
         .area(

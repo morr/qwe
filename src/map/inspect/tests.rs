@@ -654,7 +654,7 @@ fn the_z_column_keeps_the_ladders_fine_steps_distinct() {
 fn a_parsed_feature_carries_its_osm_id() {
     // улица с тротуаром по тегу: и находка полотна, и дорисованная полоса
     // наследуют way id своей дороги
-    let overpass = fixture::Overpass::new(crate::city::City::Tula).way(
+    let overpass = fixture::Overpass::new(fixture::window()).way(
         &[("highway", "residential"), ("sidewalk", "both")],
         vec![Vec2::new(1000.0, 1400.0), Vec2::new(1400.0, 1400.0)],
     );

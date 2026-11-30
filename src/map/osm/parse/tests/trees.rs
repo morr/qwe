@@ -1,4 +1,4 @@
-use super::fixtures::{CENTER, CITY, WOOD_HALF, corners, tree_row, wood_scene};
+use super::fixtures::{CENTER, WOOD_HALF, corners, tree_row, window, wood_scene};
 use super::*;
 use crate::map::osm::fixture::{Overpass, rect, square};
 use crate::map::osm::model::distance_to_segment;
@@ -117,7 +117,7 @@ fn trees_keep_the_crown_off_walls_and_kerbs() {
 /// парк без `natural=wood` остаётся пустым.
 #[test]
 fn a_park_without_wood_grows_no_trees() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(&[("leisure", "park")], square(CENTER, WOOD_HALF))
         .parse();
 
@@ -187,7 +187,7 @@ fn implausible_tree_row_tags_fall_back_to_the_slider() {
 /// нулевой — дерево из данных видно на любой плотности.
 #[test]
 fn parses_standalone_tree_nodes() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .node(&[("natural", "tree"), ("diameter_crown", "10")], CENTER)
         .parse();
 

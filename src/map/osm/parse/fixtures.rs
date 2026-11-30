@@ -1,6 +1,6 @@
-//! Общая часть сцен тестов разбора: константы карты вокруг гео-центра Тулы,
-//! готовые сцены ([`fixture`], [`wood_scene`], [`tree_row`], [`skewed_house`])
-//! и мостик из сцены в элементный цикл ([`read`]). Билдеры элементов ответа —
+//! Общая часть сцен тестов разбора: центр тестового окна ([`CENTER`]), готовые
+//! сцены ([`fixture`], [`wood_scene`], [`tree_row`], [`skewed_house`]) и
+//! мостик из сцены в элементный цикл ([`read`]). Билдеры элементов ответа —
 //! `crate::map::osm::fixture`; здесь — то, чем тест разбора собирает сцену
 //! и зовёт один проход, без JSON и без остальных шагов конвейера.
 
@@ -9,19 +9,14 @@ use std::collections::HashMap;
 use bevy::math::Vec2;
 
 use super::{Pending, ReadReport, read_elements};
-use crate::city::City;
 use crate::map::osm::fixture::{Overpass, closed, square, street};
 use crate::map::osm::model::{Highway, MapData, Pavement, RoadLine};
 use crate::map::osm::overpass::OverpassResponse;
-use crate::map::osm::query::city_bounds;
-use crate::settings::MAP_SIZE;
 
-/// Фикстуры строятся вокруг гео-центра Тулы — города по умолчанию.
-pub(super) const CITY: City = City::Tula;
-
-/// Центр карты: сцены собираются вокруг него, и в тех же метрах пишутся
-/// проверки — фикстуре незачем говорить в градусах.
-pub(super) const CENTER: Vec2 = Vec2::new(MAP_SIZE.x / 2.0, MAP_SIZE.y / 2.0);
+// Окно тестовой карты и его центр — общие фикстуры (`fixture::window`,
+// `fixture::WINDOW`); перепоказаны здесь, чтобы тест разбора брал сцену из
+// одного места.
+pub(super) use crate::map::osm::fixture::{CENTER, WINDOW, window};
 
 /// Половина стороны обычной сцены: дом, пруд, отрезок дороги.
 pub(super) const HALF: f32 = 55.0;
@@ -39,7 +34,7 @@ pub(super) fn corners(half: f32) -> (Vec2, Vec2, Vec2, Vec2) {
 /// половинок с дыркой-островом.
 pub(super) fn fixture() -> Overpass {
     let (sw, se, ne, nw) = corners(HALF);
-    Overpass::new(CITY)
+    Overpass::new(window())
         .area(&[("building", "yes")], square(CENTER, HALF))
         .way(&[("highway", "secondary"), ("bridge", "yes")], vec![sw, ne])
         .way(&[("highway", "proposed")], vec![sw, ne])
@@ -56,13 +51,13 @@ pub(super) fn fixture() -> Overpass {
 /// Лес во всю сцену — фон тестов посадки: деревья растут только в лесных
 /// полигонах, поэтому каждое правило проверяется как вычитание из него.
 pub(super) fn wood_scene() -> Overpass {
-    Overpass::new(CITY).area(&[("natural", "wood")], square(CENTER, WOOD_HALF))
+    Overpass::new(window()).area(&[("natural", "wood")], square(CENTER, WOOD_HALF))
 }
 
 /// Ряд деревьев поперёк сцены — общее начало тестов `natural=tree_row`.
 pub(super) fn tree_row(tags: &[(&str, &str)]) -> MapData {
     let (sw, se, ..) = corners(HALF);
-    Overpass::new(CITY).way(tags, vec![sw, se]).parse()
+    Overpass::new(window()).way(tags, vec![sw, se]).parse()
 }
 
 /// Ромб частного дома из Тулы (way 968419942, углы 79°–100°) вокруг `at`.
@@ -92,7 +87,7 @@ pub(super) fn right_angles(ring: &[Vec2]) -> bool {
 pub(super) fn read(scene: &Overpass) -> (MapData, Pending, ReadReport) {
     let response: OverpassResponse =
         serde_json::from_str(&scene.json()).expect("фикстура строит валидный JSON");
-    read_elements(&response, &city_bounds(CITY))
+    read_elements(&response, scene.bounds())
 }
 
 /// Словарь тегов теста — `&[(&str, &str)]` в `HashMap`.

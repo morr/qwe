@@ -171,7 +171,7 @@ be called alone:
 response, fed through the real `parse`:
 
 ```rust
-let map = Overpass::new(CITY)
+let map = Overpass::new(window())
     .way(&[("railway", "rail")], vec![sw, ne])
     .way(&[("railway", "platform")], vec![sw, ne])       // dropped: whitelist
     .area(&[("natural", "wood")], square(CENTER, 110.0)) // area = closed way
@@ -185,6 +185,12 @@ Four things about it worth knowing before writing a case:
 - **Metres, not degrees.** Points are unprojected with `GeoBounds::unproject`, so a test
   builds its scene in the same numbers it asserts on (`CENTER`, `corners(half)`); the
   round trip is pinned by `unproject_returns_the_point_project_started_from`.
+- **The window is the fixture's own.** `Overpass::new(…)` takes a `GeoBounds`, and
+  `fixture::window()` is the test window — `fixture::WINDOW` metres around the equator and
+  the prime meridian, `fixture::CENTER` at its middle. Which city's geo center and which
+  map size build a window is the game's business (`query::city_bounds`), so no fixture
+  knows a `City`. One exception, by the rule above: a scene the **assemble** door reads
+  stands in the city's own window, because that door takes a city (`assemble.rs`'s test).
 - **It goes through the JSON text**, not around it: deserialization of the Overpass DTO
   is part of what these tests cover. That is why the builder emits a string rather than
   handing `Element`s to an inner function.

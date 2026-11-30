@@ -353,7 +353,7 @@ fn download_from(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::map::osm::fixture::{Overpass, square};
+    use crate::map::osm::fixture::{Overpass, square, window};
     use bevy::math::Vec2;
 
     /// Ответ без улиц — не город: таймаут или лимит зеркала приходит
@@ -361,7 +361,7 @@ mod tests {
     #[test]
     fn an_answer_without_roads_is_not_a_city() {
         let knobs = ParseKnobs::DEFAULT;
-        let roadless = Overpass::new(City::Tula)
+        let roadless = Overpass::new(window())
             .area(
                 &[("building", "yes")],
                 square(Vec2::new(500.0, 500.0), 30.0),
@@ -369,7 +369,7 @@ mod tests {
             .parse_with(knobs);
         assert!(validate_answer(&roadless).is_err());
 
-        let city = Overpass::new(City::Tula)
+        let city = Overpass::new(window())
             .way(
                 &[("highway", "secondary")],
                 vec![Vec2::ZERO, Vec2::new(200.0, 0.0)],

@@ -59,7 +59,8 @@ mod tests {
     fn pocket_scene() -> Overpass {
         let at = |x: f32, y: f32| Vec2::splat(MAP_SIZE.x / 2.0) + Vec2::new(x, y);
         let footway = &[("highway", "footway"), ("surface", "paved")];
-        Overpass::new(City::Tula)
+        // окно — города: дверь принимает город, и фикстура обязана стоять в его окне
+        Overpass::new(city_bounds(City::Tula))
             .area(
                 &[("landuse", "residential")],
                 vec![

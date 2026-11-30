@@ -1,4 +1,4 @@
-use super::super::fixtures::{CENTER, CITY, HALF};
+use super::super::fixtures::{CENTER, HALF, window};
 use super::*;
 use crate::map::osm::fixture::{Overpass, building, fence, rect, residential_half, square, street};
 use crate::map::osm::model::{SidewalkSide, sidewalk_band, signed_ring_area};
@@ -596,7 +596,7 @@ fn a_fence_pocket_at_a_lot_end_leaves_no_asphalt_sliver() {
 
 #[test]
 fn a_parking_lot_is_its_own_layer_and_a_parking_house_stays_a_building() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(&[("amenity", "parking")], square(CENTER, HALF))
         // парковочный дом — здание: `building` проверяется раньше
         .area(
@@ -622,7 +622,7 @@ fn a_parking_lot_is_its_own_layer_and_a_parking_house_stays_a_building() {
 /// прочая небольшая — двор, что бы ни стояло в `parking`.
 #[test]
 fn a_street_side_lot_is_kerbside_and_a_small_lot_is_a_yard() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(
             &[("amenity", "parking"), ("parking", "street_side")],
             rect(CENTER, CENTER + Vec2::new(40.0, 4.0)),
@@ -644,7 +644,7 @@ fn a_street_side_lot_is_kerbside_and_a_small_lot_is_a_yard() {
 
 #[test]
 fn an_underground_car_park_is_not_asphalt_over_the_lawn() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         // подземный паркинг нарисован своим контуром под сквером, без `building`
         .area(
             &[("amenity", "parking"), ("parking", "underground")],

@@ -1,5 +1,5 @@
 use super::super::attach_entrances;
-use super::super::fixtures::{CENTER, CITY, right_angles, skewed_house};
+use super::super::fixtures::{CENTER, right_angles, skewed_house, window};
 use super::*;
 use crate::map::osm::MapData;
 use crate::map::osm::fixture::{Overpass, building, square};
@@ -10,7 +10,7 @@ use bevy::math::Vec2;
 #[test]
 fn a_skewed_small_house_is_squared_into_a_rectangle() {
     let ring = skewed_house(CENTER);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .node(&[("entrance", "main")], ring[1])
         .area(&[("building", "house")], ring.clone())
         .parse();
@@ -46,7 +46,7 @@ fn a_skewed_small_house_is_squared_into_a_rectangle() {
 #[test]
 fn an_entrance_a_hair_off_its_vertex_moves_with_the_squared_house() {
     let ring = skewed_house(CENTER);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .node(&[("entrance", "main")], ring[1] + Vec2::splat(0.002))
         .area(&[("building", "house")], ring.clone())
         .parse();
@@ -88,7 +88,7 @@ fn only_a_lone_skewed_small_house_is_squared() {
         .iter()
         .map(|p| (*p - (CENTER + Vec2::new(0.0, -60.0))) * 2.0 + CENTER + Vec2::new(0.0, -60.0))
         .collect::<Vec<_>>();
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(&[("building", "house")], exact.clone())
         .area(&[("building", "house")], lone.clone())
         .area(&[("building", "house")], terraced.clone())
@@ -135,7 +135,7 @@ fn a_house_sharing_a_vertex_with_a_parking_lot_stays_put_but_one_on_a_block_is_s
     };
     let by_lot = skewed_house(CENTER + Vec2::new(60.0, 0.0));
     let by_block = skewed_house(CENTER + Vec2::new(-60.0, 0.0));
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(&[("building", "house")], by_lot.clone())
         .area(&[("building", "house")], by_block.clone())
         .area(&[("amenity", "parking")], corner(&by_lot))
@@ -189,7 +189,7 @@ fn a_skewed_ell_house_is_squared_into_an_ell() {
             hexagon_at + Vec2::from_angle(index as f32 * std::f32::consts::TAU / 6.0) * 5.0
         })
         .collect::<Vec<_>>();
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .node(&[("entrance", "main")], ell[2])
         .area(&[("building", "house")], ell.clone())
         .area(&[("building", "house")], straight.clone())
@@ -256,7 +256,7 @@ fn a_steeply_skewed_house_and_a_large_house_are_squared() {
     ];
     let large = around(&large_ring, (610.0, 3519.0), CENTER + Vec2::new(80.0, 0.0));
     let untagged = around(&large_ring, (610.0, 3519.0), CENTER + Vec2::new(-80.0, 0.0));
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(&[("building", "house")], steep.clone())
         .area(&[("building", "house")], large.clone())
         .area(&[("building", "yes")], untagged.clone())

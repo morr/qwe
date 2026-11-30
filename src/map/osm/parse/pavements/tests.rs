@@ -1,4 +1,4 @@
-use super::super::fixtures::{CENTER, CITY};
+use super::super::fixtures::{CENTER, window};
 use super::*;
 use crate::map::osm::fixture::{Overpass, rect, street};
 use crate::map::osm::model::Pavement;
@@ -10,7 +10,7 @@ use bevy::math::Vec2;
 #[test]
 fn a_footway_is_paved_by_its_tag_its_kind_or_the_greenery_around() {
     let path = |y: f32| vec![CENTER + Vec2::new(-80.0, y), CENTER + Vec2::new(80.0, y)];
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(
             &[("leisure", "park")],
             rect(
@@ -63,7 +63,7 @@ fn a_footway_is_paved_by_its_tag_its_kind_or_the_greenery_around() {
 #[test]
 fn a_footway_on_a_lawn_between_paved_paths_is_paved() {
     let at = |x: f32, y: f32| CENTER + Vec2::new(x, y);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(
             &[("landuse", "grass")],
             rect(at(-100.0, -100.0), at(100.0, 100.0)),

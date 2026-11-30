@@ -1,4 +1,4 @@
-use super::fixtures::{CENTER, CITY, HALF, WOOD_HALF, corners, fixture};
+use super::fixtures::{CENTER, HALF, WOOD_HALF, corners, fixture, window};
 use super::*;
 use crate::map::osm::fixture::{Overpass, closed, rect, square};
 use crate::map::osm::model::{
@@ -12,7 +12,7 @@ fn parses_linear_waterways_and_keeps_riverbank_an_area() {
     let (sw, se, ne, nw) = corners(HALF);
     // русло, ручей с шириной из тегов, канава, замкнутый riverbank (площадь),
     // плотина (не линия) и ручей под улицей в трубе
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(&[("waterway", "river")], vec![sw, ne])
         .way(&[("waterway", "stream"), ("width", "3,5")], vec![se, nw])
         .way(&[("waterway", "ditch")], vec![sw, se])
@@ -55,7 +55,7 @@ fn implausible_waterway_width_falls_back_to_the_class_default() {
     let (sw, se, ne, nw) = corners(HALF);
     // `width=200` на ручье — это пойма или опечатка; лента такой ширины, раз
     // водотоки блокируют навмеш, отрезала бы полгорода
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(&[("waterway", "stream"), ("width", "200")], vec![sw, ne])
         .way(&[("waterway", "canal"), ("width", "0.1")], vec![se, nw])
         .parse();
@@ -73,7 +73,7 @@ fn buildings_standing_in_water_are_dropped() {
     // южном берегу и заходит в воду только верхней парой углов
     let north_east = CENTER + Vec2::new(HALF, 0.0);
     let south_east = CENTER + Vec2::new(HALF, -HALF);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(&[("natural", "water")], square(CENTER, WOOD_HALF))
         .area(
             &[("building", "yes")],
@@ -100,7 +100,7 @@ fn buildings_standing_in_water_are_dropped() {
 #[test]
 fn landuse_blocks_are_their_own_layer_and_never_win_over_green() {
     let (sw, _, ne, _) = corners(HALF);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(&[("landuse", "residential")], square(CENTER, HALF))
         .area(&[("landuse", "garages")], square(CENTER, HALF / 2.0))
         .relation(
@@ -131,7 +131,7 @@ fn landuse_blocks_are_their_own_layer_and_never_win_over_green() {
 /// иглы: светлый шов «V» поверх газона обочины (Тула, сквер у Сойфера, N8).
 #[test]
 fn a_needle_in_an_area_ring_is_collapsed() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(
             &[("landuse", "grass")],
             vec![
@@ -160,7 +160,7 @@ fn a_needle_in_an_area_ring_is_collapsed() {
 /// самый объект, и коробка под кругом была бы им обоим сразу.
 #[test]
 fn a_man_made_cylinder_arrives_instead_of_a_box() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         // нода: размера в данных нет, берётся типовой для рода
         .node(&[("man_made", "chimney")], CENTER)
         // нода с тегом высоты — тег важнее типового
@@ -210,7 +210,7 @@ fn a_man_made_cylinder_arrives_instead_of_a_box() {
 /// сверить размер не с чем, и типовой радиус рода честнее круга в гектар.
 #[test]
 fn a_node_cylinder_takes_its_radius_from_the_diameter_tag() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .node(&[("man_made", "water_tower"), ("diameter", "12")], CENTER)
         .node(&[("man_made", "water_tower"), ("width", "12 m")], CENTER)
         // габарит площадки, записанный в `diameter`, — мимо диапазона
@@ -233,7 +233,7 @@ fn a_node_cylinder_takes_its_radius_from_the_diameter_tag() {
 #[test]
 fn only_an_overground_pipeline_reaches_the_map() {
     let (sw, se, ne, nw) = corners(HALF);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(
             &[
                 ("man_made", "pipeline"),
@@ -271,7 +271,7 @@ fn only_an_overground_pipeline_reaches_the_map() {
 /// спортивной площадкой на нём остаётся парком: поле приезжает своим way.
 #[test]
 fn a_leisure_ground_becomes_a_pitch_of_its_own_kind() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(
             &[("leisure", "pitch"), ("sport", "soccer")],
             square(CENTER, HALF),
@@ -313,7 +313,7 @@ fn a_leisure_ground_becomes_a_pitch_of_its_own_kind() {
 #[test]
 fn a_barrier_becomes_a_fence_but_the_city_wall_stays_a_wall() {
     let (sw, _, ne, _) = corners(HALF);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(&[("barrier", "fence")], vec![sw, ne])
         .way(&[("barrier", "wall")], vec![sw, ne])
         .way(&[("barrier", "retaining_wall")], vec![sw, ne])
@@ -354,7 +354,7 @@ fn a_barrier_becomes_a_fence_but_the_city_wall_stays_a_wall() {
 #[test]
 fn road_nodes_carry_their_kind() {
     let at = |dx: f32| CENTER + Vec2::new(dx, 0.0);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .node(
             &[("highway", "crossing"), ("crossing", "traffic_signals")],
             at(0.0),
@@ -407,7 +407,7 @@ fn road_nodes_carry_their_kind() {
 #[test]
 fn road_areas_are_read_by_the_class_of_their_road() {
     let (sw, se, ..) = corners(HALF);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(&[("area:highway", "service")], square(CENTER, 5.0))
         .area(&[("area:highway", "footway")], square(CENTER, 4.0))
         .area(
@@ -437,7 +437,7 @@ fn road_areas_are_read_by_the_class_of_their_road() {
 /// стать и оградой, и кварталом — с `return` там Тула теряла площади.
 #[test]
 fn a_fenced_block_becomes_both_a_fence_and_a_quarter() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(
             &[("barrier", "fence"), ("landuse", "residential")],
             square(CENTER, HALF),
@@ -455,7 +455,7 @@ fn a_fenced_block_becomes_both_a_fence_and_a_quarter() {
 #[test]
 fn a_fenced_path_becomes_both_an_alley_and_a_fence() {
     let (sw, se, ..) = corners(HALF);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(
             &[("highway", "footway"), ("barrier", "fence")],
             vec![sw, se],
@@ -472,7 +472,7 @@ fn a_fenced_path_becomes_both_an_alley_and_a_fence() {
 #[test]
 fn entrances_attach_to_the_building_whose_outline_they_sit_on() {
     let (sw, se, ne, nw) = corners(HALF);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .node(&[("entrance", "main")], sw)
         .node(&[("entrance", "staircase")], se)
         .node(&[("entrance", "no")], ne)
@@ -503,7 +503,7 @@ fn entrances_attach_to_the_building_whose_outline_they_sit_on() {
 #[test]
 fn entrances_at_the_same_point_collapse_into_one() {
     let (sw, ..) = corners(HALF);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .node(&[("entrance", "main")], sw)
         .node(&[("entrance", "yes")], sw)
         .area(&[("building", "yes")], square(CENTER, HALF))

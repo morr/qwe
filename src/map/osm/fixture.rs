@@ -23,10 +23,8 @@ use super::model::{
     AreaKind, BuildingUse, FenceKind, FenceLine, Highway, MapData, PolyArea, RailKind, RailLine,
     RoadClass, RoadLine, SidewalkSide, WallLine, WaterKind, WaterLine,
 };
-use super::overpass::GeoBounds;
+use super::overpass::{GeoBounds, LatLon};
 use super::parse::ParseKnobs;
-use super::query::city_bounds;
-use crate::city::City;
 use crate::map::roads::network::sections;
 
 pub fn rect(min: Vec2, max: Vec2) -> Vec<Vec2> {
@@ -48,23 +46,47 @@ pub fn closed(mut ring: Vec<Vec2>) -> Vec<Vec2> {
     ring
 }
 
+/// Окно тестовой карты, м: фикстурным сценам хватает любого окна, и все они
+/// умещаются в квадрате вокруг его центра ([`CENTER`]).
+pub const WINDOW: Vec2 = Vec2::new(4000.0, 4000.0);
+
+/// Центр окна тестовой карты: сцены собираются вокруг него, и в тех же метрах
+/// пишутся проверки — фикстуре незачем говорить в градусах.
+pub const CENTER: Vec2 = Vec2::new(WINDOW.x / 2.0, WINDOW.y / 2.0);
+
+/// Окно фикстур в гео-координатах: [`WINDOW`] метров вокруг экватора и
+/// нулевого меридиана, 111 320 м на градус. Каким городом задаёт своё окно
+/// игра (`query::city_bounds`), фикстуре безразлично — разбору нужно только
+/// окно ([`Overpass::new`]).
+pub fn window() -> GeoBounds {
+    GeoBounds::around(LatLon { lat: 0.0, lon: 0.0 }, WINDOW, 111_320.0)
+}
+
 /// Ответ Overpass, собранный из сцены в метрах карты.
 ///
 /// Точки задаются в том же пространстве, в котором тест потом проверяет
-/// результат (`MAP_SIZE / 2.0` — центр карты), и переводятся в гео-координаты
-/// на выходе — [`GeoBounds::unproject`]. Идентификаторы элементов раздаются
-/// по порядку: разбору они безразличны, но в настоящей выгрузке они есть.
+/// результат, и переводятся в гео-координаты на выходе —
+/// [`GeoBounds::unproject`]. Идентификаторы элементов раздаются по порядку:
+/// разбору они безразличны, но в настоящей выгрузке они есть.
 pub struct Overpass {
     bounds: GeoBounds,
     elements: Vec<Value>,
 }
 
 impl Overpass {
-    pub fn new(city: City) -> Self {
+    /// Ответ в окне `bounds`: каким городом и какой картой оно задано, здесь
+    /// не знают — фикстуре хватает тестового ([`window`]).
+    pub fn new(bounds: GeoBounds) -> Self {
         Self {
-            bounds: city_bounds(city),
+            bounds,
             elements: vec![],
         }
+    }
+
+    /// Окно ответа — то, что элементный цикл берёт вторым аргументом
+    /// (`read_elements(response, bounds)`).
+    pub fn bounds(&self) -> &GeoBounds {
+        &self.bounds
     }
 
     /// Линия: дорога, путь, водоток, ряд деревьев.

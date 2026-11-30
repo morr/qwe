@@ -1,4 +1,4 @@
-use super::super::fixtures::{CENTER, CITY, inferred_street, paved_footway, tags};
+use super::super::fixtures::{CENTER, inferred_street, paved_footway, tags, window};
 use super::super::tags::{tagged_sidewalks, untagged_sidewalks};
 use super::super::verges;
 use super::*;
@@ -74,7 +74,7 @@ fn an_untagged_street_takes_its_sidewalks_from_the_blocks_around() {
     const HOUSE: &[(&str, &str)] = &[("building", "house")];
     const SLAB: &[(&str, &str)] = &[("building", "apartments"), ("height", "27")];
     // частный сектор у y = 0, микрорайон у y = 1000, пустырь у y = -1000
-    let scene = Overpass::new(CITY)
+    let scene = Overpass::new(window())
         .way(&[("highway", "residential")], street(0.0))
         .way(&[("highway", "tertiary")], street(20.0))
         .way(

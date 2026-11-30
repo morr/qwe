@@ -243,7 +243,7 @@ fn deserialize_from(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::map::osm::fixture::{Overpass, square};
+    use crate::map::osm::fixture::{Overpass, square, window};
     use bevy::math::Vec2;
 
     fn stamp() -> JsonStamp {
@@ -254,7 +254,7 @@ mod tests {
     }
 
     fn scene() -> Overpass {
-        Overpass::new(City::Tula)
+        Overpass::new(window())
             .area(
                 &[("building", "yes")],
                 square(Vec2::new(500.0, 500.0), 30.0),
@@ -281,7 +281,7 @@ mod tests {
     fn a_roadless_snapshot_is_corrupt_not_a_map() {
         let knobs = ParseKnobs::DEFAULT;
         // сцена без улиц — то, что разбор делает из пустого ответа зеркала
-        let roadless = Overpass::new(City::Tula)
+        let roadless = Overpass::new(window())
             .area(
                 &[("building", "yes")],
                 square(Vec2::new(500.0, 500.0), 30.0),

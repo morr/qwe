@@ -1,4 +1,4 @@
-use super::super::fixtures::{CITY, HALF, corners, inferred_street, paved_footway};
+use super::super::fixtures::{HALF, corners, inferred_street, paved_footway, window};
 use super::super::verges;
 use super::*;
 use crate::map::osm::fixture::{Overpass, street};
@@ -172,7 +172,7 @@ fn a_two_way_street_reaches_a_farther_footway_than_a_half() {
 fn a_mapped_sidewalk_beside_an_untagged_street_replaces_its_band() {
     let (sw, se, ..) = corners(HALF);
     let offset = Vec2::new(0.0, 11.0);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(&[("highway", "primary"), ("lanes", "4")], vec![sw, se])
         .way(
             &[("highway", "footway"), ("footway", "sidewalk")],

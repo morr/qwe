@@ -1,4 +1,4 @@
-use super::fixtures::{CITY, HALF, corners, tags};
+use super::fixtures::{HALF, corners, tags, window};
 use super::*;
 use crate::map::osm::fixture::Overpass;
 use crate::map::osm::model::{Highway, LaneTurn};
@@ -32,7 +32,7 @@ fn arches_are_recognised_by_tunnel_and_covered_but_not_by_a_real_tunnel() {
 #[test]
 fn one_way_becomes_a_street_a_tramway_and_a_watercourse_at_once() {
     let (sw, se, ..) = corners(HALF);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(
             &[
                 ("highway", "secondary"),
@@ -61,7 +61,7 @@ fn one_way_becomes_a_street_a_tramway_and_a_watercourse_at_once() {
 #[test]
 fn a_culvert_hides_the_stream_and_leaves_the_street_above_it() {
     let (sw, se, ..) = corners(HALF);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(
             &[
                 ("highway", "residential"),
@@ -76,7 +76,7 @@ fn a_culvert_hides_the_stream_and_leaves_the_street_above_it() {
     assert!(map.water_lines[0].tunnel, "а ручей в ней — под землёй");
 
     // труба, которая И правда под землёй, помечена явно — тогда улицы нет
-    let deep = Overpass::new(CITY)
+    let deep = Overpass::new(window())
         .way(
             &[
                 ("highway", "residential"),
@@ -98,7 +98,7 @@ fn a_culvert_hides_the_stream_and_leaves_the_street_above_it() {
 fn an_underground_road_never_reaches_the_map() {
     let (sw, se, ..) = corners(HALF);
     let surface = |tags: &[(&str, &str)]| {
-        Overpass::new(CITY)
+        Overpass::new(window())
             .way(tags, vec![sw, se])
             .parse()
             .roads
@@ -124,7 +124,12 @@ fn an_underground_road_never_reaches_the_map() {
 #[test]
 fn a_bridge_and_an_arch_outrank_the_underground_rule() {
     let (sw, se, ..) = corners(HALF);
-    let road = |tags: &[(&str, &str)]| Overpass::new(CITY).way(tags, vec![sw, se]).parse().roads;
+    let road = |tags: &[(&str, &str)]| {
+        Overpass::new(window())
+            .way(tags, vec![sw, se])
+            .parse()
+            .roads
+    };
 
     // арка обоих начертаний, вместе с `layer=-1` — проезд под домом
     for arch in [
@@ -162,7 +167,7 @@ fn oneway_roundabout_and_lanes_reach_the_road() {
             .into_iter()
             .chain(extra.iter().copied())
             .collect();
-        Overpass::new(CITY)
+        Overpass::new(window())
             .way(&tags, vec![sw, se])
             .parse()
             .roads
@@ -280,7 +285,7 @@ fn turn_lanes_follow_the_flow() {
 #[test]
 fn a_link_road_reaches_the_map() {
     let (sw, se, ..) = corners(HALF);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .way(
             &[
                 ("highway", "primary_link"),
@@ -305,7 +310,7 @@ fn oneway_backward_reverses_the_way() {
             .into_iter()
             .chain(extra.iter().copied())
             .collect();
-        Overpass::new(CITY)
+        Overpass::new(window())
             .way(&tags, vec![sw, se])
             .parse()
             .roads

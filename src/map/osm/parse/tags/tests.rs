@@ -1,4 +1,4 @@
-use super::super::fixtures::{CENTER, CITY, HALF, corners, tags};
+use super::super::fixtures::{CENTER, HALF, corners, tags, window};
 use super::*;
 use crate::map::osm::fixture::{Overpass, closed, square};
 use crate::map::osm::model::{
@@ -37,7 +37,7 @@ fn measures_parse_with_units_commas_and_feet() {
 fn a_path_takes_its_width_from_the_tag_or_its_kind() {
     let (sw, se, ..) = corners(HALF);
     let width = |pairs: &[(&str, &str)]| {
-        Overpass::new(CITY)
+        Overpass::new(window())
             .way(pairs, vec![sw, se])
             .parse()
             .roads
@@ -173,7 +173,7 @@ fn a_shop_on_a_tall_block_is_measured_in_dwelling_storeys() {
 #[test]
 fn a_shop_on_a_tall_block_is_not_a_big_box_either() {
     let block = |levels: &str| {
-        Overpass::new(CITY)
+        Overpass::new(window())
             .area(
                 &[
                     ("building", "retail"),
@@ -208,7 +208,7 @@ fn a_shop_on_a_tall_block_is_not_a_big_box_either() {
 fn four_storeys_of_mall_are_not_a_two_level_box() {
     // 42 × 42 м — 1781 м² «Империи», пятно крупноформата с запасом над 1200
     let mall = |levels: &str| {
-        Overpass::new(CITY)
+        Overpass::new(window())
             .area(
                 &[
                     ("building", "yes"),
@@ -235,7 +235,7 @@ fn four_storeys_of_mall_are_not_a_two_level_box() {
 
     // этажей не разметили — ответ прежний, по потолку высоты («Верный»,
     // ТЦ «Перспектива»: пятно есть, тегов высоты нет вовсе)
-    let untagged = Overpass::new(CITY)
+    let untagged = Overpass::new(window())
         .area(
             &[("building", "retail"), ("shop", "supermarket")],
             square(CENTER, 21.1),
@@ -265,7 +265,7 @@ fn an_empty_ring_is_not_a_big_box_and_does_not_panic() {
 #[test]
 fn parsed_areas_carry_building_height_only() {
     let (sw, se, ne, _) = corners(HALF);
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(
             &[("building", "yes"), ("building:levels", "9")],
             square(CENTER, HALF),
@@ -295,7 +295,7 @@ fn parsed_areas_carry_building_height_only() {
 /// Кремлёвские постройки — те же здания, но своего вида: их красят иначе.
 #[test]
 fn kremlin_buildings_classified_by_historic_tag() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(
             &[("building", "yes"), ("historic", "citywalls")],
             square(CENTER, HALF),
@@ -311,7 +311,7 @@ fn kremlin_buildings_classified_by_historic_tag() {
 /// на ней стоит.
 #[test]
 fn building_use_comes_from_the_building_tag_or_amenity_outside_the_vocabulary() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(&[("building", "house")], square(CENTER, HALF))
         .area(&[("building", "apartments")], square(CENTER, HALF))
         .area(&[("building", "garages")], square(CENTER, HALF))
@@ -390,7 +390,7 @@ fn building_use_comes_from_the_building_tag_or_amenity_outside_the_vocabulary() 
 /// том же контуре его уже не перебивает — уточнять белому списку нечего.
 #[test]
 fn a_shop_building_is_read_from_the_shop_tag_too() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(&[("building", "retail")], square(CENTER, HALF))
         .area(&[("building", "supermarket")], square(CENTER, HALF))
         // `building=shop` — то же самое здание-магазин, что и `retail`
@@ -458,7 +458,7 @@ fn a_shop_building_is_read_from_the_shop_tag_too() {
 /// `building=wall` — ограда, и кремлём не становится.
 #[test]
 fn a_fortress_is_told_by_its_wall_and_its_defensive_towers() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(
             &[("building", "wall"), ("height", "12.7")],
             square(CENTER, HALF),
@@ -501,7 +501,7 @@ fn a_fortress_is_told_by_its_wall_and_its_defensive_towers() {
 /// незнакомое имя — пусто, а у воды цветов не бывает и с тегом.
 #[test]
 fn tagged_colours_reach_the_building() {
-    let map = Overpass::new(CITY)
+    let map = Overpass::new(window())
         .area(
             &[
                 ("building", "church"),
