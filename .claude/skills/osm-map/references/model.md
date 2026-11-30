@@ -290,7 +290,7 @@ A plot boundary: `points` + `FenceKind: Fence | Wall | Hedge`, from
 `parse/tags.rs::fence_kind` (`barrier=fence` → `Fence`, `wall|retaining_wall` → `Wall`,
 `hedge` → `Hedge`). `MapData::fences`, drawn by `map/fences.rs`
 (`references/layers.md`, **Fences**). **It blocks the navmesh, with gaps**:
-`FenceLine::band` is the physical `FENCE_BAND_WIDTH` 0.3 m, and `footprint::fence_gaps`
+`footprint::fence_band` is the physical `FENCE_BAND_WIDTH` 0.3 m, and `footprint::fence_gaps`
 opens it where a road passes through — including a **loose end dropped a few metres
 short of it and aimed at it**, the very gap the drawn network closes with a stitch, so
 the stitched asphalt never runs through an uncut fence; `gates` holds the **default

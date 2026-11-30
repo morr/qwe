@@ -12,7 +12,10 @@ use i_overlay::float::single::SingleFloatOverlay;
 use super::seams::{SeamPoints, chunk_outline, node_world, quantized, seam_points};
 use super::stitch::{components_of, stitch_chunks};
 use super::{BuildKey, ChunkComponents, PolymeshBuild, PolymeshInput, chunk_cell, chunk_grid};
-use crate::map::footprint::{CurbCoverage, JOIN_EPSILON, fence_gaps};
+use crate::map::footprint::{
+    CurbCoverage, JOIN_EPSILON, channel_band, curb_bands, deck_band, fence_band, fence_gaps,
+    passage_band, wall_band,
+};
 use crate::map::geometry::miter_offsets;
 use crate::map::merge_close_points;
 use crate::map::osm::model::{signed_ring_area, water_line_caps};
@@ -258,7 +261,7 @@ fn blocker_shapes(input: &PolymeshInput, coverage: &CurbCoverage<'_>) -> Vec<Vec
     }
     // трубы полосы не имеют — над культвертом земля (как в заливке сетки)
     for line in &input.water_lines {
-        if let Some(band) = line.channel_band() {
+        if let Some(band) = channel_band(line) {
             // торцы — те же, что у сеточной капсулы: свободный конец круглый,
             // у входа в трубу срезан (`water_line_caps`)
             let [start, end] = water_line_caps(line, &input.water_lines);
@@ -269,7 +272,7 @@ fn blocker_shapes(input: &PolymeshInput, coverage: &CurbCoverage<'_>) -> Vec<Vec
         }
     }
     for wall in &input.walls {
-        let band = wall.band();
+        let band = wall_band(wall);
         // оба торца круглые — у сеточной капсулы (`set_polyline`) исключений нет
         let line = extended_ends(&band.line, band.width / 2.0);
         if let Some(ring) = ribbon_outline(&line, band.width) {
@@ -285,7 +288,7 @@ fn blocker_shapes(input: &PolymeshInput, coverage: &CurbCoverage<'_>) -> Vec<Vec
     let mut fences: Vec<Vec<Vec<[f32; 2]>>> = Vec::new();
     let mut openings: Vec<Vec<[f32; 2]>> = Vec::new();
     for (fence, gaps) in input.fences.iter().zip(&gaps) {
-        let band = fence.band();
+        let band = fence_band(fence);
         if let Some(ring) = ribbon_outline(&band.line, band.width) {
             fences.push(vec![oriented(ring)]);
         }
@@ -303,7 +306,7 @@ fn blocker_shapes(input: &PolymeshInput, coverage: &CurbCoverage<'_>) -> Vec<Vec
         blockers.extend(difference_of_shapes(&fences, &openings));
     }
     // бордюры мостов — те же две полосы, что рисует рендер
-    // (`RoadLine::curb_bands`, общие с заливкой сетки).
+    // (`footprint::curb_bands`, общие с заливкой сетки).
     //
     // Блокирует не всякая полоса. OSM режет один физический мост на несколько
     // ways (проезжая часть и тротуар — параллельные ленты), и бордюр на
@@ -348,7 +351,7 @@ fn blocker_shapes(input: &PolymeshInput, coverage: &CurbCoverage<'_>) -> Vec<Vec
         .collect();
     for (index, road) in bridges.iter().enumerate() {
         let mut sides: Vec<Vec<[f32; 2]>> = Vec::with_capacity(2);
-        for band in road.curb_bands() {
+        for band in curb_bands(road) {
             if let Some(ring) = ribbon_outline(&band.line, band.width) {
                 sides.push(oriented(ring));
             }
@@ -400,17 +403,17 @@ fn carve_contours(input: &PolymeshInput, coverage: &CurbCoverage<'_>) -> Vec<Vec
     let mut carves: Vec<Vec<[f32; 2]>> = Vec::new();
     for road in bridges {
         // настил — ровно проезжая часть, как её рисует рендер
-        // (`RoadLine::deck_band`). Сеточное `+curb − tile·√2` сюда не
+        // (`footprint::deck_band`). Сеточное `+curb − tile·√2` сюда не
         // переносится: обе поправки компенсируют блуждание центров тайлов, а
         // полная ширина вместе с бордюром съела бы половину полосы, которая
         // обязана остаться барьером.
-        let band = road.deck_band();
+        let band = deck_band(road);
         if let Some(ring) = ribbon_outline(&band.line, band.width) {
             push_contour(&mut carves, ring);
         }
     }
     for road in input.roads.iter().filter(|road| road.passage) {
-        let band = road.passage_band();
+        let band = passage_band(road);
         let line = extended_ends(&band.line, band.width / 2.0);
         if let Some(ring) = ribbon_outline(&line, band.width) {
             push_contour(&mut carves, ring);

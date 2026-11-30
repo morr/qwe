@@ -55,7 +55,7 @@ fn a_way_ending_just_short_of_a_bridge_still_joins_it() {
 #[test]
 fn curb_bands_sit_on_both_deck_edges() {
     let road = fixture::bridge(vec![Vec2::new(0.0, 0.0), Vec2::new(100.0, 0.0)], 8.0);
-    let [left, right] = road.curb_bands();
+    let [left, right] = curb_bands(&road);
     let offset = (road.width + road.curb_width()) / 2.0;
     assert_eq!(left.width, road.curb_width());
     assert_eq!(left.line[0].y, -offset);

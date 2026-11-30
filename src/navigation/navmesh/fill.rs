@@ -12,8 +12,8 @@ use bevy::prelude::*;
 use super::Navmesh;
 use crate::grid::{grid_size, navtile_size};
 use crate::map::footprint::{
-    FENCE_BAND_WIDTH, FENCE_GATE_WIDTH, FenceGapCache, FenceIndex, JOIN_EPSILON,
-    distance_to_polyline,
+    FENCE_BAND_WIDTH, FENCE_GATE_WIDTH, FenceGapCache, FenceIndex, JOIN_EPSILON, channel_band,
+    curb_bands, deck_band, distance_to_polyline, fence_band, passage_band, wall_band,
 };
 use crate::map::grid::Grid;
 use crate::map::osm::model::{MapData, closest_on_segment, distance_to_segment, water_line_caps};
@@ -25,7 +25,7 @@ impl Navmesh {
     /// прорезаются последними — их смысл именно в том, чтобы пробить только что
     /// заблокированный дом.
     ///
-    /// Бордюры мостов ([`RoadLine::curb_bands`]) непроходимы: с моста не сходят
+    /// Бордюры мостов ([`curb_bands`]) непроходимы: с моста не сходят
     /// вбок через перила. Поверх воды это ничего не меняет (вода уже
     /// заблокирована), а на сухопутных пролётах — подходах и эстакадах —
     /// именно бордюр и мешает срезать путь через край настила. Торцы моста
@@ -84,7 +84,7 @@ impl Navmesh {
         }
         for line in &map.water_lines {
             // трубы полосы не имеют — над кульвертом земля
-            let Some(band) = line.channel_band() else {
+            let Some(band) = channel_band(line) else {
                 continue;
             };
             // торец у входа в трубу срезан, а не скруглён: за порталом вода
@@ -110,7 +110,7 @@ impl Navmesh {
         let mut curb_tiles: HashMap<usize, CurbTile> = HashMap::new();
         for (index, road) in coverage.bridges().iter().enumerate() {
             let id = index as u32 + 1;
-            for band in road.curb_bands() {
+            for band in curb_bands(road) {
                 self.visit_polyline(&band.line, band.width, &mut |grid, x, y| {
                     if let Some(index) = grid.index(x, y) {
                         let owners = &mut curb_tiles.entry(index).or_default().owners;
@@ -182,7 +182,7 @@ impl Navmesh {
             // Урезание ровно на этот заход оставляет цепочку бордюра целой при
             // любом угле, а связность настила держит его собственная цепочка по
             // осевой — так же, как у тонких рек в set_polyline.
-            let band = road.deck_band();
+            let band = deck_band(road);
             let deck = (band.width + road.curb_width() - self.tile_size * SQRT_2).max(0.0);
             self.set_polyline(&band.line, deck, true);
         }
@@ -241,7 +241,7 @@ impl Navmesh {
             self.set_area(area, false);
         }
         for wall in &map.walls {
-            let band = wall.band();
+            let band = wall_band(wall);
             self.set_polyline(&band.line, band.width, false);
         }
     }
@@ -250,7 +250,7 @@ impl Navmesh {
     /// чтобы пробить только что залитый квартал.
     pub(super) fn carve_passages(&mut self, map: &MapData) {
         for road in map.roads.iter().filter(|road| road.passage) {
-            let band = road.passage_band();
+            let band = passage_band(road);
             self.set_polyline(&band.line, band.width, true);
         }
     }
@@ -284,7 +284,7 @@ impl Navmesh {
         let margin = self.tile_size * SQRT_2;
         let mut blocked: Vec<usize> = Vec::new();
         for (fence, gaps) in map.fences.iter().zip(gaps) {
-            let band = fence.band();
+            let band = fence_band(fence);
             let tile_size = self.tile_size;
             self.visit_polyline(&band.line, band.width, &mut |grid, x, y| {
                 let center = (Vec2::new(x as f32, y as f32) + 0.5) * tile_size;
@@ -367,7 +367,7 @@ impl Navmesh {
     pub(super) fn passage_tiles(&mut self, map: &MapData) -> Vec<usize> {
         let mut tiles: Vec<usize> = Vec::new();
         for road in map.roads.iter().filter(|road| road.passage) {
-            let band = road.passage_band();
+            let band = passage_band(road);
             self.visit_polyline(&band.line, band.width, &mut |grid, x, y| {
                 if let Some(index) = grid.index(x, y) {
                     tiles.push(index);

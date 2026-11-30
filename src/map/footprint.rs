@@ -91,70 +91,69 @@ fn boxes_may_join(first: (Vec2, Vec2), second: (Vec2, Vec2)) -> bool {
 /// (тонкая косая полоса из одного контура рассыпалась бы в шахматку).
 /// Что полоса значит на земле — блокирует или прорезает — решает потребитель
 /// порядком заливки, самой полосе роль не нужна.
+///
+/// Полосы строят свободные функции, а не методы на типах модели: типы — её,
+/// и метод, приписанный чужому типу из другого модуля, держится только пока
+/// они в одном крейте.
 pub struct Band {
     pub line: Vec<Vec2>,
     pub width: f32,
 }
 
-impl RoadLine {
-    /// Настил моста — ровно проезжая часть, как её рисует рендер. Сеточная
-    /// поправка на блуждание тайловых центров (`− tile·√2`) сюда не входит:
-    /// она — свойство растеризации, не футпринта.
-    pub fn deck_band(&self) -> Band {
-        Band {
-            line: self.points.clone(),
-            width: self.width,
-        }
-    }
-
-    /// Две бордюрные полосы моста: осевая каждой — кромка настила плюс
-    /// полбордюра (`miter_offsets`, общие с рендером), ширина — бордюр.
-    /// Осмысленно только для `bridge`-дорог; обе заливки фильтруют по флагу
-    /// до вызова.
-    pub fn curb_bands(&self) -> [Band; 2] {
-        let curb = self.curb_width();
-        let offsets = miter_offsets(&self.points, false, (self.width + curb) / 2.0);
-        [-1.0f32, 1.0].map(|side| Band {
-            line: self
-                .points
-                .iter()
-                .zip(&offsets)
-                .map(|(&point, &offset)| point + side * offset)
-                .collect(),
-            width: curb,
-        })
-    }
-
-    /// Прорезь арки: осевая прохода с шириной, капнутой
-    /// [`PASSAGE_MAX_WIDTH`] — way обычно `service` (5 м), а сама арка у́же,
-    /// и некапнутый коридор съедал бы фасад с обеих сторон.
-    pub fn passage_band(&self) -> Band {
-        Band {
-            line: self.points.clone(),
-            width: self.width.min(PASSAGE_MAX_WIDTH),
-        }
+/// Настил моста — ровно проезжая часть, как её рисует рендер. Сеточная
+/// поправка на блуждание тайловых центров (`− tile·√2`) сюда не входит:
+/// она — свойство растеризации, не футпринта.
+pub fn deck_band(road: &RoadLine) -> Band {
+    Band {
+        line: road.points.clone(),
+        width: road.width,
     }
 }
 
-impl WaterLine {
-    /// Русло как полоса; `None` — труба: не рисуется и не блокирует, над
-    /// кульвертом земля. Капы торцов (плоский срез у портала трубы —
-    /// `water_line_caps`) остаются у потребителей: это правило пары линий, а
-    /// не одной.
-    pub fn channel_band(&self) -> Option<Band> {
-        (!self.tunnel).then(|| Band {
-            line: self.points.clone(),
-            width: self.width,
-        })
+/// Две бордюрные полосы моста: осевая каждой — кромка настила плюс
+/// полбордюра (`miter_offsets`, общие с рендером), ширина — бордюр
+/// ([`RoadLine::curb_width`]). Осмысленно только для `bridge`-дорог; обе
+/// заливки фильтруют по флагу до вызова.
+pub fn curb_bands(road: &RoadLine) -> [Band; 2] {
+    let curb = road.curb_width();
+    let offsets = miter_offsets(&road.points, false, (road.width + curb) / 2.0);
+    [-1.0f32, 1.0].map(|side| Band {
+        line: road
+            .points
+            .iter()
+            .zip(&offsets)
+            .map(|(&point, &offset)| point + side * offset)
+            .collect(),
+        width: curb,
+    })
+}
+
+/// Прорезь арки: осевая прохода с шириной, капнутой
+/// [`PASSAGE_MAX_WIDTH`] — way обычно `service` (5 м), а сама арка у́же,
+/// и некапнутый коридор съедал бы фасад с обеих сторон.
+pub fn passage_band(road: &RoadLine) -> Band {
+    Band {
+        line: road.points.clone(),
+        width: road.width.min(PASSAGE_MAX_WIDTH),
     }
 }
 
-impl WallLine {
-    pub fn band(&self) -> Band {
-        Band {
-            line: self.points.clone(),
-            width: self.width,
-        }
+/// Русло как полоса; `None` — труба: не рисуется и не блокирует, над
+/// кульвертом земля. Капы торцов (плоский срез у портала трубы —
+/// `water_line_caps`) остаются у потребителей: это правило пары линий, а
+/// не одной.
+pub fn channel_band(line: &WaterLine) -> Option<Band> {
+    (!line.tunnel).then(|| Band {
+        line: line.points.clone(),
+        width: line.width,
+    })
+}
+
+/// Стена как полоса её толщины.
+pub fn wall_band(wall: &WallLine) -> Band {
+    Band {
+        line: wall.points.clone(),
+        width: wall.width,
     }
 }
 
@@ -166,12 +165,12 @@ impl WallLine {
 /// который потом раздувается на радиус агента.
 pub const FENCE_BAND_WIDTH: f32 = 0.3;
 
-impl FenceLine {
-    pub fn band(&self) -> Band {
-        Band {
-            line: self.points.clone(),
-            width: FENCE_BAND_WIDTH,
-        }
+/// Ограда как полоса физической толщины — [`FENCE_BAND_WIDTH`], не ширины
+/// отрисовки.
+pub fn fence_band(fence: &FenceLine) -> Band {
+    Band {
+        line: fence.points.clone(),
+        width: FENCE_BAND_WIDTH,
     }
 }
 

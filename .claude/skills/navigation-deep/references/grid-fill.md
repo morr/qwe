@@ -152,7 +152,7 @@ fences and prints the audit numbers.
 ## Bridge curbs are impassable
 
 **Bridge curbs are impassable** — the same two bands the renderer draws
-(`RoadLine::curb_bands` in `map/footprint.rs`: edge centerlines from `miter_offsets` +
+(`footprint::curb_bands(road)` in `map/footprint.rs`: edge centerlines from `miter_offsets` +
 curb width, one construction for the grid fill, the mesh build and the renderer, so
 the blocked strip matches the drawn one by construction). Over water
 this changes nothing (water already blocks); on dry spans — approaches, overpasses —
