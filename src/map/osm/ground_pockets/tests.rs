@@ -1,10 +1,14 @@
-use super::super::fixtures::CENTER;
-use super::super::pockets;
+use super as pockets;
 use crate::map::osm::fixture::{building, rect, street};
 use crate::map::osm::model::{
     AreaKind, LotKind, MapData, Pavement, PolyArea, RoadLine, SidewalkSide, sidewalk_band,
 };
+use crate::settings::MAP_SIZE;
 use bevy::math::Vec2;
+
+/// Центр карты (`MAP_SIZE / 2.0`): сцены собираются вокруг него, и в тех же
+/// метрах пишутся проверки — фикстуре незачем говорить в градусах.
+const CENTER: Vec2 = Vec2::new(MAP_SIZE.x / 2.0, MAP_SIZE.y / 2.0);
 
 /// Сцена кармана: квартал, чей северо-западный угол срезан диагональю, и две
 /// дорожки по его краям — вдоль верхнего и вдоль левого, сходящиеся над

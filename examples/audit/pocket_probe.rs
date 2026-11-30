@@ -13,7 +13,7 @@ use bevy::prelude::Vec2;
 use qwe::city::City;
 use qwe::map::osm::model::{AreaKind, distance_to_area};
 
-/// Длина куска полосы покрытия в звеньях оси (`parse/pockets.rs`, приватно) —
+/// Длина куска полосы покрытия в звеньях оси (`osm/ground_pockets.rs`, приватно) —
 /// дублируется здесь, чтобы рисунок показал те же торцы кусков.
 const RUN: usize = 16;
 

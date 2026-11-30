@@ -58,10 +58,11 @@ a map built by hand in a test carries the defaults.
   differs). **That order is their interface.** The numbered list of ten steps (0–9), each
   with its "why here", lives on `finish_parse`'s doc comment; a pass's own doc comment
   only points at its step number.
-- **The ground pockets are not one of the ten steps.** `pockets::fill_ground_pockets`
-  reads the drawing — the corner fans the renderer lays (`corner_paving_contours`) — so it
-  runs **after** `finish_parse`, from `osm/assemble.rs`, the door to the map as the game
-  sees it, with its own `osm parse:` line. It used to stand between the lot pull and the
+- **The ground pockets are not one of the ten steps.** `osm/ground_pockets.rs::fill_ground_pockets`
+  reads the drawing — the corner fans the renderer lays (`corner_paving_contours`) — so the
+  module stands outside `parse/` and the sowing runs **after** `finish_parse`, from
+  `osm/assemble.rs`, the door to the map as the game
+  sees it, with its own `osm parse:` line. The sowing used to stand between the lot pull and the
   doors; the price of the move is that planting no longer sees the green the pockets grow
   (detail and the measurement — `parse-geometry.md`, **Ground pockets sown with grass**).
 - **Two doors over one parse, and which one a caller takes is a rule.** `parse(json, …)`
@@ -75,7 +76,7 @@ a map built by hand in a test carries the defaults.
   cuts its windows out of one, and the diagnostic tests read a file) are the parse
   followed by the pockets, under the same Raw OSM rule as every other pass. A test that
   needs pockets on a scene of its own sows them by name — that is what
-  `parse/pockets/tests.rs` does; one that needs them on a real city loads it through the
+  `osm/ground_pockets/tests.rs` does; one that needs them on a real city loads it through the
   assemble door (`roads/tests/support.rs`). The rule is pinned on one scene spoken in OSM
   tags (`assemble.rs`'s own test, `the_assembled_map_is_the_parse_and_the_pockets`): the
   same JSON gives no pocket through `parse`, one through `assemble` and the same map
@@ -93,7 +94,8 @@ a map built by hand in a test carries the defaults.
   **ten fields or more** stays on `&mut MapData` — its footprint is the map itself
   (`sections::apply`, `compose_trees`, `square_skewed_houses` and
   `pull_houses_off_sidewalks` — ten and eleven fields through `vertex_uses`/`Obstacles` —
-  `pull_areas_to_roads`, `pockets::fill_ground_pockets`).
+  `pull_areas_to_roads`; the ground pockets are not a pass of this list at all — their
+  sowing stands outside the parse, `osm/ground_pockets.rs`).
 - **The surroundings measure is an explicit input.** `finish_parse` builds
   `cars::surroundings::Surroundings` once, over the buildings left after the drowned pass, and
   hands it to `infer_sidewalks(&mut roads, &Surroundings)` — no lazy `OnceCell`, no reader

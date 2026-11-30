@@ -1,13 +1,17 @@
 //! **Карманы земли** (ground pockets) между кварталом и дорожками — травой
 //! двора.
 //!
+//! Это модуль игры, а не разбора: засев читает мощение углов, как его кладёт
+//! отрисовка, поэтому стоит снаружи `parse` и зовётся дверью (`assemble`)
+//! после разбора — разбор отдаёт карту без карманов.
+//!
 //! Квартал (`landuse`) в OSM не всегда доходит до дорожек вокруг: у поворота
 //! тротуара к переходу, между диагональной дорожкой и дорожкой вдоль улицы,
 //! за концом обочины ([`RoadLine::verges`]) остаётся треугольник, куда не
 //! ложится ничего, — и он светится голой землёй, обрамлённый плиткой и
 //! двором с трёх сторон (Тула, витрина 02: квартал 164045103 не доходит до
 //! дорожки десяти метров; Орёл, 03: полоса у квартала 141157692 и клин у
-//! обочины). Сдвиг вершин ([`super::pull_areas_to_roads`]) такой клин не
+//! обочины). Сдвиг вершин (`parse::pull_areas_to_roads`) такой клин не
 //! закрывает: у треугольника между двумя дорожками вершины, которую надо
 //! сдвинуть, нет вовсе — угол клина стоит на перекрёстке дорожек.
 //!
@@ -71,8 +75,8 @@ use i_overlay::mesh::float::outline::offset::OutlineOffset;
 use i_overlay::mesh::float::stroke::offset::StrokeOffset;
 use i_overlay::mesh::float::style::{LineCap, LineJoin, OutlineStyle, StrokeStyle};
 
-use super::LANDUSE_OVERLAP;
-use super::verges::{Cover, verge_rings};
+use super::parse::LANDUSE_OVERLAP;
+use super::parse::verges::{Cover, verge_rings};
 use crate::map::grid::Grid;
 use crate::map::osm::model::{
     AreaKind, BuildingUse, MapData, PolyArea, RoadClass, RoadLine, closest_on_segment,
@@ -214,9 +218,9 @@ struct Pocket {
 /// (сквер Сойфера, N8b), и спрашивать прежнюю — значит оставить полосу.
 ///
 /// Плитки друг от друга не зависят и считаются по потокам, как стоянки
-/// (`lots::pave_lots`); порядок результата — порядок плиток, так что он не
-/// зависит от числа потоков.
-pub(crate) fn fill_ground_pockets(map: &mut MapData) -> usize {
+/// (`parse::lots::pave_lots`); порядок результата — порядок плиток, так что он
+/// не зависит от числа потоков.
+pub(super) fn fill_ground_pockets(map: &mut MapData) -> usize {
     let scene = Scene::of(map);
     let tiles = tiles_of(&map.roads);
     let pockets: Vec<Pocket> = in_parallel(&tiles, |&tile| scene.pockets(tile))
@@ -300,11 +304,11 @@ fn merge_into_green(map: &mut MapData, green: Green, pocket: &[Vec2]) -> bool {
     let Some(outer) = shape.first() else {
         return false;
     };
-    area.outer = super::collapse_slivers(&ring_of(outer));
+    area.outer = super::parse::collapse_slivers(&ring_of(outer));
     area.holes = shape
         .iter()
         .skip(1)
-        .map(|hole| super::collapse_slivers(&ring_of(hole)))
+        .map(|hole| super::parse::collapse_slivers(&ring_of(hole)))
         .collect();
     area.holes.retain(|hole| hole.len() >= 3);
     true

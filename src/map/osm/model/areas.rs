@@ -35,8 +35,8 @@ pub enum AreaLayer {
     Sand,
     /// Кварталы `landuse` — [`MapData::landuse`].
     Landuse,
-    /// Карманы земли — [`MapData::pockets`]; сеются доводочным проходом
-    /// (`parse/pockets.rs`), рисуются слоями кварталов и газона.
+    /// Карманы земли — [`MapData::pockets`]; сеются после разбора
+    /// (`osm/ground_pockets.rs`), рисуются слоями кварталов и газона.
     Pocket,
     /// Стоянки — [`MapData::parking`].
     Parking,
@@ -321,8 +321,8 @@ mod tests {
     }
 
     /// Карманы не участвуют в снимке контуров, и это решение перечня, а не
-    /// дрейф: снимок берётся до доводочных проходов, когда карманов ещё нет
-    /// (`parse/pockets.rs`).
+    /// дрейф: снимок берётся в конце элементного цикла разбора, а карманы
+    /// сеются после разбора (`osm/ground_pockets.rs`).
     #[test]
     fn pockets_are_not_in_the_contours_snapshot() {
         assert!(!AreaLayer::Pocket.desc().contours);

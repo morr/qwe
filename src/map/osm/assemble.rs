@@ -2,7 +2,7 @@
 //! вне разбора — карманы земли.
 //!
 //! Разбор (`parse`) от рисунка улиц не зависит, засев карманов
-//! (`parse::pockets`) читает его — мощение углов, как его кладёт
+//! (`ground_pockets`) читает его — мощение углов, как его кладёт
 //! отрисовка. Это две двери, а не одна: разбор отдаёт карту без карманов, и
 //! тот, кому нужна карта целиком, идёт сюда и не помнит о втором шаге.
 //! Фикстуры разбора (`fixture.rs`) — исключение: им нужны сами правила
@@ -13,6 +13,7 @@
 //! неё окна).
 
 use crate::city::City;
+use crate::map::osm::ground_pockets;
 use crate::map::osm::model::MapData;
 use crate::map::osm::overpass::OverpassResponse;
 use crate::map::osm::parse::{self, ParseKnobs};
@@ -32,7 +33,7 @@ pub fn assemble_response(response: &OverpassResponse, city: City, knobs: ParseKn
     let mut map = parse::parse_response(response, city, knobs);
     if !knobs.raw.skips_passes() {
         let started = std::time::Instant::now();
-        let sown = parse::pockets::fill_ground_pockets(&mut map);
+        let sown = ground_pockets::fill_ground_pockets(&mut map);
         eprintln!(
             "osm parse: {sown} ground pockets by the roads sown with grass in {:?}",
             started.elapsed()
@@ -50,7 +51,7 @@ mod tests {
     use crate::settings::MAP_SIZE;
     use bevy::math::Vec2;
 
-    /// Сцена кармана — та же, что `parse/pockets/tests.rs::pocket_scene`, но
+    /// Сцена кармана — та же, что `ground_pockets/tests.rs::pocket_scene`, но
     /// выговоренная тегами OSM: квартал со срезанным северо-западным углом и
     /// две мощёные дорожки над срезом, сходящиеся в углу.
     fn pocket_scene() -> Overpass {

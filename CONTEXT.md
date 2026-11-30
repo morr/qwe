@@ -499,7 +499,7 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
   half its thickness — then it is a lane mapped on the road and stays. **The pass reports
   the two events apart** (`PavedLots { grown, trimmed }`). Lots are paved **across
   threads**. Detail — `parse-geometry.md`.
-- **Ground pocket** (`parse/pockets.rs::fill_ground_pockets`, `MapData::pockets`) — a
+- **Ground pocket** (`osm/ground_pockets.rs::fill_ground_pockets`, `MapData::pockets`) — a
   scrap of bare ground **enclosed** by what is drawn that no tag describes: a **hole of
   the union** of the covers — the road bands and verges, the areas, **and the drawn
   corner fans** (`map/roads.rs::corner_paving_contours`, so a junction mouth's coverage

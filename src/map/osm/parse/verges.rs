@@ -64,15 +64,15 @@ const CELL: f32 = 64.0;
 
 /// Кусок покрытия: контуры `i_overlay` и их общий габарит — то, что кладётся
 /// в сетку по габариту и достаётся из неё окном. Так ищут куски и покрытие
-/// карманов (`pockets.rs`), и вырез обочин из кварталов.
-pub(super) struct Cover {
-    pub(super) contours: Vec<Contour>,
-    pub(super) low: Vec2,
-    pub(super) high: Vec2,
+/// карманов (`osm/ground_pockets.rs`), и вырез обочин из кварталов.
+pub(in crate::map::osm) struct Cover {
+    pub(in crate::map::osm) contours: Vec<Contour>,
+    pub(in crate::map::osm) low: Vec2,
+    pub(in crate::map::osm) high: Vec2,
 }
 
 impl Cover {
-    pub(super) fn of(contours: Vec<Contour>) -> Self {
+    pub(in crate::map::osm) fn of(contours: Vec<Contour>) -> Self {
         let (low, high) = contours.iter().map(contour_bounds).fold(
             (Vec2::INFINITY, Vec2::NEG_INFINITY),
             |(low, high), (from, to)| (low.min(from), high.max(to)),
@@ -85,7 +85,7 @@ impl Cover {
     }
 
     /// Задевает ли габарит куска окно `low..high` (края включительно).
-    pub(super) fn overlaps(&self, low: Vec2, high: Vec2) -> bool {
+    pub(in crate::map::osm) fn overlaps(&self, low: Vec2, high: Vec2) -> bool {
         self.low.cmple(high).all() && self.high.cmpge(low).all()
     }
 }
@@ -406,9 +406,12 @@ fn footway_probes(
 /// Полосы обочин дороги — от оси до кромки плюс `reach(обочина по месту)`,
 /// кусками по [`VERGE_RUN`] точек. Та же постройка, что у рисунка
 /// (`roads/verges.rs::push_verges`), только по сырым точкам. Её берут покрытие
-/// карманов (`pockets.rs`, обочина во всю ширину) и вырез из кварталов
-/// (плитка обочины, [`cut_reach`]).
-pub(super) fn verge_rings(road: &RoadLine, reach: impl Fn(f32) -> f32) -> Vec<Vec<Vec2>> {
+/// карманов (`osm/ground_pockets.rs`, обочина во всю ширину) и вырез из
+/// кварталов (плитка обочины, [`cut_reach`]).
+pub(in crate::map::osm) fn verge_rings(
+    road: &RoadLine,
+    reach: impl Fn(f32) -> f32,
+) -> Vec<Vec<Vec2>> {
     let half = road.width / 2.0;
     let raw = arclengths(&road.points).1;
     let mut rings = Vec::new();

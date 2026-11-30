@@ -342,7 +342,7 @@ pub fn mesh_surfaces(
         };
         builder.push_polygon(&area.outer, &area.holes, color.to_linear());
     }
-    // карманы земли (`parse/pockets.rs`) — теми же слоями: у поля карманов
+    // карманы земли (`osm/ground_pockets.rs`) — теми же слоями: у поля карманов
     // свои виды, луг (`Grass`) и двор (`Residential`, вид соседнего квартала);
     // луг уходит в газон ниже, двор — сюда
     for area in AreaLayer::Pocket

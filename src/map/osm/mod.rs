@@ -1,6 +1,7 @@
 //! Карта из OpenStreetMap: модель, Overpass-выгрузка, парсинг в `MapData`,
-//! досочинение входов и посадка деревьев по разобранной карте — и дверь в
-//! готовую карту (`assemble`): разбор плюс карманы земли.
+//! досочинение входов и посадка деревьев по разобранной карте — и карта,
+//! какой её видит игра: разбор плюс карманы земли (`ground_pockets`), через
+//! дверь `assemble`.
 
 pub mod assemble;
 pub mod buildings;
@@ -9,6 +10,7 @@ pub mod crop;
 pub mod download;
 pub mod entrances;
 pub mod fixture;
+mod ground_pockets;
 pub mod model;
 pub mod overpass;
 pub mod parse;

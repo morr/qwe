@@ -468,7 +468,7 @@ struct Link {
 /// заводится **под** полотно, м.
 /// Лента рисуется по сглаженной оси (`roads::centerline`), а зазор меряется по
 /// сырым точкам OSM — без запаса на повороте осталась бы щель в сантиметр.
-const LANDUSE_OVERLAP: f32 = 0.5;
+pub(super) const LANDUSE_OVERLAP: f32 = 0.5;
 
 fn project_points(points: &[LatLon], bounds: &GeoBounds) -> Vec<Vec2> {
     points
@@ -518,8 +518,6 @@ mod house_pull;
 // (`roads/fixtures.rs`), чтобы тесты не отстали от парсинга
 pub(crate) mod lots;
 mod pavements;
-// `pub(crate)`: карманы сеет дверь `osm/assemble.rs` после разбора
-pub(crate) mod pockets;
 mod rails;
 mod relations;
 mod sidewalks;
@@ -527,7 +525,9 @@ mod squaring;
 mod tags;
 #[cfg(test)]
 mod tests;
-mod verges;
+// `pub(super)`: покрытие карманов земли (`osm/ground_pockets.rs`) берёт
+// полосы обочин — вопрос к разобранной карте, не шаг разбора
+pub(super) mod verges;
 mod ways;
 
 // Приватный реэкспорт: снаружи модуль виден тем же набором имён, что и до

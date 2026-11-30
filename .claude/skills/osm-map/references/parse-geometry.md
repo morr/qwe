@@ -2,10 +2,11 @@
 
 The geometry half of the parse: the way readings (`parse/ways.rs`) and the passes that move or cut way
 geometry (`parse/tags.rs::path_width`, `parse/rails.rs`, `parse/verges.rs`,
-`parse/pavements.rs`, `parse/block_pull.rs`, `parse/lots.rs`,
-`parse/pockets.rs`). The seam they hang on — `ParseKnobs`, `read_elements`/`finish_parse`,
-the pass order, how a parse is tested — is `parse-seam.md`; the building readings and
-passes are `parse-buildings.md`.
+`parse/pavements.rs`, `parse/block_pull.rs`, `parse/lots.rs`). The seam they hang on —
+`ParseKnobs`, `read_elements`/`finish_parse`, the pass order, how a parse is tested — is
+`parse-seam.md`; the building readings and passes are `parse-buildings.md`. The ground
+pockets (`osm/ground_pockets.rs`) are not among these passes — the module stands outside the
+parse, in the game — but their mechanism is still described here, at the end.
 
 ## Reading
 
@@ -393,7 +394,7 @@ passes are `parse-buildings.md`.
     effect is purely what is drawn. **After the squaring** (step 4) it must stay, though:
     `vertex_uses` counts a parking outline among the layers a house may share a vertex
     with, so a pulled edge would change which houses get squared.
-- **Ground pockets sown with grass** (`parse/pockets.rs::fill_ground_pockets`, into
+- **Ground pockets sown with grass** (`osm/ground_pockets.rs::fill_ground_pockets`, into
   `MapData::pockets`) — not a step of `finish_parse`: it runs after the whole parse, from
   `osm/assemble.rs`, the door to the map as the game sees it (`parse-seam.md`, **Two doors
   over one parse**), with its own `osm parse:` line and timing. It
@@ -513,7 +514,7 @@ passes are `parse-buildings.md`.
     a hole counts only when it lies wholly in the window (then every cover touching it is
     in the window) and its bbox centre lies in the tile (one tile owns it). Covers poking
     past the window (padded by `POCKET_CLIP_PAD` 1 m, so the clip frame sits outside the
-    acceptance border) are clipped to it — Sutherland–Hodgman, `pockets.rs::clipped_to_rect`:
+    acceptance border) are clipped to it — Sutherland–Hodgman, `ground_pockets.rs::clipped_to_rect`:
     a curved road's bbox is several times its geometry, and unclipped every window paid for
     the whole run of every road its bbox touched (Paris: union input −37 %, the tile pass
     1.22 → 0.49 s, journal entry 36; the integer grid of `i_overlay` is derived from the
