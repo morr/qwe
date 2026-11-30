@@ -37,8 +37,8 @@ pub mod rings;
 pub mod sections;
 mod streets;
 
+use bevy::math::Vec2;
 use bevy::platform::collections::HashMap;
-use bevy::prelude::*;
 
 pub(in crate::map::roads) use self::streets::{MAX_BEND, arm_direction};
 pub use self::streets::{RoadNetwork, Street, StreetWay};
@@ -532,7 +532,10 @@ mod tests {
     use crate::map::osm::fixture::{building, street};
 
     fn stitched(roads: Vec<RoadLine>) -> Stitches {
-        stitched_map(MapData { roads, ..default() })
+        stitched_map(MapData {
+            roads,
+            ..Default::default()
+        })
     }
 
     fn stitched_map(map: MapData) -> Stitches {
@@ -643,7 +646,7 @@ mod tests {
         let drive = street(vec![Vec2::new(0.0, 40.0), Vec2::new(0.0, 13.4)], 5.0);
         let map = MapData {
             roads: vec![avenue, drive],
-            ..default()
+            ..Default::default()
         };
         let drawn: Vec<&RoadLine> = map.roads.iter().collect();
         let nodes = RoadNodes::new(&map.roads);
@@ -700,7 +703,7 @@ mod tests {
         let map = MapData {
             roads: vec![avenue, drive],
             buildings: vec![shed],
-            ..default()
+            ..Default::default()
         };
         assert_eq!(stitched_map(map).count, 0);
     }

@@ -21,8 +21,8 @@
 use std::borrow::Cow;
 use std::f32::consts::TAU;
 
+use bevy::math::Vec2;
 use bevy::platform::collections::HashMap;
-use bevy::prelude::*;
 
 use super::{RoadNodes, node_key};
 use crate::map::osm::model::polyline_length;

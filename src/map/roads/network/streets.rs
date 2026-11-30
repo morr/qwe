@@ -22,8 +22,8 @@
 //! кладётся и по ним. Половины слияния (`roads/merges.rs`) в продолжения не
 //! попадают: у такого торца есть двойник в том же узле.
 
+use bevy::math::Vec2;
 use bevy::platform::collections::HashMap;
-use bevy::prelude::*;
 
 use super::node_key;
 use crate::map::osm::{Highway, RoadLine};

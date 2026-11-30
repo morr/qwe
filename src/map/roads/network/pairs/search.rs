@@ -5,7 +5,7 @@
 
 use bevy::platform::collections::HashSet;
 
-use bevy::prelude::*;
+use bevy::math::Vec2;
 
 use super::{
     Median, PAIR_MAX_GAP, PAIR_MIN, PAIR_OVERLAP, PAVED_MIN_GAP, PairRun, Pairs, TRAM_BED_MAX_GAP,

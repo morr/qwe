@@ -65,7 +65,7 @@
 use std::borrow::Cow;
 
 use super::RoadNodes;
-use bevy::prelude::*;
+use bevy::math::Vec2;
 
 use crate::map::along::{arclengths, nearest_on_path, place_on_path, simplify, tip_of};
 use crate::map::osm::RoadLine;

@@ -1,7 +1,7 @@
 //! Деревья модели: сырьё посадки (ряды и ноды), собранный набор [`TreeSet`],
 //! раскладка аллей и то, из чего `MapData::compose_trees` его собирает.
 
-use bevy::prelude::*;
+use bevy::math::Vec2;
 use serde::{Deserialize, Serialize};
 
 /// Аллея из OSM (`natural=tree_row`): осевая полилиния и то, что данные знают о

@@ -16,7 +16,7 @@
 //! (`tests/navigation.rs`) собирают библиотеку без `cfg(test)` и иначе его не
 //! видят. В рантайме им никто не пользуется.
 
-use bevy::prelude::*;
+use bevy::math::Vec2;
 use serde_json::{Value, json};
 
 use super::model::{

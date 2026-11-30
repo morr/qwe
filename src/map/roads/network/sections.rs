@@ -26,7 +26,7 @@
 
 use std::time::Duration;
 
-use bevy::prelude::*;
+use bevy::math::Vec2;
 
 use super::streets::RoadNetwork;
 use crate::map::along::{arclengths, place_on_path};
@@ -374,7 +374,7 @@ fn cut_spikes(members: &[usize], roads: &[RoadLine], lanes: &mut [Option<u8>]) -
 
 #[cfg(test)]
 mod tests {
-    use bevy::prelude::*;
+    use bevy::math::Vec2;
 
     use super::*;
     use crate::map::osm::fixture::street;

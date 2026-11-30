@@ -1,7 +1,8 @@
 //! Площадные субъекты карты (зоны, здания, храмы) и линейные сооружения вне
 //! дорог: рельсы, стены, ограды, промышленные цилиндры, трубопроводы, водотоки.
 
-use bevy::prelude::*;
+use bevy::color::Srgba;
+use bevy::math::Vec2;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

@@ -1,3 +1,5 @@
+use bevy::math::Vec2;
+
 use super::roads::{BRIDGE_CURB_RANGE, CASING_RANGE};
 use super::*;
 
@@ -274,7 +276,7 @@ fn a_value_off_the_scale_is_clamped_on_the_read() {
     let shape = RoadShape {
         lane_width: 9.0,
         curve_tolerance: -1.0,
-        ..default()
+        ..Default::default()
     };
     assert_eq!(shape.lane_width(), LANE_WIDTH_MAX);
     assert_eq!(shape.curve_tolerance(), CURVE_TOLERANCE_MIN);

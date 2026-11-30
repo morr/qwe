@@ -7,7 +7,6 @@
 //! контуров); здесь остаются сам ресурс `MapData` и общие типы. Все имена
 //! субъектов реэкспортируются ниже — наружу путь `osm::model::X` неизменен.
 
-use bevy::prelude::*;
 use serde::{Deserialize, Serialize};
 
 mod areas;

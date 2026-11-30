@@ -6,8 +6,6 @@
 //! поля. Новый вид площадной фичи — поле в `MapData` и строка в перечне
 //! ([`AreaLayer::ALL`]).
 
-use bevy::prelude::*;
-
 use super::{MapData, PolyArea};
 
 /// Вид площадного слоя — одно из полей `Vec<PolyArea>` в [`MapData`]. Вектор
@@ -311,6 +309,8 @@ fn pitch_label(kind: super::AreaKind) -> String {
 
 #[cfg(test)]
 mod tests {
+    use bevy::math::Vec2;
+
     use super::*;
 
     /// По одной различимой зоне (свой `osm_id`) в каждом поле: дескриптор вида

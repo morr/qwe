@@ -3,7 +3,7 @@
 //! ([`RoadShape`]), закон плитки обочины ([`paved_verge`]) и узловое сырьё
 //! этапов узла — [`RoadNode`] и [`RoadArea`].
 
-use bevy::prelude::*;
+use bevy::math::Vec2;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
