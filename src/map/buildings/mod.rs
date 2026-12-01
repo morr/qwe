@@ -54,11 +54,10 @@ use crate::prefs::retuned;
 use crate::settings::ROOF_CLUTTER_MAX_ZOOM;
 use qwe_osm::buildings::{HouseFootprint, height_mix, height_of, height_or_default};
 use qwe_osm::meshing::MeshBuilder;
-// Косина 2.5D, коридор длины тени и тон грани по свету — правила крейта над
-// его же светилом; дома читают их с прежнего пути, `crate::map::buildings::…`.
+// Косина 2.5D и тон грани по свету — правила крейта над его же светилом;
+// дома читают их с прежнего пути, `crate::map::buildings::…`.
 use qwe_osm::lean;
 pub use qwe_osm::lean::Lean;
-pub(crate) use qwe_osm::shadow::clamped_length;
 pub(crate) use qwe_osm::sun::shade_by_light;
 use qwe_osm::{PolyArea, RoadLine};
 
@@ -148,8 +147,9 @@ impl BuildingHeightMode {
     }
 
     /// Рисуются ли в этом режиме длинные тени. Спрашивают двое — слой зданий
-    /// и цилиндры промзоны (`map/industry.rs`), которые рисуются как дома, —
-    /// и список режимов обязан быть один на обоих.
+    /// и цилиндры промзоны (`qwe_osm::layers::industry` через адаптер
+    /// `map/industry.rs`), которые рисуются как дома, — и список режимов
+    /// обязан быть один на обоих.
     pub(crate) fn casts_shadows(self) -> bool {
         matches!(
             self,
@@ -158,7 +158,7 @@ impl BuildingHeightMode {
     }
 
     /// Поднимается ли в этом режиме крыша над контуром (2.5D). Спрашивают
-    /// порядок отрисовки, расчёт арок и сам подъём ([`drawn_lift`]) —
+    /// порядок отрисовки, расчёт арок и сам подъём ([`lean::drawn_lift`]) —
     /// в плоских режимах всего этого не строится.
     pub fn lifts(self) -> bool {
         matches!(self, Self::Extrusion | Self::ExtrusionShadowsTint)
@@ -728,23 +728,7 @@ pub fn lift_of(building: &PolyArea) -> Vec2 {
 /// его, и высота считается без второго перебора рёбер. `None` — пятна нет,
 /// высота выводится как раньше, лениво.
 pub(super) fn lift_of_footprint(building: &PolyArea, fp: Option<HouseFootprint>) -> Vec2 {
-    drawn_lift(height_of(building, fp), BuildingHeightMode::Extrusion)
-}
-
-/// Подъём верха над контуром для объекта высотой `height`: тот же масштаб и
-/// та же обрезка, что у крыш — правило крейта, [`lean::drawn_lift`], — и ноль
-/// в режимах без экструзии.
-///
-/// Отдельно от [`lift_of`], потому что кренится не только дом: тем же
-/// правилом встают цилиндры промзоны (`map/industry.rs`), у которых нет ни
-/// контура, ни `BuildingUse`. Обрезка там и есть главное: без неё
-/// шестидесятиметровая заводская труба ложилась на карту
-/// восьмидесятиметровой трубой.
-pub(crate) fn drawn_lift(height: f32, mode: BuildingHeightMode) -> Vec2 {
-    if !mode.lifts() {
-        return Vec2::ZERO;
-    }
-    lean::drawn_lift(height)
+    lean::drawn_lift(height_of(building, fp))
 }
 
 #[cfg(test)]

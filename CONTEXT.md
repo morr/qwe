@@ -780,7 +780,8 @@ a reader without one touches nothing), the cache files, the assembled map's door
   reintroduce one**. The ruts **fade out in a junction gap**. Wear rides the **lane
   frame**: every carriageway gets one, whatever `RoadStyle.markings` says; the amplitude
   is its own knob. Detail — `roads-bridges-wear.md` (**Asphalt wear**).
-- **Industry** (`map/industry.rs`) — what gives an industrial belt away from the air:
+- **Industry** (drawn by `qwe_osm::layers::industry`, placed in the world by the game's
+  adapter `map/industry.rs`) — what gives an industrial belt away from the air:
   **round spots and their shadows** (`MapData::structures`, cylinders — shadow as a
   **sweep**, the visible wall the **near** half, the top with a darker rim) and the
   overhead **pipelines** (`MapData::pipes`) — **only an explicitly above-ground pipeline

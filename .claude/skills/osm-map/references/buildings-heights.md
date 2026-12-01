@@ -223,12 +223,12 @@ terms in `CONTEXT.md`.
     `lift_of` is the one door to that vector **for a building** — the extrusion
     layer, the arch patch in the shadows and anything that wants to put a marker on the
     *drawn* building rather than its real outline all go through it. It is a thin wrapper
-    over **`drawn_lift(height, mode)`**, and that over the crate's **`qwe_osm::lean::drawn_lift(height)`**,
-    the height-only core, which exists because the lean is not the house's alone: the
-    industry cylinders (`map/industry.rs`) have
+    over the crate's **`qwe_osm::lean::drawn_lift(height)`**, the height-only core, which
+    is the crate's because the lean is not the house's alone: the
+    industry cylinders (`qwe_osm::layers::industry`) have
     neither an outline nor a `BuildingUse` and take the same scale and the same
-    `EXTRUDE_RANGE` clamp through it; the game's wrapper only adds the mode's gate (zero
-    in the flat modes). Known limits: units y-sort against
+    `EXTRUDE_RANGE` clamp through it (the game hands that layer the mode's two answers
+    instead of a gate here). Known limits: units y-sort against
     flat z=5 and can draw over a tall roof they are "behind"; kremlin wall polylines
     (z 5.1) draw over nearby lifted roofs.
     - **`Lean` is a per-building value** (it lives in the crate, `qwe_osm::lean`), not a global function: direction,

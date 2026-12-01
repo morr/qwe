@@ -322,7 +322,8 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
 
 ## Industry, standing stock, fences
 
-- **Industry** (`map/industry.rs`) — the industrial belt, added in `QUERY_VERSION` **11**.
+- **Industry** (drawn in `crates/qwe_osm/src/layers/industry.rs`; `map/industry.rs` is the game's
+  adapter — the toggle, the height mode's answers, names, z and materials) — the industrial belt, added in `QUERY_VERSION` **11**.
   Five layers from two sources (`Structure` and `PipeLine`, see **MapData — the parsed
   model** in `SKILL.md`), rebuilt on
   `industry::rebuilds_on()` — `retuned::<SunOnMap>.or_else(retuned::<BuildingHeightMode>)
@@ -340,12 +341,13 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
     building layer. Off, because a city carries a dozen cylinders standing on its edges
     while a chimney's shadow runs fifty metres — at the city zoom that is a dark streak
     from nothing visible. It is read with the buildings and not with the roads because
-    a cylinder stands on the ground and leans by the very `drawn_lift` a house does.
+    a cylinder stands on the ground and leans by the very lift a house does — the crate's
+    `lean::drawn_lift`, which the game hands the layer as the mode's answer `lifts`.
   - **"Like a house" is literal, and shared in code**: the cylinder's shadow is drawn in
     exactly the three modes a house's is (`BuildingHeightMode::casts_shadows()` — the
     mode list lives there once and both layers ask it; in `Facade` and `Extrusion` a
-    2.5 m chimney is a small circle and nothing else), and its lean comes from
-    `buildings::drawn_lift`, the height-only core behind `lift_of`, so the
+    2.5 m chimney is a small circle and nothing else), and its lean is the crate's
+    `qwe_osm::lean::drawn_lift`, the height-only core behind `lift_of`, so the
     `EXTRUDE_RANGE` clamp is one for roofs and cylinders alike. Without that clamp a
     60 m chimney lay across the map as an 80 m tube.
   - **A cylinder is three layers, like a house**: `industry_shadows`
@@ -363,11 +365,12 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
     and its copy, written out by hand as two half-arcs; the buildings get theirs from
     `i_overlay`). A cylinder is solid from the ground to the top, so every height in
     between casts too; a shifted disc would leave the strip between base and shadow
-    empty, which on a 60 m chimney is 36 m of missing shadow. Its length is the
-    buildings' `SHADOW_LENGTH_RANGE` **multiplied by `sun_stretch()` at both ends**, as
+    empty, which on a 60 m chimney is 36 m of missing shadow. Its length is the corridor
+    houses and cylinders share — `qwe_osm::shadow::clamped_length`, `SHADOW_LENGTH_RANGE`
+    **multiplied by `sun_stretch()` at both ends**, as
     every calibrated length here must be: with the bare 3–45 m a 60 m chimney stopped at
     45 m at 15° while a house of the same height threw 168.
-  - **The wall is one quad per facet, each shaded on its own** (`shade_by_light`, mixes
+  - **The wall is one quad per facet, each shaded on its own** (`qwe_osm::sun::shade_by_light`, mixes
     0.26/0.26 — stronger than a flat house wall's 0.18/0.22, since the gradient has to
     span the whole visible half). That gradient *is* what makes the circle read as a
     cylinder; a single flat tone reads as a faceted prism. **Only the half turned
