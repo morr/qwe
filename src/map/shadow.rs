@@ -31,8 +31,8 @@ use i_overlay::core::overlay_rule::OverlayRule;
 use i_overlay::float::simplify::SimplifyShape;
 use i_overlay::float::single::SingleFloatOverlay;
 
-use crate::map::meshing::MeshBuilder;
 use crate::map::{SHADOW_COLOR, shadow_dir, shadow_length_scale};
+use qwe_osm::meshing::MeshBuilder;
 
 /// Насколько далеко тень объекта высоты `height` уходит от него, м.
 ///

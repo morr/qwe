@@ -24,10 +24,10 @@ use super::drawn::{Axis, Drawn};
 use super::junctions::{self, MarkingBreaks};
 use super::node_paint::ZEBRA_LENGTH;
 use super::{ROAD_COLOR, SIDEWALK_COLOR, is_carriageway};
-use crate::map::meshing::{Break, MeshBuilder};
 use qwe_osm::along::{arclengths, cut, nearest_on_path, place_on_path};
 use qwe_osm::geometry::miter_offsets;
 use qwe_osm::grid::Grid;
+use qwe_osm::meshing::{Break, MeshBuilder};
 use qwe_osm::model::{
     KerbParking, RoadShape, distance_to_area, is_row_participant, kerb_parking, parkable,
     polyline_length, ring_bounds,

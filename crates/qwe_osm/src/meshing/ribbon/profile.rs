@@ -2,10 +2,10 @@
 //! ([`GapProfile`]) и его разбор для слоя краски — [`to_break_beyond`],
 //! [`break_profile`] и [`break_distances`].
 
-use bevy::prelude::*;
+use glam::Vec2;
 
-use crate::map::meshing::{Break, RibbonBreaks};
-use qwe_osm::geometry::{arclengths, project_onto_path};
+use crate::geometry::{arclengths, project_onto_path};
+use crate::meshing::{Break, RibbonBreaks};
 
 use super::FAR_FROM_BREAKS;
 use super::geometry::{

@@ -14,7 +14,7 @@ use crate::map::buildings::fixtures::{
 use crate::map::buildings::lift_of;
 use crate::map::buildings::material::{DOOR_CODE, roof_look, wall_look};
 use crate::map::buildings::roofs::landmark_roof;
-use crate::map::meshing::unpack_material;
+use qwe_osm::meshing::unpack_material;
 use qwe_osm::{AreaKind, Colours};
 
 /// Храм — пятно с высотой, вера и форма задаются тестом.

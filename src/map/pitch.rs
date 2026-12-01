@@ -13,8 +13,8 @@
 
 use bevy::prelude::*;
 
-use crate::map::meshing::MeshBuilder;
 use qwe_osm::geometry::min_area_rect;
+use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::model::signed_ring_area;
 use qwe_osm::{AreaKind, PitchKind, PolyArea};
 

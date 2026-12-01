@@ -9,7 +9,11 @@ mod fences;
 pub mod footprint;
 mod industry;
 pub mod inspect;
-mod meshing;
+// `pub`: вершинные атрибуты и `build_mesh` (укладка буферов сборщика в `Mesh`)
+// — витринам, которые собирают свои меши сами (`car_gallery`, `wall_gallery`,
+// `roof_gallery`, `tree_gallery`, `roads`); сам сборщик — в крейте,
+// `qwe_osm::meshing`
+pub mod meshing;
 pub mod osm;
 mod parking;
 mod pitch;
@@ -58,9 +62,6 @@ pub use self::rail::measure_rails;
 pub use self::roads::measure_roads;
 pub use self::spawn::measure_surfaces;
 pub use self::tram::measure_tram;
-// `RibbonCap`/`RibbonJoin` наружу — витринам, которые кладут ленту сами
-// (`car_gallery` рисует под рядами саму проезжую часть)
-pub use self::meshing::{MeshBuilder, RibbonCap, RibbonJoin, merge_close_points};
 // карта в мире — ресурс-носитель: системы принимают `Res<WorldMap>`
 pub use self::world_map::WorldMap;
 // `ROAD_COLOR` наружу по той же причине: ряд машин витрины обязан стоять на

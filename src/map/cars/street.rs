@@ -14,7 +14,6 @@ use super::CarStyle;
 use super::body::{self, Car, CarShape};
 use super::rails;
 use super::yard;
-use crate::map::meshing::Break;
 use crate::map::osm::raw_osm::{DrawBuildout, disables};
 use crate::map::parking::{ParkingLayout, Stall};
 use crate::map::prepare::PreparedMeshes;
@@ -23,6 +22,7 @@ use crate::map::roads::pockets::{self, KerbLots, Kerbside, POCKET_WIDTH, RowBrea
 use crate::map::roads::{Axis, Drawn};
 use crate::map::roads::{is_carriageway, lane_count, paint};
 use qwe_osm::along::{arclengths, place_on_path};
+use qwe_osm::meshing::Break;
 use qwe_osm::model::{RoadShape, distance_to_segment, parkable, ring_vertex_mean};
 use qwe_osm::network::RoadNodes;
 use qwe_osm::network::sections::EDGE_WIDTH;

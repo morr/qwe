@@ -4,11 +4,11 @@
 use bevy::prelude::*;
 
 use super::{Arm, CLUSTER_CELL, EDGE_INSET, PAINT_CLEAR, Walk, ZEBRA_LENGTH, ZEBRA_SETBACK, Zebra};
-use crate::map::meshing::Break;
 use crate::map::roads::is_carriageway;
 use qwe_osm::RoadLine;
 use qwe_osm::along::arclengths;
 use qwe_osm::grid::Grid;
+use qwe_osm::meshing::Break;
 use qwe_osm::network::pairs::TRAM_BED_MAX_GAP;
 use qwe_osm::parallel::in_parallel;
 

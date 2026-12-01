@@ -31,7 +31,7 @@ use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 
 use super::node_paint::CrossingMode;
 use crate::map::WorldMap;
-use crate::map::meshing::{RibbonCap, RibbonJoin};
+use qwe_osm::meshing::{RibbonCap, RibbonJoin};
 use qwe_osm::model::{LANE_WIDTH_DEFAULT, LANE_WIDTH_MAX, LANE_WIDTH_MIN, RoadShape};
 
 /// Сколько ползунок должен простоять, чтобы форма доехала до карты, с.

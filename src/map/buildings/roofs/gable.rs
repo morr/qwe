@@ -11,9 +11,9 @@ use super::{
     ROOF_PITCH, ROOF_RISE_MAX, bounding_rect, overhang, pitched_rise, rect_area, ridge_rise,
     shape_seed, slope_tone,
 };
-use crate::map::meshing::merge_close_points;
 use qwe_osm::buildings::{BuildingClass, SHED_FOOTPRINT_MAX};
 use qwe_osm::geometry::min_area_rect;
+use qwe_osm::meshing::merge_close_points;
 use qwe_osm::model::signed_ring_area;
 use qwe_osm::{BuildingUse, PolyArea};
 

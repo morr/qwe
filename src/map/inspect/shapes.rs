@@ -8,9 +8,10 @@ use i_overlay::core::overlay_rule::OverlayRule;
 use i_overlay::float::single::SingleFloatOverlay;
 use i_overlay::mesh::float::style::LineCap;
 
+use crate::map::RoadStyle;
 use crate::map::footprint::FENCE_BAND_WIDTH;
-use crate::map::meshing::push_shape;
-use crate::map::{MeshBuilder, RoadStyle};
+use qwe_osm::meshing::MeshBuilder;
+use qwe_osm::meshing::push_shape;
 use qwe_osm::model::{MapData, PolyArea};
 use qwe_osm::shapes::{
     Contour, Shape, contour_bounds, is_ring, oriented, ring_of, shape_area, stroke,

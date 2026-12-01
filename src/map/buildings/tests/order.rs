@@ -5,6 +5,7 @@ use super::super::fixtures::{building, detail, extruded_mesh, mesh_points, rect}
 use super::super::layers::silhouette_edges;
 use super::super::*;
 use super::support::{leaning_pair, stepped_facade};
+use crate::map::meshing::build_mesh;
 use qwe_osm::{AreaKind, BuildingUse};
 
 #[test]
@@ -100,7 +101,7 @@ fn the_wall_order_puts_the_stepped_back_section_first() {
 fn the_stepped_facade_reaches_the_mesh_near_wall_last() {
     let _sun = crate::map::default_sun();
     let stepped = stepped_facade();
-    let mesh = extruded_mesh(&[stepped], &[], detail(false)).build();
+    let mesh = build_mesh(extruded_mesh(&[stepped], &[], detail(false)));
     let points = mesh_points(&mesh);
     // угол, который есть только у своей стены: (20, 0) — у ближней,
     // (40, 3) — у дальней

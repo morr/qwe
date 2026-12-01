@@ -63,9 +63,11 @@ use bevy::sprite_render::AlphaMode2d;
 use bevy::window::PrimaryWindow;
 use qwe::camera::{hovering_ui, zoom_to_cursor};
 use qwe::map::cars::{cars_mesh, drawn_axes};
-use qwe::map::{CarStyle, GROUND_COLOR, MeshBuilder, ROAD_COLOR, RibbonCap, RibbonJoin};
+use qwe::map::meshing::build_mesh;
+use qwe::map::{CarStyle, GROUND_COLOR, ROAD_COLOR};
 use qwe::ui::knob::AddKnobsExt;
 use qwe::ui::{PANEL_WIDTH_PX, UI_SCREEN_EDGE_PX_OFFSET};
+use qwe_osm::meshing::{MeshBuilder, RibbonCap, RibbonJoin};
 use qwe_osm::model::RoadShape;
 use qwe_osm::{RoadLine, TrafficSide};
 
@@ -468,7 +470,7 @@ fn rebuild_gallery(
         }
         commands.spawn((
             GalleryLayer,
-            Mesh2d(meshes.add(builder.build())),
+            Mesh2d(meshes.add(build_mesh(builder))),
             MeshMaterial2d(material),
             Transform::from_xyz(0.0, 0.0, z),
             Name::new(name),
@@ -480,7 +482,7 @@ fn rebuild_gallery(
     let centre = scene::centre(scene::cells().len());
     commands.spawn((
         GalleryLayer,
-        Mesh2d(meshes.add(stand::mesh().build())),
+        Mesh2d(meshes.add(build_mesh(stand::mesh()))),
         MeshMaterial2d(blended),
         Transform::from_translation(centre.extend(Z_CARS)).with_scale(Vec3::splat(stand::SCALE)),
         Name::new("gallery_stand"),

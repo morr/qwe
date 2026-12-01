@@ -118,6 +118,7 @@ use qwe::map::buildings::{
     BuildingPlan, BuildingZoomBucket, mesh_buildings, spawn_building_meshes,
 };
 use qwe::map::inspect::{InspectOrigin, InspectPlugin, InspectViewport};
+use qwe::map::meshing::build_mesh;
 use qwe::map::osm::assemble::assemble_response;
 use qwe::map::osm::raw_osm::RawOsmKnobs;
 use qwe::map::surface::{
@@ -129,18 +130,18 @@ use qwe::map::trees::{
     TreeStyle, TreeZoomBucket, init_crown_material, mesh_trees, resample_field, spawn_tree_meshes,
 };
 use qwe::map::{
-    BuildingHeightMode, DrawnPieces, FenceZoomBucket, GROUND_COLOR, MeshBuilder, PaintMaterial,
-    ParkingLayout, RailZoomBucket, RoadBuild, RoadPaintStyle, RoadShapeKnobs, RoadShapeOnMap,
-    RoadStyle, RoofStyle, SunOnMap, SurfaceStyle, TramStyle, TramZoomBucket, VergeZoomBucket,
-    WorldMap, apply_sun, build_roads, mesh_fences, mesh_map_cars, mesh_rails, mesh_surfaces,
-    mesh_tram, mesh_tree_row_band, set_lane_width, settle_road_shape, spawn_road_meshes,
-    spawn_road_paint,
+    BuildingHeightMode, DrawnPieces, FenceZoomBucket, GROUND_COLOR, PaintMaterial, ParkingLayout,
+    RailZoomBucket, RoadBuild, RoadPaintStyle, RoadShapeKnobs, RoadShapeOnMap, RoadStyle,
+    RoofStyle, SunOnMap, SurfaceStyle, TramStyle, TramZoomBucket, VergeZoomBucket, WorldMap,
+    apply_sun, build_roads, mesh_fences, mesh_map_cars, mesh_rails, mesh_surfaces, mesh_tram,
+    mesh_tree_row_band, set_lane_width, settle_road_shape, spawn_road_meshes, spawn_road_paint,
 };
 use qwe::ui::knob::AddKnobsExt;
 use qwe::ui::{
     InspectorHighlightMarker, PANEL_WIDTH_PX, UI_SCREEN_EDGE_PX_OFFSET, UiInspectorPlugin,
     sync_city_label,
 };
+use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::parse::ParseKnobs;
 use serde::Deserialize;
 
@@ -664,7 +665,7 @@ fn reload(
 
     commands.spawn((
         Placed,
-        Mesh2d(meshes.add(frames(&gallery).build())),
+        Mesh2d(meshes.add(build_mesh(frames(&gallery)))),
         MeshMaterial2d(materials.add(Color::WHITE)),
         Transform::from_xyz(0.0, 0.0, Z_FRAME),
         Name::new("roads_frames"),

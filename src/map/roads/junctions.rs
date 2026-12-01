@@ -26,7 +26,7 @@ use super::node_paint::{AsphaltBreaks, NodePaint, NodePaintStyle, PaintBreaks};
 use super::pockets::{self, RowBreaks};
 use super::{ROAD_COLOR, SIDEWALK_COLOR};
 use crate::map::footprint::JOIN_EPSILON;
-use crate::map::meshing::{Break, MeshBuilder};
+use qwe_osm::meshing::{Break, MeshBuilder};
 use qwe_osm::model::is_row_participant;
 use qwe_osm::network::RoadNodes;
 use qwe_osm::network::StitchTarget;

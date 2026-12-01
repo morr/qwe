@@ -21,7 +21,6 @@ use super::{
     node_paint, paint, pockets, ribbon_lane, rings, road_lanes, scraps, taper_mesh, tram_band,
     verges, walls,
 };
-use crate::map::meshing::{MeshBuilder, push_shape};
 use crate::map::rail::{CrossedStreet, mesh_level_crossings};
 use crate::map::surface::{LayerMesh, MaterialSpec, SurfaceKind};
 use crate::map::z::{
@@ -29,6 +28,7 @@ use crate::map::z::{
     Z_ROAD_MEDIAN, Z_ROAD_VERGE, Z_ROAD_VERGE_LAWN, Z_ROAD_VERGE_YARD, Z_SIDEWALK, Z_UNPAVED_ROAD,
     Z_WALL,
 };
+use qwe_osm::meshing::{MeshBuilder, push_shape};
 use qwe_osm::model::polyline_length;
 use qwe_osm::parallel::in_parallel;
 use qwe_osm::tapers;

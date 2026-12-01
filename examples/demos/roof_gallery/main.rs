@@ -129,9 +129,11 @@ use qwe::map::buildings::material::{
     retune_roof_material,
 };
 use qwe::map::buildings::{RoofShape, push_house, wall_of};
-use qwe::map::{GROUND_COLOR, MeshBuilder, RoofStyle, SunOnMap, SunStyle, apply_sun};
+use qwe::map::meshing::build_mesh;
+use qwe::map::{GROUND_COLOR, RoofStyle, SunOnMap, SunStyle, apply_sun};
 use qwe::ui::knob::AddKnobsExt;
 use qwe::ui::{PANEL_WIDTH_PX, UI_SCREEN_EDGE_PX_OFFSET};
+use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::{AreaKind, BuildingUse, Colours, PolyArea};
 
 use crate::panel::{spawn_panel, spawn_readout, sync_reset_button, update_readout};
@@ -670,7 +672,7 @@ fn rebuild_roofs(
 
     commands.spawn((
         RoofLayer,
-        Mesh2d(meshes.add(builder.build())),
+        Mesh2d(meshes.add(build_mesh(builder))),
         MeshMaterial2d(roof.handle()),
         Transform::from_xyz(0.0, 0.0, 0.0),
         Name::new("roof_gallery"),

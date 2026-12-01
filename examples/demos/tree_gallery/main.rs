@@ -82,11 +82,11 @@ use bevy::sprite::Anchor;
 use bevy::sprite_render::Material2dPlugin;
 use bevy::window::PrimaryWindow;
 use qwe::camera::{hovering_ui, zoom_to_cursor};
+use qwe::map::meshing::build_mesh;
 use qwe::map::trees::{CrownMaterial, crown_variant};
-use qwe::map::{
-    GROUND_COLOR, MeshBuilder, PARK_COLOR, SunOnMap, TreeShape, TreeStyle, WOOD_COLOR, apply_sun,
-};
+use qwe::map::{GROUND_COLOR, PARK_COLOR, SunOnMap, TreeShape, TreeStyle, WOOD_COLOR, apply_sun};
 use qwe::settings::TREE_VARIANTS;
+use qwe_osm::meshing::MeshBuilder;
 
 use qwe::ui::knob::AddKnobsExt;
 use qwe::ui::{PANEL_WIDTH_PX, UI_SCREEN_EDGE_PX_OFFSET};
@@ -410,7 +410,7 @@ fn rebuild_crowns(
     commands.spawn((
         CrownTag,
         ShadowLayer,
-        Mesh2d(meshes.add(shadows.build())),
+        Mesh2d(meshes.add(build_mesh(shadows))),
         // цвет тени лежит в вершинах шаблона, как у всякой тени на карте, —
         // материалу остаётся только блендинг (игровой `MaterialSpec::Blend`)
         MeshMaterial2d(flat.add(ColorMaterial {

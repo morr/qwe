@@ -40,10 +40,10 @@ use bevy::prelude::*;
 use super::material::{RoofKind, srgba_of};
 use super::roofs::{LandmarkRoof, landmark_inset, landmark_rise};
 use super::{HouseFootprint, Lean, height_of, shade_by_light};
-use crate::map::meshing::MeshBuilder;
 use crate::map::{shadow_length_scale, sun_light};
 use qwe_osm::buildings::building_seed;
 use qwe_osm::geometry::min_area_rect;
+use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::model::{point_in_area, signed_ring_area};
 use qwe_osm::{BuildingUse, Faith, PolyArea, Sacred, SacredForm};
 

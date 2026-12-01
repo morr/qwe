@@ -4,8 +4,8 @@
 //! ([`MeshBuilder::concat`], [`MeshBuilder::append`]) — всё, что работает
 //! с геометрией после того, как она собрана.
 
-use bevy::platform::collections::HashMap;
-use bevy::prelude::*;
+use bevy_platform::collections::HashMap;
+use glam::{IVec2, Vec2};
 
 use super::{MeshBuilder, NO_RIBBON, NO_ROOF};
 
@@ -192,8 +192,8 @@ impl MeshBuilder {
     /// переезжают с вершинами. Обратная операция нужна только тестам: слой
     /// с фактурой в игре живёт кусками, и склеивать его некому
     /// (`MeshBuilder::concat` склеивает лишь куски без атрибутов).
-    #[cfg(test)]
-    pub(crate) fn merge(parts: Vec<MeshBuilder>) -> MeshBuilder {
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn merge(parts: Vec<MeshBuilder>) -> MeshBuilder {
         let mut merged = MeshBuilder::default();
         let Some(first) = parts.first() else {
             return merged;
@@ -378,7 +378,7 @@ impl MeshBuilder {
 /// направо), а не обхода словаря: так порядок кусков и их z не зависят ни от
 /// хэшера, ни от порядка вставки. Этим порядком заканчиваются и
 /// [`MeshBuilder::into_chunks`], и куски крон (`trees::sorted_chunks`).
-pub(crate) fn sorted_by_cell<T>(mut chunks: HashMap<IVec2, T>) -> Vec<T> {
+pub fn sorted_by_cell<T>(mut chunks: HashMap<IVec2, T>) -> Vec<T> {
     let mut keys: Vec<IVec2> = chunks.keys().copied().collect();
     keys.sort_by_key(|key| (key.y, key.x));
     keys.into_iter()

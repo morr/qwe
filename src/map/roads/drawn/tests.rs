@@ -4,7 +4,6 @@ use super::super::fixtures::{
     a_tee, an_avenue_crossed_by_a_street, road, roundabout_with_an_approach, timeless, with_network,
 };
 use super::*;
-use crate::map::meshing::Break;
 use crate::map::roads::axis;
 use crate::map::roads::junctions;
 use crate::map::roads::rings;
@@ -12,6 +11,7 @@ use crate::map::roads::{
     CrossingMode, JunctionCounts, RoadShape, RoadStyle, is_carriageway, node_paint,
 };
 use crate::map::smooth::Smoothing;
+use qwe_osm::meshing::Break;
 use qwe_osm::model::is_row_participant;
 use qwe_osm::network::RoadNodes;
 use qwe_osm::network::pairs::{PROBE_STEP, Partner};

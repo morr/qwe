@@ -28,8 +28,8 @@ use super::bridges::Bridges;
 use super::drawn::Drawn;
 use super::footbridge::{is_footbridge, is_street_deck, runs_along};
 use super::{ALLEY_COLOR, SIDEWALK_COLOR};
-use crate::map::meshing::MeshBuilder;
 use qwe_osm::along::{cut, densify};
+use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::model::{polyline_length, ring_bounds};
 use qwe_osm::{RoadClass, RoadLine};
 

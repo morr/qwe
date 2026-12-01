@@ -14,7 +14,6 @@ use super::ribbons::{DECK_SEAM_APRON, SEAM_DASH_GAP, push_sidewalk};
 use super::{ROAD_COLOR, ROAD_JOIN, RoadJoin};
 use crate::map::SHADOW_COLOR;
 use crate::map::footprint::JOIN_EPSILON;
-use crate::map::meshing::{Break, MeshBuilder, RibbonCap, RibbonJoin, merge_close_points};
 use crate::map::rail::{deck_width, track_centerline};
 use crate::map::shadow;
 use crate::map::surface::{LayerMesh, MaterialSpec, SurfaceKind};
@@ -22,6 +21,7 @@ use crate::map::z::{Z_BRIDGE, Z_BRIDGE_CASING, Z_BRIDGE_SHADOW};
 use qwe_osm::along::densify;
 use qwe_osm::ease::smoothstep;
 use qwe_osm::geometry::miter_offsets;
+use qwe_osm::meshing::{Break, MeshBuilder, RibbonCap, RibbonJoin, merge_close_points};
 use qwe_osm::model::{
     bridge_curb_width, distance_to_segment, point_in_area, point_in_polygon, polyline_length,
     ring_bounds,

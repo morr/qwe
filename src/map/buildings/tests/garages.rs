@@ -4,7 +4,7 @@
 use super::super::fixtures::{building, detail, extruded_mesh, is_solid, oblong, whole_cells};
 use super::super::material::*;
 use super::super::*;
-use crate::map::meshing::unpack_material;
+use qwe_osm::meshing::unpack_material;
 use qwe_osm::{AreaKind, BuildingUse};
 
 /// Бокс гаражного прогона одет в **ворота**, и ячейка его стены — сам бокс, а

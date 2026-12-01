@@ -10,9 +10,9 @@ use bevy::prelude::*;
 
 use super::drawn::Drawn;
 use super::ribbons::BAND_SEAM_OVERLAP;
-use crate::map::meshing::MeshBuilder;
 use qwe_osm::along::cut;
 use qwe_osm::geometry::miter_offsets;
+use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::model::polyline_length;
 use qwe_osm::network::RoadNodes;
 use qwe_osm::{RoadClass, RoadLine};

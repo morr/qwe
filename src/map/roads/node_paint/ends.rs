@@ -4,9 +4,9 @@ use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 
 use super::{MIN_RUN, Walk};
-use crate::map::meshing::Break;
 use crate::map::roads::{is_carriageway, lane_count};
 use qwe_osm::RoadLine;
+use qwe_osm::meshing::Break;
 use qwe_osm::network::node_key;
 use qwe_osm::shapes::is_ring;
 

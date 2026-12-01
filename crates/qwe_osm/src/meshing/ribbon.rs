@@ -9,7 +9,8 @@ pub(super) mod profile;
 
 use std::f32::consts::PI;
 
-use bevy::prelude::*;
+use bevy_color::{ColorToComponents, LinearRgba};
+use glam::Vec2;
 
 use self::geometry::{
     butt_normal, insert_vertex_at, join_gap_hidden, merge_close_points, merge_ribbon_points,
@@ -17,7 +18,7 @@ use self::geometry::{
 };
 use self::profile::GapProfile;
 use super::{LaneFrame, MeshBuilder, RibbonBreaks, RibbonCap, RibbonJoin};
-use qwe_osm::geometry::{arc_steps, arclengths, miter_offsets, ring_perimeter, signed_area};
+use crate::geometry::{arc_steps, arclengths, miter_offsets, ring_perimeter, signed_area};
 
 /// Кайма контура ([`MeshBuilder::push_inset_band`]) не шире этой доли его
 /// толщины (`площадь / периметр`): у полосы толщина — половина ширины, и кайма
@@ -31,7 +32,7 @@ const MIN_RIM_WIDTH: f32 = 0.2;
 /// негде — way продолжается с обоих концов.
 pub(super) const FAR_FROM_BREAKS: f32 = 1000.0;
 
-/// Координаты [`ATTRIBUTE_RIBBON`](super::ATTRIBUTE_RIBBON) для вершин веера.
+/// Координаты ленты для вершин веера.
 #[derive(Clone, Copy)]
 enum FanCoords {
     /// Стык: весь веер лежит на внешней стороне излома, «до разрыва» у него
@@ -273,7 +274,7 @@ impl MeshBuilder {
 
     /// Лента заданной [`RibbonShape`] — вход для тех, кому мало `join`+`cap`:
     /// проезжей части улицы с её разрывами разметки ([`RibbonBreaks`]) и
-    /// кольца, которое рисуется замкнутым. «До разрыва» в [`ATTRIBUTE_RIBBON`]
+    /// кольца, которое рисуется замкнутым. «До разрыва» в координатах ленты
     /// считается до края ближайшего разрыва, а не до торца, и у замкнутой
     /// ленты — **по кругу**.
     pub fn push_ribbon_shaped(
@@ -602,7 +603,7 @@ impl MeshBuilder {
     /// парой цветов на весь контур не сказать, что грань, повёрнутая к солнцу,
     /// светлее отвёрнутой. Слои зданий этим сейчас не пользуются — так был
     /// сделан парапет кровли, которого больше нет (`layers.rs`).
-    pub(crate) fn push_inset_band_with(
+    pub fn push_inset_band_with(
         &mut self,
         ring: &[Vec2],
         width: f32,
@@ -616,7 +617,7 @@ impl MeshBuilder {
     /// направлению, в котором кайма от неё пойдёт. Полутень тени растёт с
     /// расстоянием от того, кто её отбрасывает: у самой стены край жёсткий,
     /// вдали — размытый, и одной ширины на весь контур этого не сказать
-    /// ([`crate::map::buildings::shadows::shadow_builder`]).
+    /// (`shadow_builder` слоя теней зданий — в игре).
     ///
     /// `taper` возвращает долю `width` (вне `0..=1` зажимается). Схлопнутая в
     /// ноль вершина вырождает свой квад в треугольник — это и есть жёсткий

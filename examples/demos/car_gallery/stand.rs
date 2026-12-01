@@ -20,7 +20,8 @@
 
 use bevy::prelude::*;
 use qwe::map::cars::{Car, CarDetail, CarShape, body};
-use qwe::map::{MeshBuilder, shadow};
+use qwe::map::shadow;
+use qwe_osm::meshing::MeshBuilder;
 
 /// Во сколько раз стенд увеличен трансформом — лупа над игровой геометрией.
 /// Больше не выйдет: стенд обязан остаться внутри своей ячейки сетки

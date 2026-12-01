@@ -39,9 +39,9 @@ use super::tram_lay::{
     ALONG_MIN, BRIDGE_MAX, CELL, EDGE_SLACK, PROBE_STEP, SIMPLIFY_TOLERANCE, TramTracks, foot_on,
     lay_tracks,
 };
-use crate::map::meshing::{MeshBuilder, push_shape};
 use qwe_osm::along::simplify;
 use qwe_osm::grid::Grid;
+use qwe_osm::meshing::{MeshBuilder, push_shape};
 use qwe_osm::model::{RailKind, RailLine, distance_to_segment, polyline_length, ring_bounds};
 use qwe_osm::network::pairs::Median;
 use qwe_osm::shapes::{ARC, Contour, Shape, stroke};

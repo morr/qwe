@@ -6,6 +6,7 @@ use super::super::layers::{roof_color, silhouette_edges};
 use super::super::material::*;
 use super::super::*;
 use super::support::{building_plan, layer_names, one_building};
+use crate::map::meshing::build_mesh;
 use crate::map::shadow_dir;
 use qwe_osm::{AreaKind, BuildingUse};
 
@@ -77,8 +78,7 @@ fn extrusion_sorts_the_far_end_of_the_lift_first() {
     );
     let south = building(square(), Some(3.0), AreaKind::Building);
     let positions = |list: &[PolyArea]| {
-        extruded_mesh(list, &[], detail(false))
-            .build()
+        build_mesh(extruded_mesh(list, &[], detail(false)))
             .attribute(Mesh::ATTRIBUTE_POSITION)
             .unwrap()
             .as_float3()

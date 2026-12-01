@@ -8,9 +8,10 @@ description: Use when working on the OSM pipeline or map rendering in qwe — th
 This is the detail layer behind the **OSM map pipeline** summary in `CONTEXT.md`:
 how the downloaded data becomes `MapData` and pixels.
 
-**Where the parse lives.** The parse, the map model and the street network are **the
-parse crate**, `qwe_osm` (`crates/qwe_osm/src/`, no Bevy) — the game reads it as
-`qwe_osm::…`, and its paths in this skill are written under `crates/qwe_osm/src/`.
+**Where the parse lives.** The parse, the map model, the street network and the mesh
+builder are **the parse crate**, `qwe_osm` (`crates/qwe_osm/src/`, no ECS and no
+rendering) — the game reads it as `qwe_osm::…`, and its paths in this skill are written
+under `crates/qwe_osm/src/`.
 `map/osm/` in the game keeps what needs the game: the download, the snapshot, the
 cache files, the assembled map's door and the overlay of the contours. What names an
 extract — its window, its Overpass query and its cache file name — is the crate's
@@ -398,13 +399,14 @@ going through the curb pin tests
   ladder worth a row per step, the trees (a crown pool plus a scatter, ~15 k entities)
   want a different row shape — a row for any of them is a `measure_*` plus a `row(...)`
   line in the bench.
-- **Merged meshes** (`map/meshing.rs` — `MeshBuilder` and its core push/coords
-  impl, plus subjects `map/meshing/{walls,chunks,ribbon,paint}.rs` (the
+- **Merged meshes** (`crates/qwe_osm/src/meshing.rs` — `MeshBuilder` and its core
+  push/coords impl, plus subjects `meshing/{walls,chunks,ribbon,paint}.rs` (the
   wall frame types, chunk assembly — a second `impl MeshBuilder` block, the
   ribbon-laying impl with its own `ribbon/{profile,geometry}` — break profiles
-  and path geometry —, paint strips) and `map/spawn.rs`;
-  per-layer geometry lives in the layer's own module) — **one merged mesh per
-  layer**: `MeshBuilder`
+  and path geometry —, paint strips); the game's `map/meshing.rs` is the thin
+  half that wraps the builder's buffers in a `Mesh` — the three vertex attributes
+  and `build_mesh`; per-layer geometry lives in the layer's own module) — **one
+  merged mesh per layer**: `MeshBuilder`
   triangulates polygons via `earcutr` (holes supported, degenerate contours skipped +
   counted) and emits per-vertex colors. Which layers ride the flat `ColorMaterial`, the
   roof material or the surface material is in `CONTEXT.md`; the parking **markings** are

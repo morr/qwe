@@ -5,7 +5,7 @@ use super::super::fixtures::{building, is_wall, square};
 use super::super::material::{DOOR_CODE, RoofKind, RoofLook, WallKind, WallLook};
 use super::super::roofs::RoofShape;
 use super::super::*;
-use crate::map::meshing::{MeshBuilder, unpack_material};
+use qwe_osm::meshing::{MeshBuilder, unpack_material};
 use qwe_osm::{AreaKind, BuildingUse, Faith, Sacred, SacredForm};
 
 /// Православный храм — назначение, которое тестам кровель и стен нужно чаще

@@ -8,6 +8,7 @@
 use super::*;
 use crate::map::buildings::fixtures::{building, ground_shadows, mesh_points, rect, square};
 use crate::map::buildings::lift_of;
+use crate::map::meshing::build_mesh;
 use qwe_osm::AreaKind;
 
 /// Тени на кровлях. `extruded` — 2.5D, и порядок отрисовки строится здесь
@@ -111,7 +112,7 @@ fn shadow_rect(across: (f32, f32), along: (f32, f32), ccw: bool) -> Vec<Vec2> {
 /// Площадь тени на кровлях — тем же счётом по треугольникам, что у наземного
 /// слоя.
 fn roof_shadow_area(list: &[PolyArea]) -> f32 {
-    shadow_area(&roof_shadows(list, false).build())
+    shadow_area(&build_mesh(roof_shadows(list, false)))
 }
 
 /// Два каста, чьи тени накрывают одну и ту же часть кровли, обязаны склеиться,
@@ -239,7 +240,7 @@ fn a_nearer_body_eats_the_shadow_it_covers() {
         AreaKind::Building,
     );
 
-    let lit = roof_shadows(&[caster.clone(), target.clone()], true).build();
+    let lit = build_mesh(roof_shadows(&[caster.clone(), target.clone()], true));
     let whole = shadow_area(&lit);
     assert!(
         (whole - 628.7).abs() < 0.5,
@@ -248,7 +249,7 @@ fn a_nearer_body_eats_the_shadow_it_covers() {
          цели) из неё не вычитается: {whole} вместо 628.7"
     );
 
-    let shaded = roof_shadows(&[caster, target, cover.clone()], true).build();
+    let shaded = build_mesh(roof_shadows(&[caster, target, cover.clone()], true));
     let left = shadow_area(&shaded);
     assert!(
         (left - 331.3).abs() < 1.0,
@@ -271,7 +272,7 @@ fn shadow_length_scales_with_height() {
     let low = building(square(), Some(6.0), AreaKind::Building);
     let high = building(square(), Some(60.0), AreaKind::Building);
     let reach = |list: &[PolyArea]| {
-        let mesh = ground_shadows(list, &[], false).build();
+        let mesh = build_mesh(ground_shadows(list, &[], false));
         let positions = mesh
             .attribute(Mesh::ATTRIBUTE_POSITION)
             .unwrap()
@@ -345,7 +346,7 @@ fn square_shadow_is_one_swept_polygon() {
     // и в самом слое тело тени — ровно этот свип: у одного дома объединять
     // нечего, а мягкий край альфу тела не трогает
     let list = [building(square(), Some(15.0), AreaKind::Building)];
-    let mesh = ground_shadows(&list, &[], false).build();
+    let mesh = build_mesh(ground_shadows(&list, &[], false));
     let expected = signed_ring_area(&sweep_of(&chains[0], 15.0)).abs();
     assert!((shadow_area(&mesh) - expected).abs() < 0.5, "{expected}");
 }
@@ -356,7 +357,7 @@ fn the_penumbra_stays_off_the_lit_side_and_softens_the_far_edge() {
     // обводила дом мягким пятном с солнечной стороны — тем самым контактным
     // затенением, которое из объединения убрали
     let list = [building(square(), Some(15.0), AreaKind::Building)];
-    let mesh = ground_shadows(&list, &[], false).build();
+    let mesh = build_mesh(ground_shadows(&list, &[], false));
     let along = |points: &[Vec2]| {
         points
             .iter()
@@ -411,7 +412,7 @@ fn staircase_shadow_has_no_double_darkening() {
 
     // и ровно столько же в слое: union не съел свип и не удвоил его
     let list = [building(staircase, Some(20.0), AreaKind::Building)];
-    let mesh = ground_shadows(&list, &[], false).build();
+    let mesh = build_mesh(ground_shadows(&list, &[], false));
     assert!((shadow_area(&mesh) - offset_length * perp_span).abs() < 0.5);
 }
 
@@ -427,10 +428,15 @@ fn neighbour_shadows_union_without_double_darkening() {
         Some(15.0),
         AreaKind::Building,
     );
-    let alone =
-        |b: &PolyArea| shadow_area(&ground_shadows(std::slice::from_ref(b), &[], false).build());
+    let alone = |b: &PolyArea| {
+        shadow_area(&build_mesh(ground_shadows(
+            std::slice::from_ref(b),
+            &[],
+            false,
+        )))
+    };
     let separate = alone(&left) + alone(&right);
-    let together = shadow_area(&ground_shadows(&[left, right], &[], false).build());
+    let together = shadow_area(&build_mesh(ground_shadows(&[left, right], &[], false)));
     assert!(
         together < separate - 1.0,
         "union must remove the overlap: {together} vs {separate}"

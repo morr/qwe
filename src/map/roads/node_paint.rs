@@ -60,9 +60,9 @@ use super::paint::{ArrowMarks, LineBreaks, PaintGround, Painter, trim_stop_line,
 use super::ruts::RutLines;
 use super::shape::RoadStyle;
 use super::turns::{JunctionWear, Turns};
-use crate::map::meshing::{Break, MeshBuilder};
 use qwe_osm::along::{arclengths, nearest_on_path, place_on_path};
 use qwe_osm::grid::Grid;
+use qwe_osm::meshing::{Break, MeshBuilder};
 use qwe_osm::model::{point_in_polygon, ring_bounds};
 use qwe_osm::network::{MAX_ANGLE, MIN_ANGLE, node_key};
 use qwe_osm::parallel::in_parallel;

@@ -9,9 +9,9 @@ use bevy::color::Mix;
 use bevy::prelude::*;
 
 use super::{TreeShape, TreeStyle};
-use crate::map::meshing::{MeshBuilder, RibbonCap, RibbonJoin};
 use crate::map::{SHADOW_COLOR, shadow_dir, sun_stretch};
 use crate::settings::{TREE_DETAIL_STROKE, TREE_OUTLINE_STROKE};
+use qwe_osm::meshing::{MeshBuilder, RibbonCap, RibbonJoin};
 use qwe_osm::model::signed_ring_area;
 use qwe_osm::seed::Lcg;
 
@@ -599,7 +599,7 @@ pub(super) fn crown_mesh(
     rng: &mut Lcg,
     params: &CrownParams,
 ) -> Mesh {
-    crown_builder(geometry, style, rng, params).0.build()
+    crate::map::meshing::build_mesh(crown_builder(geometry, style, rng, params).0)
 }
 
 /// Сколько вершин контура примерно оставляет дальняя крона ([`far_crown`]).

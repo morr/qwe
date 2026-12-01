@@ -10,7 +10,6 @@ use bevy::prelude::*;
 
 use crate::map::WorldMap;
 use crate::map::buildings;
-use crate::map::meshing::MeshBuilder;
 use crate::map::osm::raw_osm::{DrawBuildout, disables};
 use crate::map::parking;
 use crate::map::pitch;
@@ -27,6 +26,7 @@ use crate::map::z::{
     Z_PITCH_LINES, Z_POND, Z_SAND, Z_TREE_ROW_BAND, Z_TREE_ROW_BAND_CASING, Z_WATERWAY, Z_WOOD,
 };
 use crate::settings::MAP_SIZE;
+use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::smooth::smooth_path;
 use qwe_osm::{AreaKind, AreaLayer, MapData, PolyArea, TreeRow};
 

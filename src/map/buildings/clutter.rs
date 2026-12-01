@@ -27,11 +27,11 @@ use bevy::prelude::*;
 use super::Lean;
 use super::layers::{silhouette_edges, wall_colors};
 use super::material::{RoofKind, RoofLook};
-use crate::map::meshing::MeshBuilder;
 use crate::map::shadow;
 use crate::map::shadow_dir;
 use qwe_osm::PolyArea;
 use qwe_osm::buildings::{BuildingClass, BuildingKind, classify};
+use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::model::{point_in_area, signed_ring_area};
 use qwe_osm::seed::Lcg;
 

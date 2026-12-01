@@ -30,10 +30,10 @@ use super::body::{self, Car, CarShape};
 use super::{
     CAR_PITCH, END_MARGIN, PARK_SKEW_DEGREES, PARK_SLOP, SURROUNDINGS_STEP, clear_of_break,
 };
-use crate::map::meshing::Break;
 use crate::map::roads::pockets::RowBreaks;
 use qwe_osm::along::{arclengths, place_on_path};
 use qwe_osm::grid::Grid;
+use qwe_osm::meshing::Break;
 use qwe_osm::model::{Highway, distance_to_segment, point_in_area, ring_bounds};
 use qwe_osm::network::RoadNodes;
 use qwe_osm::seed::{Lcg, seed_from_point};

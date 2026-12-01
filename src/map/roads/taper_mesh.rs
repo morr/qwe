@@ -8,7 +8,7 @@ use super::drawn::Drawn;
 use super::lane_count;
 use super::paint::{WedgeEnd, wedge_frames};
 use super::ribbons::{wedge_halves, wedge_middle};
-use crate::map::meshing::{Break, LaneFrame, MeshBuilder, to_break_beyond};
+use qwe_osm::meshing::{Break, LaneFrame, MeshBuilder, to_break_beyond};
 use qwe_osm::model::polyline_length;
 use qwe_osm::tapers::Taper;
 use qwe_osm::{RoadLine, TrafficSide};

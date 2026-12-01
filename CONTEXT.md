@@ -42,9 +42,10 @@ center**. The map is generated from real OpenStreetMap data at first launch. 20 
 humans wander the streets; demons pour out of a portal, chase and devour them; humans
 panic and flee off-map. Built on **Bevy 0.20 ECS** — one plugin per feature, registered
 in `main.rs`. The OSM parse — the map model, the passes over the extract and the street
-network — is **the parse crate**, `qwe_osm` (`crates/qwe_osm`), a workspace member
-without Bevy: the game reads it as `qwe_osm::…`, and every path under
-`crates/qwe_osm/src/` named in this file belongs to it.
+network — and the mesh builder the map's layers are drawn with are **the parse crate**,
+`qwe_osm` (`crates/qwe_osm`), a workspace member without ECS or rendering: the game reads
+it as `qwe_osm::…`, and every path under `crates/qwe_osm/src/` named in this file belongs
+to it.
 
 ## Coordinates & units
 
@@ -260,7 +261,7 @@ a reader without one touches nothing), the cache files, the assembled map's door
 - **WorldMap** (`map/world_map.rs`) — the parsed map as the world holds it: a thin
   Bevy resource wrapping `MapData` and dereferencing to it — what a system takes as
   `Res<WorldMap>` and what stays resident after spawn (debug, rebuilds). The two are
-  split so that the data lives in the parse crate (no Bevy) and only the carrier
+  split so that the data lives in the parse crate (no ECS) and only the carrier
   stays with the game.
   - **The ten `Vec<PolyArea>` and `AreaKind` are not the same fact twice** — the vector
     says which *layer* an area is drawn in, the kind says which *member of that layer* it
@@ -714,7 +715,7 @@ a reader without one touches nothing), the cache files, the assembled map's door
   `Contour` / `Shape`, `ARC`, `RING_EPSILON` with `is_ring`, `oriented` / `area_contours`
   (the CCW-outer, CW-hole winding NonZero needs), the area helpers and `stroke` — points
   only, no meshing in it; `push_shape`, which lays a `Shape` into a `MeshBuilder`, is the
-  meshing's (`map/meshing.rs`). **`stroke` takes «closed ring» as an argument**: a road ring
+  meshing's (`qwe_osm::meshing`). **`stroke` takes «closed ring» as an argument**: a road ring
   is stroked closed, the parse strokes its road pieces open whatever shape they come out.
 - **Entrances** — real `entrance=*` nodes attach by exact vertex lookup; coverage is
   thin, so `crates/qwe_osm/src/entrances/` **generates** doors for the rest. **How a building is

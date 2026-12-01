@@ -18,7 +18,7 @@ use self::crown::{
 };
 use crate::map::SunOnMap;
 use crate::map::WorldMap;
-use crate::map::meshing::MeshBuilder;
+use crate::map::meshing::build_mesh;
 use crate::map::prepare::PreparedMeshes;
 use crate::map::roads::RoadJoin;
 use crate::map::smooth::Smoothing;
@@ -28,6 +28,7 @@ use crate::prefs::retuned;
 use bevy::prelude::*;
 use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 use qwe_osm::TREE_DENSITY_DEFAULT;
+use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::model::TreeSet;
 use qwe_osm::{TreeRowLayout, TreeRowPlacement};
 
@@ -379,7 +380,7 @@ pub fn crown_variant(
     // дальняя крона генератора не трогает: она читает уже разыгранный контур
     let far = far_crown(&geometry, style, params, ink_share);
     CrownVariant {
-        crown: crown.build(),
+        crown: build_mesh(crown),
         shadow,
         far_shadow,
         far,

@@ -3,7 +3,6 @@ use std::borrow::Cow;
 use bevy::prelude::*;
 
 use super::{MedianEnd, Merge, Merges, merge_axis, merge_bands, merge_ramps, merges};
-use crate::map::meshing::LaneFrame;
 use crate::map::roads::VergeZoomBucket;
 use crate::map::roads::corners::kerb_returns;
 use crate::map::roads::drawn::{Axis, Drawn};
@@ -12,6 +11,7 @@ use crate::map::roads::junctions::marking_breaks;
 use crate::map::roads::node_paint::{CrossingMode, NodePaint, NodePaintStyle};
 use crate::map::roads::shape::lane_width;
 use qwe_osm::fixture::street;
+use qwe_osm::meshing::LaneFrame;
 use qwe_osm::model::RoadShape;
 use qwe_osm::network::pairs::Pairs;
 use qwe_osm::network::{RoadNetwork, RoadNodes};
@@ -305,9 +305,8 @@ fn a_pure_merge_node_breaks_no_line_and_holds_the_axis_solid() {
     let drawn = Drawn::for_test(&map);
     assert!(drawn.merges().list.iter().any(|merge| merge.pure));
     let base = marking_breaks(&map.roads, is_carriageway, &[]).breaks;
-    let at_node = |breaks: &[crate::map::meshing::Break]| {
-        breaks.iter().any(|gap| gap.at.distance(node()) < 0.1)
-    };
+    let at_node =
+        |breaks: &[qwe_osm::meshing::Break]| breaks.iter().any(|gap| gap.at.distance(node()) < 0.1);
     // как перекрёсток трёх улиц — рвутся все три: это и был разрыв
     assert!((0..3).all(|road| at_node(&base[road])));
     let merged = NodePaint::for_test(

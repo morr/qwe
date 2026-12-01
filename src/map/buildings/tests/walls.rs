@@ -7,8 +7,8 @@ use super::super::material::*;
 use super::super::roofs::*;
 use super::super::*;
 use super::support::{BRAND, big_box, door_vertices, wall_marks};
-use crate::map::meshing::{MeshBuilder, unpack_material};
 use qwe_osm::buildings::{BuildingKind, classify};
+use qwe_osm::meshing::{MeshBuilder, unpack_material};
 use qwe_osm::{AreaKind, BuildingUse};
 
 /// Сколько этажей записано в слоте.
@@ -97,7 +97,7 @@ fn the_brand_band_stays_above_the_glass_ribbon_at_any_number_of_tiers() {
         let lift = lift_of(&retail);
         let builder = extruded_mesh(&[retail], &[], detail(false));
         // в ячейках стены: её верх — `storeys + PARAPET_CELLS`
-        let cells = |at: Vec2| at.y / lift.y * (storeys + crate::map::meshing::PARAPET_CELLS);
+        let cells = |at: Vec2| at.y / lift.y * (storeys + qwe_osm::meshing::PARAPET_CELLS);
         let band = brand_band(&builder);
         let low = band
             .iter()
@@ -224,7 +224,7 @@ fn a_wall_holds_a_whole_number_of_panels_and_storeys() {
     // настоящий кусок стены, а не полоса, закрашенная внутри верхнего этажа.
     // Целость счёта это не ломает — она про границы этажей, и пятая по-прежнему
     // целая.
-    let expected_top = 5.0 + crate::map::meshing::PARAPET_CELLS;
+    let expected_top = 5.0 + qwe_osm::meshing::PARAPET_CELLS;
     assert!(
         (top - expected_top).abs() < 1e-3,
         "верх стены — пятый этаж плюс карниз: {top}"

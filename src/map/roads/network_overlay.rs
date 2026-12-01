@@ -13,11 +13,11 @@
 
 use bevy::prelude::*;
 
-use crate::map::MeshBuilder;
-use crate::map::meshing::{RibbonCap, RibbonJoin};
 use crate::map::surface::{LayerMesh, MaterialSpec};
 use crate::map::z::Z_NETWORK_OVERLAY;
 use qwe_osm::MapData;
+use qwe_osm::meshing::MeshBuilder;
+use qwe_osm::meshing::{RibbonCap, RibbonJoin};
 
 /// Толщина линии улицы: основа и прибавка на полосу, м.
 const LINE_BASE: f32 = 0.6;

@@ -14,7 +14,7 @@ use bevy::prelude::*;
 use super::material::WallKind;
 use super::order;
 use super::{Lean, RoofDetail};
-use crate::map::meshing::{MeshBuilder, WallMark, unpack_material};
+use qwe_osm::meshing::{MeshBuilder, WallMark, unpack_material};
 use qwe_osm::{AreaKind, BuildingUse, Colours, PolyArea, RoadLine};
 
 /// Квадрат 10 × 10 в начале координат — дом, у которого важно, что он есть.

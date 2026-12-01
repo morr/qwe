@@ -10,7 +10,7 @@ use qwe_osm::fixture;
 /// асфальта (Тула, Фрунзе у съезда, N1).
 #[test]
 fn an_outer_corner_sides_lie_on_the_ribbon_butt_edges() {
-    use crate::map::meshing::butt_direction;
+    use qwe_osm::meshing::butt_direction;
     // улица ЮЮВ—ССВ, разрезанная в узле; у северного way первая вершина
     // через 1.5 м — общая с коротким проездом (пин оси), лента же сливает
     // её (четверть ширины 2 м), и направление луча — уже на следующую

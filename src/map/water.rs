@@ -29,10 +29,10 @@
 
 use bevy::prelude::*;
 
-use crate::map::meshing::{Break, MeshBuilder, RibbonBreaks, RibbonCap, RibbonJoin, RibbonShape};
 use crate::map::smooth::Smoothing;
 use qwe_osm::geometry::miter_offsets;
 use qwe_osm::grid::Grid;
+use qwe_osm::meshing::{Break, MeshBuilder, RibbonBreaks, RibbonCap, RibbonJoin, RibbonShape};
 use qwe_osm::model::{point_in_area, point_in_polygon, ring_bounds, signed_ring_area};
 use qwe_osm::parallel::in_parallel;
 use qwe_osm::smooth::smooth_path;

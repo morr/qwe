@@ -2,13 +2,14 @@
 //! ([`MeshBuilder::push_dashes`], ж/д путь) и поперечные шпалы
 //! ([`MeshBuilder::push_ticks`], трамвай), полоса под линию разметки
 //! ([`MeshBuilder::push_paint_strip`]) и площадная краска
-//! ([`MeshBuilder::push_paint_area`]) — у последних в атрибут ленты
-//! ([`ATTRIBUTE_RIBBON`](super::ATTRIBUTE_RIBBON)) своя система координат.
+//! ([`MeshBuilder::push_paint_area`]) — у последних в координаты ленты
+//! своя система координат.
 
-use bevy::prelude::*;
+use bevy_color::{Alpha, ColorToComponents, LinearRgba};
+use glam::Vec2;
 
 use super::{MeshBuilder, PaintStation, RibbonCap, RibbonJoin};
-use qwe_osm::geometry::miter_offsets;
+use crate::geometry::miter_offsets;
 
 impl MeshBuilder {
     /// Полоса под одну линию слоя краски (`roads/paint.rs`): лента полуширины
@@ -18,7 +19,7 @@ impl MeshBuilder {
     /// координатам полосы, а полоса лишь оставляет ему место на самом дальнем
     /// зуме, где линия ещё видна.
     ///
-    /// В [`ATTRIBUTE_RIBBON`](super::ATTRIBUTE_RIBBON) — `[поперёк от линии,
+    /// В координатах ленты — `[поперёк от линии,
     /// длина улицы, до разрыва,
     /// kind]` из `stations` (по одной на точку), в альфу цвета — видимость
     /// станции.
@@ -58,7 +59,7 @@ impl MeshBuilder {
     }
 
     /// Площадь слоя краски — многоугольник с дырками, у каждой вершины в
-    /// [`ATTRIBUTE_RIBBON`](super::ATTRIBUTE_RIBBON) — `[0, координата поперёк
+    /// Координаты ленты — `[0, координата поперёк
     /// полос, to_break,
     /// kind]`, где координата — проекция вершины на `across`, а `to_break` и
     /// `kind` те же, что у [`Self::push_paint_strip`]. Так штриховку рисует

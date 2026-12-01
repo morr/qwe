@@ -8,6 +8,7 @@
 //! индекс домов всегда пуст, чтобы правило укладки читалось без неё.
 
 use super::*;
+use crate::map::meshing::build_mesh;
 use crate::map::roads::junctions::JUNCTION_MARGIN;
 use qwe_osm::fixture::{self, footway, street};
 use qwe_osm::model::point_in_area;
@@ -718,7 +719,7 @@ fn the_threaded_mesh_is_the_sequential_one() {
         .collect();
     cars[5].color = Color::WHITE;
     let bytes = |builder: MeshBuilder| {
-        let mesh = builder.build();
+        let mesh = build_mesh(builder);
         let mut bytes: Vec<u8> = Vec::new();
         for (_, values) in mesh.attributes() {
             bytes.extend_from_slice(values.get_bytes());

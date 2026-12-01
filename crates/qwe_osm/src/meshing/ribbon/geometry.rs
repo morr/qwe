@@ -1,11 +1,11 @@
 //! Чистая геометрия пути под лентами: склейка близких точек
 //! ([`merge_ribbon_points`], [`merge_close_points`], [`ribbon_vertices`]),
 //! вставка вершин по длине дуги и торцы ([`butt_direction`], [`butt_normal`]).
-//! Miter-офсеты вершин — общая геометрия карты (`map::geometry::miter_offsets`).
+//! Miter-офсеты вершин — общая геометрия карты (`geometry::miter_offsets`).
 
-use bevy::prelude::*;
+use glam::Vec2;
 
-use qwe_osm::geometry::ARC_TOLERANCE;
+use crate::geometry::ARC_TOLERANCE;
 
 /// Вершина на длине дуги `at`, если та внутри какого-то сегмента и не ближе
 /// `merge_distance` к его концам. Отвечает, нашёлся ли такой сегмент, — чтобы
@@ -87,7 +87,7 @@ pub fn merge_close_points(points: &[Vec2], closed: bool, merge_distance: f32) ->
 /// [`merge_close_points`] для ленты: у разомкнутой ломаной конец остаётся на
 /// месте, а сливается с ним предпоследняя точка. Иначе лента, срезанная в
 /// сантиметрах за вершиной, кончалась бы на вершине и не доходила до шва с
-/// соседним куском (клин смены сечения и тело улицы, `qwe_osm::tapers`) — щель
+/// соседним куском (клин смены сечения и тело улицы, `crate::tapers`) — щель
 /// поперёк проезжей части.
 pub fn merge_ribbon_points(points: &[Vec2], closed: bool, merge_distance: f32) -> Vec<Vec2> {
     ribbon_vertices(points, closed, merge_distance)
@@ -146,7 +146,7 @@ pub fn ribbon_merge_distance(width: f32) -> f32 {
 /// влево по ходу). Два куска, разрезанные на одном звене, так встают торцами
 /// друг к другу без клиновидной щели, даже если у каждого слияние выпрямило
 /// конец по-своему. Звено короче сантиметра не в счёт.
-pub(crate) fn butt_direction(points: &[Vec2], end: bool) -> Option<Vec2> {
+pub fn butt_direction(points: &[Vec2], end: bool) -> Option<Vec2> {
     let away = |tip: Vec2, point: &&Vec2| point.distance(tip) > 0.01;
     let direction = if end {
         let tip = *points.last()?;

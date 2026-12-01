@@ -4944,7 +4944,6 @@ dependencies = [
  "bevy",
  "bevy_northstar",
  "derive_more",
- "earcutr",
  "i_overlay 9.1.0",
  "noise",
  "objc2-foundation 0.3.2",
@@ -4962,8 +4961,10 @@ dependencies = [
 name = "qwe_osm"
 version = "0.1.0"
 dependencies = [
+ "bevy_color",
  "bevy_platform",
  "bincode",
+ "earcutr",
  "glam",
  "i_overlay 9.1.0",
  "serde",

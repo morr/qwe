@@ -36,9 +36,9 @@ use std::sync::LazyLock;
 use bevy::prelude::*;
 
 use crate::map::SHADOW_COLOR;
-use crate::map::meshing::MeshBuilder;
 use crate::map::shadow;
 use qwe_osm::geometry::sweep_convex;
+use qwe_osm::meshing::MeshBuilder;
 
 /// Тип кузова. Доли в списке — то, как часто он встречается во дворе
 /// русского города: половина — седаны и хэтчбеки, кроссоверов заметно

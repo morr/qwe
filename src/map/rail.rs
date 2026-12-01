@@ -30,7 +30,6 @@ use std::borrow::Cow;
 
 use bevy::prelude::*;
 
-use crate::map::meshing::{MeshBuilder, RibbonCap, RibbonJoin};
 use crate::map::prepare::PreparedMeshes;
 use crate::map::smooth::Smoothing;
 use crate::map::surface::{self, LayerCost, LayerMaterials, LayerMesh, MaterialSpec, spawn_layers};
@@ -39,6 +38,7 @@ use crate::map::z::{
 };
 use crate::map::zoom::{LodStep, ZoomBucket, ZoomLods};
 use qwe_osm::grid::Grid;
+use qwe_osm::meshing::{MeshBuilder, RibbonCap, RibbonJoin};
 use qwe_osm::smooth::smooth_path;
 use qwe_osm::{RailKind, RailLine};
 

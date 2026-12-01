@@ -201,7 +201,7 @@ impl WallKind {
 /// ни панельных швов. Ставит её `buildings::layers::walls::push_doors` по входам из
 /// `qwe_osm::entrances` — там же, где их видит гизмо дверей и куда идут пешки.
 ///
-/// [`WallFrame::opening`]: crate::map::meshing::WallFrame::opening
+/// [`WallFrame::opening`]: qwe_osm::meshing::WallFrame::opening
 pub const DOOR_CODE: u32 = WallKind::CODES + 1;
 
 impl WallKind {

@@ -57,7 +57,7 @@ use super::drawn::Drawn;
 use super::scraps::Scraps;
 use super::verges::VERGE_YARD_COLOR;
 use super::{ALLEY_COLOR, Meadows, ROAD_COLOR, SIDEWALK_COLOR, UNPAVED_ROAD_COLOR};
-use crate::map::meshing::MeshBuilder;
+use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::network::node_key;
 use qwe_osm::network::pairs::PROBE_STEP;
 

@@ -95,7 +95,7 @@ axis prepares straight edges for in `roads-corners.md`.
     (`meshing::butt_normal`), which the cut puts on the same segment for both pieces;
     `break_profile` and `to_break_beyond` merge the same way, so the paint follows the
     ribbon's path. The polymesh still calls `merge_close_points` — its footprint must not
-    move (`meshing/tests.rs::a_taper_meets_the_body_cut_just_past_a_vertex`).
+    move (`crates/qwe_osm/src/meshing/tests.rs::a_taper_meets_the_body_cut_just_past_a_vertex`).
     **The taper is per side** (`Taper::sides`, `[left, right]` along the way's points):
     at a pure seam both kerbs narrow; at a junction only the kerb with **no other
     carriageway arm on it** (`crates/qwe_osm/src/tapers/seams.rs::free_sides` — every `RoadClass::Street` road in the

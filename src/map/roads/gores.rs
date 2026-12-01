@@ -27,9 +27,9 @@ use i_overlay::mesh::int::outline::offset::IntOutlineOffset;
 use i_overlay::mesh::int::style::{IntLineJoin, IntOutlineStyle};
 use i_overlay::mesh::math::MathMode;
 
-use crate::map::meshing::{MeshBuilder, push_shape};
 use qwe_osm::along::{arclengths, densify, place_on_path, tip_of};
 use qwe_osm::geometry::min_area_rect;
+use qwe_osm::meshing::{MeshBuilder, push_shape};
 use qwe_osm::model::{RoadLine, distance_to_segment, polyline_length, ring_bounds};
 use qwe_osm::parallel::in_parallel;
 use qwe_osm::shapes::{

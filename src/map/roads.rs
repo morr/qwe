@@ -76,14 +76,14 @@ use self::walls::Fortresses;
 use self::walls::Meadows;
 use crate::map::SunOnMap;
 use crate::map::WorldMap;
-use crate::map::meshing::LaneFrame;
-#[cfg(test)]
-use crate::map::meshing::MeshBuilder;
 use crate::map::surface::{self, LayerCost, LayerMaterials, LayerMesh, spawn_layers};
 #[cfg(test)]
 use crate::map::surface::{MaterialSpec, SurfaceKind};
 use crate::map::zoom::{LodStep, ZoomLods};
 use crate::prefs::retuned;
+use qwe_osm::meshing::LaneFrame;
+#[cfg(test)]
+use qwe_osm::meshing::MeshBuilder;
 #[cfg(test)]
 use qwe_osm::model::RoadNodeKind;
 use qwe_osm::model::RoadShape;

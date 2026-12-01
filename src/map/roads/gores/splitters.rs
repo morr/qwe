@@ -7,11 +7,11 @@ use bevy::prelude::*;
 
 use super::ASPHALT_PAD;
 use super::sweep;
-use crate::map::meshing::Break;
 use crate::map::roads::{is_carriageway, lane_count};
 use qwe_osm::RoadLine;
 use qwe_osm::along::{arclengths, place_on_path};
 use qwe_osm::ease::smoothstep;
+use qwe_osm::meshing::Break;
 use qwe_osm::network::node_key;
 use qwe_osm::network::rings::{Ring, Rings};
 use qwe_osm::shapes::{Shape, shape_area};

@@ -39,10 +39,11 @@ use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dKey, Material2dPipe
 
 use super::garages::GarageRun;
 use super::{HouseFootprint, temples};
-use crate::map::meshing::{ATTRIBUTE_ROOF, Roof};
+use crate::map::meshing::ATTRIBUTE_ROOF;
 use crate::map::{SunOnMap, sun_light};
 use crate::prefs::retuned;
 use qwe_osm::buildings::{building_seed, classify};
+use qwe_osm::meshing::Roof;
 use qwe_osm::{BuildingUse, PolyArea, Rgb};
 
 mod kinds;
@@ -226,7 +227,7 @@ pub(super) fn garage_seed(run: &GarageRun) -> f32 {
 }
 
 /// Стена дома глазами отрисовки: чем облицована и какого от этого цвета.
-/// Рамку ([`crate::map::meshing::WallFrame`]) собирает уже `layers.rs` — она
+/// Рамку ([`qwe_osm::meshing::WallFrame`]) собирает уже `layers.rs` — она
 /// у каждой стены своя, а вид у всего дома один.
 #[derive(Clone, Copy, Debug)]
 pub struct WallLook {

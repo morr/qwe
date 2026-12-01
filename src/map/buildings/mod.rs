@@ -49,7 +49,7 @@ pub(crate) use self::shadows::clamped_length;
 use self::shadows::{ShadowSweeps, roof_shadow_builder, shadow_builder};
 use self::temples::Sanctuary;
 use crate::map::WorldMap;
-use crate::map::meshing::MeshBuilder;
+use qwe_osm::meshing::MeshBuilder;
 use crate::map::surface::{self, LayerCost, LayerMaterials, LayerMesh, MaterialSpec};
 use crate::map::z::Z_BUILDING;
 use crate::map::zoom::{ZoomBucket, ZoomLods};

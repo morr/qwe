@@ -6,7 +6,7 @@ use super::super::layers::roof_color;
 use super::super::material::*;
 use super::super::*;
 use super::support::ORTHODOX;
-use crate::map::meshing::STOREY_STRIDE;
+use qwe_osm::meshing::STOREY_STRIDE;
 use qwe_osm::{AreaKind, BuildingUse};
 
 #[test]

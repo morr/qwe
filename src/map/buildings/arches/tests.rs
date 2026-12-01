@@ -301,7 +301,7 @@ fn the_wall_around_an_arch_wears_no_half_windows() {
     let panel = 40.0 / wall_columns(40.0, WallKind::Panel);
     // этажей столько же, сколько насчитал бы классификатор, — целое число
     let storeys = (30.0 / qwe_osm::model::STOREY_HEIGHT).round().max(1.0);
-    let storey = lift.y / (storeys + crate::map::meshing::PARAPET_CELLS);
+    let storey = lift.y / (storeys + qwe_osm::meshing::PARAPET_CELLS);
 
     let mut patched = 0;
     for (point, frame) in builder.positions_for_test().iter().zip(frames) {

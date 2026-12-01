@@ -1,5 +1,5 @@
 use super::*;
-use qwe_osm::geometry::distance_to_path;
+use crate::geometry::distance_to_path;
 
 #[test]
 fn polygon_with_hole_triangulates() {
@@ -744,7 +744,6 @@ fn a_plain_builder_carries_no_ribbon_coords() {
         RibbonCap::Round,
     );
     assert!(builder.ribbon_coords_for_test().is_none());
-    assert!(!builder.build().contains_attribute(ATTRIBUTE_RIBBON));
 }
 
 /// Меш поверхности несёт координаты на каждой вершине — и у ленты, и у
@@ -768,7 +767,6 @@ fn surface_coords_cover_every_vertex() {
     let coords = builder.ribbon_coords_for_test().unwrap();
     assert_eq!(coords.len(), builder.vertex_count());
     assert!(coords[..3].iter().all(|&ribbon| ribbon == [0.0; 4]));
-    assert!(builder.build().contains_attribute(ATTRIBUTE_RIBBON));
 }
 
 /// Поперёк — ±полуширина на краях ленты, «до разрыва» растёт от обоих торцов
@@ -1356,8 +1354,8 @@ fn empty_builder_makes_no_chunks_and_small_one_makes_one() {
     assert_eq!(chunks.len(), 1);
 }
 
-/// Дописывание — то же, что сборка подряд: вершины, индексы и фактура
-/// (`ATTRIBUTE_ROOF`) при переносе на другой сборщик не меняются. Так части
+/// Дописывание — то же, что сборка подряд: вершины, индексы и рамки
+/// кровли при переносе на другой сборщик не меняются. Так части
 /// домов из потоков ([`super::append`]) складываются в клетку.
 #[test]
 fn append_matches_building_in_one_go() {
@@ -1380,8 +1378,8 @@ fn append_matches_building_in_one_go() {
     assert_eq!(merged.vertex_count(), single.vertex_count());
 }
 
-/// У непустого получателя без атрибута дописать кусок с атрибутом нельзя:
-/// индексы поехали бы мимо `ATTRIBUTE_ROOF`.
+/// У непустого получателя без рамок кровли дописать кусок с рамками нельзя:
+/// индексы поехали бы мимо атрибута кровли.
 #[test]
 #[should_panic(expected = "append")]
 fn appending_attributed_part_into_plain_builder_panics() {

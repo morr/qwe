@@ -8,10 +8,11 @@ use bevy::prelude::*;
 use bevy::sprite_render::AlphaMode2d;
 
 use crate::loading::AppState;
-use crate::map::MeshBuilder;
+use crate::map::meshing::build_mesh;
 use crate::map::z::Z_POLYMESH_OVERLAY;
 use crate::navigation::{PolyNavmesh, PolymeshDebug};
 use crate::settings::MAP_SIZE;
+use qwe_osm::meshing::MeshBuilder;
 
 /// Толщина ребра, метры мира: видна на городском зуме, не заливает экран.
 const POLYMESH_EDGE_WIDTH: f32 = 0.4;
@@ -140,7 +141,7 @@ pub(super) fn sync_polymesh_overlay(
             generation,
             radius_bits,
         },
-        Mesh2d(meshes.add(builder.build())),
+        Mesh2d(meshes.add(build_mesh(builder))),
         MeshMaterial2d(materials.add(ColorMaterial {
             alpha_mode: AlphaMode2d::Blend,
             ..default()

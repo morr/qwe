@@ -8,9 +8,9 @@
 use bevy::prelude::*;
 
 use super::shape::{ROAD_JOIN, RoadJoin};
-use crate::map::meshing::{MeshBuilder, RibbonCap};
 use qwe_osm::along::cut;
 use qwe_osm::geometry::miter_offsets;
+use qwe_osm::meshing::{MeshBuilder, RibbonCap};
 use qwe_osm::model::polyline_length;
 use qwe_osm::network::pairs::BandPiece;
 use qwe_osm::shapes::is_ring;

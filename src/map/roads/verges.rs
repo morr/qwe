@@ -14,13 +14,13 @@ use super::ribbons::push_ribbon_trimmed;
 use super::scraps;
 use super::walls::Meadows;
 use super::{DrawnPiece, PieceKind};
-use crate::map::meshing::MeshBuilder;
 use crate::map::spawn::GRASS_COLOR;
 use crate::map::spawn::RESIDENTIAL_COLOR;
 use crate::map::z::{Z_ROAD_VERGE, Z_ROAD_VERGE_LAWN, Z_ROAD_VERGE_YARD};
 use crate::map::zoom::{ZoomBucket, ZoomLods};
 use qwe_osm::RoadLine;
 use qwe_osm::geometry::miter_offsets;
+use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::model::{VERGE_KERB, VERGE_PAVED_MAX, paved_verge, polyline_length};
 
 /// Шаг вершин обочины по месту ([`RoadLine::verge_profile`]), м: пробы

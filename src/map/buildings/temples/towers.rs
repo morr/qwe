@@ -12,8 +12,8 @@ use super::{
     TIERS_MAX, TowerTop, disc, push_shaft, rect, shade_by_light, tagged_roof, up,
 };
 use crate::map::buildings::layers::wall_colors;
-use crate::map::meshing::MeshBuilder;
 use qwe_osm::buildings::height_of;
+use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::model::signed_ring_area;
 use qwe_osm::{Faith, PolyArea, Sacred};
 

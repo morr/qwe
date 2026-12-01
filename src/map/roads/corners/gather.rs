@@ -3,7 +3,6 @@ use std::f32::consts::PI;
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 
-use crate::map::meshing::{butt_direction, ribbon_merge_distance, ribbon_vertices};
 use crate::map::roads::{DrawnPiece, PieceKind, VergeZoomBucket};
 use crate::map::spawn::GRASS_COLOR;
 use crate::map::z::{
@@ -11,6 +10,7 @@ use crate::map::z::{
 };
 use qwe_osm::RoadClass;
 use qwe_osm::along::{arclengths, place_on_path};
+use qwe_osm::meshing::{butt_direction, ribbon_merge_distance, ribbon_vertices};
 use qwe_osm::model::{RoadLine, VERGE_PAVED_MAX, polyline_length};
 use qwe_osm::network::{MAX_ANGLE, MIN_ANGLE};
 use qwe_osm::parallel::in_parallel;

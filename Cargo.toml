@@ -9,9 +9,10 @@ edition = "2024"
 autoexamples = false
 
 # Игра и разбор OpenStreetMap — два члена одного воркспейса: общий `target/`,
-# общий lock, общие линты. Разбор вынесен из игры (`crates/qwe_osm`, без Bevy),
-# чтобы правка разбора пересобирала его, а не движок. `default-members` — оба,
-# поэтому `cargo build` / `test` / `clippy` без `-p` по-прежнему покрывают всё
+# общий lock, общие линты. Разбор и сборщик мешей вынесены из игры
+# (`crates/qwe_osm`, без ECS и рендера), чтобы их правка пересобирала крейт, а
+# не движок. `default-members` — оба, поэтому `cargo build` / `test` / `clippy`
+# без `-p` по-прежнему покрывают всё
 [workspace]
 members = [".", "crates/qwe_osm"]
 default-members = [".", "crates/qwe_osm"]
@@ -141,7 +142,6 @@ bevy_northstar = "0.8"
 # дженерику строки нужен доступ к bool-полю, а поле `.0` сквозь трейт
 # не выражается. Уже компилируется — bevy_ecs тянет его сам
 derive_more = { version = "2", default-features = false, features = ["deref", "deref_mut"] }
-earcutr = "0.5"
 i_overlay = "9"
 # симплекс-шум под поле хвойных массивов (src/map/trees/conifer.rs)
 noise = "0.9"
@@ -151,8 +151,9 @@ pathfinding = "4"
 # общие, отдельный инстанс glam больше не нужен. recast (импорт из rerecast)
 # не используется — выключен вместе с дефолтами
 polyanya = { version = "0.18", default-features = false, features = ["async"] }
-# разбор OpenStreetMap без Bevy (`crates/qwe_osm`): модель карты, парсинг
-# выгрузки и уличная сеть. Игра читает их как `qwe_osm::…`
+# разбор OpenStreetMap и сборка мешей карты (`crates/qwe_osm`, без ECS и
+# рендера): модель карты, парсинг выгрузки, уличная сеть и сборщик слитых
+# мешей. Игра читает их как `qwe_osm::…`
 qwe_osm = { path = "crates/qwe_osm" }
 rand = "0.10"
 serde = { version = "1", features = ["derive"] }
@@ -164,8 +165,10 @@ ureq = "3"
 wgpu = { version = "30", default-features = false }
 
 # Тесты игры читают тестовые конструкторы крейта разбора (`PairRun::for_test`,
-# `TreeSet::of`, `Tapers::set`); они стоят за фичей, чтобы в обычной сборке их
-# не было — см. `[features]` в `crates/qwe_osm/Cargo.toml`
+# `TreeSet::of`, `Tapers::set`) и тестовые чтения сборщика мешей
+# (`MeshBuilder::positions_for_test`, `unpack_material`); они стоят за фичей,
+# чтобы в обычной сборке их не было — см. `[features]` в
+# `crates/qwe_osm/Cargo.toml`
 [dev-dependencies]
 qwe_osm = { path = "crates/qwe_osm", features = ["test-support"] }
 

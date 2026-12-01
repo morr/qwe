@@ -34,7 +34,7 @@ use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 
 use crate::map::SunOnMap;
 use crate::map::WorldMap;
-use crate::map::meshing::MeshBuilder;
+use qwe_osm::meshing::MeshBuilder;
 use crate::map::osm::raw_osm::{DrawBuildout, disables};
 use crate::map::parking::ParkingLayout;
 use crate::map::roads::pockets::{self, KerbLots};

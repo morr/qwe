@@ -48,8 +48,8 @@ use i_overlay::mesh::float::style::{LineCap, LineJoin, OutlineStyle};
 
 use super::gores::Gores;
 use super::{LOT_LINE_COLOR, RoadStyle, SIDEWALK_COLOR};
-use crate::map::meshing::{MeshBuilder, RibbonJoin, push_shape};
 use crate::map::parking::{LOT_KERB, is_through};
+use qwe_osm::meshing::{MeshBuilder, RibbonJoin, push_shape};
 use qwe_osm::model::{MapData, PolyArea, RoadLine, point_in_area, polyline_length, ring_bounds};
 use qwe_osm::network::pairs::{Median, PAIR_MIN, samples};
 use qwe_osm::shapes::{

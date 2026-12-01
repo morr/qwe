@@ -10,8 +10,8 @@ use bevy::prelude::*;
 
 use super::{Crown, DOME_SIDES, HouseFootprint, Lean, Light, Plan, TowerTop, up};
 use crate::map::buildings::material::{look_seed, srgba_of};
-use crate::map::meshing::MeshBuilder;
 use qwe_osm::buildings::height_of;
+use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::{BuildingUse, Faith, PolyArea, Sacred, SacredForm};
 
 /// Главы: золото у половины — как в Туле, где золотом крыты кремлёвский

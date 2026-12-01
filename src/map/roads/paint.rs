@@ -46,8 +46,8 @@ use super::shape::lane_width;
 use qwe_osm::ease::smoothstep;
 use qwe_osm::network::RoadNetwork;
 
-use crate::map::meshing::{Break, LaneFrame};
 use qwe_osm::grid::Grid;
+use qwe_osm::meshing::{Break, LaneFrame};
 use qwe_osm::model::polyline_length;
 use qwe_osm::{RoadLine, TrafficSide};
 

@@ -12,6 +12,7 @@ use crate::camera::Viewport;
 use crate::grid::{grid_size, navtile_size};
 use crate::loading::AppState;
 use crate::map::WorldMap;
+use crate::map::meshing::build_mesh;
 use crate::map::surface::{LayerMaterials, swap_layers};
 use crate::map::z::{Z_CONIFER_NOISE_OVERLAY, Z_NAVMESH_OVERLAY};
 use crate::map::{
@@ -203,7 +204,7 @@ pub(super) fn sync_navmesh_overlay(
     }
 
     let color = Color::srgba(0.9, 0.15, 0.15, 0.35).to_linear();
-    let mut builder = crate::map::MeshBuilder::default();
+    let mut builder = qwe_osm::meshing::MeshBuilder::default();
     let navmesh = arc_navmesh.read();
     for x in 0..navmesh.grid_size.x {
         for y in 0..navmesh.grid_size.y {
@@ -226,7 +227,7 @@ pub(super) fn sync_navmesh_overlay(
 
     commands.spawn((
         NavmeshOverlayMarker,
-        Mesh2d(meshes.add(builder.build())),
+        Mesh2d(meshes.add(build_mesh(builder))),
         MeshMaterial2d(materials.add(ColorMaterial {
             alpha_mode: bevy::sprite_render::AlphaMode2d::Blend,
             ..default()

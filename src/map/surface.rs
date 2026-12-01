@@ -31,11 +31,13 @@ use bevy::sprite_render::{AlphaMode2d, Material2d, Material2dKey, Material2dPipe
 
 use crate::loading::AppState;
 use crate::map::buildings::material::{RoofMaterial, RoofMaterialHandle};
-use crate::map::meshing::{ATTRIBUTE_RIBBON, MeshBuilder};
+use crate::map::meshing::ATTRIBUTE_RIBBON;
+use crate::map::meshing::build_mesh;
 use crate::map::roads::paint::{PaintMaterial, PaintParams, PaintPass, RoadPaintStyle};
 use crate::map::trees::{CROWN_CHUNK, CrownMaterial, CrownMaterialHandle};
 use crate::map::water::{WATER_SHORE_COLOR, WATER_SHORE_WIDTH};
 use crate::prefs::retuned;
+use qwe_osm::meshing::MeshBuilder;
 
 const SHADER_PATH: &str = "shaders/surface.wesl";
 
@@ -603,7 +605,7 @@ fn spawn_layer(
     let mut entity = commands.spawn((
         tag,
         MapLayer,
-        Mesh2d(meshes.add(layer.builder.build())),
+        Mesh2d(meshes.add(build_mesh(layer.builder))),
         Transform::from_xyz(layer.offset.x, layer.offset.y, layer.z),
         DespawnOnExit(AppState::Playing),
         Name::new(layer.name),

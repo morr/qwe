@@ -26,7 +26,6 @@
 use bevy::prelude::*;
 
 use crate::map::WorldMap;
-use crate::map::meshing::MeshBuilder;
 use crate::map::osm::raw_osm::{DrawBuildout, disables};
 use crate::map::shadow;
 use crate::map::surface::{LayerMaterials, LayerMesh, MaterialSpec, swap_layers};
@@ -37,6 +36,7 @@ use crate::prefs::retuned;
 use crate::settings::WAGON_MAX_ZOOM;
 use qwe_osm::along::{arclengths, place_on_path};
 use qwe_osm::grid::Grid;
+use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::model::distance_to_segment;
 use qwe_osm::parse::RawOsm;
 use qwe_osm::seed::{Lcg, seed_from_point};

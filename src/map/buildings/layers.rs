@@ -25,8 +25,8 @@ use super::temples::{Crown, Sanctuary, push_crowns};
 use super::{
     CityContext, HouseFootprint, Lean, RoofDetail, building_center, height_of, lift_of_footprint,
 };
-use crate::map::meshing::MeshBuilder;
 use qwe_osm::buildings::classify;
+use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::model::signed_ring_area;
 use qwe_osm::{AreaKind, PolyArea};
 
