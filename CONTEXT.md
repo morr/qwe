@@ -434,7 +434,8 @@ a reader without one touches nothing), the cache files, the assembled map's door
     **`is_ground_track`** (non-tram, on the ground — level crossings, standing wagons)
     and its mirror **`is_track_bridge`** (non-tram on a bridge — a **track bridge** rides
     the road layer's bridge layers); a **level crossing** is found **by geometry**, not by
-    tag, and laid along the street **as drawn**. Tram is `map/tram.rs`, drawn only while
+    tag, and laid along the street **as drawn**. Tram is `map/tram.rs` (the drawing —
+    `qwe_osm::layers::tram`), drawn only while
     `TramStyle::visible`, along the laid tracks.
   - **WallLine** — `barrier=city_wall` (the kremlin), 3 m, impassable. **Drawn only where
     no fortress building stands on it** (`roads/walls.rs::Fortresses`); the navmesh still

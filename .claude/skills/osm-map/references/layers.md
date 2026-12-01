@@ -277,8 +277,9 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
     and already rebuilds on it. The price: the deck stays on every zoom bucket, over the
     dash sign too (on the last bucket the 9 m `min_bed` ballast sticks out of the 6.1 m
     deck by ~1.5 m a side, about a pixel there).
-- **Tram** (`map/tram.rs`, its own module so a zoom-LOD step never rebuilds the
-  road/rail meshes) — a thin blue line with perpendicular cross ties, the
+- **Tram** (the drawing in `crates/qwe_osm/src/layers/tram.rs`; `map/tram.rs` in the game
+  holds the toggle, the zoom bucket resource and the rebuild — its own module so a zoom-LOD
+  step never rebuilds the road/rail meshes) — a thin blue line with perpendicular cross ties, the
   Yandex/2GIS convention; `TRAM_COLOR` is the only thing separating the two (Yandex dark
   red, 2GIS blue) and we take 2GIS's blue, since red on this map already means kremlin
   wall. Line and ties share one colour, so both go in one mesh (`TramLayerTag`, `Z_TRAM`

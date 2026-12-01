@@ -31,7 +31,8 @@ both pinned by tests:
   (`fences/tests.rs::the_far_bucket_draws_nothing`);
 - the module's **usual layers with empty builders**, when there is nothing to save and
   the layer order is worth seeing in the test — the tram, the industry layer
-  (`tram/tests.rs` and `industry/tests.rs::the_toggle_off_draws_nothing`).
+  (`crates/qwe_osm/src/layers/tram/tests.rs` and
+  `industry/tests.rs::the_toggle_off_draws_nothing`).
 
 **A stepped layer takes the `ZoomBucket` itself, never a value already unrolled from
 the LOD table.** `mesh_rails`, `mesh_tram`, `mesh_wagons`, `mesh_cars` and — last to
@@ -93,7 +94,8 @@ logged, and nothing in it said which of the two had happened. So the state is a
   the whole point of taking the cutoff before the build (`fences::pieces` likewise:
   `fence_gaps` is 8.7 ms).
 
-Pinned by `industry/tests.rs` and `tram/tests.rs::the_toggle_off_draws_nothing` (the
+Pinned by `industry/tests.rs` and
+`crates/qwe_osm/src/layers/tram/tests.rs::the_toggle_off_draws_nothing` (the
 input counter stays 1 and `hidden` is true) and by
 `fences/tests.rs::the_far_bucket_draws_nothing`, each asserting the log line itself.
 
