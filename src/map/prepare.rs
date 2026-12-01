@@ -41,6 +41,7 @@ use crate::map::trees::{
 };
 use crate::map::zoom::ZoomLods;
 use crate::navigation::{Navmesh, PolymeshBuild, snap_portal_position};
+use qwe_osm::layers::fences::FenceReport;
 use qwe_osm::layers::rail::{RAIL_LODS, RailReport};
 use qwe_osm::model::MapData;
 
@@ -95,7 +96,7 @@ pub struct WorldMeshes {
     /// большом городе стоит секунды (запись 17), и в кадре входа ей нечего
     /// делать. `rebuild_fences` берёт готовое, когда его ступень совпала, и
     /// строит в кадре, когда нет.
-    pub fences: Option<(usize, Vec<LayerMesh>, crate::map::fences::FenceReport)>,
+    pub fences: Option<(usize, Vec<LayerMesh>, FenceReport)>,
     /// Полимеш — `None`, если панель Navmesh выключена.
     pub polymesh: Option<PolymeshBuild>,
 }
@@ -245,10 +246,7 @@ fn roads_lane(map: &MapData, styles: &StyleSnapshot) -> RoadStepsBuild {
 }
 
 /// Лейн заборов входной ступени: ступень по зуму, с которым мир откроется.
-fn fences_lane(
-    map: &MapData,
-    styles: &StyleSnapshot,
-) -> (usize, Vec<LayerMesh>, crate::map::fences::FenceReport) {
+fn fences_lane(map: &MapData, styles: &StyleSnapshot) -> (usize, Vec<LayerMesh>, FenceReport) {
     crate::map::fences::entry_layers(styles.fence_zoom, &map.fences, &map.roads)
 }
 

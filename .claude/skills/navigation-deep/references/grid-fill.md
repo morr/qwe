@@ -66,7 +66,7 @@ nominal 8–16 m ribbon covers the fence end to end — an overlap rule would ha
 every fence along every street and kept only those deep inside the blocks
 (`a_street_along_the_fence_leaves_it_whole`). Bridges cut nothing: the span passes over.
 **On the picture the same span does cut** — the fence layer lies above the bridges, so
-`map::fences` drops what a deck covers (`footprint::BridgeDecks`, the osm-map skill).
+`map::fences` drops what a deck covers (`qwe_osm::fences::BridgeDecks`, the osm-map skill).
 That is the one deliberate difference between the drawn fence and the blocking one: the
 fence under the bridge is still there for a pawn, it is simply hidden by the deck.
 Roads are found through a 32 m cell index of their segments.
@@ -81,7 +81,7 @@ five angles for that reason. The polygonal mesh does the same in vectors: all fe
 ribbons **minus** 16-gon gap discs (circumscribed, so no hair of barrier survives at the
 edge), one `Difference` into the blockers — never into the carves, which are subtracted
 from the union of everything. **The renderer draws the same gaps**
-(`footprint::fence_pieces` over the same discs, osm-map skill) — the grid alone cuts
+(`qwe_osm::fences::fence_pieces` over the same discs, osm-map skill) — the grid alone cuts
 `tile·√2` wider, a rasterisation allowance like the bridge deck's.
 
 ## Default gates

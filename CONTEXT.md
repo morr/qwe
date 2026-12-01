@@ -794,7 +794,8 @@ a reader without one touches nothing), the cache files, the assembled map's door
   gives. They stand in **rakes** with empty stretches between, stepped along the **whole
   track's arclength**. Decoration only, **no style knobs** — the layer comes off by zoom
   alone.
-- **Fences** (`map/fences.rs`) — `barrier=fence|wall|retaining_wall|hedge` as a line and,
+- **Fences** (drawn by `qwe_osm::layers::fences`, put in the world by `map/fences.rs`) —
+  `barrier=fence|wall|retaining_wall|hedge` as a line and,
   more to the point, **its shadow** — in a private-house district the grid of plot
   boundaries is the texture of the whole district. The shadow is a **sweep**, and the
   sweeps of all fences are **unioned** (translucent shadows must not stack). **A gap is

@@ -455,7 +455,8 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
     `mesh_wagons` takes the `RawOsm` and reports the layer `hidden`, the cars' rule.
   - **No `QUERY_VERSION` bump**: `out geom` returns every tag of the element, so `service`
     has been sitting in every cache since v4.
-- **Fences** (`map/fences.rs`) — `barrier=fence|wall|retaining_wall|hedge`, added in
+- **Fences** (drawing in `crates/qwe_osm/src/layers/fences.rs`, the world side —
+  `map/fences.rs`) — `barrier=fence|wall|retaining_wall|hedge`, added in
   `QUERY_VERSION` **14**. What is drawn is a thin ribbon **and its shadow**, and the
   shadow is the point: from above a fence is a 25 cm hair, and on a photo it is the dark
   thread beside it that you actually see.
@@ -464,13 +465,13 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
     a default gate — at its physical 0.3 m, not at the drawn width below (pure decoration
     would strand nobody, but the gaps and the default gates answer that argument; the
     measurement is in the navigation-deep skill). **The gaps are drawn as gaps**, by the
-    author's call: `mesh_fences` cuts every fence with `footprint::fence_pieces` — the
+    author's call: `mesh_fences` cuts every fence with `qwe_osm::fences::fence_pieces` — the
     polyline minus the gap discs, the very discs the polygonal mesh subtracts — and lays
     both the shadow and the ribbon from the pieces, so no fence is drawn across a path a
     pawn walks. A leftover under `MIN_FENCE_PIECE` 0.5 m at a gap edge is not drawn. The
     gaps are recomputed on every rebuild (`fence_gaps`, 8.7 ms on Tula) rather than
     cached: the layer rebuilds on a zoom crossing or a settled sun, not per frame.
-  - **And the stretch under a bridge is not drawn at all** (`footprint::BridgeDecks`,
+  - **And the stretch under a bridge is not drawn at all** (`qwe_osm::fences::BridgeDecks`,
     the third argument of `fence_pieces`), which is the one place the drawn fence and the
     blocking one part on purpose: `Z_FENCE` 2.75 lies above `Z_BRIDGE` 2.2, so a fence
     crossing under a span would be drawn over the deck. The cut is the same idiom by which the
@@ -526,7 +527,7 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
     exception to it. Heights are constants of the kind (`FENCE_HEIGHT` 2 m,
     `HEDGE_HEIGHT` 1.4 m) run through the same `shadow_dir()` / `shadow_length_scale()`
     the buildings and the cars use.
-  - **The shadow is a sweep, not a shifted copy** (`fences::push_shadows`) — the defect
+  - **The shadow is a sweep, not a shifted copy** (`layers::fences::push_shadows`) — the defect
     the cars and the bridge shadow had already been through: a copy moves a 2 m fence
     7.4 m at a 15° sun, and against a 0.25–1.3 m ribbon that reads as a second fence
     beside the first. The sweep is the Minkowski sum of the ribbon with `[0, offset]`, so the shadow

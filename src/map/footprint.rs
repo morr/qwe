@@ -18,11 +18,10 @@
 
 use bevy::prelude::*;
 
-// проёмы оград — факт выгрузки: считаются в крейте, а заливка сетки,
-// полигональный меш и слой оград читают их отсюда
-pub use qwe_osm::fences::{
-    BridgeDecks, FENCE_GATE_WIDTH, FenceGap, FenceGapCache, FenceIndex, fence_gaps, fence_pieces,
-};
+// проёмы оград — факт выгрузки: считаются в крейте, а заливка сетки и
+// полигональный меш читают их отсюда; что из ограды вырезается для рисунка
+// (`fence_pieces` и настилы мостов), читает только слой оград крейта
+pub use qwe_osm::fences::{FENCE_GATE_WIDTH, FenceGap, FenceGapCache, FenceIndex, fence_gaps};
 pub use qwe_osm::geometry::JOIN_EPSILON;
 
 use qwe_osm::fences::GAP_CELL;
@@ -144,7 +143,8 @@ pub fn wall_band(wall: &WallLine) -> Band {
 }
 
 /// Физическая толщина ограды, м — то, что перекрывает навмеш. Не ширина
-/// отрисовки: та растёт с зумом (`fences::FENCE_LODS`, 0.25 → 1.3 м) ради
+/// отрисовки: та растёт с зумом (`qwe_osm::layers::fences::FENCE_LODS`,
+/// 0.25 → 1.3 м) ради
 /// экранных пикселей, а забор на земле от зума толще не становится. Сетке
 /// толщина почти безразлична — непроходимость держит цепочка тайлов по осевой
 /// (`Navmesh::set_polyline`), — а полигональному мешу она даёт контур,

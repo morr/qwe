@@ -288,7 +288,7 @@ corner towers. Navmesh untouched.
 
 A plot boundary: `points` + `FenceKind: Fence | Wall | Hedge`, from
 `crates/qwe_osm/src/parse/tags.rs::fence_kind` (`barrier=fence` → `Fence`, `wall|retaining_wall` → `Wall`,
-`hedge` → `Hedge`). `MapData::fences`, drawn by `map/fences.rs`
+`hedge` → `Hedge`). `MapData::fences`, drawn by `qwe_osm::layers::fences`
 (`references/layers.md`, **Fences**). **It blocks the navmesh, with gaps**:
 `footprint::fence_band` is the physical `FENCE_BAND_WIDTH` 0.3 m, and `footprint::fence_gaps`
 opens it where a road passes through — including a **loose end dropped a few metres
