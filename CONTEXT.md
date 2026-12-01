@@ -947,7 +947,7 @@ a reader without one touches nothing), the cache files, the assembled map's door
 - **Rims** (`map/spawn.rs::push_area`) — every area polygon carries a gradient band along
   its contour, holes included. **Width is clamped to 0.6 × area / perimeter**, so a thin
   median strip never bleeds its rim onto the road.
-- **Shoal** (`map/water.rs::mesh_water_areas`) — water has **no rim**: its lighter shore
+- **Shoal** (`qwe_osm::layers::water::mesh_water_areas`) — water has **no rim**: its lighter shore
   is a **distance field to the nearest bank**, over all water polygons **unioned** first.
   A **waterway ribbon** carries the same field on its edges from the shader.
 - **Sidewalk profile** (`crates/qwe_osm/src/model/roads.rs`, `RoadLine::sidewalk()`) — one answer to "what

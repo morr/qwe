@@ -27,16 +27,16 @@
 //! (`Navmesh::fill_from_mapdata`), и то, что лента внутри полигона больше не
 //! рисуется, проходимости не меняет.
 
-use bevy::prelude::*;
+use bevy_color::{Color, LinearRgba, Mix};
+use glam::Vec2;
 
-use crate::map::smooth::Smoothing;
-use qwe_osm::geometry::miter_offsets;
-use qwe_osm::grid::Grid;
-use qwe_osm::meshing::{Break, MeshBuilder, RibbonBreaks, RibbonCap, RibbonJoin, RibbonShape};
-use qwe_osm::model::{point_in_area, point_in_polygon, ring_bounds, signed_ring_area};
-use qwe_osm::parallel::in_parallel;
-use qwe_osm::smooth::smooth_path;
-use qwe_osm::{PolyArea, WaterLine, water_line_caps};
+use crate::geometry::miter_offsets;
+use crate::grid::Grid;
+use crate::meshing::{Break, MeshBuilder, RibbonBreaks, RibbonCap, RibbonJoin, RibbonShape};
+use crate::model::{point_in_area, point_in_polygon, ring_bounds, signed_ring_area};
+use crate::parallel::in_parallel;
+use crate::smooth::smooth_path;
+use crate::{PolyArea, WaterLine, water_line_caps};
 
 /// Цвет глубокой воды — площадной и ленты русла.
 pub const WATER_COLOR: Color = Color::srgb(0.655, 0.804, 0.910);
@@ -66,6 +66,10 @@ const SHOAL_ARC: f32 = 0.25;
 /// попадает 800, — вешал загрузку: каждая полоса отмели шла в earcut целиком.
 const WATER_CLIP_MARGIN: f32 = 50.0;
 
+/// Сколько раз осевая русла проходит через Chaikin перед построением ленты
+/// ([`crate::smooth::smooth_path`]): один проход, как у рельсов и трамвая.
+const WATER_PASSES: usize = 1;
+
 /// Кольца одной фигуры `i_overlay`: внешнее первым, дальше дырки.
 type Shape = Vec<Vec<[f32; 2]>>;
 
@@ -77,7 +81,7 @@ type Rings = (Vec<Vec2>, Vec<Vec<Vec2>>);
 /// берега, от `WATER_SHORE_COLOR` на самом берегу до `WATER_COLOR` на глубине
 /// `WATER_SHORE_WIDTH`.
 ///
-/// Кайма по контуру каждого полигона (`spawn::push_area`, как у зелени) этого
+/// Кайма по контуру каждого полигона (`spawn::push_area` в игре, как у зелени) этого
 /// не умела дважды. **Два полигона одной реки** — рукав Упы (мультиполигон
 /// 19415535) упирается в её основной полигон общей границей поперёк устья, и
 /// каждый клал вдоль этой границы свою светлую кайму: светлая полоса поперёк
@@ -96,10 +100,15 @@ type Rings = (Vec<Vec2>, Vec<Vec<Vec2>>);
 /// продолжается там, где полигон оборван (`split_channels`): их служебные
 /// рёбра «поперёк реки» тоже перестают быть берегом.
 ///
-/// Вода обрезается по `within` (в игре — карта) с запасом
+/// Вода обрезается по окну `min..max` (в игре — карта) с запасом
 /// [`WATER_CLIP_MARGIN`]: мультиполигон озера отдаётся Overpass'ом целиком,
 /// далеко за край карты.
-pub fn mesh_water_areas(areas: &[PolyArea], gaps: &[Vec<Vec2>], within: Rect) -> MeshBuilder {
+pub fn mesh_water_areas(
+    areas: &[PolyArea],
+    gaps: &[Vec<Vec2>],
+    min: Vec2,
+    max: Vec2,
+) -> MeshBuilder {
     use i_overlay::core::fill_rule::FillRule;
     use i_overlay::core::overlay_rule::OverlayRule;
     use i_overlay::float::single::SingleFloatOverlay;
@@ -120,12 +129,13 @@ pub fn mesh_water_areas(areas: &[PolyArea], gaps: &[Vec<Vec2>], within: Rect) ->
     if contours.is_empty() {
         return builder;
     }
-    let clip = within.inflate(WATER_CLIP_MARGIN);
+    let margin = Vec2::splat(WATER_CLIP_MARGIN);
+    let (near, far) = (min - margin, max + margin);
     let clip = vec![vec![
-        [clip.min.x, clip.min.y],
-        [clip.max.x, clip.min.y],
-        [clip.max.x, clip.max.y],
-        [clip.min.x, clip.max.y],
+        [near.x, near.y],
+        [far.x, near.y],
+        [far.x, far.y],
+        [near.x, far.y],
     ]];
     // пересечение с прямоугольником само сливает вход по NonZero — отдельный
     // `simplify_shape` перед ним не нужен
@@ -321,7 +331,7 @@ pub fn split_channels(lines: &[WaterLine], water: &[PolyArea]) -> OpenChannels {
         // сглаживание как у дорог: русло в OSM — ломаная по точкам съёмки, и на
         // её изломах лента без сглаживания заметно гранёная. Режется уже
         // сглаженная ось — та, по которой лента и ляжет
-        let path = smooth_path(&line.points, line.width, Smoothing::Light.passes());
+        let path = smooth_path(&line.points, line.width, WATER_PASSES);
         // круглые торцы там, где вода продолжается: два way одного русла
         // встречаются в общем узле, и полудиски сливаются в непрерывную реку.
         // Портал культверта — исключение: за ним воды нет, и полудиск торчал бы

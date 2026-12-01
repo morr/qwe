@@ -35,8 +35,8 @@ use crate::map::meshing::ATTRIBUTE_RIBBON;
 use crate::map::meshing::build_mesh;
 use crate::map::roads::paint::{PaintMaterial, PaintParams, PaintPass, RoadPaintStyle};
 use crate::map::trees::{CROWN_CHUNK, CrownMaterial, CrownMaterialHandle};
-use crate::map::water::{WATER_SHORE_COLOR, WATER_SHORE_WIDTH};
 use crate::prefs::retuned;
+use qwe_osm::layers::water::{WATER_SHORE_COLOR, WATER_SHORE_WIDTH};
 use qwe_osm::meshing::MeshBuilder;
 
 const SHADER_PATH: &str = "shaders/surface.wesl";
@@ -67,7 +67,7 @@ pub struct SurfaceParams {
     /// переливается жёлто-зелёным и сине-зелёным, а не только светлее/темнее.
     pub tint: Vec4,
     /// Цвет отмели на кромке ленты (линейный; `a` не читается). Только у воды:
-    /// площадной воде отмель кладёт геометрия (`water::mesh_water_areas`),
+    /// площадной воде отмель кладёт геометрия (`qwe_osm::layers::water::mesh_water_areas`),
     /// а ленте русла — шейдер по её координате поперёк, см. `shore_width`.
     pub shore_color: Vec4,
     /// Амплитуда крупной «облачности» яркости и её шаг, м.
@@ -92,9 +92,9 @@ pub struct SurfaceParams {
     /// Отмель на кромках ленты, м (ноль — без отмели): от цвета
     /// `shore_color` на краю к вершинному цвету ленты на этой глубине — то же
     /// поле расстояний до берега, что у площадной воды
-    /// (`water::mesh_water_areas`). Вдоль ленты отмель гаснет в разрыве
+    /// (`qwe_osm::layers::water::mesh_water_areas`). Вдоль ленты отмель гаснет в разрыве
     /// («до разрыва» от нуля до минус `shore_width`): разрыв ставится только на
-    /// конце, отрезанном берегом площадной воды (`map::water`), и вода под
+    /// конце, отрезанном берегом площадной воды (`qwe_osm::layers::water`), и вода под
     /// ним — у той же глубины тот же цвет. Площадная заливка ленты не несёт
     /// (полуширина ноль) и отмели от шейдера не получает.
     pub shore_width: f32,

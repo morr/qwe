@@ -1,12 +1,9 @@
 use super::*;
-use qwe_osm::fixture::{rect, square, stream, water_area};
-use qwe_osm::model::polyline_length;
+use crate::fixture::{rect, square, stream, water_area};
+use crate::model::polyline_length;
 
 /// Срез воды, заведомо шире любого пруда тестов: они лежат вокруг нуля.
-const ANYWHERE: Rect = Rect {
-    min: Vec2::splat(-1e4),
-    max: Vec2::splat(1e4),
-};
+const ANYWHERE: (Vec2, Vec2) = (Vec2::splat(-1e4), Vec2::splat(1e4));
 
 /// Вершины меша воды с долей глубины: 0 — цвет берега, 1 — полная глубина.
 fn depths(builder: &MeshBuilder) -> Vec<(Vec2, f32)> {
@@ -27,7 +24,7 @@ fn depths(builder: &MeshBuilder) -> Vec<(Vec2, f32)> {
 
 #[test]
 fn the_shoal_runs_from_the_bank_to_full_depth() {
-    let found = depths(&mesh_water_areas(&[pond(0.0)], &[], ANYWHERE));
+    let found = depths(&mesh_water_areas(&[pond(0.0)], &[], ANYWHERE.0, ANYWHERE.1));
     let on_bank =
         |point: Vec2| (point.x.abs() - 50.0).abs() < 1e-2 || (point.y.abs() - 50.0).abs() < 1e-2;
     assert!(found.iter().any(|&(point, _)| on_bank(point)));
@@ -44,7 +41,12 @@ fn the_shoal_runs_from_the_bank_to_full_depth() {
 fn two_ponds_sharing_a_border_have_no_shoal_across_it() {
     // рукав упирается в реку общей границей x = 50: вдоль неё берега нет
     let arm = water_area(square(on_x(100.0), 50.0), Vec::new());
-    let found = depths(&mesh_water_areas(&[pond(0.0), arm], &[], ANYWHERE));
+    let found = depths(&mesh_water_areas(
+        &[pond(0.0), arm],
+        &[],
+        ANYWHERE.0,
+        ANYWHERE.1,
+    ));
     for &(point, depth) in &found {
         if (point.x - 50.0).abs() < 1e-2 && point.y.abs() < 40.0 {
             assert!(depth > 0.5, "the seam at {point} is only {depth} deep");
@@ -59,7 +61,7 @@ fn a_narrow_arm_never_reaches_full_depth() {
         rect(Vec2::new(-4.0, -60.0), Vec2::new(4.0, 60.0)),
         Vec::new(),
     );
-    let found = depths(&mesh_water_areas(&[strip], &[], ANYWHERE));
+    let found = depths(&mesh_water_areas(&[strip], &[], ANYWHERE.0, ANYWHERE.1));
     assert!(!found.is_empty());
     let deepest = found.iter().map(|&(_, depth)| depth).fold(0.0, f32::max);
     assert!(deepest < 4.0 / WATER_SHORE_WIDTH + 0.1, "{deepest}");
@@ -71,8 +73,8 @@ fn water_past_the_map_edge_is_cut_off() {
     // озеро на 20 км, карта — квадрат в 200 м внутри него: мешу нечего
     // делать дальше запаса за краем
     let lake = water_area(square(Vec2::ZERO, 10_000.0), Vec::new());
-    let map = Rect::from_center_half_size(Vec2::ZERO, Vec2::splat(100.0));
-    let found = depths(&mesh_water_areas(&[lake], &[], map));
+    let map = (Vec2::splat(-100.0), Vec2::splat(100.0));
+    let found = depths(&mesh_water_areas(&[lake], &[], map.0, map.1));
     assert!(!found.is_empty());
     let reach = 100.0 + WATER_CLIP_MARGIN + 1e-2;
     for &(point, _) in &found {
@@ -276,7 +278,7 @@ fn the_bank_of_a_cut_polygon_turns_into_the_channel() {
     // берег на обрезанном ребре: вершины на самом берегу (глубина 0) там, где
     // ребро x = ±50 пересекает русло
     let across_the_river = |gaps: &[Vec<Vec2>]| {
-        depths(&mesh_water_areas(&water, gaps, ANYWHERE))
+        depths(&mesh_water_areas(&water, gaps, ANYWHERE.0, ANYWHERE.1))
             .into_iter()
             .filter(|&(point, depth)| {
                 (point.x.abs() - 50.0).abs() < 1e-2 && point.y.abs() < 5.0 && depth < 1e-3

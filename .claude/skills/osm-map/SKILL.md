@@ -8,10 +8,10 @@ description: Use when working on the OSM pipeline or map rendering in qwe — th
 This is the detail layer behind the **OSM map pipeline** summary in `CONTEXT.md`:
 how the downloaded data becomes `MapData` and pixels.
 
-**Where the parse lives.** The parse, the map model, the street network and the mesh
-builder are **the parse crate**, `qwe_osm` (`crates/qwe_osm/src/`, no ECS and no
-rendering) — the game reads it as `qwe_osm::…`, and its paths in this skill are written
-under `crates/qwe_osm/src/`.
+**Where the parse lives.** The parse, the map model, the street network, the mesh
+builder and the map's layers that stand on it (`layers`, water first) are **the parse
+crate**, `qwe_osm` (`crates/qwe_osm/src/`, no ECS and no rendering) — the game reads it
+as `qwe_osm::…`, and its paths in this skill are written under `crates/qwe_osm/src/`.
 `map/osm/` in the game keeps what needs the game: the download, the snapshot, the
 cache files, the assembled map's door and the overlay of the contours. What names an
 extract — its window, its Overpass query and its cache file name — is the crate's
@@ -285,12 +285,12 @@ Every "what is near this point" answer on the map comes from one type.
   fix; the fix is wherever the geometry broke.
 - **`insert_segment(from, to, pad, value)` is that insert for a link of a polyline**, and
   the box is the grid's arithmetic too: `from.min(to) - pad, from.max(to) + pad`. `pad` is
-  `0.0` where the reach belongs to the query rather than to the value (`water.rs`,
+  `0.0` where the reach belongs to the query rather than to the value (`layers/water.rs`,
   `entrances::RoadIndex`, the parse's sidewalk grid, `footprint::StreetEdges`), and it is
   a **scalar**: `Vec2 - f32` is glam's own, so no caller writes a `Vec2::splat` any
   more.
 - **`near` sorts because the mesh must not move between runs**; `near_each` is the
-  escape hatch for values that are not `Ord` (`water.rs`
+  escape hatch for values that are not `Ord` (`layers/water.rs`
   indexes `(Vec2, Vec2)` edges) and for callers that already tolerate duplicates.
 - **The map is `bevy_platform::collections::HashMap`, not `std`'s** (`bevy::platform` is
   that crate re-exported; the grid names it directly, as it leaves for a crate without

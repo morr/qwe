@@ -364,8 +364,9 @@ Current third-party crates and why they exist:
 - `ureq` 3 — blocking HTTPS download of the OSM extract (rustls + gzip by default)
 - `i_overlay` — boolean union of building shadow sweeps, so the translucent shadow
   layer never overlaps itself
-- `qwe_osm` (path, `crates/qwe_osm`) — the OSM parse and the mesh builder: the map
-  model, the passes over the extract, the street network and `MeshBuilder`, a crate
+- `qwe_osm` (path, `crates/qwe_osm`) — the OSM parse, the mesh builder and the map's
+  layers that stand on it: the map model, the passes over the extract, the street
+  network, `MeshBuilder` and `layers::water`, a crate
   without ECS or rendering that the game reads as `qwe_osm::…`. It is a workspace
   member, not a module: what it needs from its dependencies (`glam`, `bevy_color`,
   `bevy_platform`, `tracing` — the versions bevy already pulls — and `earcutr`) it

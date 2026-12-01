@@ -18,7 +18,7 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
   `MIN_RIM_WIDTH` (0.2 m) is pushed at all. Holes take the width the outer ring settled
   on. No z-slot: opaque 2D meshes test depth with `GreaterEqual`, so within one mesh the
   band pushed after the fill wins. **Water is not rimmed** — see **Shoal**.
-- **Shoal** (`map/water.rs::mesh_water_areas`, the `water` layer at `Z_POND`) — the
+- **Shoal** (`crates/qwe_osm/src/layers/water.rs::mesh_water_areas`, the `water` layer at `Z_POND`) — the
   light shallows of area water, as a **distance field to the nearest bank**: the colour at
   a point depends only on how far the nearest bank is, `WATER_SHORE_COLOR` on it and
   `WATER_COLOR` at `WATER_SHORE_WIDTH` (6 m — at 3 m it read as the polygon's edging rather
@@ -53,7 +53,7 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
     error is under one step.
   - Cost: the `water` field of `SurfaceReport`, printed inside the one
     `surface meshing:` line.
-- **Waterways** (`map/water.rs::mesh_water_lines`, the `waterways` layer at `Z_WATERWAY` 2.02,
+- **Waterways** (`crates/qwe_osm/src/layers/water.rs::mesh_water_lines`, the `waterways` layer at `Z_WATERWAY` 2.02,
   `SurfaceKind::Water`) — the open channels, two decisions deep:
   - **Water lies over every road ribbon and under the bridge shadow — both layers**:
     area water at `Z_POND` 2.01, the channels a hair above it — **CONTEXT.md's z-layers

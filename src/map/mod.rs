@@ -35,7 +35,6 @@ pub mod surface;
 mod tram;
 pub mod trees;
 mod wagons;
-mod water;
 // `pub`: готовые миры для тестов (`tiny_city`, `crowded_yard`) собраны поверх
 // размера карты игры — интеграционный `tests/determinism.rs` читает их снаружи
 pub mod world_fixtures;

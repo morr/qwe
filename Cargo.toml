@@ -151,9 +151,9 @@ pathfinding = "4"
 # общие, отдельный инстанс glam больше не нужен. recast (импорт из rerecast)
 # не используется — выключен вместе с дефолтами
 polyanya = { version = "0.18", default-features = false, features = ["async"] }
-# разбор OpenStreetMap и сборка мешей карты (`crates/qwe_osm`, без ECS и
-# рендера): модель карты, парсинг выгрузки, уличная сеть и сборщик слитых
-# мешей. Игра читает их как `qwe_osm::…`
+# разбор OpenStreetMap, сборка мешей карты и её рисуемые слои (`crates/qwe_osm`,
+# без ECS и рендера): модель карты, парсинг выгрузки, уличная сеть, сборщик
+# слитых мешей и слой воды. Игра читает их как `qwe_osm::…`
 qwe_osm = { path = "crates/qwe_osm" }
 rand = "0.10"
 serde = { version = "1", features = ["derive"] }
