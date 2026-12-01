@@ -12,7 +12,9 @@ how the downloaded data becomes `MapData` and pixels.
 parse crate**, `qwe_osm` (`crates/qwe_osm/src/`, no Bevy) — the game reads it as
 `qwe_osm::…`, and its paths in this skill are written under `crates/qwe_osm/src/`.
 `map/osm/` in the game keeps what needs the game: the download, the snapshot, the
-query, the assembled map's door and the overlay of the contours. The crate has to build
+cache files, the assembled map's door and the overlay of the contours. What names an
+extract — its window, its Overpass query and its cache file name — is the crate's
+`Extract` (`crates/qwe_osm/src/overpass.rs`). The crate has to build
 on its own (`cargo check -p qwe_osm`): a feature it needs from a dependency is declared
 in its own `Cargo.toml`, never borrowed from the game's.
 
@@ -130,7 +132,8 @@ a screenshot belongs to.
 
 - **Overpass** — the Overpass API (`overpass-api.de`), queried once with `[out:json]` +
   `out geom` (inline geometry, no node lookup). The full tag list lives in the query
-  itself (`osm/query.rs`); the per-tag, per-city audit is `references/osm-coverage.md`.
+  itself (`Extract::query`, `crates/qwe_osm/src/overpass.rs`); the per-tag, per-city audit
+  is `references/osm-coverage.md`.
   The bbox is `MAP_SIZE` around the selected `City`'s geo center. `QUERY_VERSION`
   may only **grow**: caches stay on disk, so a reused number would silently
   serve extracts lacking the newer tags — bump it whenever the query gains tags. The

@@ -24,7 +24,7 @@ use crate::overpass::{GeoBounds, LatLon, OverpassResponse};
 /// разбора; кому нужна карта города целиком, тот идёт туда.
 ///
 /// Окно — [`GeoBounds`], а не город: каким городом и какой картой оно задано,
-/// решает звонящий (в игре — `query::city_bounds`), разбору нужно только
+/// решает звонящий (в игре — `Extract::bounds`), разбору нужно только
 /// само окно.
 pub fn parse(json: &str, bounds: &GeoBounds, knobs: ParseKnobs) -> Result<MapData, String> {
     let response = OverpassResponse::from_json(json)?;

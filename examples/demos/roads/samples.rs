@@ -128,7 +128,7 @@ use bevy::prelude::*;
 use qwe::city::City;
 use qwe::map::osm::crop::{self, Cropper, GeoRect};
 use qwe::map::osm::download::city_extract;
-use qwe::map::osm::query::{cache_path, city_bounds};
+use qwe::map::osm::query::cache_path;
 use qwe_osm::model::distance_to_segment;
 use qwe_osm::overpass::{Element, GeoBounds, LatLon, OverpassResponse};
 use serde::Deserialize;
@@ -250,7 +250,7 @@ pub(crate) fn load(city: City, window: Option<ManifestSample>) -> Result<Vec<Sam
     if let Some(window) = window {
         manifest.samples = vec![window];
     }
-    let bounds = city_bounds(city);
+    let bounds = city.extract().bounds();
     let folder = data_dir().join(city.slug());
     let dump = std::env::var_os(DUMP_ENV).map(PathBuf::from);
 

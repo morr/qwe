@@ -79,7 +79,7 @@ a map built by hand in a test carries the defaults.
   goes through `parse`, so a fixture scene has no pockets however many roads and blocks
   it lays, and a parse test never depends on the drawing. The parse doors take the
   **window** (`GeoBounds`), never a city: the city is resolved into its window on the
-  game's side (`query::city_bounds`), so below the doors nothing knows a `City`.
+  game's side (`City::extract().bounds()`), so below the doors nothing knows a `City`.
   `osm/assemble.rs` is the door of
   everything that draws or plays the map: `assemble(json, …)` (the text, the load thread's
   `download.rs::assemble_logged` and the offline tools' `examples/common::load_map`) and
@@ -188,7 +188,7 @@ Four things about it worth knowing before writing a case:
 - **The window is the fixture's own.** `Overpass::new(…)` takes a `GeoBounds`, and
   `fixture::window()` is the test window — `fixture::WINDOW` metres around the equator and
   the prime meridian, `fixture::CENTER` at its middle. Which city's geo center and which
-  map size build a window is the game's business (`query::city_bounds`), so no fixture
+  map size build a window is the game's business (`City::extract().bounds()`), so no fixture
   knows a `City`. One exception, by the rule above: a scene the **assemble** door reads
   stands in the city's own window, because that door takes a city (`assemble.rs`'s test).
 - **It goes through the JSON text**, not around it: deserialization of the Overpass DTO

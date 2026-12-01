@@ -14,7 +14,6 @@
 
 use crate::city::City;
 use crate::map::osm::ground_pockets;
-use crate::map::osm::query::city_bounds;
 use qwe_osm::model::MapData;
 use qwe_osm::overpass::OverpassResponse;
 use qwe_osm::parse::{self, ParseKnobs};
@@ -30,9 +29,9 @@ pub fn assemble(json: &str, city: City, knobs: ParseKnobs) -> Result<MapData, St
 /// Карманы — после разбора, а не между его проходами: засев зависит от
 /// рисунка улиц и живёт вне доводочных проходов (список над
 /// `finish_parse`). Сырой OSM (`RawOsm`) их не сеет, как и прочие проходы.
-/// Окно разбора — города: сборка знает, какой город загружает, разбор — нет.
+/// Окно разбора — окна выгрузки города: сборка знает, какой город загружает,
 pub fn assemble_response(response: &OverpassResponse, city: City, knobs: ParseKnobs) -> MapData {
-    let mut map = parse::parse_response(response, &city_bounds(city), knobs);
+    let mut map = parse::parse_response(response, &city.extract().bounds(), knobs);
     if !knobs.raw.skips_passes() {
         let started = std::time::Instant::now();
         let sown = ground_pockets::fill_ground_pockets(&mut map);
@@ -60,7 +59,7 @@ mod tests {
         let at = |x: f32, y: f32| Vec2::splat(MAP_SIZE.x / 2.0) + Vec2::new(x, y);
         let footway = &[("highway", "footway"), ("surface", "paved")];
         // окно — города: дверь принимает город, и фикстура обязана стоять в его окне
-        Overpass::new(city_bounds(City::Tula))
+        Overpass::new(City::Tula.extract().bounds())
             .area(
                 &[("landuse", "residential")],
                 vec![

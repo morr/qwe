@@ -12,7 +12,7 @@ use bevy::prelude::*;
 use crate::city::City;
 use crate::map::inspect::InspectIndex;
 use crate::map::osm::assemble::assemble;
-use crate::map::osm::query::{cache_path, overpass_query, prune_stale_caches};
+use crate::map::osm::query::{cache_path, prune_stale_caches};
 use crate::map::osm::snapshot;
 use crate::map::prepare::{self, StyleSnapshot, WorldMeshes};
 use crate::navigation::Navmesh;
@@ -275,7 +275,7 @@ fn download_and_cache(
 /// Обход зеркал: первое, ответившее JSON'ом, выигрывает; иначе — ошибка
 /// последнего.
 fn download(job: &MapLoadJob, city: City) -> Result<String, String> {
-    let query = overpass_query(city);
+    let query = city.extract().query();
     let mut last_error = String::from("no overpass endpoints configured");
     for (index, url) in OVERPASS_URLS.iter().enumerate() {
         match download_from(job, url, &query, index + 1) {

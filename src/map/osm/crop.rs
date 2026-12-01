@@ -29,7 +29,7 @@
 use bevy::platform::collections::HashMap;
 
 use qwe_osm::model::RoadClass;
-use qwe_osm::overpass::{Element, GeoBounds, LatLon, Member, OverpassResponse};
+use qwe_osm::overpass::{Element, GeoBounds, LatLon, METERS_PER_DEG_LAT, Member, OverpassResponse};
 use qwe_osm::parse::road_class;
 
 /// Теги границы, которые переживают резку: имя страны читает подпись
@@ -60,7 +60,7 @@ impl GeoRect {
     /// Квадрат `2 · half` метров вокруг `centre` — в проекции города, но без
     /// захода в `f32` метров карты.
     pub fn around(bounds: &GeoBounds, centre: LatLon, half: f64) -> Self {
-        let lat = half / crate::settings::METERS_PER_DEG_LAT;
+        let lat = half / METERS_PER_DEG_LAT;
         let lon = half / bounds.meters_per_deg_lon();
         Self {
             west: centre.lon - lon,
@@ -331,7 +331,7 @@ const FOOTWAY_REACH: f64 = 32.0;
 /// (витрина 02) обочины не было вовсе — между бордюром и дорожкой лежал
 /// карман голой земли, которого в игре нет: витрина рисовала не то, что игра.
 fn footways_along(cropper: &Cropper, kept_roads: &[usize], joining: &[usize]) -> Vec<usize> {
-    let lat_metres = crate::settings::METERS_PER_DEG_LAT;
+    let lat_metres = METERS_PER_DEG_LAT;
     // звенья улиц (не дорожек) в окне и рамка каждого с запасом
     let mut links: Vec<(Point, Point, GeoRect)> = Vec::new();
     for &index in kept_roads {

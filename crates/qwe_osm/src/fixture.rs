@@ -24,7 +24,7 @@ use crate::model::{
     RoadClass, RoadLine, SidewalkSide, WallLine, WaterKind, WaterLine,
 };
 use crate::network::sections;
-use crate::overpass::{GeoBounds, LatLon};
+use crate::overpass::{GeoBounds, LatLon, METERS_PER_DEG_LAT};
 use crate::parse::ParseKnobs;
 
 pub fn rect(min: Vec2, max: Vec2) -> Vec<Vec2> {
@@ -55,11 +55,11 @@ pub const WINDOW: Vec2 = Vec2::new(4000.0, 4000.0);
 pub const CENTER: Vec2 = Vec2::new(WINDOW.x / 2.0, WINDOW.y / 2.0);
 
 /// Окно фикстур в гео-координатах: [`WINDOW`] метров вокруг экватора и
-/// нулевого меридиана, 111 320 м на градус. Каким городом задаёт своё окно
-/// игра (`query::city_bounds`), фикстуре безразлично — разбору нужно только
-/// окно ([`Overpass::new`]).
+/// нулевого меридиана, в проекции карты ([`METERS_PER_DEG_LAT`]). Каким
+/// городом задаёт своё окно игра (`Extract::bounds`), фикстуре безразлично —
+/// разбору нужно только окно ([`Overpass::new`]).
 pub fn window() -> GeoBounds {
-    GeoBounds::around(LatLon { lat: 0.0, lon: 0.0 }, WINDOW, 111_320.0)
+    GeoBounds::around(LatLon { lat: 0.0, lon: 0.0 }, WINDOW, METERS_PER_DEG_LAT)
 }
 
 /// Ответ Overpass, собранный из сцены в метрах карты.

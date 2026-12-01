@@ -91,9 +91,9 @@ without Bevy: the game reads it as `qwe_osm::…`, and every path under
   (`TULA_PORTAL_POS`, `NY_PORTAL_POS`, `MAP_CENTER_PORTAL_POS`) live there with them.
   Projection is local equirectangular (`GeoBounds` in `crates/qwe_osm/src/overpass.rs`, built by
   `GeoBounds::around` from a center, a size and the metres-per-degree — the game's window
-  around a city is `map/osm/query.rs::city_bounds`): bbox SW
+  around a city is `City::extract().bounds()`, `Extract` in the same file): bbox SW
   corner → (0,0), f64 math, `MAP_SIZE`-sized bbox derived from the center, with
-  `METERS_PER_DEG_LAT` in `settings.rs` — that one belongs to the projection, not to a
+  `METERS_PER_DEG_LAT` beside `GeoBounds` — that one belongs to the projection, not to a
   city.
 - **Z-layers** — constants in `map/z.rs` (the ladder is the map's invariant, not a
   shared number — `settings.rs` keeps only what the whole world reads), bottom to top:
@@ -222,13 +222,15 @@ Summary; the mechanism — **osm-map skill** (entrance statistics in
 `references/entrances.md`, planting and crowns in `references/trees.md`, the tag coverage
 audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-algo.md`).
 **Where things live:** the parse, the model and the street network are the parse crate
-(`crates/qwe_osm/src/`, read as `qwe_osm::…`); `map/osm/` in the game keeps what needs
-the game — the download, the snapshot, the query, the assembled map's door.
+(`crates/qwe_osm/src/`, read as `qwe_osm::…`), together with what names an extract —
+its window, its Overpass query and its cache file name (`Extract`); `map/osm/` in the
+game keeps what needs the game — the download, the snapshot, the cache files, the
+assembled map's door.
 
 - **Overpass** — the Overpass API, queried once per city with `[out:json]` + `out geom`;
   bbox is `MAP_SIZE` around the `City` geo center; mirrors in `OVERPASS_URLS` tried in
-  order. **Bump `QUERY_VERSION` in `map/osm/query.rs` whenever the query gains tags**
-  (currently 15), or existing caches keep serving extracts that lack them.
+  order. **Bump `QUERY_VERSION` in `crates/qwe_osm/src/overpass.rs` whenever the query gains
+  tags** (currently 15), or existing caches keep serving extracts that lack them.
 - **Driving side** (`TrafficSide: Right | Left`, `MapData::traffic_side`) — the
   `driving_side` tag of the country boundary the map's centre lies in (`is_in`, a second
   `out tags` output). No answer means `Right`.
