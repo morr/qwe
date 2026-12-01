@@ -4943,7 +4943,6 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "bevy_northstar",
- "bincode",
  "derive_more",
  "earcutr",
  "i_overlay 9.1.0",
@@ -4964,6 +4963,7 @@ name = "qwe_osm"
 version = "0.1.0"
 dependencies = [
  "bevy_platform",
+ "bincode",
  "glam",
  "i_overlay 9.1.0",
  "serde",

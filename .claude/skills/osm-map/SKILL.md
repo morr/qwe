@@ -161,9 +161,11 @@ a screenshot belongs to.
   killed mid-way cuts UTF-8 mid-character, and `read_to_string` fails — review №29:
   before the fix that error bypassed the self-heal and Retry looped on the same file
   forever), and a map-less one. Second launch never touches the network.
-- **Binary snapshot** — `map/osm/snapshot.rs`: the serialized `MapData` (bincode) written
-  after a successful parse and read **instead of the parse** on the next warm start
-  (Paris: parse 5.5 s → read ~0.5 s, journal entry 18). The name is the cache file's name
+- **Binary snapshot** — the serialized `MapData` (bincode) written after a successful parse
+  and read **instead of the parse** on the next warm start. The form — version, file name,
+  `encode`/`decode` — is the crate's (`crates/qwe_osm/src/snapshot.rs`); where the file
+  lives, when it is written and deleted is the game's (`map/osm/snapshot.rs`).
+  (Paris: parse 5.5 s → read ~0.5 s, journal entry 18). The name is the extract file's name
   minus `.json` plus `s{SNAPSHOT_VERSION}` and the parse knobs (`k{lane}_{navtile}_{raw}`),
   so query/geo/size invalidation is inherited; the header additionally stamps the JSON
   file's size and mtime, because a re-downloaded extract keeps the name (deleting the JSON

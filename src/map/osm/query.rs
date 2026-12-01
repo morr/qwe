@@ -11,7 +11,7 @@ use crate::city::City;
 use qwe_osm::parse::ParseKnobs;
 
 /// Каталог кеша — относительно рабочего каталога запуска.
-const CACHE_DIR: &str = "assets/osm";
+pub(super) const CACHE_DIR: &str = "assets/osm";
 
 /// Файл кеша выгрузки города.
 pub fn cache_path(city: City) -> PathBuf {

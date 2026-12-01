@@ -1,0 +1,310 @@
+//! Бинарный снапшот [`MapData`]: сериализованная форма разобранной карты.
+//! Разбор Парижа — крупнейшая последовательная часть тёплого старта (5.5 с,
+//! запись 14), а сериализованная форма читается за доли секунды.
+//!
+//! Здесь только форма: версия, имя файла, кодирование в [`Write`] и
+//! раскодирование из [`Read`]. Где файл лежит, когда его писать и когда
+//! удалять — знает игра (`map/osm/snapshot.rs`): крейт не видит ни
+//! каталога, ни файлов, и форма проверяется тестами над байтами.
+//!
+//! Инвалидация — двумя способами:
+//!
+//! - **именем файла** ([`file_name`]): снапшот наследует имя выгрузки
+//!   ([`Extract::file_stem`] — слог города, гео-центр, размер карты,
+//!   `QUERY_VERSION`) и добавляет свои слагаемые: `s{SNAPSHOT_VERSION}` —
+//!   форма снапшота, и `k{lane_width}_{navtile}_{raw}` — входы разбора
+//!   [`ParseKnobs`], то, чем карта отличается от другой с той же выгрузкой
+//!   (из формы дорог в имени одна ширина полосы: остальные её числа разбор
+//!   не читает);
+//! - **штампом в заголовке** ([`ExtractStamp`]): размер и время изменения
+//!   файла выгрузки, под которым снапшот писался. Выгрузка под тем же именем
+//!   может смениться (кеш удалён и перекачан — задокументированный способ
+//!   обновить карту), и имя такого снапшота не отличит.
+
+use std::io::{Read, Write};
+
+use serde::{Deserialize, Serialize};
+
+use crate::model::MapData;
+use crate::overpass::Extract;
+use crate::parse::{ParseKnobs, RawOsm};
+
+/// Форма снапшота; растёт при любом изменении того, что разбор кладёт в
+/// [`MapData`] — бинарь чувствителен к каждому полю, и ошибка раскодирования
+/// ловит далеко не всякое изменение (сдвинувшееся поле может дочитаться
+/// мусором). Дисциплина та же, что у `QUERY_VERSION`.
+///
+/// 2 — обрезка покрытий карманов по окну плитки
+/// (`map/osm/ground_pockets.rs::clipped_to_rect` игры): набор карманов тот же,
+/// целого движка `i_overlay` в плитке зависит от габарита её входа, и на
+/// волосных зазорах кольца выходят с другой плотностью вершин (до 0.3 м на
+/// одном кармане Парижа) — байты не совпадают со снапшотами до обрезки.
+///
+/// 3 — стоянки у проезжей части (`parse/lots.rs`): контур, зашедший под
+/// полотно улицы, отодвинут к бордюру; круг скругления у въезда проезда и
+/// язычок проезда за кромкой больше не наливаются асфальтом.
+///
+/// 4 — входы разбора (`ParseKnobs`) носят форму дорог целиком, а не одну
+/// ширину полосы: заголовок лежит иначе.
+///
+/// 5 — карманы земли сеются после разбора, а не между его проходами: посадка
+/// деревьев больше не видит зелени, выращенной карманами, и часть деревьев
+/// леса стоит иначе (110 из 359 тысяч в 13 городах).
+pub const SNAPSHOT_VERSION: u32 = 5;
+
+/// Штамп файла выгрузки, под которым писался снапшот: размер и время
+/// изменения. Снапшот без выгрузки не годится — штамп взять неоткуда.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ExtractStamp {
+    pub len: u64,
+    pub mtime: u64,
+}
+
+/// Заголовок файла снапшота; за ним — бинарь `MapData`. Имена полей в байты
+/// не попадают, поэтому форма — это порядок и типы полей.
+#[derive(Serialize, Deserialize)]
+struct Header {
+    version: u32,
+    knobs: ParseKnobs,
+    extract_len: u64,
+    extract_mtime: u64,
+}
+
+/// Чем снапшот не годится: устарел (чужая версия, входы или выгрузка) или бит.
+#[derive(Debug)]
+pub enum Rejected {
+    Stale,
+    Corrupt(String),
+}
+
+/// Имя файла снапшота: имя выгрузки без расширения плюс версия формы и
+/// входы разбора. Параметры выгрузки (гео-центр, размер, `QUERY_VERSION`)
+/// приходят из родительского имени сами.
+pub fn file_name(extract: &Extract, knobs: ParseKnobs) -> String {
+    format!(
+        "{}_s{SNAPSHOT_VERSION}_k{}_{}_{}.bin",
+        extract.file_stem(),
+        knobs.shape.lane_width(),
+        knobs.navtile,
+        raw_word(knobs.raw),
+    )
+}
+
+fn raw_word(raw: RawOsm) -> &'static str {
+    match raw {
+        RawOsm::Off => "off",
+        RawOsm::Parse => "parse",
+        RawOsm::Draw => "draw",
+    }
+}
+
+/// Записать снапшот: заголовок, за ним карта.
+pub fn encode(
+    writer: &mut impl Write,
+    knobs: ParseKnobs,
+    stamp: ExtractStamp,
+    map: &MapData,
+) -> Result<(), Box<dyn std::error::Error>> {
+    bincode::serialize_into(
+        &mut *writer,
+        &Header {
+            version: SNAPSHOT_VERSION,
+            knobs,
+            extract_len: stamp.len,
+            extract_mtime: stamp.mtime,
+        },
+    )?;
+    bincode::serialize_into(writer, map)?;
+    Ok(())
+}
+
+/// Прочитать карту из снапшота под ожидаемые входы разбора и штамп выгрузки.
+/// Чужая версия, входы или штамп — [`Rejected::Stale`] (файл устарел, а не
+/// бит); невнятные байты — [`Rejected::Corrupt`]. Валидная форма, чужое
+/// содержимое — тоже бит: снапшот, под которым нет улиц, — не карта города
+/// (отравленный пустым ответом зеркала).
+pub fn decode(
+    reader: &mut impl Read,
+    knobs: ParseKnobs,
+    stamp: ExtractStamp,
+) -> Result<MapData, Rejected> {
+    let header: Header = bincode::deserialize_from(&mut *reader)
+        .map_err(|error| Rejected::Corrupt(error.to_string()))?;
+    // входы — сравнением разбора, а не всем входом: снапшот, писанный с
+    // другим клином или радиусом угла, описывает ту же карту
+    if header.version != SNAPSHOT_VERSION
+        || header.knobs.diverged(&knobs)
+        || header.extract_len != stamp.len
+        || header.extract_mtime != stamp.mtime
+    {
+        return Err(Rejected::Stale);
+    }
+    let map: MapData = bincode::deserialize_from(&mut *reader)
+        .map_err(|error| Rejected::Corrupt(error.to_string()))?;
+    if map.roads.is_empty() {
+        return Err(Rejected::Corrupt("decoded map holds no roads".to_string()));
+    }
+    Ok(map)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use glam::Vec2;
+
+    use crate::fixture::{Overpass, square, window};
+    use crate::model::RoadShape;
+
+    fn stamp() -> ExtractStamp {
+        ExtractStamp {
+            len: 1234,
+            mtime: 1700000000,
+        }
+    }
+
+    fn scene() -> Overpass {
+        Overpass::new(window())
+            .area(
+                &[("building", "yes")],
+                square(Vec2::new(500.0, 500.0), 30.0),
+            )
+            .way(
+                &[("highway", "secondary")],
+                vec![Vec2::ZERO, Vec2::new(200.0, 0.0)],
+            )
+            .node(&[("natural", "tree")], Vec2::new(600.0, 600.0))
+    }
+
+    fn tula() -> Extract {
+        Extract {
+            slug: "tula".to_string(),
+            center: crate::overpass::LatLon {
+                lat: 54.18969,
+                lon: 37.59148,
+            },
+            size: Vec2::new(7600.0, 5700.0),
+        }
+    }
+
+    #[test]
+    fn snapshot_gives_the_same_map_as_parse() {
+        let knobs = ParseKnobs::DEFAULT;
+        let parsed = scene().parse_with(knobs);
+        let mut bytes = Vec::new();
+        encode(&mut bytes, knobs, stamp(), &parsed).unwrap();
+
+        let decoded = decode(&mut bytes.as_slice(), knobs, stamp()).unwrap();
+        assert_eq!(parsed, decoded);
+    }
+
+    #[test]
+    fn a_roadless_snapshot_is_corrupt_not_a_map() {
+        let knobs = ParseKnobs::DEFAULT;
+        // сцена без улиц — то, что разбор делает из пустого ответа зеркала
+        let roadless = Overpass::new(window())
+            .area(
+                &[("building", "yes")],
+                square(Vec2::new(500.0, 500.0), 30.0),
+            )
+            .parse_with(knobs);
+        let mut bytes = Vec::new();
+        encode(&mut bytes, knobs, stamp(), &roadless).unwrap();
+
+        assert!(matches!(
+            decode(&mut bytes.as_slice(), knobs, stamp()),
+            Err(Rejected::Corrupt(_))
+        ));
+    }
+
+    #[test]
+    fn snapshot_of_other_knobs_is_stale() {
+        let knobs = ParseKnobs::DEFAULT;
+        let parsed = scene().parse_with(knobs);
+        let mut bytes = Vec::new();
+        encode(&mut bytes, knobs, stamp(), &parsed).unwrap();
+
+        let other = ParseKnobs {
+            shape: RoadShape {
+                lane_width: 4.2,
+                ..RoadShape::default()
+            },
+            ..ParseKnobs::DEFAULT
+        };
+        assert!(matches!(
+            decode(&mut bytes.as_slice(), other, stamp()),
+            Err(Rejected::Stale)
+        ));
+    }
+
+    /// Снапшот, писанный с другим клином, не устарел: разбор читает из формы
+    /// одну ширину полосы, карта под ним та же, и перекачивать её из JSON
+    /// из-за ползунка рисования нечего.
+    #[test]
+    fn snapshot_of_other_drawing_knobs_is_not_stale() {
+        let parsed = scene().parse_with(ParseKnobs::DEFAULT);
+        let mut bytes = Vec::new();
+        encode(&mut bytes, ParseKnobs::DEFAULT, stamp(), &parsed).unwrap();
+
+        let repainted = ParseKnobs {
+            shape: RoadShape {
+                taper: 15.0,
+                ..RoadShape::default()
+            },
+            ..ParseKnobs::DEFAULT
+        };
+        let decoded = decode(&mut bytes.as_slice(), repainted, stamp()).unwrap();
+        assert_eq!(decoded, parsed);
+    }
+
+    #[test]
+    fn truncated_snapshot_is_corrupt_not_stale() {
+        let knobs = ParseKnobs::DEFAULT;
+        let parsed = scene().parse_with(knobs);
+        let mut bytes = Vec::new();
+        encode(&mut bytes, knobs, stamp(), &parsed).unwrap();
+        bytes.truncate(bytes.len() / 2);
+
+        assert!(matches!(
+            decode(&mut bytes.as_slice(), knobs, stamp()),
+            Err(Rejected::Corrupt(_))
+        ));
+    }
+
+    /// Снапшот другой выгрузки (кеш перекачан — тот же штамп по имени, другой
+    /// по размеру или времени) устаревает штампом, а не именем.
+    #[test]
+    fn snapshot_of_a_replaced_extract_is_stale() {
+        let knobs = ParseKnobs::DEFAULT;
+        let parsed = scene().parse_with(knobs);
+        let mut bytes = Vec::new();
+        encode(&mut bytes, knobs, stamp(), &parsed).unwrap();
+
+        for other in [
+            ExtractStamp {
+                len: 1235,
+                mtime: 1700000000,
+            },
+            ExtractStamp {
+                len: 1234,
+                mtime: 1700000001,
+            },
+        ] {
+            assert!(matches!(
+                decode(&mut bytes.as_slice(), knobs, other),
+                Err(Rejected::Stale)
+            ));
+        }
+    }
+
+    #[test]
+    fn snapshot_name_inherits_the_extract_name_and_knobs() {
+        let path = file_name(&tula(), ParseKnobs::DEFAULT);
+        // имя выгрузки наследуется целиком — с версией запроса
+        assert!(
+            path.starts_with("tula_54.18969_37.59148_7600x5700_v15_"),
+            "{path}"
+        );
+        // и входы разбора — свои
+        assert!(path.ends_with("_s5_k3.3_2_off.bin"), "{path}");
+    }
+}
