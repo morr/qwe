@@ -20,8 +20,8 @@ terms in `CONTEXT.md`.
   - **Shadows** — facade band plus a long shadow. **Both shadow layers live in
     `map/buildings/shadows.rs`**, not in `layers.rs`: `ShadowSweeps`, `shadow_builder`,
     `roof_shadow_builder`, `DrawnBodies` and the silhouette **chains** they are swept
-    from, plus `SHADOW_LENGTH_RANGE`, `PENUMBRA_WIDTH`, `SHADOW_MIN_DROP` and
-    `SHADOW_CELL`. `layers.rs` keeps the facades, the roofs and the extrusion — and with
+    from, plus `PENUMBRA_WIDTH`, `SHADOW_MIN_DROP` and
+    `SHADOW_CELL` (the length corridor is the crate's: `qwe_osm::shadow::clamped_length`). `layers.rs` keeps the facades, the roofs and the extrusion — and with
     them `silhouette_edges`, the per-edge silhouette, which is a wall question and not a
     shadow one (`clutter` and `arches` call it). The layer itself is one translucent
     merged mesh at `Z_BUILDING_SHADOW` (4.5 — *below* every building layer, so a neighbour's roof or
@@ -32,7 +32,7 @@ terms in `CONTEXT.md`.
     footprint (edges whose outward normal faces the light — `map::shadow_dir()`,
     one source for building and tree shadows alike) one swept
     polygon `[chain, chain + offset reversed]`, offset = height ×
-    **`map::shadow_length_scale()`** clamped to `SHADOW_LENGTH_RANGE` (3–45 m **at the
+    **`map::shadow_length_scale()`** clamped by `qwe_osm::shadow::clamped_length` to `SHADOW_LENGTH_RANGE` (3–45 m **at the
     default sun**, both ends multiplied by `map::sun_stretch()`). Not per-edge quads — on staircase
     facades those overlapped
     along the shadow axis and the translucency stacked into stripes; a chain sweep
@@ -169,7 +169,8 @@ terms in `CONTEXT.md`.
     max 0.3 (a 27 m block: 0.55 → 0.48); no-height buildings and the Kremlin keep their
     material colour.
   - **2.5D (Extrusion)** — watabou-style: roof lifted by `lift = height ×
-    EXTRUDE_SCALE (0.35) × (EXTRUDE_SKEW, 1)`, the vertical part clamped to 1–30 m. The
+    EXTRUDE_SCALE (0.35) × (EXTRUDE_SKEW, 1)`, the vertical part clamped to 1–30 m — the
+    lift law is the crate's (`qwe_osm::lean`). The
     floor was 2.5 m — seven real metres — and a one-storey house, a shed and a two-storey
     cottage were all drawn one height; at 1 m a 3 m house wall is drawn as it is.
     The lift is **oblique** (`EXTRUDE_SKEW` 0.4 — 0.4 m right per metre up): a
@@ -180,7 +181,7 @@ terms in `CONTEXT.md`.
     in 2GIS's 3D mode. The visible walls are the edges facing *against* the lift
     (`silhouette_edges(outer, -Lean::dir())`), courtyard walls the hole edges facing
     *along* it; each wall's tone comes from `layers/walls.rs::wall_colors` through the shared
-    `buildings/mod.rs::shade_by_light` — the facade colour mixed toward white by
+    `shade_by_light` (the crate's `qwe_osm::sun`, reached as `crate::map::buildings::shade_by_light`) — the facade colour mixed toward white by
     `outward · map::sun_light() × WALL_LIT_MIX` (0.18) when lit, toward black by
     `WALL_SHADED_MIX` (0.22) when not, plus the `WALL_TOP_LIGHTEN` vertical gradient.
     All building tone mixing — the palette, the `roof_color` ramp, walls, slopes — is
@@ -222,13 +223,15 @@ terms in `CONTEXT.md`.
     `lift_of` is the one door to that vector **for a building** — the extrusion
     layer, the arch patch in the shadows and anything that wants to put a marker on the
     *drawn* building rather than its real outline all go through it. It is a thin wrapper
-    over **`drawn_lift(height, mode)`**, the height-only core, which exists because the
-    lean is not the house's alone: the industry cylinders (`map/industry.rs`) have
+    over **`drawn_lift(height, mode)`**, and that over the crate's **`qwe_osm::lean::drawn_lift(height)`**,
+    the height-only core, which exists because the lean is not the house's alone: the
+    industry cylinders (`map/industry.rs`) have
     neither an outline nor a `BuildingUse` and take the same scale and the same
-    `EXTRUDE_RANGE` clamp through it. Known limits: units y-sort against
+    `EXTRUDE_RANGE` clamp through it; the game's wrapper only adds the mode's gate (zero
+    in the flat modes). Known limits: units y-sort against
     flat z=5 and can draw over a tall roof they are "behind"; kremlin wall polylines
     (z 5.1) draw over nearby lifted roofs.
-    - **`Lean` is a per-building value**, not a global function: direction,
+    - **`Lean` is a per-building value** (it lives in the crate, `qwe_osm::lean`), not a global function: direction,
       `lift(drawn)`, `ridge(rise)` and the draw order's base key `depth(centre)` all come from it,
       and `layers.rs` builds one per building. It holds **metres of displacement per drawn
       metre as a vector** rather than a `(direction, length)` pair on purpose: the vector

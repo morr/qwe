@@ -225,8 +225,8 @@ would say something different about them, so they call the sun directly.
 - **`length(height)`** is the one place `shadow_length_scale()` is applied — *"a shadow
   length written without `sun_stretch()` is a bug in the making: it will look right at
   the default and wrong at both ends of the slider."* Clamps stay with their owner
-  (`SHADOW_LENGTH_RANGE` for buildings, the roof edge for clutter) and are applied
-  **after** it.
+  (`clamped_length` — the corridor `SHADOW_LENGTH_RANGE`, one for houses and for the
+  industry cylinders; the roof edge for clutter) and are applied **after** it.
 - **`offset(height)`** is that length as a vector. It is the displacement of the far end
   of a sweep, **not** where a silhouette is moved to: the shadow starts *under* the object.
 - **`penumbra(direction)`** — the soft edge's share at a vertex: zero where the shadow

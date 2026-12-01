@@ -11,7 +11,8 @@ use crate::map::buildings::fixtures::{
 };
 use crate::map::buildings::layers::wall_columns;
 use crate::map::buildings::material::WallKind;
-use crate::map::buildings::{EXTRUDE_RANGE, Lean, lift_of};
+use crate::map::buildings::{Lean, lift_of};
+use qwe_osm::lean::EXTRUDE_RANGE;
 use qwe_osm::{AreaKind, BuildingUse, fixture};
 
 fn passage(points: Vec<Vec2>, passage: bool) -> RoadLine {

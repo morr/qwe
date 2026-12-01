@@ -54,6 +54,42 @@ fn the_offset_points_away_from_the_sun() {
     }
 }
 
+/// Коридор длины, общий домам и цилиндрам: при дефолтном солнце сарай
+/// получает свой минимум, башня — свой максимум, а пятиэтажка — ровно свою
+/// тень, без зажима.
+#[test]
+fn the_house_corridor_keeps_a_shed_seen_and_a_tower_bounded() {
+    let _sun = default_sun();
+    assert!(
+        (clamped_length(1.0) - 3.0).abs() < 1e-3,
+        "{}",
+        clamped_length(1.0)
+    );
+    assert!((clamped_length(15.0) - length(15.0)).abs() < 1e-4);
+    assert!(
+        (clamped_length(120.0) - 45.0).abs() < 1e-3,
+        "{}",
+        clamped_length(120.0)
+    );
+}
+
+/// Коридор едет за солнцем вместе с длиной: на низком солнце минимум
+/// вырастает во столько же раз, а шестидесятиметровая труба уже не упирается
+/// в неподвижные сорок пять метров.
+#[test]
+fn the_house_corridor_rides_the_sun() {
+    let _sun = sun_at(crate::sun::SUN_AZIMUTH_DEFAULT, 15.0);
+    let stretch = crate::sun::sun_stretch();
+    assert!((clamped_length(1.0) - 3.0 * stretch).abs() < 1e-2);
+    let wanted = length(60.0);
+    assert!(wanted > 45.0, "{wanted}");
+    assert!(
+        (clamped_length(60.0) - wanted).abs() < 1e-3,
+        "{}",
+        clamped_length(60.0)
+    );
+}
+
 /// Полутень: ноль там, где тень встречает предмет, полная ширина на дальнем
 /// краю, и рост между ними. Это то правило, что жило тремя копиями.
 #[test]

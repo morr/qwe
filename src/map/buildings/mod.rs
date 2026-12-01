@@ -30,10 +30,8 @@ mod roofs;
 mod shadows;
 mod temples;
 
-use std::ops::RangeInclusive;
 use std::time::{Duration, Instant};
 
-use bevy::color::Mix;
 use bevy::prelude::*;
 use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 
@@ -45,18 +43,23 @@ use self::layers::{extrusion_builder, facade_and_roof_builders};
 pub use self::layers::{push_house, wall_of};
 use self::order::draw_order;
 pub use self::roofs::{RoofShape, ShapeFacts, shape_facts};
-pub(crate) use self::shadows::clamped_length;
 use self::shadows::{ShadowSweeps, roof_shadow_builder, shadow_builder};
 use self::temples::Sanctuary;
+use crate::map::SunOnMap;
 use crate::map::WorldMap;
-use qwe_osm::meshing::MeshBuilder;
 use crate::map::surface::{self, LayerCost, LayerMaterials, LayerMesh, MaterialSpec};
 use crate::map::z::Z_BUILDING;
 use crate::map::zoom::{ZoomBucket, ZoomLods};
-use crate::map::{SunOnMap, sun_light};
 use crate::prefs::retuned;
 use crate::settings::ROOF_CLUTTER_MAX_ZOOM;
 use qwe_osm::buildings::{HouseFootprint, height_mix, height_of, height_or_default};
+use qwe_osm::meshing::MeshBuilder;
+// Косина 2.5D, коридор длины тени и тон грани по свету — правила крейта над
+// его же светилом; дома читают их с прежнего пути, `crate::map::buildings::…`.
+use qwe_osm::lean;
+pub use qwe_osm::lean::Lean;
+pub(crate) use qwe_osm::shadow::clamped_length;
+pub(crate) use qwe_osm::sun::shade_by_light;
 use qwe_osm::{PolyArea, RoadLine};
 
 /// Фасады чуть ниже крыш: крыша соседа сверху прикрывает полосу — иначе
@@ -93,23 +96,6 @@ fn building_chunk_z(ordinal: usize, count: usize) -> f32 {
     Z_BUILDING - BUILDING_CHUNK_Z_BAND
         + ordinal as f32 * (BUILDING_CHUNK_Z_BAND / (count - 1) as f32)
 }
-
-/// Метров подъёма крыши на метр высоты в 2.5D: драматичнее фасадной полосы,
-/// но карта остаётся видом сверху, а не изометрией.
-const EXTRUDE_SCALE: f32 = 0.35;
-/// Косина подъёма: метров вправо на метр вверх. Строго вертикальный подъём
-/// показывал одну южную стену, и дом читался как крыша с тёмной полосой
-/// под ней. С косым сдвигом видны две стены — южная в тени и западная на
-/// свету (свет из верхнего левого угла, как у теней) — и крыша: три тона,
-/// из которых и складывается объём у watabou и в 3D-режиме 2GIS. Камера
-/// при этом как бы смотрит из нижнего левого угла: дальние дома те, что
-/// выше и правее.
-const EXTRUDE_SKEW: f32 = 0.4;
-/// Границы подъёма крыши, м. Нижняя была 2.5 — то есть семь настоящих метров:
-/// одноэтажный дом, сарай и гараж рисовались одной высоты с двухэтажкой, и
-/// разница этажности частного сектора пропадала. Метр — это трёхметровая стена
-/// одноэтажного дома, над которой встаёт уже крыша.
-const EXTRUDE_RANGE: RangeInclusive<f32> = 1.0..=30.0;
 
 /// Режим отображения высоты зданий; переключается панелью Buildings и BRP,
 /// сохраняется в настройках между запусками.
@@ -722,63 +708,6 @@ pub fn spawn_building_meshes(
     info!("{report}");
 }
 
-/// Отклонение верха **этого** дома от отвеса: единичное направление и метров
-/// смещения на метр нарисованной высоты. Одно значение на дом — по нему
-/// выбираются видимые стены, поднимается крыша, встаёт труба на коньке и
-/// сортируется painter's порядок.
-///
-/// Сдвиг сейчас один и тот же у всех домов: так выглядит кадр со **спутника**
-/// (сцена в 5 км с орбиты в 500 км занимает доли градуса, и отклонение по
-/// кадру практически постоянно) и ортофотоплан. Лучевое отклонение от надира —
-/// признак съёмки с самолёта — пробовали и убрали: надир прибит к центру
-/// карты, а не кадра, поэтому при подвижной камере веер виден только вокруг
-/// центра, а следовать за камерой он не может — пересборка слоя стоит десятки
-/// миллисекунд. Вернуть его имеет смысл вместе с переносом сдвига в вершинный
-/// шейдер.
-#[derive(Clone, Copy)]
-pub struct Lean {
-    /// Смещение верха на метр нарисованной высоты. Вектором, а не парой
-    /// «направление × длина»: у постоянного сдвига это ровно `(0.4, 1)`, и
-    /// круг через `normalize`/`length` сдвинул бы его на единицу последнего
-    /// разряда — что немедленно видно на обрезке `EXTRUDE_RANGE`.
-    per_meter: Vec2,
-}
-
-impl Lean {
-    /// Отклонение дома.
-    pub(super) fn of() -> Self {
-        Self {
-            per_meter: Vec2::new(EXTRUDE_SKEW, 1.0),
-        }
-    }
-
-    /// Единичное направление отклонения: по нему выбираются видимые стены.
-    pub(super) fn dir(self) -> Vec2 {
-        self.per_meter.try_normalize().unwrap_or(Vec2::Y)
-    }
-
-    /// Смещение верха для `drawn` нарисованных метров высоты.
-    pub(super) fn lift(self, drawn: f32) -> Vec2 {
-        self.per_meter * drawn
-    }
-
-    /// Сдвиг конька над карнизом для `rise` настоящих метров: тот же масштаб,
-    /// что у стен, но без `EXTRUDE_RANGE` — обрезка держит стены в разумных
-    /// пределах, а конёк и так ограничен `ROOF_RISE_MAX`.
-    pub(super) fn ridge(self, rise: f32) -> Vec2 {
-        self.lift(rise * EXTRUDE_SCALE)
-    }
-
-    /// Ключ painter's сортировки: больше — дальше, пишется раньше. «Дальше»
-    /// при постоянном сдвиге — дальний конец вектора отклонения. Ключ берётся
-    /// у **значения**, как и всё остальное здесь: в тот день, когда `of()`
-    /// снова начнёт зависеть от дома, сортировка обязана поехать вместе с
-    /// наклоном, а не остаться на дефолтном.
-    pub(super) fn depth(self, at: Vec2) -> f32 {
-        at.dot(self.dir())
-    }
-}
-
 /// Центр контура — по нему считается отклонение и порядок отрисовки. Bounds,
 /// а не центроид: сортировка и так была по ним, и лишний обход контура тут ни
 /// к чему.
@@ -802,35 +731,20 @@ pub(super) fn lift_of_footprint(building: &PolyArea, fp: Option<HouseFootprint>)
     drawn_lift(height_of(building, fp), BuildingHeightMode::Extrusion)
 }
 
-/// Подъём верха над контуром для объекта высотой `height`: тот же масштаб и та
-/// же обрезка, что у крыш, и ноль в режимах без экструзии.
+/// Подъём верха над контуром для объекта высотой `height`: тот же масштаб и
+/// та же обрезка, что у крыш — правило крейта, [`lean::drawn_lift`], — и ноль
+/// в режимах без экструзии.
 ///
 /// Отдельно от [`lift_of`], потому что кренится не только дом: тем же
 /// правилом встают цилиндры промзоны (`map/industry.rs`), у которых нет ни
-/// контура, ни `BuildingUse`. Обрезка [`EXTRUDE_RANGE`] тут и есть главное:
-/// без неё шестидесятиметровая заводская труба ложилась на карту
+/// контура, ни `BuildingUse`. Обрезка там и есть главное: без неё
+/// шестидесятиметровая заводская труба ложилась на карту
 /// восьмидесятиметровой трубой.
 pub(crate) fn drawn_lift(height: f32, mode: BuildingHeightMode) -> Vec2 {
     if !mode.lifts() {
         return Vec2::ZERO;
     }
-    let drawn = (height * EXTRUDE_SCALE).clamp(*EXTRUDE_RANGE.start(), *EXTRUDE_RANGE.end());
-    Lean::of().lift(drawn)
-}
-
-/// Тон поверхности по повороту её наружной нормали (в плане) к свету
-/// `map::sun_light`: к свету — светлее базового на `lit_mix`, от света — темнее
-/// на `shaded_mix`, в обоих случаях пропорционально косинусу. Одно правило
-/// для стен и скатов. Смешивание — в sRGB, в котором заданы вся палитра и
-/// рампа `roof_color`: одинаковая константа даёт одинаковый видимый шаг, а
-/// `Srgba` в сигнатуре делает пространство явным.
-pub(crate) fn shade_by_light(base: Srgba, outward: Vec2, lit_mix: f32, shaded_mix: f32) -> Srgba {
-    let lit = outward.dot(sun_light());
-    if lit >= 0.0 {
-        base.mix(&Srgba::WHITE, lit * lit_mix)
-    } else {
-        base.mix(&Srgba::BLACK, -lit * shaded_mix)
-    }
+    lean::drawn_lift(height)
 }
 
 #[cfg(test)]

@@ -6,8 +6,8 @@
 //! Ползунки секции Sun и их оседание на карту — у игры (`map/sun.rs` у неё);
 //! здесь — само светило: процессная глобаль, которую читает сборка мешей.
 //!
-//! **Читается глобалью, а не аргументом**: направление света нужно
-//! `shade_by_light` (у игры), свипу теней ([`crate::shadow`]), коробкам на
+//! **Читается глобалью, а не аргументом**: направление света нужно тону грани
+//! ([`shade_by_light`]), свипу теней ([`crate::shadow`]), коробкам на
 //! кровле, машинам — всё это чистые функции глубоко внутри сборки мешей, и
 //! протаскивать пару чисел через каждую значило бы переписать полдюжины
 //! сигнатур. Глобаль — и то, что позволяет сборке идти в потоке загрузки, где
@@ -44,6 +44,7 @@
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use bevy_color::{Mix, Srgba};
 use glam::Vec2;
 
 /// Азимут по умолчанию, градусы по часовой стрелке от севера: 300° дают тень
@@ -100,6 +101,23 @@ pub fn shadow_length_scale() -> f32 {
 /// давать при дефолте ровно прежнюю картинку.
 pub fn sun_stretch() -> f32 {
     load(&SHADOW_STRETCH)
+}
+
+/// Тон поверхности по повороту её наружной нормали (в плане) к свету
+/// [`sun_light`]: к свету — светлее базового на `lit_mix`, от света — темнее
+/// на `shaded_mix`, в обоих случаях пропорционально косинусу. Одно правило
+/// для стен и скатов домов и для граней цилиндров промзоны
+/// ([`crate::layers::industry`]). Смешивание — в sRGB, в котором заданы вся
+/// палитра и рампа тонов крыш (`roof_color` у игры): одинаковая константа
+/// даёт одинаковый видимый шаг, а `Srgba` в сигнатуре делает пространство
+/// явным.
+pub fn shade_by_light(base: Srgba, outward: Vec2, lit_mix: f32, shaded_mix: f32) -> Srgba {
+    let lit = outward.dot(sun_light());
+    if lit >= 0.0 {
+        base.mix(&Srgba::WHITE, lit * lit_mix)
+    } else {
+        base.mix(&Srgba::BLACK, -lit * shaded_mix)
+    }
 }
 
 /// Солнце — в глобаль: азимут и высота в градусах, уже приведённые к шкале
@@ -222,5 +240,21 @@ mod tests {
         let _sun = sun_at(315.0, 60.0);
         assert!(shadow_length_scale() < 0.6);
         assert!(sun_stretch() < 1.0);
+    }
+
+    /// Грань к свету светлеет, от света темнеет — на заданную долю, помноженную
+    /// на косинус, — а стоящая к свету ребром не меняется вовсе.
+    #[test]
+    fn a_face_toward_the_light_lightens_and_away_darkens() {
+        let _sun = default_sun();
+        let base = Srgba::new(0.5, 0.5, 0.5, 1.0);
+        let toward = shade_by_light(base, sun_light(), 0.26, 0.26);
+        let away = shade_by_light(base, -sun_light(), 0.26, 0.26);
+        assert!((toward.red - 0.63).abs() < 1e-4, "{toward:?}");
+        assert!((away.red - 0.37).abs() < 1e-4, "{away:?}");
+
+        let across = Vec2::new(-sun_light().y, sun_light().x);
+        let edge_on = shade_by_light(base, across, 0.26, 0.26);
+        assert!((edge_on.red - 0.5).abs() < 1e-5, "{edge_on:?}");
     }
 }

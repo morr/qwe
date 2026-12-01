@@ -14,14 +14,12 @@
 //! одному (`layers::silhouette_edges`) — это про стены экструзии, не про
 //! тень, и потому остались там.
 
-use std::ops::RangeInclusive;
-
 use bevy::prelude::*;
 
 use super::arches::{ArchOpenings, arch_openings};
 use super::temples::Sanctuary;
 use super::{HouseFootprint, Lean, height_of, lift_of_footprint};
-use crate::map::{SHADOW_COLOR, shadow_dir, sun_stretch};
+use crate::map::{SHADOW_COLOR, shadow_dir};
 use qwe_osm::buildings::classify;
 use qwe_osm::geometry::sweep_convex;
 use qwe_osm::grid::Grid;
@@ -29,33 +27,8 @@ use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::model::{ring_bounds, signed_ring_area};
 use qwe_osm::parallel::in_parallel;
 use qwe_osm::shadow;
+use qwe_osm::shadow::clamped_length;
 use qwe_osm::{BuildingUse, PolyArea};
-
-/// Границы длины тени, м, **при дефолтном солнце**: у сарая тень обязана
-/// остаться заметной, у башни — не накрыть полкарты. Сама длина считается из
-/// высоты солнца (`map::shadow_length_scale`): пятиэтажка (15 м) отбрасывает
-/// 9 м — тень перечёркивает типичную улицу (8–16 м), но не глотает соседний
-/// квартал.
-///
-/// Границы едут за солнцем (`map::sun_stretch`), и это не украшение: числа
-/// подобраны под `cot 59° = 0.6`, а на 15° масштаб 3.73, и неподвижный
-/// потолок в 45 м уравнял бы по длине тени всё выше 12 м — верхние 10–15 %
-/// домов Тулы, то есть ровно те кварталы, ради которых ползунок и уводят
-/// вниз. На 80° неподвижный пол в 3 м так же съел бы разницу у всего ниже
-/// 17 м.
-pub(crate) const SHADOW_LENGTH_RANGE: RangeInclusive<f32> = 3.0..=45.0;
-
-/// Длина тени `height`-метровой стены, зажатая в [`SHADOW_LENGTH_RANGE`] —
-/// обе границы едут за [`sun_stretch()`], как требует [`shadow::length`].
-/// Коридор один у домов и у промышленности (`industry::push_shadow`):
-/// зажимать порознь — две копии одного правила.
-pub(crate) fn clamped_length(height: f32) -> f32 {
-    let stretch = sun_stretch();
-    shadow::length(height).clamp(
-        *SHADOW_LENGTH_RANGE.start() * stretch,
-        *SHADOW_LENGTH_RANGE.end() * stretch,
-    )
-}
 
 /// Ширина мягкого края тени, м. Не физическая полутень (угловой размер
 /// солнца дал бы сантиметры), а то, чем край тени размыт на снимке:
@@ -79,7 +52,8 @@ const SHADOW_CELL: f32 = 48.0;
 /// Развёртка дома — по свип-полигону на каждую непрерывную цепочку
 /// рёбер-силуэта внешнего кольца: `[цепочка, цепочка + сдвиг в обратном
 /// порядке]`, где сдвиг — высота дома через `shadow_length_scale()`, зажатая в
-/// [`SHADOW_LENGTH_RANGE`] (обе границы едут за `sun_stretch()`). Не квады на
+/// `qwe_osm::shadow::SHADOW_LENGTH_RANGE` (обе границы едут за `sun_stretch()`).
+/// Не квады на
 /// ребро: у ступенчатого фасада квады соседних ступеней перекрываются вдоль
 /// тени, и полупрозрачность складывалась в полосы двойной темноты. Свип
 /// цепочки самопересечься не может: перп-шаг ребра силуэта равен

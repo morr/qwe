@@ -25,6 +25,8 @@
 //! вовсе. Цена известна и записана: тест с освещённой геометрией берёт гард
 //! `default_sun()` / `sun_at()` и сериализуется на мьютексе.
 
+use std::ops::RangeInclusive;
+
 use bevy_color::{Color, LinearRgba};
 use glam::{IVec2, Vec2};
 use i_overlay::core::fill_rule::FillRule;
@@ -33,7 +35,7 @@ use i_overlay::float::simplify::SimplifyShape;
 use i_overlay::float::single::SingleFloatOverlay;
 
 use crate::meshing::MeshBuilder;
-use crate::sun::{shadow_dir, shadow_length_scale};
+use crate::sun::{shadow_dir, shadow_length_scale, sun_stretch};
 
 /// Цвет тени — альфа-эквивалент watabou-шного multiply `#9699AE`. Общий и для
 /// домов, и для крон по той же причине, что и само солнце ([`crate::sun`]).
@@ -42,9 +44,9 @@ pub const SHADOW_COLOR: Color = Color::srgba(0.22, 0.24, 0.33, 0.42);
 /// Насколько далеко тень объекта высоты `height` уходит от него, м.
 ///
 /// Это и есть то самое место, где живёт `shadow_length_scale()` — котангенс
-/// высоты солнца. Зажимают длину те, у кого есть свой предел (у домов
-/// `SHADOW_LENGTH_RANGE`, у оборудования кровли — край крыши), и зажимают
-/// **после** вызова.
+/// высоты солнца. Зажимают длину те, у кого есть свой предел (дома и цилиндры
+/// промзоны — [`clamped_length`], у оборудования кровли — край крыши), и
+/// зажимают **после** вызова.
 pub fn length(height: f32) -> f32 {
     height * shadow_length_scale()
 }
@@ -58,6 +60,32 @@ pub fn length(height: f32) -> f32 {
 /// оградой рядом.
 pub fn offset(height: f32) -> Vec2 {
     shadow_dir() * length(height)
+}
+
+/// Границы длины тени, м, **при дефолтном солнце**: у сарая тень обязана
+/// остаться заметной, у башни — не накрыть полкарты. Сама длина считается из
+/// высоты солнца ([`shadow_length_scale`]): пятиэтажка (15 м) отбрасывает
+/// 9 м — тень перечёркивает типичную улицу (8–16 м), но не глотает соседний
+/// квартал.
+///
+/// Границы едут за солнцем ([`sun_stretch`]), и это не украшение: числа
+/// подобраны под `cot 59° = 0.6`, а на 15° масштаб 3.73, и неподвижный
+/// потолок в 45 м уравнял бы по длине тени всё выше 12 м — верхние 10–15 %
+/// домов Тулы, то есть ровно те кварталы, ради которых ползунок и уводят
+/// вниз. На 80° неподвижный пол в 3 м так же съел бы разницу у всего ниже
+/// 17 м.
+pub const SHADOW_LENGTH_RANGE: RangeInclusive<f32> = 3.0..=45.0;
+
+/// Длина тени `height`-метровой стены, зажатая в [`SHADOW_LENGTH_RANGE`] —
+/// обе границы едут за [`sun_stretch`], как требует [`length`].
+/// Коридор один у домов и у цилиндров промзоны ([`crate::layers::industry`]):
+/// зажимать порознь — две копии одного правила.
+pub fn clamped_length(height: f32) -> f32 {
+    let stretch = sun_stretch();
+    length(height).clamp(
+        *SHADOW_LENGTH_RANGE.start() * stretch,
+        *SHADOW_LENGTH_RANGE.end() * stretch,
+    )
 }
 
 /// Доля ширины полутени на вершине с этим направлением наружу.

@@ -671,7 +671,7 @@ a reader without one touches nothing), the cache files, the assembled map's door
   free**. Which items follow the **material**, not the use. **The clutter is the only
   thing zoom changes about buildings** — a negative material slot collapsed in the
   vertex stage, no rebuild.
-- **Lean** (`map/buildings/mod.rs`, `Lean`) — which way the *top* of a building is
+- **Lean** (`qwe_osm::lean`, `Lean` — a rule of the crate; `map/buildings` re-exports it) — which way the *top* of a building is
   displaced: **one oblique skew for every building**, which is what a **satellite**
   frame looks like. It carries the **base key of the draw order** (the far end written
   first); who covers whom is decided **pair by pair** (`order.rs::draw_order`), and once
