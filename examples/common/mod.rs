@@ -1,12 +1,12 @@
 //! Обвязка офлайн-инструментов: то, чем начинается каждый бенч и каждый аудит.
 //!
-//! Не библиотека и не фикстура — чтение кеша с диска и паника с советом
-//! запустить приложение. `qwe_osm::fixture` живёт в крейте, потому что им
+//! Не библиотека и не фикстура — чтение готовой карты с диска и паника с
+//! советом запустить приложение. `qwe_osm::fixture` живёт в крейте, потому что им
 //! пользуются и юнит-, и интеграционные тесты; это нужно только примерам,
 //! поэтому лежит рядом с ними и подключается строкой
 //! `#[path = "../common/mod.rs"] mod common;`.
 //!
-//! Копий [`load_map`] было семь, байт в байт, и ещё две почти таких же.
+//! Копий загрузки карты было семь, байт в байт, и ещё две почти таких же.
 
 // Модуль включается в КАЖДЫЙ пример своей копией, а нужны им разные половины:
 // аудиту швов navmesh не нужен вовсе. Без этого каждый пример ругался бы на
@@ -14,32 +14,34 @@
 #![allow(dead_code)]
 
 use qwe::city::City;
-use qwe::map::osm::{assemble, store::Store};
+use qwe::map::osm::download::{LoadError, load};
+use qwe::map::osm::store::Store;
 use qwe::navigation::{Navmesh, snap_portal_position};
-use qwe_osm::{MapData, parse};
+use qwe_osm::MapData;
+use qwe_osm::parse;
 
-/// Карта — только из кеша: инструменты работают офлайн, выгрузку скачивает
-/// приложение. Собранная целиком (`qwe::map::osm::assemble`), с карманами
-/// земли: инструменты рисуют карту и читают их.
+/// Карта города — той же дверью, что и игра, но читателем, без загрузчика
+/// сети: снапшот игры (доли секунды), а нет его под ручки по умолчанию —
+/// разбор кеша; нет и кеша — паника с советом запустить приложение, которое
+/// скачивает выгрузку. Инструменты работают офлайн и ничего на диске не
+/// меняют. Собранная целиком, с карманами земли: инструменты рисуют карту и
+/// читают их.
 pub fn load_map(city: City) -> MapData {
-    assemble::assemble(
-        &load_json(city),
-        &city.extract(),
-        parse::ParseKnobs::default(),
-    )
-    .expect("failed to parse cached OSM json")
+    try_load_map(city).unwrap_or_else(|error| {
+        panic!("no map for {city:?}: {error}. run the app once to download it")
+    })
 }
 
-/// Сырой JSON выгрузки из кеша — половина [`load_map`], отдельно для примера,
-/// которому `MapData` нужна несколько раз (`MapData` не `Clone`).
-pub fn load_json(city: City) -> String {
-    let path = Store::local().extract_path(&city.extract());
-    std::fs::read_to_string(&path).unwrap_or_else(|error| {
-        panic!(
-            "no OSM cache at {}: {error}. run the app once to download it",
-            path.display()
-        )
-    })
+/// [`load_map`] без паники — ошибкой значением: инструменту, который обязан
+/// доехать до конца списка городов, нужен пропуск, а не падение.
+pub fn try_load_map(city: City) -> Result<MapData, LoadError> {
+    load(
+        &Store::local(),
+        &city.extract(),
+        parse::ParseKnobs::default(),
+        None,
+        &mut |_| {},
+    )
 }
 
 /// Сеточный navmesh — ровно как в игре, вместе с отсечением недостижимого от

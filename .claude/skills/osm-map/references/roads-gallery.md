@@ -37,8 +37,9 @@ It is the one gallery whose input is **OSM data, not hand-written geometry**, so
 place to look at a road-network defect end to end:
 
 - **A sample is a window of the game's own Overpass cache, cut at start-up** — the
-  gallery reads `assets/osm/<city>_…_vN.json` once (`download::city_extract`: the cache,
-  or the game's loader when there is none — same path, same file), deserializes it and
+  gallery reads `assets/osm/<city>_…_vN.json` once (`download::extract`: the cache,
+  or the game's loader when there is none — same path, same file, and no snapshot),
+  deserializes it and
   cuts every window out of the elements with **`map::osm::crop`** (`Cropper`, indexes
   built once; `GeoRect::around`), with no JSON in between. So **a sample always equals the
   game**: raise `QUERY_VERSION` and the new tags and nodes are in the samples from the

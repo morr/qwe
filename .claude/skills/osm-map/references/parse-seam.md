@@ -81,8 +81,8 @@ a map built by hand in a test carries the defaults.
   **window** (`GeoBounds`), never a city: the city is resolved into its window on the
   game's side (`City::extract().bounds()`), so below the doors nothing knows a `City`.
   `osm/assemble.rs` is the door of
-  everything that draws or plays the map: `assemble(json, …)` (the text, the load thread's
-  `download.rs::assemble_logged` and the offline tools' `examples/common::load_map`) and
+  everything that draws or plays the map: `assemble(json, …)` (the text — the load door's
+  `download.rs::assemble_logged`) and
   `assemble_response(&response, …)` (an already deserialized answer — the roads gallery
   cuts its windows out of one, and the diagnostic tests read a file) are the parse
   followed by the pockets, under the same Raw OSM rule as every other pass. A test that

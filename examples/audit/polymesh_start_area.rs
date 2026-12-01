@@ -40,12 +40,12 @@ use std::time::Instant;
 
 use bevy::math::{IVec2, Vec2};
 use qwe::city::City;
-use qwe::map::osm::store::Store;
 use qwe::navigation::{
     Navmesh, PolymeshBuild, build_polymesh_from_map, find_path_polymesh, portal_clearance_tiles,
     snap_portal_position,
 };
 use qwe::settings::{MAP_SIZE, PORTAL_DIAMETER, PORTAL_RIM_MARGIN};
+use qwe_osm::MapData;
 
 /// Пробы вокруг портала: за мостом с каждой стороны, если портал на острове.
 const PROBES: [Vec2; 4] = [
@@ -83,19 +83,16 @@ fn main() {
     };
 
     for city in cities {
-        // город без скачанного кеша — строка, а не паника: полный список
+        // город без скачанной выгрузки — строка, а не паника: полный список
         // обязан доезжать до последнего города
-        let cache = Store::local().extract_path(&city.extract());
-        if !cache.exists() {
-            println!("{city:?}: skipped, no OSM cache at {}", cache.display());
-            continue;
+        match common::try_load_map(city) {
+            Ok(map) => audit(city, map, radius),
+            Err(error) => println!("{city:?}: skipped ({error}); run the app once"),
         }
-        audit(city, radius);
     }
 }
 
-fn audit(city: City, radius: f32) {
-    let mut map = common::load_map(city);
+fn audit(city: City, mut map: MapData, radius: f32) {
     let hint = city.portal_hint();
     // как поток загрузки (`map/prepare.rs::fill_navmesh_and_snap_portal`):
     // заливка, снап по сетке, затем калитки и прунинг от портала
