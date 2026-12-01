@@ -108,10 +108,14 @@ every entry zoom (−0.39 s owner's Paris view, −0.27 s Tula). A serial constr
 only as the pin's reference (`prepare.rs::build_world_meshes`, `#[cfg(test)]` — lanes in
 plain parallel groups, no overlap).
 
-**Before everything, `run()` tries the binary snapshot** (`map/osm/store.rs`, the
-osm-map skill): a serialized `MapData` read instead of the map's assembly — the parse and
-the ground pockets, `map/osm/assemble.rs` — showing as `Parsing` on the loader. A hit skips
-the JSON read and the assembly entirely — the gates and pruning above
+**The thread is thin: prune → `load` → meshing.** `download::load(store, extract, knobs,
+fetch, report)` is the one door "city → map": snapshot (`map/osm/store.rs`, the osm-map
+skill) → JSON cache → network, with the self-healing and the answer check inside. It takes
+the cache directory, the network loader (`fetch_from_mirrors`, or `None` for the examples,
+which then only read) and a `report` closure it hands `LoadStep` values to (the thread
+turns them into `JobState` — the door writes no resource). A snapshot hit skips the JSON
+read and the assembly entirely — the parse and the ground pockets,
+`map/osm/assemble.rs` — and shows as `Parsing` on the loader; the gates and pruning above
 run on the decoded map exactly as on an assembled one (the snapshot is written from the
 assembled map, before any of those steps touch it).
 

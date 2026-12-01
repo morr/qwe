@@ -145,7 +145,7 @@ fn check(what: &str, passed: bool) -> u32 {
 }
 
 fn assemble_map(json: &str) -> MapData {
-    assemble::assemble(json, CITY, parse::ParseKnobs::default())
+    assemble::assemble(json, &CITY.extract(), parse::ParseKnobs::default())
         .expect("failed to parse cached OSM json")
 }
 

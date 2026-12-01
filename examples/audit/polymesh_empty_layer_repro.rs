@@ -4,16 +4,16 @@
 //! ещё до лога `polymesh baked`.
 //!
 //! Проходит все города панели и печатает, сколько чанков у каждого пустые.
-//! Недостающую выгрузку OSM докачивает той же дверью, что и игра
-//! (`download::city_extract`): зеркала, проверка ответа и запись кеша — общие.
+//! Недостающую карту OSM приносит та же дверь, что и игра (`download::load`
+//! с загрузчиком зеркал): сеть, проверка ответа, кеш и снапшот — общие.
 //!
 //! ```text
 //! cargo run --example polymesh_empty_layer_repro -- [radius] [city ...]
 //! ```
 
 use qwe::city::City;
-use qwe::map::osm::download::city_extract;
-use qwe::map::osm::{assemble, store::Store};
+use qwe::map::osm::download::{fetch_from_mirrors, load};
+use qwe::map::osm::store::Store;
 use qwe::navigation::build_polymesh_from_map;
 use qwe_osm::{MapData, parse};
 
@@ -64,8 +64,13 @@ fn load_map(city: City) -> MapData {
     if !Store::local().extract_path(&city.extract()).exists() {
         println!("== {city:?}: no OSM cache, downloading ...");
     }
-    let json =
-        city_extract(city).unwrap_or_else(|error| panic!("no OSM extract for {city:?}: {error}"));
-    assemble::assemble(&json, city, parse::ParseKnobs::default())
-        .expect("failed to parse cached OSM json")
+    let mut fetch = fetch_from_mirrors(&city.extract());
+    load(
+        &Store::local(),
+        &city.extract(),
+        parse::ParseKnobs::default(),
+        Some(&mut fetch),
+        &mut |_| {},
+    )
+    .unwrap_or_else(|error| panic!("no map for {city:?}: {error}"))
 }

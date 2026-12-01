@@ -154,6 +154,17 @@ a screenshot belongs to.
   no map** (empty `elements`, or a remark) — that one passes the `{` check, so the
   parsed answer is validated as a city (`download.rs::validate_answer`, roads
   non-empty) before anything is cached.
+- **One load door** — `download::load(store, extract, knobs, fetch, report)`: snapshot →
+  JSON cache → network, with the self-healing and the answer check inside. `fetch` is the
+  network loader (`fetch_from_mirrors`); **whoever holds one may remove and write files** —
+  the game heals broken files (deletes, re-downloads) and writes the snapshot after a
+  parse — while `None` is a reader: it takes the snapshot, else the cache, else answers
+  `LoadError::NoExtract`, and removes nothing (nothing could re-download in its place).
+  `Store::prune` runs from the game's load thread and from `extract` only. `report` gets
+  `LoadStep` values (`Connecting`/`Downloading`/`Parsing`) — the thread turns them into
+  `JobState` (world-lifecycle skill); the file operations are `Store`'s (`map/osm/store.rs`).
+  The errors are values too (`LoadError`), so a reader can tell "no extract — run the
+  game" from "the file is broken and only the game can fix it".
 - **Cache** — `assets/osm/tula_{lat}_{lon}_{w}x{h}_v{QUERY_VERSION}.json` (gitignored).
   Parameters live in the file name, so changing settings invalidates it. Written
   **only after a parse that validates as a city**; every broken shape self-heals the
@@ -177,7 +188,8 @@ a screenshot belongs to.
   threshold): the name cannot see a parse change, and a stale snapshot decodes silently —
   the same discipline as `QUERY_VERSION`, same reason.
 - **The cache has a second reader** — the junction gallery (`examples/demos/roads`)
-  reads it through `download::city_extract` and cuts its windows out with
+  reads it through `download::extract` — the cache, else the network; the cache is written
+  and no snapshot — and cuts its windows out with
   `map/osm/crop.rs`, so a query bump reaches the gallery with no step of its own
   (`references/roads-gallery.md`).
 - **One file per city** — every load first runs `Store::prune`: anything under a

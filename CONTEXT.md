@@ -224,8 +224,9 @@ audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-a
 **Where things live:** the parse, the model and the street network are the parse crate
 (`crates/qwe_osm/src/`, read as `qwe_osm::…`), together with what names an extract —
 its window, its Overpass query and its cache file name (`Extract`); `map/osm/` in the
-game keeps what needs the game — the download, the snapshot, the cache files, the
-assembled map's door.
+game keeps what needs the game — the download and its one load door (`download::load`:
+snapshot → cache → network; whoever holds the network loader may remove and write files,
+a reader without one touches nothing), the cache files, the assembled map's door.
 
 - **Overpass** — the Overpass API, queried once per city with `[out:json]` + `out geom`;
   bbox is `MAP_SIZE` around the `City` geo center; mirrors in `OVERPASS_URLS` tried in

@@ -12,16 +12,15 @@
 //! прочитанного ответа (витрина дорог читает выгрузку один раз и режет из
 //! неё окна).
 
-use crate::city::City;
 use crate::map::osm::ground_pockets;
 use qwe_osm::model::MapData;
-use qwe_osm::overpass::OverpassResponse;
+use qwe_osm::overpass::{Extract, OverpassResponse};
 use qwe_osm::parse::{self, ParseKnobs};
 
-/// Карта города из текста выгрузки Overpass.
-pub fn assemble(json: &str, city: City, knobs: ParseKnobs) -> Result<MapData, String> {
+/// Карта города из текста выгрузки Overpass. Окно разбора — окно выгрузки.
+pub fn assemble(json: &str, extract: &Extract, knobs: ParseKnobs) -> Result<MapData, String> {
     let response = OverpassResponse::from_json(json)?;
-    Ok(assemble_response(&response, city, knobs))
+    Ok(assemble_response(&response, extract, knobs))
 }
 
 /// Карта города из уже прочитанного ответа: разбор, затем карманы земли.
@@ -29,9 +28,13 @@ pub fn assemble(json: &str, city: City, knobs: ParseKnobs) -> Result<MapData, St
 /// Карманы — после разбора, а не между его проходами: засев зависит от
 /// рисунка улиц и живёт вне доводочных проходов (список над
 /// `finish_parse`). Сырой OSM (`RawOsm`) их не сеет, как и прочие проходы.
-/// Окно разбора — окна выгрузки города: сборка знает, какой город загружает,
-pub fn assemble_response(response: &OverpassResponse, city: City, knobs: ParseKnobs) -> MapData {
-    let mut map = parse::parse_response(response, &city.extract().bounds(), knobs);
+/// Окно разбора — окно выгрузки города: сборка знает выгрузку, разбор — нет.
+pub fn assemble_response(
+    response: &OverpassResponse,
+    extract: &Extract,
+    knobs: ParseKnobs,
+) -> MapData {
+    let mut map = parse::parse_response(response, &extract.bounds(), knobs);
     if !knobs.raw.skips_passes() {
         let started = std::time::Instant::now();
         let sown = ground_pockets::fill_ground_pockets(&mut map);
@@ -81,12 +84,12 @@ mod tests {
     #[test]
     fn the_assembled_map_is_the_parse_and_the_pockets() {
         let scene = pocket_scene();
-        let city = City::Tula;
+        let city = City::Tula.extract();
         let parsed = scene.parse();
         assert!(parsed.pockets.is_empty(), "у разбора карманов нет");
 
         let assembled =
-            assemble(&scene.json(), city, ParseKnobs::DEFAULT).expect("scene assembles");
+            assemble(&scene.json(), &city, ParseKnobs::DEFAULT).expect("scene assembles");
         assert_eq!(assembled.pockets.len(), 1, "карман сцены засеян");
         let mut bare = assembled;
         bare.pockets.clear();
@@ -96,7 +99,7 @@ mod tests {
             raw: RawOsm::Parse,
             ..ParseKnobs::DEFAULT
         };
-        let assembled_raw = assemble(&scene.json(), city, raw).expect("scene assembles");
+        let assembled_raw = assemble(&scene.json(), &city, raw).expect("scene assembles");
         assert!(
             assembled_raw.pockets.is_empty(),
             "сырой OSM карманов не сеет"

@@ -519,7 +519,7 @@ fn diag_straight_zigzag() {
     };
     let osm: OverpassResponse =
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let map = assemble_response(&osm, city, ParseKnobs::default());
+    let map = assemble_response(&osm, &city.extract(), ParseKnobs::default());
     let prepared = Drawn::new(&map, &RoadStyle::default(), &RoadShape::default());
     let (min_len, step) = (120.0, 2.0);
     let mut hits = 0;

@@ -59,7 +59,7 @@ fn diag_window() {
     };
     let osm: OverpassResponse =
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let map = assemble_response(&osm, city, ParseKnobs::default());
+    let map = assemble_response(&osm, &city.extract(), ParseKnobs::default());
     if let Ok(spec) = std::env::var("QWE_DIAG") {
         let v: Vec<f32> = spec.split(',').filter_map(|s| s.parse().ok()).collect();
         let (at, r) = (Vec2::new(v[0], v[1]), v[2]);

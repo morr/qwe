@@ -127,10 +127,11 @@ use std::time::Instant;
 use bevy::prelude::*;
 use qwe::city::City;
 use qwe::map::osm::crop::{self, Cropper, GeoRect};
-use qwe::map::osm::download::city_extract;
+use qwe::map::osm::download::{extract as extract_city, fetch_from_mirrors};
 use qwe::map::osm::store::Store;
 use qwe_osm::model::distance_to_segment;
 use qwe_osm::overpass::{Element, GeoBounds, LatLon, OverpassResponse};
+use qwe_osm::parse::ParseKnobs;
 use serde::Deserialize;
 
 /// Дорога считается проходящей через узел, если её осевая ближе этого к центру
@@ -364,7 +365,15 @@ fn frozen_path(folder: &Path, name: &str) -> PathBuf {
 /// загрузчиком.
 fn read_extract(city: City) -> Result<OverpassResponse, String> {
     let started = Instant::now();
-    let json = city_extract(city)?;
+    let extract = city.extract();
+    let mut fetch = fetch_from_mirrors(&extract);
+    let json = extract_city(
+        &Store::local(),
+        &extract,
+        ParseKnobs::default(),
+        &mut fetch,
+        &mut |_| {},
+    )?;
     let read = started.elapsed();
     let extract: OverpassResponse = serde_json::from_str(&json).map_err(|error| {
         format!(

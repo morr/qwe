@@ -22,8 +22,12 @@ use qwe_osm::{MapData, parse};
 /// приложение. Собранная целиком (`qwe::map::osm::assemble`), с карманами
 /// земли: инструменты рисуют карту и читают их.
 pub fn load_map(city: City) -> MapData {
-    assemble::assemble(&load_json(city), city, parse::ParseKnobs::default())
-        .expect("failed to parse cached OSM json")
+    assemble::assemble(
+        &load_json(city),
+        &city.extract(),
+        parse::ParseKnobs::default(),
+    )
+    .expect("failed to parse cached OSM json")
 }
 
 /// Сырой JSON выгрузки из кеша — половина [`load_map`], отдельно для примера,

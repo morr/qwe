@@ -794,7 +794,7 @@ fn build_next(
         raw: (*raw).into(),
         ..ParseKnobs::default()
     };
-    let map = assemble_response(&sample.osm, *city, knobs);
+    let map = assemble_response(&sample.osm, &city.extract(), knobs);
     let parsed = started.elapsed();
 
     // Всякий слой режется окном примера (в игровых координатах — до сдвига):
@@ -1093,7 +1093,11 @@ fn sync_current_map(
         raw: (*raw).into(),
         ..ParseKnobs::default()
     };
-    commands.insert_resource(WorldMap(assemble_response(&sample.osm, *city, knobs)));
+    commands.insert_resource(WorldMap(assemble_response(
+        &sample.osm,
+        &city.extract(),
+        knobs,
+    )));
 }
 
 /// Сдвиг только что заспавненных слоёв примера на его место в колонке. Ловит
