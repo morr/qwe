@@ -16,7 +16,6 @@ use crate::map::parking;
 use crate::map::pitch;
 use crate::map::prepare::{PreparedMeshes, WorldMeshes};
 use crate::map::roads::{self, RoadHanded, RoadLayerTag, RoadReplace};
-use crate::map::smooth::smooth_path;
 use crate::map::surface::{
     self, LayerCost, LayerMaterials, LayerMesh, MaterialSpec, SurfaceKind, spawn_layers,
     swap_layers,
@@ -28,6 +27,7 @@ use crate::map::z::{
     Z_PITCH_LINES, Z_POND, Z_SAND, Z_TREE_ROW_BAND, Z_TREE_ROW_BAND_CASING, Z_WATERWAY, Z_WOOD,
 };
 use crate::settings::MAP_SIZE;
+use qwe_osm::smooth::smooth_path;
 use qwe_osm::{AreaKind, AreaLayer, MapData, PolyArea, TreeRow};
 
 pub const GROUND_COLOR: Color = Color::srgb(0.878, 0.865, 0.827);
@@ -551,7 +551,7 @@ pub fn mesh_tree_row_band(rows: &[TreeRow], style: &TreeRowStyle) -> Vec<LayerMe
     for row in rows {
         // Chaikin тот же, что у дорог: ломаная из OSM на повороте даёт полосе
         // заметный угол, которого у лесного контура не бывает
-        let path = smooth_path(&row.points, TREE_ROW_BAND_WIDTH, style.smoothing);
+        let path = smooth_path(&row.points, TREE_ROW_BAND_WIDTH, style.smoothing.passes());
         if style.casing {
             let width =
                 TREE_ROW_BAND_WIDTH + 2.0 * qwe_osm::model::casing_width(TREE_ROW_BAND_WIDTH);

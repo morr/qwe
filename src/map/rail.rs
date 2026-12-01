@@ -32,13 +32,14 @@ use bevy::prelude::*;
 
 use crate::map::meshing::{MeshBuilder, RibbonCap, RibbonJoin};
 use crate::map::prepare::PreparedMeshes;
-use crate::map::smooth::{Smoothing, smooth_path};
+use crate::map::smooth::Smoothing;
 use crate::map::surface::{self, LayerCost, LayerMaterials, LayerMesh, MaterialSpec, spawn_layers};
 use crate::map::z::{
     Z_RAIL, Z_RAIL_BRIDGE, Z_RAIL_BRIDGE_STEEL, Z_RAIL_BRIDGE_TIE, Z_RAIL_STEEL, Z_RAIL_TIE,
 };
 use crate::map::zoom::{LodStep, ZoomBucket, ZoomLods};
 use qwe_osm::grid::Grid;
+use qwe_osm::smooth::smooth_path;
 use qwe_osm::{RailKind, RailLine};
 
 /// Цвета одного вида пути. Действующий путь — щебень, креозотная шпала и
@@ -103,7 +104,7 @@ const RAIL_SMOOTH_WIDTH: f32 = 5.0;
 /// Осевая пути так, как её рисует этот слой. Её же берёт настил путепровода
 /// (`roads/bridges.rs`): мост обязан лечь ровно под свой путь.
 pub(crate) fn track_centerline(rail: &RailLine) -> Cow<'_, [Vec2]> {
-    smooth_path(&rail.points, RAIL_SMOOTH_WIDTH, RAIL_SMOOTHING)
+    smooth_path(&rail.points, RAIL_SMOOTH_WIDTH, RAIL_SMOOTHING.passes())
 }
 
 /// Ширина настила под путём — подошва балластной призмы: на путепроводе

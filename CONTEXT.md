@@ -1863,5 +1863,6 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   `MapData`), `tests/spatial.rs`, `tests/movement.rs`, `tests/determinism.rs`,
   `tests/map.rs`; everything else is a **unit-test module beside the module it tests** —
   a `tests.rs` in the module's own directory —
-  `navigation/navmesh/{raster,fill,gates,reach}/tests.rs`, `map/seed/tests.rs`,
-  `map/smooth/tests.rs`, `sim_time/tests.rs`, … — three dozen of them today.
+  `navigation/navmesh/{raster,fill,gates,reach}/tests.rs`, `map/rail/tests.rs`,
+  `map/zoom/tests.rs`, `sim_time/tests.rs`, … — three dozen of them today, in the parse
+  crate too (`crates/qwe_osm/src/{seed,smooth,grid}/tests.rs`, …).

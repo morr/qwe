@@ -85,9 +85,9 @@ pub use self::osm::contours_overlay::mesh_osm_contours;
 // оверлей линий колеи — строке `Rut lines` вкладки Debug и строке `Ruts` витрины
 pub use self::roads::DrawnPieces;
 pub use self::roads::ruts::{RutLines, mesh_rut_overlay};
-// `smooth_path` со `Smoothing` — витрине машин (`car_gallery` кладёт асфальт
-// под ряд по сглаженной осевой) и панели аллей (`TreeRowStyle::smoothing`)
-pub use self::smooth::{Smoothing, smooth_path};
+// `Smoothing` — ручка панели аллей (`TreeRowStyle::smoothing`); само
+// сглаживание (`smooth_path`) — в крейте, `qwe_osm::smooth`
+pub use self::smooth::Smoothing;
 pub use self::spawn::{GROUND_COLOR, PARK_COLOR, WOOD_COLOR};
 // Готовые слои из потока загрузки: ресурс разбирает вход в мир, снимок
 // стилей берёт `loading.rs` на старте потока

@@ -30,11 +30,12 @@
 use bevy::prelude::*;
 
 use crate::map::meshing::{Break, MeshBuilder, RibbonBreaks, RibbonCap, RibbonJoin, RibbonShape};
-use crate::map::smooth::{Smoothing, smooth_path};
+use crate::map::smooth::Smoothing;
 use qwe_osm::geometry::miter_offsets;
 use qwe_osm::grid::Grid;
 use qwe_osm::model::{point_in_area, point_in_polygon, ring_bounds, signed_ring_area};
 use qwe_osm::parallel::in_parallel;
+use qwe_osm::smooth::smooth_path;
 use qwe_osm::{PolyArea, WaterLine, water_line_caps};
 
 /// Цвет глубокой воды — площадной и ленты русла.
@@ -320,7 +321,7 @@ pub fn split_channels(lines: &[WaterLine], water: &[PolyArea]) -> OpenChannels {
         // сглаживание как у дорог: русло в OSM — ломаная по точкам съёмки, и на
         // её изломах лента без сглаживания заметно гранёная. Режется уже
         // сглаженная ось — та, по которой лента и ляжет
-        let path = smooth_path(&line.points, line.width, Smoothing::Light);
+        let path = smooth_path(&line.points, line.width, Smoothing::Light.passes());
         // круглые торцы там, где вода продолжается: два way одного русла
         // встречаются в общем узле, и полудиски сливаются в непрерывную реку.
         // Портал культверта — исключение: за ним воды нет, и полудиск торчал бы

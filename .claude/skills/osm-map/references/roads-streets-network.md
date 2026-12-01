@@ -407,8 +407,10 @@ axis prepares straight edges for in `roads-corners.md`.
   node shared with another road is never moved. Smoothing works on a **copy** —
   `RoadLine::points` and `width` are load-bearing for the navmesh (`bridge`/`passage`
   carves), arches, tree planting and the entrance generator. **The rule itself lives in
-  `map/smooth.rs`** (`Smoothing`, `smooth_path`, `smooth_pinned`, the private
-  `chaikin`); six modules read it. The **variant names** `Off`/`Light`/`Strong` and the
+  the crate**, `crates/qwe_osm/src/smooth.rs` (`smooth_path`, `smooth_pinned`, the private
+  `chaikin`), and counts **passes**: the knob `Smoothing` stays in `map/smooth.rs`, because
+  it is a `Reflect` value of `TreeRowStyle`, and reaches the rule as `Smoothing::passes`.
+  The **variant names** `Off`/`Light`/`Strong` and the
   field name `smoothing` are values in `settings.toml` and may not be renamed; the
   type and the module may. `centerline` lives in `roads/drawn.rs` — it is the road wrapper
   that adds the arch and shared-node pins.

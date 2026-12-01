@@ -13,11 +13,12 @@ use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 
 use crate::map::meshing::{MeshBuilder, RibbonCap, RibbonJoin};
 use crate::map::roads::tram_lay::TramTracks;
-use crate::map::smooth::{Smoothing, smooth_path};
+use crate::map::smooth::Smoothing;
 use crate::map::surface::{self, LayerCost, LayerMaterials, LayerMesh, MaterialSpec, swap_layers};
 use crate::map::z::Z_TRAM;
 use crate::map::zoom::{ZoomBucket, ZoomLods};
 use crate::prefs::retuned;
+use qwe_osm::smooth::smooth_path;
 use qwe_osm::{RailKind, RailLine};
 
 /// Трамвай — не лента, а линия с поперечной насечкой, как в Яндекс.Картах и
@@ -213,7 +214,7 @@ pub fn mesh_tram(
         if !style.visible {
             continue;
         }
-        let points = smooth_path(&rail.points, TRAM_SMOOTH_WIDTH, TRAM_SMOOTHING);
+        let points = smooth_path(&rail.points, TRAM_SMOOTH_WIDTH, TRAM_SMOOTHING.passes());
         push_tram(&mut builder, &points, lod);
     }
 

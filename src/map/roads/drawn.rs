@@ -18,12 +18,13 @@ use super::pockets::KerbLots;
 use super::rings::{leg_sections, ring_arcs};
 use super::verges::VERGE_MID_MAX;
 use super::{RoadStyle, VergeZoomBucket};
-use crate::map::smooth::{Smoothing, smooth_pinned};
+use crate::map::smooth::Smoothing;
 use qwe_osm::model::RoadShape;
 use qwe_osm::network::pairs::Pairs;
 use qwe_osm::network::rings::Rings;
 use qwe_osm::network::{self, RoadNodes, Stitches};
 use qwe_osm::shapes::is_ring;
+use qwe_osm::smooth::smooth_pinned;
 use qwe_osm::tapers::{Taper, Tapers};
 use qwe_osm::{MapData, PolyArea, RoadClass, RoadLine};
 
@@ -474,7 +475,7 @@ pub(super) fn centerline<'a>(
     smooth_pinned(
         &road.points,
         road.width,
-        smoothing,
+        smoothing.passes(),
         is_ring(&road.points),
         |point| nodes.is_shared(point),
     )

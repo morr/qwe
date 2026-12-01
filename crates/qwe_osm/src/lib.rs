@@ -17,7 +17,8 @@
 //! (`buildings`), где у него двери (`entrances`), где стоят деревья
 //! (`planting`), какова округа машины (`surroundings`), рельеф (`contours`).
 //! Остальное — свободные помощники над точками, без карты: геометрия,
-//! равномерная сетка, семя, кривая перехода, потоки, словарь `i_overlay`.
+//! равномерная сетка, семя, кривая перехода, сглаживание осевой, потоки,
+//! словарь `i_overlay`.
 
 pub mod along;
 pub mod buildings;
@@ -35,6 +36,7 @@ pub mod parse;
 pub mod planting;
 pub mod seed;
 pub mod shapes;
+pub mod smooth;
 pub mod snapshot;
 pub mod surroundings;
 pub mod tapers;

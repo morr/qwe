@@ -1,5 +1,5 @@
 use super::*;
-use qwe_osm::geometry::distance_to_path;
+use crate::geometry::distance_to_path;
 
 #[test]
 fn chaikin_keeps_endpoints() {
@@ -74,7 +74,7 @@ fn chaikin_cuts_the_seam_of_a_ring() {
 fn a_degenerate_ring_is_left_alone() {
     let points = vec![Vec2::ZERO, Vec2::new(10.0, 0.0), Vec2::ZERO];
     assert!(matches!(
-        smooth_pinned(&points, 3.5, Smoothing::Light, true, |_| false),
+        smooth_pinned(&points, 3.5, 1, true, |_| false),
         Cow::Borrowed(_)
     ));
 }
@@ -82,12 +82,11 @@ fn a_degenerate_ring_is_left_alone() {
 #[test]
 fn smooth_path_applies_where_nothing_is_pinned() {
     // `smooth_path` — общий вход для рельсов, трамвая и зелёной полосы: в
-    // отличие от `roads::centerline` ему нечего закреплять, и сглаживание он
+    // отличие от осевой дороги ему нечего закреплять, и сглаживание он
     // применяет всегда
     let points = vec![Vec2::ZERO, Vec2::new(20.0, 0.0), Vec2::new(20.0, 20.0)];
-    assert!(smooth_path(&points, 5.0, Smoothing::Strong).len() > 3);
-    assert!(matches!(
-        smooth_path(&points, 5.0, Smoothing::Off),
-        Cow::Borrowed(_)
-    ));
+    // каждый проход срезает по углу парой точек
+    assert_eq!(smooth_path(&points, 5.0, 1).len(), 4);
+    assert_eq!(smooth_path(&points, 5.0, 2).len(), 6);
+    assert!(matches!(smooth_path(&points, 5.0, 0), Cow::Borrowed(_)));
 }
