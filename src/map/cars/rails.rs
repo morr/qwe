@@ -15,8 +15,8 @@
 use bevy::math::Vec2;
 
 use super::body::Car;
-use crate::map::rail::deck_width;
 use qwe_osm::grid::Grid;
+use qwe_osm::layers::rail::deck_width;
 use qwe_osm::model::closest_on_segment;
 use qwe_osm::{RailKind, RailLine};
 

@@ -30,7 +30,7 @@ use crate::map::cars::{CarPlacement, CarStyle};
 use crate::map::inspect::InspectIndex;
 use crate::map::osm::{JobState, LoadedWorld, MapLoadJob};
 use crate::map::parking::ParkingLayout;
-use crate::map::rail::{RAIL_LODS, RailReport, RailZoomBucket, mesh_rails};
+use crate::map::rail::{RailZoomBucket, mesh_rails};
 use crate::map::roads::{
     RoadStepsBuild, RoadStyle, VergeLods, VergeZoomBucket, build_roads_steps, road_skeleton,
 };
@@ -41,6 +41,7 @@ use crate::map::trees::{
 };
 use crate::map::zoom::ZoomLods;
 use crate::navigation::{Navmesh, PolymeshBuild, snap_portal_position};
+use qwe_osm::layers::rail::{RAIL_LODS, RailReport};
 use qwe_osm::model::MapData;
 
 /// Снимок ручек стилей, под которые поток мешит карту: у потока ECS нет, и

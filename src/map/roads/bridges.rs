@@ -14,13 +14,13 @@ use super::ribbons::{DECK_SEAM_APRON, SEAM_DASH_GAP, push_sidewalk};
 use super::{ROAD_COLOR, ROAD_JOIN, RoadJoin};
 use crate::map::SHADOW_COLOR;
 use crate::map::footprint::JOIN_EPSILON;
-use crate::map::rail::{deck_width, track_centerline};
 use crate::map::shadow;
 use crate::map::surface::{LayerMesh, MaterialSpec, SurfaceKind};
 use crate::map::z::{Z_BRIDGE, Z_BRIDGE_CASING, Z_BRIDGE_SHADOW};
 use qwe_osm::along::densify;
 use qwe_osm::ease::smoothstep;
 use qwe_osm::geometry::miter_offsets;
+use qwe_osm::layers::rail::{deck_width, track_centerline};
 use qwe_osm::meshing::{Break, MeshBuilder, RibbonCap, RibbonJoin, merge_close_points};
 use qwe_osm::model::{
     bridge_curb_width, distance_to_segment, point_in_area, point_in_polygon, polyline_length,
@@ -394,7 +394,7 @@ impl Bridges {
     /// идёт, — в тех же трёх слоях, что у моста улицы, так что тень
     /// объединяется с тенями соседних мостов, а пересборку по солнцу слой
     /// дорог уже умеет. Балласт, шпалы и сталь поверх плиты кладёт
-    /// `map::rail` своими слоями над `Z_BRIDGE`.
+    /// `qwe_osm::layers::rail` своими слоями над `Z_BRIDGE`.
     ///
     /// Упрощение против улиц одно: путь — **свой пролёт**, куски одного
     /// путепровода в цепочку не склеиваются, и короткий пролёт тень

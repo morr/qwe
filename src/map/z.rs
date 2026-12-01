@@ -161,7 +161,8 @@ pub const Z_BRIDGE_PAINT: f32 = 2.25;
 pub const Z_RAIL: f32 = 2.03;
 pub const Z_RAIL_TIE: f32 = 2.035;
 pub const Z_RAIL_STEEL: f32 = 2.04;
-/// Настил переезда (`map::rail`, пересечение пути с проезжей частью в одном
+/// Настил переезда (`qwe_osm::layers::rail::mesh_level_crossings`, пересечение пути
+/// с проезжей частью в одном
 /// уровне) — над шпалами и балластом, которые он прячет, и под нитками,
 /// которые по нему идут.
 pub const Z_RAIL_CROSSING: f32 = 2.0375;

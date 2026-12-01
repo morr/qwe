@@ -9,7 +9,7 @@ This is the detail layer behind the **OSM map pipeline** summary in `CONTEXT.md`
 how the downloaded data becomes `MapData` and pixels.
 
 **Where the parse lives.** The parse, the map model, the street network, the mesh
-builder and the map's layers that stand on it (`layers`, water first) are **the parse
+builder and the map's layers that stand on it (`layers`) are **the parse
 crate**, `qwe_osm` (`crates/qwe_osm/src/`, no ECS and no rendering) — the game reads it
 as `qwe_osm::…`, and its paths in this skill are written under `crates/qwe_osm/src/`.
 `map/osm/` in the game keeps what needs the game: the download, the snapshot, the

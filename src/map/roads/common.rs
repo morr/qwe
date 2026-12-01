@@ -21,13 +21,13 @@ use super::{
     node_paint, paint, pockets, ribbon_lane, rings, road_lanes, scraps, taper_mesh, tram_band,
     verges, walls,
 };
-use crate::map::rail::{CrossedStreet, mesh_level_crossings};
 use crate::map::surface::{LayerMesh, MaterialSpec, SurfaceKind};
 use crate::map::z::{
     Z_ALLEY, Z_LOT_LINES, Z_LOT_SIDEWALK, Z_RAIL_CROSSING, Z_RING_GRASS, Z_RING_ISLAND, Z_ROAD,
     Z_ROAD_MEDIAN, Z_ROAD_VERGE, Z_ROAD_VERGE_LAWN, Z_ROAD_VERGE_YARD, Z_SIDEWALK, Z_UNPAVED_ROAD,
     Z_WALL,
 };
+use qwe_osm::layers::rail::{CrossedStreet, mesh_level_crossings};
 use qwe_osm::meshing::{MeshBuilder, push_shape};
 use qwe_osm::model::polyline_length;
 use qwe_osm::parallel::in_parallel;
@@ -665,14 +665,14 @@ impl<'s> RoadCommon<'s> {
 
         // ── Путепроводы и переезды ──
         // путепроводы: плита, парапет и тень — в тех же мостовых слоях; путь
-        // поверх плиты кладёт `map::rail`. Трамвай на мосту едет по мосту улицы
+        // поверх плиты кладёт `qwe_osm::layers::rail`. Трамвай на мосту едет по мосту улицы
         let mut track_bridges = 0;
         for rail in map.rails.iter().filter(|rail| rail.is_track_bridge()) {
             bridges.push_track(rail);
             track_bridges += 1;
         }
         // переезды в одном уровне — по оси ленты и ширине улицы как рисуются,
-        // с тротуаром там, где он рисуется (`rail::mesh_level_crossings`).
+        // с тротуаром там, где он рисуется (`qwe_osm::layers::rail::mesh_level_crossings`).
         // Вопрос — нарисованному: переезд через тротуар стоит в слоте дорожки
         // (`network::driveway_crossings`) и настил кладёт
         let crossed: Vec<CrossedStreet> = (0..drawn.len())

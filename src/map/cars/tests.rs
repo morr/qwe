@@ -661,7 +661,7 @@ fn no_car_parks_on_a_track_crossing_the_street() {
     };
     let parked = park_all(style, &straight(), &map, &ParkingLayout::default());
     assert!(!parked.cars.is_empty(), "ряд вдоль улицы стоит");
-    let clearance = 5.0 * crate::map::rail::SHOULDER_SCALE / 2.0 + rails::RAIL_CAR_GAP;
+    let clearance = 5.0 * qwe_osm::layers::rail::SHOULDER_SCALE / 2.0 + rails::RAIL_CAR_GAP;
     for car in &parked.cars {
         let nearest = corners(car)
             .into_iter()

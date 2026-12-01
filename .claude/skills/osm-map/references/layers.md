@@ -158,7 +158,9 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
 
 ## Rails and tram
 
-- **Rail layers** (`map/rail.rs`, its own module with its own zoom LOD, like the tram's) —
+- **Rail layers** (the drawing — prism, LOD table, crossing deck — in
+  `crates/qwe_osm/src/layers/rail.rs`, its own zoom LOD like the tram's; `map/rail.rs` in the
+  game holds the zoom bucket resource, the z places and the spawn) —
   the **track**, not a map
   symbol: a ballast prism, ties across it and two steel rails on the gauge. Three merged
   meshes for a ground track (plus the level-crossing deck between ties and steel, and three
@@ -206,7 +208,9 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
     live: at 31% the ties stop being a texture, become sparse marks, and the two white
     rails outweigh them into a ladder. Both, plus the one-way progression (detail only
     ever falls away) and that ties and dashes never coexist, are pinned by
-    `rail/tests.rs`. That the dash *is* the tie colour is not a test but a construction:
+    `crates/qwe_osm/src/layers/rail/tests.rs` — except the screen-size floor, which reads
+    the camera's `MAX_ZOOM` and so stays with the game (`map/rail/tests.rs`). That the
+    dash *is* the tie colour is not a test but a construction:
     both fields of a palette are one `*_TIE` constant.
   - **What a bucket costs**: meshing cost rises by an order of magnitude from the
     coarsest bucket to the deepest (measured on the `rail meshing:` log line). That

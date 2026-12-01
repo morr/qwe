@@ -273,7 +273,7 @@ pub struct RoadReport {
     /// мостов с тенью.
     pub bridges: BridgeReport,
     /// Путепроводы (`Bridges::push_track`) и настилы переездов в одном уровне
-    /// (`rail::mesh_level_crossings`, пар звеньев путь × улица).
+    /// (`qwe_osm::layers::rail::mesh_level_crossings`, пар звеньев путь × улица).
     pub track_bridges: usize,
     pub level_crossings: usize,
     /// Острова-крошки в треугольниках узлов, залитые асфальтом
