@@ -210,7 +210,7 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   elevation grid, `the_shadow_stays_under_the_car` pins the attachment.
 - **The edge is soft, by the buildings' own taper** — a `SHADOW_BLUR` (0.35 m) band
   fading to zero alpha, its width at each vertex `direction · shadow_dir()` clamped
-  at zero, exactly `map/shadow.rs::penumbra`: hard where the shadow meets the car,
+  at zero, exactly `crates/qwe_osm/src/shadow.rs::penumbra`: hard where the shadow meets the car,
   full width at the far end, growing along the flanks. A metre there against a third
   of one here, because a building's shadow is three to ten times longer. Two
   consequences of that taper are load-bearing: the near edges collapse and **are not

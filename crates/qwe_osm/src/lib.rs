@@ -21,7 +21,8 @@
 //! (`planting`), какова округа машины (`surroundings`), рельеф (`contours`).
 //! **Рисование** — `meshing`: сборщик слитых мешей карты (`MeshBuilder`) с его
 //! лентами, краской, рамками стен и нарезкой по клеткам; `layers` — слои,
-//! которые на нём стоят, начиная с воды.
+//! которые на нём стоят, начиная с воды; свет и тень — `sun` (процессная глобаль
+//! солнца) и `shadow` (правила тени над его чтениями).
 //! Остальное — свободные помощники над точками, без карты: геометрия,
 //! равномерная сетка, семя, кривая перехода, сглаживание осевой, потоки,
 //! словарь `i_overlay`.
@@ -43,9 +44,11 @@ pub mod parallel;
 pub mod parse;
 pub mod planting;
 pub mod seed;
+pub mod shadow;
 pub mod shapes;
 pub mod smooth;
 pub mod snapshot;
+pub mod sun;
 pub mod surroundings;
 pub mod tapers;
 

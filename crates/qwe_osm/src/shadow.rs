@@ -17,7 +17,7 @@
 //! обоих концах ползунка». Здесь это перестаёт быть правилом, которое надо
 //! помнить, и становится вызовом.
 //!
-//! **Свет остаётся процессной глобалью** (`map/sun.rs`), и это решение, а не
+//! **Свет остаётся процессной глобалью** ([`crate::sun`]), и это решение, а не
 //! упущение. Сделать его аргументом значило бы протащить параметр сквозь
 //! каждую `mesh_*` — ровно те функции, которые шов кандидата 01 сделал
 //! вызываемыми из игры, из теста и из офлайн-бенча **одним и тем же вызовом**.
@@ -25,14 +25,19 @@
 //! вовсе. Цена известна и записана: тест с освещённой геометрией берёт гард
 //! `default_sun()` / `sun_at()` и сериализуется на мьютексе.
 
-use bevy::prelude::*;
+use bevy_color::{Color, LinearRgba};
+use glam::{IVec2, Vec2};
 use i_overlay::core::fill_rule::FillRule;
 use i_overlay::core::overlay_rule::OverlayRule;
 use i_overlay::float::simplify::SimplifyShape;
 use i_overlay::float::single::SingleFloatOverlay;
 
-use crate::map::{SHADOW_COLOR, shadow_dir, shadow_length_scale};
-use qwe_osm::meshing::MeshBuilder;
+use crate::meshing::MeshBuilder;
+use crate::sun::{shadow_dir, shadow_length_scale};
+
+/// Цвет тени — альфа-эквивалент watabou-шного multiply `#9699AE`. Общий и для
+/// домов, и для крон по той же причине, что и само солнце ([`crate::sun`]).
+pub const SHADOW_COLOR: Color = Color::srgba(0.22, 0.24, 0.33, 0.42);
 
 /// Насколько далеко тень объекта высоты `height` уходит от него, м.
 ///
@@ -93,7 +98,7 @@ pub fn penumbra(direction: Vec2) -> f32 {
 /// метр, у забора и машины треть, **потому что и тень там втрое-вдесятеро
 /// короче**.
 pub fn push_union(builder: &mut MeshBuilder, contours: &[Vec<[f32; 2]>], blur: f32) {
-    use qwe_osm::parallel::in_parallel;
+    use crate::parallel::in_parallel;
 
     let shapes = union_of_dense(contours);
     let color = SHADOW_COLOR.to_linear();
@@ -175,7 +180,7 @@ const COMPONENT_GRID: f32 = 32.0;
 fn split_dense<T>(items: Vec<T>, point_of: impl Fn(&T) -> Vec2) -> Vec<Vec<T>> {
     use std::collections::VecDeque;
 
-    use bevy::platform::collections::HashMap;
+    use bevy_platform::collections::HashMap;
 
     let mut leaves = Vec::new();
     if items.len() <= DENSE_MIN {
@@ -219,7 +224,7 @@ fn split_dense<T>(items: Vec<T>, point_of: impl Fn(&T) -> Vec2) -> Vec<Vec<T>> {
 /// клетки ([`union_of_dense`], запись 25). Объединение по клеткам — общий
 /// примитив: полимешу (`navigation/polymesh`) — union надутых препятствий
 /// перед CDT, эта функция.
-pub(crate) fn union_of(contours: &[Vec<[f32; 2]>]) -> Vec<Vec<Vec<[f32; 2]>>> {
+pub fn union_of(contours: &[Vec<[f32; 2]>]) -> Vec<Vec<Vec<[f32; 2]>>> {
     union_tiled(contours, false)
 }
 
@@ -245,9 +250,9 @@ fn union_tiled(contours: &[Vec<[f32; 2]>], dense: bool) -> Vec<Vec<Vec<[f32; 2]>
     if contours.len() <= TILED_MIN {
         return contours.simplify_shape(FillRule::NonZero);
     }
-    use bevy::platform::collections::HashMap;
+    use bevy_platform::collections::HashMap;
 
-    use qwe_osm::parallel::in_parallel;
+    use crate::parallel::in_parallel;
 
     let mut by_cell: HashMap<IVec2, Vec<Vec<[f32; 2]>>> = HashMap::new();
     for contour in contours {
@@ -293,7 +298,7 @@ fn union_tiled(contours: &[Vec<[f32; 2]>], dense: bool) -> Vec<Vec<Vec<[f32; 2]>
     // у кластера — место его первой фигуры; для теней это контракт
     // картинки, как и для самой группировки по клеткам.
     let boxes: Vec<[f32; 4]> = tiled.iter().map(|shape| ring_box(&shape[0])).collect();
-    use qwe_osm::grid::Grid;
+    use crate::grid::Grid;
     let mut grid: Grid<usize> = Grid::new(COMPONENT_GRID);
     for (index, &[min_x, min_y, max_x, max_y]) in boxes.iter().enumerate() {
         grid.insert(Vec2::new(min_x, min_y), Vec2::new(max_x, max_y), index);
@@ -379,10 +384,7 @@ fn union_tiled(contours: &[Vec<[f32; 2]>], dense: bool) -> Vec<Vec<Vec<[f32; 2]>
 /// клетки: разность с непересекающимся клипом тождественна, ложный задел
 /// столько же стоит, сколько стоял. Малый вход (тесты, витрины) — прежний
 /// однопроходный путь, как у [`union_of`].
-pub(crate) fn difference_of(
-    subjects: &[Vec<[f32; 2]>],
-    clips: &[Vec<[f32; 2]>],
-) -> Vec<Vec<[f32; 2]>> {
+pub fn difference_of(subjects: &[Vec<[f32; 2]>], clips: &[Vec<[f32; 2]>]) -> Vec<Vec<[f32; 2]>> {
     if clips.is_empty() {
         return subjects.to_vec();
     }
@@ -395,9 +397,9 @@ pub(crate) fn difference_of(
             .flatten()
             .collect();
     }
-    use bevy::platform::collections::HashMap;
+    use bevy_platform::collections::HashMap;
 
-    use qwe_osm::parallel::in_parallel;
+    use crate::parallel::in_parallel;
 
     let clip_boxes: Vec<[f32; 4]> = clips.iter().map(|ring| ring_box(ring)).collect();
     // клетка свипов и рамка их общей геометрии: накапливается по ходу группировки
@@ -491,7 +493,7 @@ pub(crate) fn difference_of(
 ///
 /// Возвращает фигуры: результаты клеток — своими фигурами (оверлей и
 /// `simplify_shape` группируют сами), порядок клеток — по возрастанию ключа.
-pub(crate) fn difference_of_shapes(
+pub fn difference_of_shapes(
     subjects: &[Vec<Vec<[f32; 2]>>],
     clips: &[Vec<[f32; 2]>],
 ) -> Vec<Vec<Vec<[f32; 2]>>> {
@@ -503,9 +505,9 @@ pub(crate) fn difference_of_shapes(
         let flat: Vec<Vec<[f32; 2]>> = subjects.iter().flatten().cloned().collect();
         return flat.overlay(&clips, OverlayRule::Difference, FillRule::NonZero);
     }
-    use bevy::platform::collections::HashMap;
+    use bevy_platform::collections::HashMap;
 
-    use qwe_osm::parallel::in_parallel;
+    use crate::parallel::in_parallel;
 
     let clip_boxes: Vec<[f32; 4]> = clips.iter().map(|ring| ring_box(ring)).collect();
     // клетка фигуры и рамка всей её геометрии: рамка — по всем контурам

@@ -27,7 +27,6 @@ use bevy::prelude::*;
 
 use crate::map::WorldMap;
 use crate::map::osm::raw_osm::{DrawBuildout, disables};
-use crate::map::shadow;
 use crate::map::surface::{LayerMaterials, LayerMesh, MaterialSpec, swap_layers};
 use crate::map::z::Z_WAGON;
 use crate::map::zoom::{ZoomBucket, ZoomLods};
@@ -40,6 +39,7 @@ use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::model::distance_to_segment;
 use qwe_osm::parse::RawOsm;
 use qwe_osm::seed::{Lcg, seed_from_point};
+use qwe_osm::shadow;
 use qwe_osm::{RailKind, RailLine, ServiceTrack};
 
 /// Габарит четырёхосного вагона, м: полувагон 13.9 × 3.1, высота по борту

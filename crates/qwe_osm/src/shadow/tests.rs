@@ -2,11 +2,11 @@
 //!
 //! Солнце — процессная глобаль, а тесты идут параллельными потоками в одном
 //! процессе, поэтому каждый берёт гард `default_sun()` / `sun_at()`
-//! (`map/sun.rs`). Это и есть записанная цена того, что свет глобаль, а не
+//! (`crate::sun`). Это и есть записанная цена того, что свет глобаль, а не
 //! аргумент.
 
 use super::*;
-use crate::map::{default_sun, sun_at};
+use crate::sun::{default_sun, sun_at};
 
 /// Длина тени — котангенс высоты солнца, и она общая для всех слоёв: у дома,
 /// забора и вагона один множитель на метр высоты.
@@ -48,7 +48,7 @@ fn the_offset_points_away_from_the_sun() {
         let shift = offset(10.0);
         assert!((shift.length() - length(10.0)).abs() < 1e-3, "{azimuth}");
         assert!(
-            shift.normalize().dot(crate::map::shadow_dir()) > 0.999,
+            shift.normalize().dot(crate::sun::shadow_dir()) > 0.999,
             "{azimuth}: сдвиг не по свету"
         );
     }
@@ -59,7 +59,7 @@ fn the_offset_points_away_from_the_sun() {
 #[test]
 fn the_penumbra_is_zero_at_the_contact_and_full_at_the_far_edge() {
     let _sun = default_sun();
-    let light = crate::map::shadow_dir();
+    let light = crate::sun::shadow_dir();
 
     assert!(
         (penumbra(light) - 1.0).abs() < 1e-3,

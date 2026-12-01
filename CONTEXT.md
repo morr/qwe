@@ -677,7 +677,8 @@ a reader without one touches nothing), the cache files, the assembled map's door
   first); who covers whom is decided **pair by pair** (`order.rs::draw_order`), and once
   more **inside** a house (`wall_order`). **The sun is independent of it** — the lean is
   the camera, the shadow is the light. Detail — `buildings-heights.md`.
-- **Sun** (`map/sun.rs`, `SunStyle`) — one light for the whole map, as **two knobs**:
+- **Sun** (`map/sun.rs` for the knobs, `qwe_osm::sun` for the light itself) — one light for
+  the whole map, as **two knobs**:
   **azimuth** (default 300°) and **elevation** (default 59°, the summer noon of Tula's
   latitude), from which **`shadow_length_scale()` = cot(elevation)** and **`sun_stretch()`**
   — what every length calibrated at 59° is multiplied by. **It is read through a process
@@ -832,7 +833,7 @@ a reader without one touches nothing), the cache files, the assembled map's door
   casts its own swept shadow, **not unioned** with neighbours'. **Decoration only** — in
   no navmesh and no simulation, deliberately. One merged mesh, a zoom bucket dropping
   **detail** before the layer. Detail — `parking-parked-cars.md`.
-- **The shadow rules** (`map/shadow.rs`) — seven layers cast a shadow (buildings, fences,
+- **The shadow rules** (`crates/qwe_osm/src/shadow.rs`) — seven layers cast a shadow (buildings, fences,
   cars, wagons, industry, bridges, roof clutter) and three things are common to all of
   them. **`length(height)`** is where `shadow_length_scale()` lives; **`offset(height)`**
   is that length as a vector — **the shadow starts under the object** and flows out from

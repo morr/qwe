@@ -20,10 +20,6 @@ mod pitch;
 mod prepare;
 mod rail;
 mod roads;
-// публичен ради стенда кузовов витрины `car_gallery`: он рисует тень машины
-// тем же правилом длины, каким её рисует слой города (`shadow::offset`), а не
-// своей копией выражения
-pub mod shadow;
 mod smooth;
 mod spawn;
 // `pub`: дефолты и границы ползунков азимута и высоты живут рядом со своим
@@ -94,14 +90,12 @@ pub use self::spawn::{GROUND_COLOR, PARK_COLOR, WOOD_COLOR};
 pub use self::prepare::{PreparedMeshes, StyleSnapshot, WorldMeshes};
 // `apply_sun_style` наружу — тому же офлайн-бенчу: тени он собирает игровым
 // билдером, а солнце тому билдеру приходит процессной глобалью
-pub use self::sun::{
-    SunOnMap, SunStyle, apply_sun, apply_sun_style, shadow_dir, shadow_length_scale, sun_light,
-    sun_stretch,
-};
-#[cfg(test)]
-pub(crate) use self::sun::{default_sun, sun_at};
+pub use self::sun::{SunOnMap, SunStyle, apply_sun, apply_sun_style};
 pub use self::surface::{LayerCost, LayerMesh, SurfaceStyle};
 pub use self::tram::TramStyle;
+#[cfg(test)]
+pub(crate) use qwe_osm::sun::{default_sun, sun_at};
+pub use qwe_osm::sun::{shadow_dir, shadow_length_scale, sun_light, sun_stretch};
 // Двери слоёв наружу — витрине `examples/demos/roads`: она ведёт вырезку OSM
 // через тот же `parse` и те же `mesh_*`/`spawn_*`, что и игра, а собирает их в
 // своей системе, потому что у неё карт не одна на мир, а по одной на пример.
@@ -128,9 +122,9 @@ use bevy::sprite_render::Material2dPlugin;
 use crate::loading::{AppState, WorldInitSet};
 use crate::prefs::PrefsExt;
 
-/// Цвет тени — альфа-эквивалент watabou-шного multiply `#9699AE`. Общий и для
-/// домов, и для крон по той же причине, что и само солнце ([`sun`]).
-pub const SHADOW_COLOR: Color = Color::srgba(0.22, 0.24, 0.33, 0.42);
+// Цвет тени уехал вместе с правилами тени, в крейт; дорога к нему через
+// `crate::map` осталась прежней.
+pub use qwe_osm::shadow::SHADOW_COLOR;
 
 pub struct MapPlugin;
 

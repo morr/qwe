@@ -14,7 +14,6 @@ use super::ribbons::{DECK_SEAM_APRON, SEAM_DASH_GAP, push_sidewalk};
 use super::{ROAD_COLOR, ROAD_JOIN, RoadJoin};
 use crate::map::SHADOW_COLOR;
 use crate::map::footprint::JOIN_EPSILON;
-use crate::map::shadow;
 use crate::map::surface::{LayerMesh, MaterialSpec, SurfaceKind};
 use crate::map::z::{Z_BRIDGE, Z_BRIDGE_CASING, Z_BRIDGE_SHADOW};
 use qwe_osm::along::densify;
@@ -28,6 +27,7 @@ use qwe_osm::model::{
 };
 use qwe_osm::network::RoadNodes;
 use qwe_osm::network::pairs::BandPiece;
+use qwe_osm::shadow;
 use qwe_osm::tapers::Taper;
 use qwe_osm::{MapData, PolyArea, RailLine, RoadClass, RoadLine};
 

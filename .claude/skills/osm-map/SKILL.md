@@ -212,7 +212,7 @@ the ten `Vec<PolyArea>` layers are not `AreaKind` written twice — is
 centerline + width from its section, its point order already normalized by the parse;
 the rest of the fields are in `references/model.md`.
 
-## The shadow rules — `map/shadow.rs`
+## The shadow rules — `crates/qwe_osm/src/shadow.rs`
 
 Seven layers cast a shadow — buildings, fences, cars, wagons, industry, bridges, roof
 clutter — and three things are the same for all of them.
@@ -258,7 +258,8 @@ circle sweep out by hand and lays it as a plain polygon, since a disc has no con
 hand `i_overlay`. They call `length`/`offset` like everyone else — what differs is the
 policy above them.
 
-**The light stays a process global** (`map/sun.rs`, four `AtomicU32`), and that is a
+**The light stays a process global** (`crates/qwe_osm/src/sun.rs`, four `AtomicU32`; the knobs
+and the settle are the game's `map/sun.rs`), and that is a
 decision, not an omission — the why and the stated price are in `CONTEXT.md`.
 
 ## The uniform grid — `crates/qwe_osm/src/grid.rs::Grid<T>`
@@ -385,7 +386,7 @@ going through the curb pin tests
   have been ignored. **Absolute numbers still depend on the machine's power state**
   (with the display asleep everything is 2–3× slower), so compare runs, not runs against
   the log. **Shadows are measured at the default sun**: the sweep length and direction
-  come from the process global of `map/sun.rs`, so the bench sets the sun itself
+  come from the process global of `crates/qwe_osm/src/sun.rs`, so the bench sets the sun itself
   (`map::apply_sun_style(SunStyle::default())`, azimuth/elevation in its header line);
   the live app builds with the sun from `settings.toml` — a second reason a log line and
   a run are not comparable. **Rails and tram get a row per zoom bucket**
