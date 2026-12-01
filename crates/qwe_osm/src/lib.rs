@@ -18,7 +18,8 @@
 //! байтами, её читают на тёплом старте вместо разбора.
 //! **Факты города** — то, что разобранная карта знает о себе: чем дом стал
 //! (`buildings`), где у него двери (`entrances`), где стоят деревья
-//! (`planting`), какова округа машины (`surroundings`), рельеф (`contours`).
+//! (`planting`), где сквозь ограду ходят (`fences`), какова округа машины
+//! (`surroundings`), рельеф (`contours`).
 //! **Рисование** — `meshing`: сборщик слитых мешей карты (`MeshBuilder`) с его
 //! лентами, краской, рамками стен и нарезкой по клеткам; `layers` — слои,
 //! которые на нём стоят, начиная с воды; свет и тень — `sun` (процессная глобаль
@@ -32,6 +33,7 @@ pub mod buildings;
 pub mod contours;
 pub mod ease;
 pub mod entrances;
+pub mod fences;
 pub mod fixture;
 pub mod geometry;
 pub mod grid;

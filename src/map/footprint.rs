@@ -18,30 +18,19 @@
 
 use bevy::prelude::*;
 
-mod decks;
-mod fences;
+// проёмы оград — факт выгрузки: считаются в крейте, а заливка сетки,
+// полигональный меш и слой оград читают их отсюда
+pub use qwe_osm::fences::{
+    BridgeDecks, FENCE_GATE_WIDTH, FenceGap, FenceGapCache, FenceIndex, fence_gaps, fence_pieces,
+};
+pub use qwe_osm::geometry::JOIN_EPSILON;
 
-pub use decks::BridgeDecks;
-pub use fences::{FENCE_GATE_WIDTH, FenceGap, FenceGapCache, FenceIndex, fence_gaps, fence_pieces};
-
-use self::fences::GAP_CELL;
-
+use qwe_osm::fences::GAP_CELL;
 use qwe_osm::geometry::miter_offsets;
 use qwe_osm::grid::Grid;
 
 use crate::settings::PASSAGE_MAX_WIDTH;
 use qwe_osm::model::{FenceLine, RoadLine, WallLine, WaterLine, distance_to_segment, ring_bounds};
-
-/// Насколько близко точка одной ломаной должна лежать к другой ломаной,
-/// чтобы дороги считались примыкающими. Развязка в OSM — это общий узел,
-/// то есть буквально одна и та же точка в обеих ways; допуск покрывает лишь
-/// потерю точности проекции.
-///
-/// Тем же допуском склеиваются торцы мостовых ways в один мост
-/// (`map::roads::Bridges`) — вопрос там другой (сошлись ли **торцы**, а не
-/// «есть ли общая точка вообще»), но число одно и то же и по той же причине:
-/// это цена проекции, а не свойство вопроса.
-pub const JOIN_EPSILON: f32 = 0.5;
 
 /// Минимальное расстояние от точки до ломаной — по всем её сегментам.
 pub fn distance_to_polyline(point: Vec2, points: &[Vec2]) -> f32 {

@@ -1,5 +1,5 @@
 use super::*;
-use qwe_osm::fixture;
+use crate::fixture;
 
 fn length(piece: &[Vec2]) -> f32 {
     piece.windows(2).map(|pair| pair[0].distance(pair[1])).sum()

@@ -1,18 +1,23 @@
 //! Проёмы оград и индексы заборов: где сквозь ограду ходят, что из неё
 //! вырезается на картинке и как её быстро находит калитка.
 //!
-//! Физическая толщина ограды и её полоса — в родителе ([`super::fence_band`]);
-//! нарисованные настилы мостов, которыми [`fence_pieces`] режет забор
-//! сверху, — в [`super::decks`].
+//! Факт выгрузки, а не рисунок: проём выводится из осевых ограды и дорог
+//! ([`fence_gaps`]) и читают его все одинаково — заливка сетки и
+//! полигональный меш навигации игры (`FenceGapCache`, `FenceIndex`) и слой
+//! оград ([`crate::layers::fences`]). Физическая полоса ограды для заливок —
+//! в игре (`map::footprint::fence_band`); нарисованные настилы мостов,
+//! которыми [`fence_pieces`] режет забор сверху, — в [`decks`].
 
-use bevy::prelude::*;
+mod decks;
 
-use super::JOIN_EPSILON;
-use super::decks::BridgeDecks;
-use qwe_osm::geometry::crossing_params;
-use qwe_osm::grid::Grid;
-use qwe_osm::model::{FenceLine, RoadLine, closest_on_segment};
-use qwe_osm::network::{RoadNodes, STITCH_MAX_GAP, carries, stitchable};
+pub use self::decks::BridgeDecks;
+
+use glam::Vec2;
+
+use crate::geometry::{JOIN_EPSILON, crossing_params};
+use crate::grid::Grid;
+use crate::model::{FenceLine, RoadLine, closest_on_segment};
+use crate::network::{RoadNodes, STITCH_MAX_GAP, carries, stitchable};
 
 /// Проём в ограде: точка на осевой забора, где его пересекает дорога, и
 /// полудлина проёма вдоль забора, м.
@@ -35,8 +40,9 @@ const GAP_OBLIQUITY_MAX: f32 = 2.0;
 
 /// Сторона ячейки индекса отрезков дорог для поиска проёмов, м. Ответ от неё не
 /// зависит — отрезок регистрируется во всех ячейках своей коробки, — только
-/// скорость.
-pub(super) const GAP_CELL: f32 = 32.0;
+/// скорость. Тем же шагом кладёт свою сетку кромок проезжих частей заливка
+/// игры (`StreetEdges` в `map/footprint.rs`).
+pub const GAP_CELL: f32 = 32.0;
 
 /// Насколько далеко от ограды OSM бросает торец дороги, которая на месте
 /// проходит сквозь неё, м. Число то же и по той же причине, что у стежка
@@ -317,7 +323,8 @@ fn segment_crossing(a: Vec2, b: Vec2, c: Vec2, d: Vec2) -> Option<Vec2> {
 /// калиток (`Navmesh::open_sealed_fences`): тайл калитки лежит на заборе по
 /// построению, и линейный перебор всех оград города на каждый такой тайл
 /// стоил гейтам 183 мс на первом раунде (запись 26). Тот же приём, что у
-/// [`StreetEdges`](super::StreetEdges) рядом и у лент мостов заливки.
+/// кромок проезжих частей заливки (`StreetEdges` в `map/footprint.rs` игры)
+/// и у лент мостов заливки.
 pub struct FenceIndex {
     segments: Grid<(u32, u32)>,
 }

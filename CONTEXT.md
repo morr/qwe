@@ -798,9 +798,9 @@ a reader without one touches nothing), the cache files, the assembled map's door
   more to the point, **its shadow** — in a private-house district the grid of plot
   boundaries is the texture of the whole district. The shadow is a **sweep**, and the
   sweeps of all fences are **unioned** (translucent shadows must not stack). **A gap is
-  drawn as a gap** — the line and the shadow are laid from `footprint::fence_pieces`, the
+  drawn as a gap** — the line and the shadow are laid from `qwe_osm::fences::fence_pieces`, the
   fence minus the same gap discs the navmesh opens, **and minus what a bridge deck
-  covers** (`footprint::BridgeDecks`) — the one place the drawn fence and the blocking
+  covers** (`qwe_osm::fences::BridgeDecks`) — the one place the drawn fence and the blocking
   one part. The drawn width **grows as you zoom out** (`FENCE_LODS`); the layer
   disappears past 0.9 m/px. A step build is **seconds on a big city** (the shadow union
   over ten thousand pieces), so a threshold crossing builds the new step in a background
@@ -854,9 +854,9 @@ a reader without one touches nothing), the cache files, the assembled map's door
   raw form; `pairs()` the candidate enumeration; `cell_of` the escape hatch for the one
   ring-walking caller. **`spatial.rs` is a different animal** and stays outside; so does
   `planting::Occupied`, on the opposite convention.
-- **Footprint bands** (`map/footprint.rs`, with the fence-gap machinery in
-  `footprint/fences.rs` and the bridge-deck cut in `footprint/decks.rs`) — the strips
-  linear geometry occupies on the
+- **Footprint bands** (`map/footprint.rs`; the fence-gap machinery and the bridge-deck cut
+  are the crate's, `crates/qwe_osm/src/fences.rs`, read here through its re-exports) — the
+  strips linear geometry occupies on the
   ground, as **(centerline, width)** values — the width policy (`casing_width`,
   `bridge_curb_width`, `RoadLine::curb_width`) is the road model's, `crates/qwe_osm/src/model/roads.rs`;
   what a band means on
@@ -1009,14 +1009,15 @@ Summary; the mechanism and the measurements — **navigation-deep skill** (polym
   strips back** → buildings block → walls block → **fences block, minus their gaps** →
   **building passages carve back through them**. Without bridges the Упа river bisects the
   map and no cross-river path exists.
-- **Fence gap** (`footprint::fence_gaps`) — where a fence stays open: a non-bridge road
+- **Fence gap** (`qwe_osm::fences::fence_gaps`, reached in the game as
+  `footprint::fence_gaps`) — where a fence stays open: a non-bridge road
   whose **centerline crosses** the fence, **ends on it**, or is a **loose end dropped short
   of it** and aimed at it (the stitch's `STITCH_MAX_GAP`, since it is the same sloppy
   mapping), and a **default gate**. Never mere band overlap — a street running along a
   fence covers it end to end with its nominal width. A gap is cut **out of the fence
   mask**, never carved into the grid, so it cannot open the house or water it touches.
   A bridge opens nothing — a span runs over a fence, not through it — and the stretch it
-  hides on the picture (`footprint::BridgeDecks`, see **Fences** under the OSM map) is a
+  hides on the picture (`qwe_osm::fences::BridgeDecks`, see **Fences** under the OSM map) is a
   drawing cut only.
 - **Default gate** (`FenceLine::gates`, `Navmesh::open_sealed_fences`) — a 3.5 m gate the
   load thread opens between fill and prune where a fence cut off a pocket that holds a door
