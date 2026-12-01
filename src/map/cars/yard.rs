@@ -14,8 +14,8 @@
 //! - **наполовину на газоне**: бордюра у проезда нет, и машину ставят к краю
 //!   асфальта так, что на нём остаётся полоса [`ON_ASPHALT`] — остальное на
 //!   траве, как во дворе и бывает;
-//! - **только среди многоэтажек**: плотность — доля между [`LOW_STOREYS`] и
-//!   [`HIGH_STOREYS`] этажности окрестности ([`Surroundings::storeys_at`]); в частном
+//! - **только среди многоэтажек**: плотность — доля от этажности окрестности
+//!   ([`storey_share`] над [`Surroundings::storeys_at`]); в частном
 //!   секторе машину ставят за забор, а не вдоль проезда, и там её нет вовсе;
 //! - **место проверяется по соседям** ([`Blocked`]): проезд идёт в паре метров
 //!   от фасада, по краю стоянки, вдоль дорожки, — и ряд, поставленный вслепую,
@@ -27,6 +27,7 @@ use std::borrow::Cow;
 use bevy::math::{Rot2, Vec2};
 
 use super::body::{self, Car, CarShape};
+use super::surroundings::storey_share;
 use super::{
     CAR_PITCH, END_MARGIN, PARK_SKEW_DEGREES, PARK_SLOP, SURROUNDINGS_STEP, clear_of_break,
 };
@@ -46,11 +47,6 @@ const MIN_DRIVE_LENGTH: f32 = 20.0;
 /// Сколько ширины машины остаётся на асфальте проезда, м; остальное — на
 /// газоне.
 const ON_ASPHALT: f32 = 0.6;
-/// Этажность окрестности, ниже которой у проезда не стоят, и от которой ряд
-/// занят в полную долю. Два этажа — частный сектор (`cars::surroundings`
-/// читает его так же), пять — панельная секция.
-const LOW_STOREYS: f32 = 2.0;
-const HIGH_STOREYS: f32 = 5.0;
 /// Доля занятых мест у проезда относительно ползунка `CarStyle::occupancy`:
 /// двор заставлен, но не сплошь — у подъездов и мусорных площадок не стоят.
 const YARD_SHARE: f32 = 0.8;
@@ -158,9 +154,9 @@ impl<'a> Blocked<'a> {
 /// Доля занятых мест у проезда в точке `point`: ноль в частном секторе и там,
 /// где домов рядом нет, полная [`YARD_SHARE`] ползунка среди многоэтажек.
 fn yard_fill(surroundings: &Surroundings, point: Vec2) -> f32 {
-    surroundings.storeys_at(point).map_or(0.0, |storeys| {
-        ((storeys - LOW_STOREYS) / (HIGH_STOREYS - LOW_STOREYS)).clamp(0.0, 1.0) * YARD_SHARE
-    })
+    surroundings
+        .storeys_at(point)
+        .map_or(0.0, |storeys| storey_share(storeys) * YARD_SHARE)
 }
 
 /// Ряды вдоль всех дворовых проездов карты. `junctions` и `axes` — по индексу

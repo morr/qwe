@@ -3,7 +3,8 @@
 //! Здесь раскладка — что считается местом, что место запрещает (перекрёстки,
 //! сплошные, мосты) и какая доля мест занята (ползунок плюс застройка вокруг).
 //! Стиль, ступени зума и сборка меша — в родителе; кузова рисует
-//! [`super::body`], плотность по окрестности читает [`qwe_osm::surroundings`], дворовые
+//! [`super::body`], плотность по застройке вокруг решает [`super::surroundings`]
+//! (саму этажность окрестности считает [`qwe_osm::surroundings`]), дворовые
 //! проезды расставляет [`super::yard`].
 
 use std::borrow::Cow;
@@ -13,6 +14,7 @@ use bevy::prelude::*;
 use super::CarStyle;
 use super::body::{self, Car, CarShape};
 use super::rails;
+use super::surroundings::fill_at;
 use super::yard;
 use crate::map::osm::raw_osm::{DrawBuildout, disables};
 use crate::map::parking::{ParkingLayout, Stall};
@@ -347,7 +349,7 @@ fn fill_lots(lots: &[PolyArea], layout: &[Vec<Stall>], surroundings: &Surroundin
         // квартал читается по центру пятна, а не по первой вершине контура,
         // которой стоянка засеяна: у вытянутой вдоль квартала стоянки угол и
         // середина стоят в разной застройке
-        let around = ring_vertex_mean(&lot.outer).map_or(1.0, |at| surroundings.fill_at(at));
+        let around = ring_vertex_mean(&lot.outer).map_or(1.0, |at| fill_at(surroundings, at));
         let occupancy = (lot_occupancy(stalls.len()) * around).clamp(0.0, 1.0);
         for stall in stalls {
             if rng.next_f32() >= occupancy {
@@ -620,7 +622,7 @@ pub(crate) fn park_along(
         let fill = match around {
             Some((read_at, fill)) if at - read_at < SURROUNDINGS_STEP => fill,
             _ => {
-                let fill = density.surroundings.fill_at(point);
+                let fill = fill_at(density.surroundings, point);
                 around = Some((at, fill));
                 fill
             }

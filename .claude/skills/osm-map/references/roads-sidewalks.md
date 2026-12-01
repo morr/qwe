@@ -147,7 +147,7 @@ on the paired side themselves (`roads-pairs-medians.md`, **Paired halves**).
   what stands around it, not taken as "both": an unpaved `surface`
   (`crates/qwe_osm/src/parse/tags.rs::untagged_sidewalks`) never has
   one; a residential / unclassified / living street keeps both only where the mean
-  **storeys of the surroundings** along it (`cars::surroundings::Surroundings::storeys_at`, the very
+  **storeys of the surroundings** along it (`qwe_osm::surroundings::Surroundings::storeys_at`, the very
   measure that thins the parked row, probed every 40 m) are at least
   `SIDEWALK_STOREYS_MIN` 3 — the private sector and an empty field get a kerb with no
   band (`crates/qwe_osm/src/parse/sidewalks.rs::infer_sidewalks`, right after the drowned buildings, so the house

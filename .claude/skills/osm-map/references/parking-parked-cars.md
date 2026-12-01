@@ -346,8 +346,8 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   - **half on the lawn**: no kerb, so the body stands with `ON_ASPHALT` 0.6 m of its
     width on the asphalt edge — offset `half + width/2 − 0.6` — and faces along the
     way;
-  - **only among flats**: the share is the surroundings' storeys (`Surroundings::storeys_at`)
-    ramped from 0 at `LOW_STOREYS` 2 to 1 at `HIGH_STOREYS` 5, × `YARD_SHARE` 0.8 ×
+  - **only among flats**: the share is `storey_share` of the surroundings' storeys
+    (`Surroundings::storeys_at`), ramped from 0 at 2 storeys to 1 at 5, × `YARD_SHARE` 0.8 ×
     `CarStyle::occupancy`; nothing where no house stands within 120 m. A private-house
     quarter parks behind its fences, not along the lane;
   - **every body probed** (`Blocked::fits` — centre and four corners inflated by
@@ -371,9 +371,11 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   layer on request (`ROADS_CARS=1`, `map::mesh_map_cars`) — that is how the yards are
   checked by eye; `ROADS_CARS=full` (or a number) sets the row's occupancy, so a rule
   that forbids a place shows on the shot rather than on a roll of the dice.
-- **How densely a place parks at all is decided by the surroundings**
-  (`crates/qwe_osm/src/surroundings.rs`, `Surroundings` — the built-up area around a point, built over
-  every building contour), and it multiplies **both** shares — the kerb row's
+- **How densely a place parks at all is decided by the surroundings.** The rule is the
+  car layer's own — `map/cars/surroundings.rs` (`fill_at`, `storey_share`): a car is a game
+  object, not a property of the map, so the crate only takes the reading
+  (`qwe_osm::surroundings::Surroundings`, the built-up area around a point, built over
+  every building contour — the same measure the parse reads for sidewalks), and it multiplies **both** shares — the kerb row's
   `CarStyle::occupancy` and the lot's `lot_occupancy`. Until it existed the layer
   knew only the width of the street and the size of the lot, and on the photo that is
   wrong twice over: a quarter of private houses parks in its own yards and shows
@@ -387,7 +389,7 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
     boundary between quarters has to be soft, and the weighted mean ramps — one
     section on the edge of a private sector already lifts it a little, a row of them
     lifts it all the way.
-  - **The factor** is `LOW_FILL` 0.25 at `LOW_STOREYS` 2 and under, `HIGH_FILL` 1.15
+  - **The factor** (`fill_at`) is `LOW_FILL` 0.25 at `LOW_STOREYS` 2 and under, `HIGH_FILL` 1.15
     from `HIGH_STOREYS` 5, linear between, and exactly **1** where nothing is in
     reach. Low is "far thinner"; high is deliberately only +15 %, because past that
     the row closes into a solid band and reads as the very dealership
@@ -422,5 +424,6 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
     honest "no quarter to read": that is what `car_gallery` (no buildings at all) and
     the row-layout tests in `cars/tests.rs` build with, so they check the laying-out
     rule unmixed with the density rule. The density rule has its own tests in
-    `crates/qwe_osm/src/surroundings.rs` plus one end-to-end in `cars/tests.rs`
+    `cars/surroundings/tests.rs` (the reading's own are in `crates/qwe_osm/src/surroundings.rs`)
+    plus one end-to-end in `cars/tests.rs`
     (`the_same_street_parks_thinner_in_a_private_sector`).

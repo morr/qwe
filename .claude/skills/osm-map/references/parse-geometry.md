@@ -46,7 +46,7 @@ parse, in the game — but their mechanism is still described here, at the end.
   buildings, which must not count) — a residential / unclassified / living street with no
   `sidewalk*` key (`SidewalkSide::Inferred` — the tristate is the whole "who is asked")
   keeps its band only where the buildings around it average at least
-  `SIDEWALK_STOREYS_MIN` 3 storeys (`cars::surroundings::Surroundings::storeys_at`, probed every
+  `SIDEWALK_STOREYS_MIN` 3 storeys (`qwe_osm::surroundings::Surroundings::storeys_at`, probed every
   `SIDEWALK_PROBE_STEP` 40 m; nothing around counts as low) and loses it to `[None; 2]`
   otherwise; an unpaved one lost it already in `tags.rs::untagged_sidewalks`. The pass is
   `infer_sidewalks(&mut roads, &Surroundings)` — the measure is its explicit input

@@ -825,10 +825,12 @@ a reader without one touches nothing), the cache files, the assembled map's door
   by reversing the way); **every car faces the traffic of its own kerb**. Cars also
   **fill the lots** — occupancy **falls with the lot's size**. **Yard rows** are the one
   place cars stand along a `service` drive, only among multi-storey housing, every body
-  **probed**. **How densely either parks is decided by the surroundings**
-  (**`Surroundings`**, `crates/qwe_osm/src/surroundings.rs` — the built-up area around a point): the
-  area-weighted mean height within 120 m multiplies both shares, and the same reading
-  decides whether an untagged street gets sidewalks (`qwe_osm::parse::infer_sidewalks`). **A car is not a
+  **probed**. **How densely either parks is decided by the surroundings**: the reading —
+  the area-weighted mean height within 120 m — is the crate's **`Surroundings`**
+  (`crates/qwe_osm/src/surroundings.rs`, the built-up area around a point; the same reading
+  decides whether an untagged street gets sidewalks, `qwe_osm::parse::infer_sidewalks`), and
+  the factor over it is the car layer's own (`cars/surroundings.rs` — a car is a game object,
+  not a map property); it multiplies both shares. **A car is not a
   rectangle** (`cars/body.rs`): a rounded silhouette with a cabin, by **body type**; each
   casts its own swept shadow, **not unioned** with neighbours'. **Decoration only** — in
   no navmesh and no simulation, deliberately. One merged mesh, a zoom bucket dropping

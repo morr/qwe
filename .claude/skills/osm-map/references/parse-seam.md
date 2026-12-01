@@ -108,7 +108,7 @@ a map built by hand in a test carries the defaults.
   `pull_areas_to_roads`; the ground pockets are not a pass of this list at all — their
   sowing stands outside the parse, `osm/ground_pockets.rs`).
 - **The surroundings measure is an explicit input.** `finish_parse` builds
-  `cars::surroundings::Surroundings` once, over the buildings left after the drowned pass, and
+  `qwe_osm::surroundings::Surroundings` once, over the buildings left after the drowned pass, and
   hands it to `infer_sidewalks(&mut roads, &Surroundings)` — no lazy `OnceCell`, no reader
   rebuilding it; the parse is the one place outside the cars layer that asks it.
 - **Raw OSM** — `ParseKnobs::raw: RawOsm` (`Off` / `Parse` / `Draw`), a plain value of the

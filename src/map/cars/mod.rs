@@ -57,6 +57,7 @@ use qwe_osm::{MapData, RoadLine, TrafficSide};
 pub mod body;
 mod rails;
 mod street;
+mod surroundings;
 mod yard;
 
 /// Дефолт, границы и шаг ползунка занятости мест ([`CarStyle::occupancy`]) —
