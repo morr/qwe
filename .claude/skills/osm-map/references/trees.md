@@ -31,11 +31,11 @@ stand, how density works, and which resources restyle them.
   `TreeRowPlacement::Keep`. Every standalone tree gets
   `appears_at = 0` (a surveyed tree is visible at any density), radius from
   `diameter_crown` or rolled in the forest range from an LCG seeded by the node's own
-  coordinates. They ride in front of `wood_trees`, so everything downstream needs no
-  new code.
+  coordinates. They ride in front of the forest in the planted set, so everything
+  downstream needs no new code.
 - **Tree rows** (`planting.rs::plant_rows`) — avenues from `natural=tree_row`, walked
   along the polyline instead of sampled inside a polygon. Row trees land in the same
-  `MapData::trees`, so everything downstream — crowns, the merged shadow layer, the
+  planted set, so everything downstream — crowns, the merged shadow layer, the
   conifer field, the density prefix — applies without a line of new rendering code.
   - **A row carries a green band under it** (`spawn.rs::mesh_tree_row_band`, spawned by
     `spawn.rs::rebuild_tree_row_band`) — a ribbon
@@ -85,8 +85,9 @@ stand, how density works, and which resources restyle them.
     never stacks on a forest tree.
   - **Every layout is planted at load.** `TreeRowLayout` = placement × `osm_spacing`, and
     both axes move *positions*, so all four combinations are planted up front into
-    `MapData::row_trees` (`RowTrees`); flipping either toggle only re-runs
-    `MapData::compose_trees` + a conifer resample (`trees::recompose_row_trees`).
+    `MapData::row_trees` (`RowTrees`); flipping either toggle only recomposes the set
+    (`PlantedTrees::recompose`, `map/trees/planted.rs` — `references/model.md`) plus a
+    conifer resample (`trees::recompose_row_trees`).
     Planting on click would mean rebuilding `Obstacles` — index grids over ~7 000
     buildings and every road — which is far too expensive for a UI toggle; four passes
     over a few hundred rows are not. The load log prints all four counts.
@@ -94,7 +95,7 @@ stand, how density works, and which resources restyle them.
   `TreeStyle::density == 1`; the slider multiplies it, `TREE_DENSITY_MIN` (0.25) …
   `TREE_DENSITY_MAX`, step 0.25 — the whole range, default included, lives in `crates/qwe_osm/src/planting.rs`,
   where the ceiling is computed from the planting; the resource only renders it. Planting runs once at the ceiling, so
-  `MapData::trees` holds the densest forest and the slider only **shows a prefix** of it —
+  the planted set holds the densest forest and the slider only **shows a prefix** of it —
   never a replant, which would reshuffle every position and make the whole forest jump on
   each step.
 - **The zoom caps the prefix too** (`trees.rs::TREE_LODS`, `TreeZoomBucket`, the
@@ -251,7 +252,7 @@ accepted price for dropping the entity step there.
   that editing the spacing can't silently strand the top of the slider. Raising the ceiling
   beyond this does nothing; the lever for a denser forest is `TREE_MIN_SPACING`.
 - **The appearance threshold** — the density at which each tree appears. It is not a field
-  of its own: `MapData::trees` is a **`TreeSet`**, and position and threshold enter it
+  of its own: the planted set is a **`TreeSet`**, and position and threshold enter it
   together through the single `TreeSet::push`, both arrays private and sorted ascending by
   threshold, so "same length, same order" cannot be broken from outside. Threshold is
   `(rank within its wood + 1) · TREE_AREA_PER_TREE / wood area`, so every wood contributes
@@ -370,7 +371,7 @@ accepted price for dropping the entity step there.
   `standalone` (individual `natural=tree` trees). **TreeShape** is `Cotton | Conifer | Palm | Mixed` — cloud
   outline (`bloat`), spiky cone (`Spiker::simple`), bent fronds (`Spiker::bent`), and
   conifer stands among cloud crowns. Any change reruns `rebuild_trees` (despawn
-  `TreeTag`, respawn from the `MapData::trees` positions); the source toggles
+  `TreeTag`, respawn from the planted set's positions); the source toggles
   additionally rerun `recompose_row_trees` first, because they change the position set
   itself rather than the look. The section lives in `ui/trees.rs`, first in the **Map
   tab** — cycling rows for the palette fields plus three slider rows: `Density`,
@@ -379,14 +380,14 @@ accepted price for dropping the entity step there.
   under Trees) — the avenue knobs, split from TreeStyle the way Buildings is: `enabled` (rows
   on/off — removes both the row trees and the green band), `placement`
    (`TreeRowPlacementKnobs` — see Tree rows above), `osm_spacing`, and the band's `join` / `smoothing` / `casing`
-  (see Tree rows above). Which sources end up in `MapData::trees` is captured by
-  **`TreeCompose`** (layout + woods/rows/standalone flags, `crates/qwe_osm/src/model/trees.rs`) — the value stored
-  in `composed_for`, so `recompose_row_trees` re-merges only when the composition
-  actually changed. Crown look is inherited from `TreeStyle`.
+  (see Tree rows above). Which sources end up in the planted set is captured by
+  **`TreeCompose`** (layout + woods/rows/standalone flags, `map/trees/planted.rs`) — the
+  composition `PlantedTrees` was built for rides with it, so `recompose_row_trees`
+  re-merges only when the composition actually changed. Crown look is inherited from `TreeStyle`.
 - **Conifer stands / conifer field** (`map/trees/conifer.rs`, `ConiferField` resource) —
   which trees of a `Mixed` forest are spruce. Conifers grow in **stands**: a patch of
   forest is conifer almost entirely, and between patches there is almost none. So the
-  species is **not** a function of the tree's index in `MapData::trees` (that carries no
+  species is **not** a function of the tree's index in the planted set (that carries no
   geography and would scatter single conifers among the cloud crowns) but of an
   **fbm-simplex field of the trunk's world position** — neighbouring trees read nearly
   the same value and turn conifer together. The fbm parameters live in

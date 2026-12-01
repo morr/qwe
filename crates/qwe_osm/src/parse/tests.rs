@@ -292,11 +292,9 @@ fn finishing_the_parse_reports_what_each_pass_did() {
     assert_eq!(report.planted.tree_nodes, 1);
     assert_eq!(report.planted.standalone, 1);
     assert_eq!(map.buildings.len(), 1, "остался только косой домик");
-    // и деревья собраны по составу по умолчанию, а не оставлены несобранными:
-    // посаженная одиночка доехала до набора, который читает рендер
+    // посаженная одиночка доехала до источника, из которого игра соберёт
+    // набор рендера
     assert_eq!(map.standalone_trees.len(), 1, "дерево посажено");
-    assert_eq!(map.trees.len(), 1, "и собрано в набор рендера");
-    assert_eq!(map.composed_for, Some(TreeCompose::default()));
 }
 
 /// Сцена сырого OSM: косой домик с размеченным входом, дом без входов и
@@ -382,7 +380,12 @@ fn raw_osm_draw_plants_no_generated_trees() {
     );
     let raw = wood_scene().parse_with(knobs(RawOsm::Draw));
     assert!(raw.wood_trees.is_empty());
-    assert_eq!(raw.trees.len(), 0);
+    assert!(
+        TreeRowLayout::ALL
+            .iter()
+            .all(|&layout| raw.row_trees.get(layout).is_empty()),
+        "аллеи под вторым уровнем не сажаются ни под одну раскладку"
+    );
 }
 
 /// Сравнение снимка с ручками, с которыми мир должен быть разобран:

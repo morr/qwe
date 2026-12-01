@@ -59,9 +59,8 @@ pub use self::model::{
     AreaHit, AreaKind, AreaLayer, AreaLayerDesc, AreaTag, BuildingUse, Colours, Faith, FenceKind,
     FenceLine, Highway, LaneTurn, LotKind, MapData, PipeLine, PitchKind, PolyArea, RailKind,
     RailLine, Rgb, RoadArea, RoadAreaKind, RoadClass, RoadLine, RoadNode, RoadNodeKind, RowTrees,
-    Sacred, SacredForm, ServiceTrack, SidewalkSide, Structure, StructureKind, TrafficSide,
-    TreeCompose, TreeRow, TreeRowLayout, TreeRowPlacement, WallLine, WaterKind, WaterLine,
-    water_line_caps,
+    Sacred, SacredForm, ServiceTrack, SidewalkSide, Structure, StructureKind, TrafficSide, TreeRow,
+    TreeRowLayout, TreeRowPlacement, WallLine, WaterKind, WaterLine, water_line_caps,
 };
 // диапазон плотности считается от посадки (потолок — от минимального зазора),
 // поэтому живёт рядом с ней, а не в `settings.rs` игры

@@ -1,4 +1,4 @@
-//! Карта в мире — ресурс-носитель разобранной карты.
+//! Карта в мире — ресурс-носитель разобранной карты и посаженных деревьев.
 //!
 //! [`MapData`] — данные: их собирает разбор OSM, а работают с ними и игра, и
 //! тесты, и офлайн-замеры — просто значением, без мира. Роль ресурса Bevy —
@@ -6,17 +6,56 @@
 //! отдельный тонкий тип, и сама [`MapData`] остаётся обычной структурой,
 //! которую можно увезти в крейт без Bevy.
 //!
+//! Рядом с картой — [`PlantedTrees`]: посаженные деревья и набор, собранный из
+//! них под ручки панелей. Это состояние мира, а не данные города: набор
+//! пересобирают на лету, а в потоке загрузки его собирают в стороне от карты,
+//! потому что все дорожки читают `MapData` одновременно. Набор живёт одним
+//! ресурсом с картой, чтобы жить с ней одну жизнь: смена города заменяет оба,
+//! и признак «под какой состав собран» уезжает вместе с ними.
+//!
 //! Разыменовывается в [`MapData`] насквозь ([`Deref`] / [`DerefMut`]):
 //! система, принявшая `Res<WorldMap>`, читает `map.roads` как читала, а
 //! отслеживание изменения (`Res::is_changed`, `resource_changed`) срабатывает
 //! на запись через `ResMut<WorldMap>` так же, как срабатывала на
 //! `ResMut<MapData>`.
 
+use std::ops::{Deref, DerefMut};
+
 use bevy::prelude::Resource;
-use derive_more::{Deref, DerefMut};
 
 use qwe_osm::MapData;
 
-/// Карта города, лежащая в мире: [`MapData`] в роли ресурса.
-#[derive(Resource, Default, Deref, DerefMut)]
-pub struct WorldMap(pub MapData);
+use crate::map::trees::PlantedTrees;
+
+/// Карта города, лежащая в мире: [`MapData`] в роли ресурса, а рядом —
+/// посаженные деревья с собранным из них набором.
+#[derive(Resource, Default)]
+pub struct WorldMap {
+    pub map: MapData,
+    pub trees: PlantedTrees,
+}
+
+impl Deref for WorldMap {
+    type Target = MapData;
+
+    fn deref(&self) -> &MapData {
+        &self.map
+    }
+}
+
+impl DerefMut for WorldMap {
+    fn deref_mut(&mut self) -> &mut MapData {
+        &mut self.map
+    }
+}
+
+impl WorldMap {
+    /// Мир над разобранной картой. Посаженные источники забираются из карты
+    /// (в модели они больше не нужны), набор собирается по составу по
+    /// умолчанию — поток загрузки потом пересобирает его под снимок ручек.
+    pub fn new(map: MapData) -> Self {
+        let mut map = map;
+        let trees = PlantedTrees::take_from(&mut map);
+        Self { map, trees }
+    }
+}

@@ -326,7 +326,7 @@ fn the_crossing_completes_the_missing_step() {
     {
         let world = app.world_mut();
         seed_materials(world);
-        world.insert_resource(WorldMap(narrow_street()));
+        world.insert_resource(WorldMap::new(narrow_street()));
         world.insert_resource(RoadStyle::default());
         world.insert_resource(RoadShapeOnMap::default());
         world.insert_resource(VergeZoomBucket::at(0));

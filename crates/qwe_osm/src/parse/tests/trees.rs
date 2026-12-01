@@ -13,14 +13,14 @@ fn trees_are_deterministic_and_inside_the_wood() {
     let first = scene.parse();
     let second = scene.parse();
 
-    assert!(!first.trees.is_empty());
-    assert_eq!(first.trees, second.trees);
-    for &(pos, radius) in first.trees.positions() {
+    assert!(!first.wood_trees.is_empty());
+    assert_eq!(first.wood_trees, second.wood_trees);
+    for &(pos, radius, ..) in &first.wood_trees {
         assert!(point_in_area(pos, &first.woods[0]), "{pos:?}");
         assert!((2.5..=4.0).contains(&radius));
     }
-    for (index, &(pos, _)) in first.trees.positions().iter().enumerate() {
-        for &(other, _) in &first.trees.positions()[index + 1..] {
+    for (index, &(pos, ..)) in first.wood_trees.iter().enumerate() {
+        for &(other, ..) in &first.wood_trees[index + 1..] {
             assert!(
                 pos.distance(other) >= TREE_MIN_SPACING,
                 "trees too close: {pos:?} vs {other:?}"
@@ -38,9 +38,9 @@ fn trees_avoid_a_pond_inside_the_wood() {
         .parse();
 
     assert_eq!(map.water.len(), 1);
-    assert!(!map.trees.is_empty());
+    assert!(!map.wood_trees.is_empty());
     let pond = &map.water[0];
-    for &(pos, _) in map.trees.positions() {
+    for &(pos, ..) in &map.wood_trees {
         assert!(!point_in_area(pos, pond), "tree in the pond at {pos:?}");
         assert!(
             !near_area_edge(pos, pond, TREE_SHORE_CLEARANCE),
@@ -67,8 +67,8 @@ fn trees_avoid_grass_and_sand_inside_the_wood() {
     assert_eq!(map.woods.len(), 1);
     assert_eq!(map.grass.len(), 1);
     assert_eq!(map.sand.len(), 1);
-    assert!(!map.trees.is_empty());
-    for &(pos, _) in map.trees.positions() {
+    assert!(!map.wood_trees.is_empty());
+    for &(pos, ..) in &map.wood_trees {
         assert!(
             !point_in_area(pos, &map.grass[0]),
             "tree on grass at {pos:?}"
@@ -91,10 +91,10 @@ fn trees_keep_the_crown_off_walls_and_kerbs() {
 
     assert_eq!(map.buildings.len(), 1);
     assert_eq!(map.roads.len(), 1);
-    assert!(!map.trees.is_empty());
+    assert!(!map.wood_trees.is_empty());
     let house = &map.buildings[0];
     let path = &map.roads[0];
-    for &(pos, radius) in map.trees.positions() {
+    for &(pos, radius, ..) in &map.wood_trees {
         assert!(
             !point_in_area(pos, house),
             "tree inside the house at {pos:?}"
@@ -123,7 +123,7 @@ fn a_park_without_wood_grows_no_trees() {
 
     assert_eq!(map.parks.len(), 1);
     assert!(map.woods.is_empty());
-    assert!(map.trees.is_empty());
+    assert!(map.wood_trees.is_empty());
 }
 
 /// `natural=tree_row` доезжает до `MapData::tree_rows` и даёт деревья вдоль
@@ -145,10 +145,6 @@ fn parses_tree_rows_and_plants_along_them() {
     for &(pos, ..) in rows {
         assert!(distance_to_segment(pos, row.points[0], row.points[1]) < 1.0);
     }
-
-    // и они же — в собранном наборе, который читает рендер
-    assert_eq!(map.trees.len(), rows.len());
-    assert_eq!(map.composed_for, Some(TreeCompose::default()));
 }
 
 /// Шаг из данных: `count` растягивается на длину ряда, а ползунок такой ряд не
@@ -182,9 +178,9 @@ fn implausible_tree_row_tags_fall_back_to_the_slider() {
     }
 }
 
-/// Нода `natural=tree` доезжает до `MapData::tree_nodes` и до собранного
-/// набора, который читает рендер; `diameter_crown` задаёт радиус кроны, порог
-/// нулевой — дерево из данных видно на любой плотности.
+/// Нода `natural=tree` доезжает до `MapData::tree_nodes` и до посаженного
+/// источника; `diameter_crown` задаёт радиус кроны, порог нулевой — дерево
+/// из данных видно на любой плотности.
 #[test]
 fn parses_standalone_tree_nodes() {
     let map = Overpass::new(window())
@@ -193,7 +189,8 @@ fn parses_standalone_tree_nodes() {
 
     assert_eq!(map.tree_nodes.len(), 1);
     assert_eq!(map.tree_nodes[0].radius, Some(5.0));
-    assert_eq!(map.trees.len(), 1);
-    assert_eq!(map.trees.positions()[0].1, 5.0);
-    assert_eq!(map.trees.appears_at(0), 0.0);
+    let &[(_, radius, at)] = map.standalone_trees.as_slice() else {
+        panic!("ровно одно дерево: {:?}", map.standalone_trees);
+    };
+    assert_eq!((radius, at), (5.0, 0.0));
 }

@@ -259,10 +259,14 @@ a reader without one touches nothing), the cache files, the assembled map's door
   catalog — provenance, consumers, invariants — is the **osm-map skill**,
   `references/model.md`.
 - **WorldMap** (`map/world_map.rs`) — the parsed map as the world holds it: a thin
-  Bevy resource wrapping `MapData` and dereferencing to it — what a system takes as
+  Bevy resource carrying `MapData` (and dereferencing to it) beside the **planted trees**
+  (`PlantedTrees`, in the MapData list below) — what a system takes as
   `Res<WorldMap>` and what stays resident after spawn (debug, rebuilds). The two are
   split so that the data lives in the parse crate (no ECS) and only the carrier
-  stays with the game.
+  stays with the game. The tree set rides the carrier rather than the data because it
+  is world state, not city fact: it is recomposed on the fly under the panel knobs,
+  and the load thread builds it beside the map, since every lane reads `MapData` at
+  once.
   - **The ten `Vec<PolyArea>` and `AreaKind` are not the same fact twice** — the vector
     says which *layer* an area is drawn in, the kind says which *member of that layer* it
     is, and three vectors hold more than one member. The layer set itself is enumerated
@@ -451,10 +455,14 @@ a reader without one touches nothing), the cache files, the assembled map's door
     Render-only; the navmesh blocks the whole channel band.
   - **TreeRow / TreeNode** — `natural=tree_row` avenues and single surveyed trees, with
     optional `spacing`/`radius` from tags.
-  - **trees** (`TreeSet`) — what the renderer reads; a position and its appearance
-    threshold are **one value** (they enter through one `push` and cannot drift apart).
-    **The prefix rule**: the density slider shows the beginning of the set, not a filter —
-    a step up only ever adds trees and never moves the standing ones.
+  - **Planted trees** (`PlantedTrees`, `map/trees/planted.rs` — on **WorldMap**, not on
+    `MapData`) — the three planted sources the parse leaves on `MapData`
+    (`standalone_trees`, `wood_trees`, `row_trees`: single surveyed trees, the forest, the
+    avenues under every layout) and the **set** the renderer reads (`TreeSet`), always
+    composed under a known `TreeCompose` (the avenue layout plus which sources are on). A
+    position and its appearance threshold are **one value** (they enter through one `push`
+    and cannot drift apart). **The prefix rule**: the density slider shows the beginning of
+    the set, not a filter — a step up only ever adds trees and never moves the standing ones.
 - **The parse seam** (`crates/qwe_osm/src/parse.rs`; the halves live in `crates/qwe_osm/src/parse/elements.rs` and
   `crates/qwe_osm/src/parse/finish.rs`) — reading the elements and finishing the map are
   two things, and either half is callable alone. **`read_elements`** runs the Overpass

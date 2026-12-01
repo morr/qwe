@@ -205,7 +205,7 @@ a screenshot belongs to.
 
 ## MapData — the parsed model
 
-`crates/qwe_osm/src/model.rs` — plain data; the world holds it through the thin `WorldMap` resource (`map/world_map.rs`), which stays resident after spawn. The **field catalog** —
+`crates/qwe_osm/src/model.rs` — plain data; the world holds it through the thin `WorldMap` resource (`map/world_map.rs`), which stays resident after spawn and carries the planted tree set beside the data (`map/trees/planted.rs` — the parse leaves only the planted sources on `MapData`). The **field catalog** —
 per type, every field's parse provenance, consumers and invariants, starting with why
 the ten `Vec<PolyArea>` layers are not `AreaKind` written twice — is
 `references/model.md`. **RoadLine** —

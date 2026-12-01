@@ -795,7 +795,8 @@ fn build_next(
         raw: (*raw).into(),
         ..ParseKnobs::default()
     };
-    let map = assemble_response(&sample.osm, &city.extract(), knobs);
+    // карта мира — как в игре: с посаженными деревьями и собранным набором
+    let map = WorldMap::new(assemble_response(&sample.osm, &city.extract(), knobs));
     let parsed = started.elapsed();
 
     // Всякий слой режется окном примера (в игровых координатах — до сдвига):
@@ -955,15 +956,16 @@ fn build_next(
     // деревьям, как в `trees::build_conifer_field`
     let tree_style = TreeStyle::default();
     let mut field = ConiferField::default();
+    let planted = map.trees.set();
     resample_field(
         &mut field,
-        &map.trees,
+        planted,
         &tree_style,
         &ConiferNoiseStyle::default(),
     );
     // ближняя ступень: витрина смотрит на перекрёсток вблизи
     let (mut trees, tree_report) =
-        mesh_trees(&tree_style, &CrownParams::default(), &map.trees, &field);
+        mesh_trees(&tree_style, &CrownParams::default(), planted, &field);
     // на ближней ступени крона — сущность, а не часть слоя: её не режут, а
     // оставляют по центру. Свес за окно — метры, до соседнего окна `GAP`.
     // Слитые куски дальних ступеней (здесь их нет) режутся, как всякий слой
@@ -998,7 +1000,7 @@ fn build_next(
             map.road_areas.len(),
             map.buildings.len(),
             map.parking.len(),
-            map.trees.len(),
+            planted.len(),
             parsed,
             started.elapsed() - parsed,
         ),
@@ -1094,7 +1096,7 @@ fn sync_current_map(
         raw: (*raw).into(),
         ..ParseKnobs::default()
     };
-    commands.insert_resource(WorldMap(assemble_response(
+    commands.insert_resource(WorldMap::new(assemble_response(
         &sample.osm,
         &city.extract(),
         knobs,

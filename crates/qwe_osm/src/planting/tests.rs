@@ -1,7 +1,7 @@
 use super::*;
 use crate::fixture::{building, rect, street, wood};
 use crate::model::PolyArea;
-use crate::model::{RoadLine, TreeCompose, TreeNode, TreeRow, point_at_arc_length};
+use crate::model::{RoadLine, TreeNode, TreeRow, point_at_arc_length};
 
 /// Прямой ряд длиной `length` вдоль оси X, на высоте 1000 — подальше от
 /// края карты и от чего бы то ни было ещё.
@@ -438,67 +438,4 @@ fn woods_keep_clear_of_preoccupied_spots() {
             .all(|&(pos, ..)| pos.distance(spot) >= TREE_MIN_SPACING),
         "лесное дерево встало поверх занятого места"
     );
-}
-
-/// Одиночные деревья идут в общем массиве первыми, и массив остаётся
-/// отсортированным по порогу — на этом стоит `compose_trees`.
-#[test]
-fn standalone_trees_lead_the_planted_array() {
-    let mut map = MapData {
-        woods: vec![wood_square()],
-        ..MapData::default()
-    };
-    map.tree_nodes.push(node_at(2000.0, 2000.0));
-    let (standalone, woods, rows, _) = plant_trees(&map, WINDOW);
-    assert_eq!(standalone.len(), 1);
-    assert!(
-        !woods.is_empty(),
-        "лес не посадился рядом с одиночным деревом"
-    );
-    map.standalone_trees = standalone;
-    map.wood_trees = woods;
-    map.row_trees = rows;
-
-    map.compose_trees(TreeCompose::default());
-    assert_eq!(map.trees.positions()[0].0, Vec2::new(2000.0, 2000.0));
-    assert_eq!(map.trees.appears_at(0), 0.0);
-    assert!(
-        map.trees
-            .thresholds()
-            .windows(2)
-            .all(|pair| pair[0] <= pair[1])
-    );
-}
-
-/// Тумблер источника выключает своё слагаемое и не трогает чужие.
-#[test]
-fn compose_toggles_exclude_sources() {
-    let mut map = MapData {
-        woods: vec![wood_square()],
-        ..MapData::default()
-    };
-    map.tree_nodes.push(node_at(2000.0, 2000.0));
-    let (standalone, woods, rows, _) = plant_trees(&map, WINDOW);
-    map.standalone_trees = standalone;
-    map.wood_trees = woods;
-    map.row_trees = rows;
-
-    map.compose_trees(TreeCompose {
-        standalone: false,
-        ..TreeCompose::default()
-    });
-    assert_eq!(map.trees.len(), map.wood_trees.len());
-
-    map.compose_trees(TreeCompose {
-        woods: false,
-        ..TreeCompose::default()
-    });
-    assert_eq!(map.trees.len(), map.standalone_trees.len());
-
-    map.compose_trees(TreeCompose {
-        woods: false,
-        standalone: false,
-        ..TreeCompose::default()
-    });
-    assert!(map.trees.is_empty());
 }

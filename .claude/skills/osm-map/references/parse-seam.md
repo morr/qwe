@@ -58,15 +58,13 @@ a map built by hand in a test carries the defaults.
   set is read by the passes after them — and right before them the roundabout tail Ys
   are straightened, `map::roads::network::rings::straighten_tails`, which moves nodes and cuts a
   way and so must run before the network is assembled; `references/roads.md`, **A tail
-  Y is straightened in the data**) in their one correct order, closed by a tenth
-  step, `compose_trees` for the default
-  layout (the parser knows nothing about the panels, but it must not hand out a `MapData`
-  whose `trees` is empty, or every reader has to remember a separate compose step; the
-  player's own layout is reported by `map::trees::recompose_row_trees`, and only when it
-  differs). **That order is their interface.** The numbered list of ten steps (0–9), each
-  with its "why here", lives on `finish_parse`'s doc comment; a pass's own doc comment
-  only points at its step number.
-- **The ground pockets are not one of the ten steps.** `osm/ground_pockets.rs::fill_ground_pockets`
+  Y is straightened in the data**) in their one correct order. **That order is their
+  interface.** The numbered list (0–8), each with its "why here", lives on
+  `finish_parse`'s doc comment; a pass's own doc comment only points at its step number.
+  The list no longer closes with a tree-set compose: the parser leaves the three planted
+  sources on `MapData` (`references/model.md`), and the game composes the set when the
+  map becomes the world (`WorldMap::new`, then the load thread under its style snapshot).
+- **The ground pockets are not one of the nine steps.** `osm/ground_pockets.rs::fill_ground_pockets`
   reads the drawing — the corner fans the renderer lays (`corner_paving_contours`) — so the
   module stands outside `parse/` and the sowing runs **after** `finish_parse`, from
   `osm/assemble.rs`, the door to the map as the game
@@ -103,7 +101,7 @@ a map built by hand in a test carries the defaults.
   (`ResolveFaithsCtx`: buildings, the one field it both reads and writes) — a converted
   pass lives in its own `parse/` module with its tests beside it. A pass that follows
   **ten fields or more** stays on `&mut MapData` — its footprint is the map itself
-  (`sections::apply`, `compose_trees`, `square_skewed_houses` and
+  (`sections::apply`, `square_skewed_houses` and
   `pull_houses_off_sidewalks` — ten and eleven fields through `vertex_uses`/`Obstacles` —
   `pull_areas_to_roads`; the ground pockets are not a pass of this list at all — their
   sowing stands outside the parse, `osm/ground_pockets.rs`).

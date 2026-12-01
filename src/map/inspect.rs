@@ -121,8 +121,8 @@ fn area_z(tag: AreaTag) -> f32 {
 /// Площадная находка (вид слоя [`AreaLayer`], позиция в его поле) ведёт в
 /// то же место, что источник в индексе: вектор-слой и позиция в нём.
 /// Полосы-генераты ссылаются на свою дорогу и сторону (сторона 0 — слева по
-/// ходу точек, как у [`RoadLine::sidewalk`]); дерево — рангом в наборе
-/// (`MapData::trees`).
+/// ходу точек, как у [`RoadLine::sidewalk`]); дерево — рангом в посаженном
+/// наборе (`PlantedTrees::set`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FeatureRef {
     /// Площадная находка: вид слоя и позиция в его поле [`MapData`].
@@ -227,7 +227,7 @@ pub struct InspectIndex {
     lines: Grid<LineSrc>,
     points: Grid<PointSrc>,
     /// Деревья по рангу в наборе — он же порог появления; позиция и радиус
-    /// читаются из [`MapData::trees`] по рангу.
+    /// читаются из посаженного набора по рангу.
     trees: Grid<u32>,
     /// Карманы у бордюра со своими полигонами; сетка хранит номер в векторе.
     kerb_pockets: Vec<KerbPocket>,
@@ -271,12 +271,13 @@ impl InspectIndex {
         self.built
     }
 
-    /// Индексировать карту целиком: базовые проходы ([`InspectIndex::prebuild`])
-    /// плюс отрисованные куски ([`InspectIndex::apply_pieces`]). Полный путь —
-    /// галерея, дрейф формы, пересборка дорог при игре; на входе в мир база
-    /// едет из лоад-потока готовой, и куски догоняются отдельно.
-    pub fn rebuild(map: &MapData, shape: &RoadShape, pieces: &[DrawnPiece]) -> InspectIndex {
-        let mut index = InspectIndex::prebuild(map, shape);
+    /// Индексировать карту мира целиком: базовые проходы
+    /// ([`InspectIndex::prebuild`]) плюс отрисованные куски
+    /// ([`InspectIndex::apply_pieces`]). Полный путь — галерея, дрейф формы,
+    /// пересборка дорог при игре; на входе в мир база едет из лоад-потока
+    /// готовой, и куски догоняются отдельно.
+    pub fn rebuild(world: &WorldMap, shape: &RoadShape, pieces: &[DrawnPiece]) -> InspectIndex {
+        let mut index = InspectIndex::prebuild(world, shape);
         index.apply_pieces(pieces);
         index
     }
@@ -298,7 +299,12 @@ impl InspectIndex {
     /// (`prepare::build_overlapped_world`): на входе
     /// в мир остаётся догнать куски — [`InspectIndex::apply_pieces`] — вместо
     /// полной пересборки в warmup-окне.
-    pub fn prebuild(map: &MapData, shape: &RoadShape) -> InspectIndex {
+    ///
+    /// Берёт карту мира ([`WorldMap`]), а не одну [`MapData`]: дерево в ответе
+    /// — ранг в посаженном наборе, и набор этот обязан быть тем самым, по
+    /// которому ранги расставлены.
+    pub fn prebuild(world: &WorldMap, shape: &RoadShape) -> InspectIndex {
+        let map: &MapData = world;
         let mut index = InspectIndex::empty();
         let mut push_area = |src: AreaSrc, area: &PolyArea| {
             if area.outer.is_empty() {
@@ -377,7 +383,7 @@ impl InspectIndex {
                 structure.radius,
             );
         }
-        for (rank, (at, radius)) in map.trees.positions().iter().enumerate() {
+        for (rank, (at, radius)) in world.trees.set().positions().iter().enumerate() {
             let pad = Vec2::splat(radius.max(0.0));
             index.trees.insert(*at - pad, *at + pad, rank as u32);
         }
@@ -428,11 +434,20 @@ impl InspectIndex {
     /// схлопнуты. `tree_density` — [`TreeStyle::density`]: дерево видно, пока
     /// его ранг меньше префикса плотности. `roads` — [`RoadStyle`]: ручка
     /// «Sidewalks» прячет выведенные полосы так же, как у рисунка
-    /// (`Drawn::verges_drawn` без ручки возвращает нули).
-    pub fn hits(&self, map: &MapData, tree_density: f32, roads: &RoadStyle, at: Vec2) -> Vec<Hit> {
+    /// (`Drawn::verges_drawn` без ручки возвращает нули). Карта — вся
+    /// ([`WorldMap`]): деревья отвечают рангом посаженного набора.
+    pub fn hits(
+        &self,
+        world: &WorldMap,
+        tree_density: f32,
+        roads: &RoadStyle,
+        at: Vec2,
+    ) -> Vec<Hit> {
         if !self.built {
             return Vec::new();
         }
+        let map: &MapData = world;
+        let trees = world.trees.set();
         // пустого фона в ответе нет: земля под всем — не находка
         let mut hits = Vec::new();
         let inside = |area: &PolyArea| {
@@ -589,12 +604,12 @@ impl InspectIndex {
                 hits.push(hit);
             }
         }
-        let visible = map.trees.visible_count(tree_density);
+        let visible = trees.visible_count(tree_density);
         for &rank in self.trees.at(at) {
             if rank as usize >= visible {
                 continue;
             }
-            let Some((pos, radius)) = map.trees.positions().get(rank as usize) else {
+            let Some((pos, radius)) = trees.positions().get(rank as usize) else {
                 continue;
             };
             if at.distance(*pos) <= *radius {
@@ -731,10 +746,10 @@ impl Plugin for InspectPlugin {
     }
 }
 
-/// Пересобрать индекс по [`MapData`] и отрисованным кускам. Ресурс карты
+/// Пересобрать индекс по карте мира и отрисованным кускам. Ресурс карты
 /// меняется только при вставке разобранной карты и при пересборке набора
-/// деревьев (`compose_trees`). Форма дорог — второй повод: узловая ось, по
-/// которой стоят карманы у бордюра, зависит от неё. Куски — третий: их
+/// деревьев (`PlantedTrees::recompose`). Форма дорог — второй повод: узловая
+/// ось, по которой стоят карманы у бордюра, зависит от неё. Куски — третий: их
 /// записывает каждая пересборка дорог (стиль, форма, ступень обочины).
 ///
 /// Смену судит сама система, а не `resource_changed` в run-condition: их

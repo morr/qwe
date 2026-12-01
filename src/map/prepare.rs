@@ -23,6 +23,7 @@ use std::time::{Duration, Instant};
 use bevy::prelude::*;
 
 use crate::city::City;
+use crate::map::WorldMap;
 use crate::map::buildings::{
     BuildingHeightMode, BuildingMeshes, BuildingPlan, BuildingReport, mesh_buildings,
 };
@@ -115,7 +116,7 @@ pub struct PreparedMeshes(pub(crate) WorldMeshes);
 /// тела дорожек. Паника в группе — `Err`, как у перекрытых лейнов.
 #[cfg(test)]
 pub fn build_world_meshes(
-    map: &mut MapData,
+    world: &mut WorldMap,
     styles: &StyleSnapshot,
     job: &MapLoadJob,
 ) -> Result<WorldMeshes, String> {
@@ -125,24 +126,24 @@ pub fn build_world_meshes(
     // Ширина полосы — та, с которой разобран мир: ленты и краска читают
     // глобаль. `adopt_lane_width` на входе в мир пишет ровно то же число из
     // того же `MapData::knobs`.
-    crate::map::roads::shape::set_lane_width(map.knobs.shape.lane_width());
+    crate::map::roads::shape::set_lane_width(world.map.knobs.shape.lane_width());
 
-    // Состав деревьев — до дорожек: он один мутирует карту, дорожки читают
-    // её целиком. Тот же проверка-и-сбор, что у `recompose_row_trees`: набор,
-    // собранный разбором, с этими ручками совпадает — пересборки не будет.
-    let compose = crate::map::trees::tree_compose(&styles.trees, &styles.tree_rows);
-    if map.composed_for != Some(compose) {
-        map.compose_trees(compose);
-    }
+    // Состав деревьев — до дорожек: набор один пересобирается, дорожки читают
+    // его. Тот же проверка-и-сбор, что у `recompose_row_trees`: набор, под
+    // этими ручками уже собранный, пересборки не стоит.
+    world.trees.recompose(crate::map::trees::tree_compose(
+        &styles.trees,
+        &styles.tree_rows,
+    ));
 
-    let map = &*map;
+    let world = &*world;
     let lanes = std::thread::scope(|scope| -> Result<_, String> {
-        let buildings = scope.spawn(|| timed("buildings", || buildings_lane(map, styles)));
-        let roads = scope.spawn(|| timed("roads", || roads_lane(map, styles)));
+        let buildings = scope.spawn(|| timed("buildings", || buildings_lane(&world.map, styles)));
+        let roads = scope.spawn(|| timed("roads", || roads_lane(&world.map, styles)));
         let small =
-            scope.spawn(|| timed("surfaces, trees, rails, cars", || small_lane(map, styles)));
-        let fences = scope.spawn(|| timed("fences", || fences_lane(map, styles)));
-        let polymesh = scope.spawn(|| timed("polymesh", || polymesh_lane(map, styles)));
+            scope.spawn(|| timed("surfaces, trees, rails, cars", || small_lane(world, styles)));
+        let fences = scope.spawn(|| timed("fences", || fences_lane(&world.map, styles)));
+        let polymesh = scope.spawn(|| timed("polymesh", || polymesh_lane(&world.map, styles)));
 
         let buildings = join(buildings, "buildings")?;
         let roads = join(roads, "roads")?;
@@ -176,9 +177,10 @@ pub fn build_world_meshes(
 
 /// «Мелкая» дорожка: слои, чья сборка дешевле зданий и дорог, — на одном
 /// потоке. Раскладка стоянок считается первой: по ней рисуется и разметка
-/// мест, и ряды машин.
+/// мест, и ряды машин. Берёт мир целиком: карта — для стоянок, поверхностей,
+/// рельсов и машин, посаженный набор — для крон.
 fn small_lane(
-    map: &MapData,
+    world: &WorldMap,
     styles: &StyleSnapshot,
 ) -> (
     ParkingLayout,
@@ -188,6 +190,7 @@ fn small_lane(
     Vec<(Vec<LayerMesh>, RailReport)>,
     CarPlacement,
 ) {
+    let map = &world.map;
     let layout_started = Instant::now();
     let layout = ParkingLayout::new(map);
     info!(
@@ -203,9 +206,10 @@ fn small_lane(
     // Поле хвои — по только что собранному набору деревьев: его же при входе
     // в мир пересемплирует ресурс поля (`build_conifer_field`), значения
     // совпадают — шум и примесь детерминированы позицией ствола.
+    let planted = world.trees.set();
     let mut field = ConiferField::default();
-    crate::map::trees::resample_field(&mut field, &map.trees, &styles.trees, &styles.noise);
-    let trees = crate::map::trees::mesh_game_trees(&styles.trees, &map.trees, &field);
+    crate::map::trees::resample_field(&mut field, planted, &styles.trees, &styles.noise);
+    let trees = crate::map::trees::mesh_game_trees(&styles.trees, planted, &field);
 
     // Все ступени рельсов разом: пересечение порога переключает видимость,
     // а не пересобирает слой.
@@ -313,7 +317,7 @@ pub(crate) fn fill_navmesh_and_snap_portal(
 /// прунинг стартует присоединением дорожки калиток.
 pub fn build_overlapped_world(
     job: &MapLoadJob,
-    mut map: MapData,
+    mut world: WorldMap,
     navmesh: &RwLock<Navmesh>,
     city: City,
     styles: &StyleSnapshot,
@@ -321,18 +325,18 @@ pub fn build_overlapped_world(
     let started = Instant::now();
     job.set(JobState::BuildingNavmesh);
 
-    // Состав деревьев — до дорожек, серийно: он один мутирует карту, а
+    // Состав деревьев — до дорожек, серийно: набор один пересобирается, а
     // перекрытая загрузка начинает лейны раньше готовности навмеша. Та же
     // проверка-и-сбор, что у `build_world_meshes` и `recompose_row_trees`.
-    let compose = crate::map::trees::tree_compose(&styles.trees, &styles.tree_rows);
-    if map.composed_for != Some(compose) {
-        map.compose_trees(compose);
-    }
+    world.trees.recompose(crate::map::trees::tree_compose(
+        &styles.trees,
+        &styles.tree_rows,
+    ));
     // та же глобаль, что лейнам: карманные контуры индекса отвечают той же
     // узловой осью, что рисунок
-    crate::map::roads::shape::set_lane_width(map.knobs.shape.lane_width());
+    crate::map::roads::shape::set_lane_width(world.map.knobs.shape.lane_width());
 
-    let map_ref = &map;
+    let map_ref = &world.map;
     let (meshes, portal, inspect, gate_lists) = std::thread::scope(
         |scope| -> Result<(WorldMeshes, Vec2, InspectIndex, Vec<Vec<Vec2>>), String> {
             // Первая волна: лейны, не читающие калиток.
@@ -340,12 +344,12 @@ pub fn build_overlapped_world(
             let roads = scope.spawn(|| timed("roads", || roads_lane(map_ref, styles)));
             let small = scope.spawn(|| {
                 timed("surfaces, trees, rails, cars", || {
-                    small_lane(map_ref, styles)
+                    small_lane(&world, styles)
                 })
             });
             let inspect = scope.spawn(|| {
                 let started = Instant::now();
-                let index = InspectIndex::prebuild(map_ref, &styles.road_shape);
+                let index = InspectIndex::prebuild(&world, &styles.road_shape);
                 info!(
                     "map meshes: inspect index base in {:.1?}",
                     started.elapsed()
@@ -441,15 +445,15 @@ pub fn build_overlapped_world(
 
     // Слияние калиток в карту мира — единственное, что навмеш-дорожка
     // поменяла в клоне (`open_sealed_fences` пишет только
-    // `fences[..].gates`): мир получает те же калитки в ресурсе `MapData`,
+    // `fences[..].gates`): мир получает те же калитки в ресурсе карты,
     // что и построенный по клону полимеш.
-    for (fence, gates) in map.fences.iter_mut().zip(gate_lists) {
+    for (fence, gates) in world.map.fences.iter_mut().zip(gate_lists) {
         fence.gates = gates;
     }
 
     info!("map meshes: whole set in {:.1?}", started.elapsed());
     Ok(LoadedWorld {
-        map,
+        map: world,
         portal,
         meshes,
         inspect,
@@ -505,10 +509,10 @@ mod tests {
     /// пустоте: поток получает карту любой плотности.
     #[test]
     fn an_empty_map_makes_the_whole_set_of_groups_with_no_layers() {
-        let mut map = MapData::default();
+        let mut world = WorldMap::default();
         let job = MapLoadJob::default();
 
-        let meshes = build_world_meshes(&mut map, &snapshot(), &job).expect("meshing failed");
+        let meshes = build_world_meshes(&mut world, &snapshot(), &job).expect("meshing failed");
 
         assert_eq!(meshes.roads.steps.len(), VergeLods::max_zooms().count());
         assert_eq!(meshes.rails.len(), RAIL_LODS.len());
@@ -518,11 +522,8 @@ mod tests {
         // состав деревьев собран и зафиксирован: `recompose_row_trees` на
         // входе в мир увидит тот же состав и не будет пересобирать
         assert_eq!(
-            map.composed_for,
-            Some(crate::map::trees::tree_compose(
-                &TreeStyle::default(),
-                &TreeRowStyle::default(),
-            ))
+            world.trees.composed_for(),
+            crate::map::trees::tree_compose(&TreeStyle::default(), &TreeRowStyle::default())
         );
     }
 
@@ -530,12 +531,12 @@ mod tests {
     /// поток обязан повторять решение панели, а не строить всегда.
     #[test]
     fn the_polymesh_lane_follows_the_panel_toggle() {
-        let mut map = MapData::default();
+        let mut world = WorldMap::default();
         let job = MapLoadJob::default();
         let mut styles = snapshot();
         styles.polymesh = Some((0.4, true));
 
-        let meshes = build_world_meshes(&mut map, &styles, &job).expect("meshing failed");
+        let meshes = build_world_meshes(&mut world, &styles, &job).expect("meshing failed");
 
         assert!(meshes.polymesh.is_some(), "панель включена — меш построен");
     }
@@ -620,14 +621,15 @@ mod tests {
                 Duration::ZERO,
             );
             serial_nav.open_gates_and_prune(&mut serial_map, serial_portal, |_, _| {});
-            let serial_meshes =
-                build_world_meshes(&mut serial_map, &styles, &job).expect("serial meshing failed");
+            let mut serial_world = WorldMap::new(serial_map);
+            let serial_meshes = build_world_meshes(&mut serial_world, &styles, &job)
+                .expect("serial meshing failed");
 
             // перекрытый путь
             let overlapped_nav = RwLock::new(Navmesh::default());
             let world = build_overlapped_world(
                 &job,
-                gated_plot_map(),
+                WorldMap::new(gated_plot_map()),
                 &overlapped_nav,
                 City::Tula,
                 &styles,
@@ -652,7 +654,7 @@ mod tests {
             let gates_of = |map: &MapData| -> Vec<Vec<Vec2>> {
                 map.fences.iter().map(|fence| fence.gates.clone()).collect()
             };
-            let serial_gates = gates_of(&serial_map);
+            let serial_gates = gates_of(&serial_world.map);
             let overlapped_gates = gates_of(&world.map);
             assert_eq!(serial_gates, overlapped_gates);
             assert!(

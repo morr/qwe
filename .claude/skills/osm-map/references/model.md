@@ -373,19 +373,24 @@ density slider. Like the rail branch, the `tree_row` branch in `parse_way` runs 
 `diameter_crown`, same parse as on rows). Raw input for `planting::plant_standalone`;
 see `references/trees.md`.
 
-## wood_trees / row_trees_kept / row_trees_slid
+## standalone_trees / wood_trees / row_trees
 
-`(pos, radius, appears_at)`, each sorted by threshold: the forest (with standalone
-surveyed trees at threshold 0 in front), and the avenues under each placement policy.
-Raw material, not what the renderer reads.
+`(pos, radius, appears_at)`, each sorted by threshold (the standalone ones all at 0):
+the single surveyed trees, the forest, and the avenues under each placement policy
+(`RowTrees`). Raw material for the game's tree set, not what the renderer reads.
 
-## trees (`TreeSet`)
+## The tree set (`TreeSet` inside `PlantedTrees`) — on `WorldMap`, not on `MapData`
 
-What the renderer reads: `MapData::compose_trees` merges the forest with the avenues of
-the selected policy (a merge, not a sort — both inputs are already ordered).
-`composed_for` records which policy it was built for; it lives on `MapData` rather than
-in a system `Local` precisely because a city switch replaces the whole resource, and a
-`Local` would survive it and skip the rebuild.
+What the renderer reads lives beside the map: `PlantedTrees` (`src/map/trees/planted.rs`)
+takes the three sources when `WorldMap::new` builds the world's map and keeps the set
+composed under a `TreeCompose` (the avenue layout plus which sources are on). It is
+world state, not city data — recomposed on the fly by `trees::recompose_row_trees`, built
+by the load thread under its style snapshot, absent from the snapshot file — and the
+reason it is not a field is the load thread: every lane reads `&MapData` at once, so
+nothing may write the set into the map there. `PlantedTrees::recompose` answers whether
+it rebuilt, and the "already composed" mark rides with the set (never a system `Local`):
+a city switch replaces the whole resource, and a `Local` would survive it and skip the
+rebuild.
 
 The set is **one value**, not the two `pub` arrays it used to be: positions and
 thresholds are private, the only door in is `TreeSet::push`, which takes a position and

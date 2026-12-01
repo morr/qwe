@@ -172,7 +172,7 @@ pub fn replay_app(
         // `Time<Virtual>` по замеренной нагрузке, а это настенные часы в
         // содержимом тика
         .init_resource::<crate::sim_time::SimLoad>()
-        .insert_resource(WorldMap(map))
+        .insert_resource(WorldMap::new(map))
         .insert_resource(PortalPos(portal))
         .insert_resource(WorldSeed(seed))
         .insert_resource(PopulationSize(population))

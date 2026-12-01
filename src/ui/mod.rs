@@ -180,7 +180,7 @@ fn sync_panel_counts(
 ) {
     for (count, mut text) in &mut labels {
         let total = match count {
-            PanelCount::Trees => map.trees.visible_count(style.density),
+            PanelCount::Trees => map.trees.set().visible_count(style.density),
             PanelCount::TreeRows => map.tree_rows.len(),
             PanelCount::Buildings => map.buildings.len(),
             PanelCount::Roads => map.roads.len(),

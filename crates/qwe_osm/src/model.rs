@@ -37,9 +37,7 @@ pub use roads::{
     TAPER_STEP, VERGE_KERB, VERGE_PAVED_MAX, bridge_curb_width, casing_width, is_row_participant,
     kerb_parking, parkable, paved_verge, sidewalk_band,
 };
-pub use trees::{
-    PlantedTree, RowTrees, TreeCompose, TreeNode, TreeRow, TreeRowLayout, TreeRowPlacement, TreeSet,
-};
+pub use trees::{PlantedTree, RowTrees, TreeNode, TreeRow, TreeRowLayout, TreeRowPlacement};
 
 /// По какой стороне дороги идёт поток — тег `driving_side` на границе страны
 /// (`parse::ways::driving_side`). Решает, у какого бордюра стоит ряд односторонней
@@ -151,24 +149,14 @@ pub struct MapData {
     /// посаженные лежат в [`MapData::standalone_trees`].
     pub tree_nodes: Vec<TreeNode>,
     /// Посаженные одиночные деревья, все с порогом 0 — дерево из данных видно
-    /// всегда. Сырьё для [`MapData::compose_trees`], как и лес с аллеями.
+    /// всегда. Источник посаженного набора, как и лес с аллеями: набор под
+    /// ручки панелей собирает из них игра, в модели его нет.
     pub standalone_trees: Vec<PlantedTree>,
-    /// Деревья лесных полигонов, по возрастанию порога появления. Сырьё для
-    /// [`MapData::compose_trees`], а не то, что читает рендер.
+    /// Деревья лесных полигонов, по возрастанию порога появления. Источник
+    /// посаженного набора, а не то, что читает рендер.
     pub wood_trees: Vec<PlantedTree>,
     /// Деревья аллей под каждую раскладку, по возрастанию порога.
     pub row_trees: RowTrees,
-    /// Из чего собран [`MapData::trees`]; `None` — ещё не собран.
-    ///
-    /// Признак живёт в `MapData`, а не в `Local` системы, именно потому, что при
-    /// смене города ресурс заменяется целиком: `Local` пережил бы замену и
-    /// решил, что для нового города всё уже собрано.
-    pub composed_for: Option<TreeCompose>,
-    /// Деревья карты. Детерминированы данными карты, собираются
-    /// [`MapData::compose_trees`] из леса и аллей выбранной политики; всё
-    /// остальное (рендер, тени, поле хвои, ползунок плотности) видит только
-    /// этот набор и про аллеи не знает.
-    pub trees: TreeSet,
 }
 
 impl MapData {
@@ -179,65 +167,6 @@ impl MapData {
     /// (`qwe::map::parking`).
     pub fn at_grade_roads(&self) -> impl Iterator<Item = &RoadLine> + '_ {
         self.roads.iter().filter(|road| road.is_at_grade())
-    }
-
-    /// Собрать [`MapData::trees`] из включённых источников: одиночные деревья,
-    /// лес и аллеи выбранной раскладки.
-    ///
-    /// Все слагаемые уже отсортированы по порогу появления, так что это слияние,
-    /// а не сортировка: префикс по плотности ([`TreeSet::visible_count`]) обязан
-    /// оставаться монотонным, иначе шаг ползунка вверх убирал бы деревья.
-    pub fn compose_trees(&mut self, compose: TreeCompose) {
-        // разбор по полям, а не `self.…`: аллеи читаются, пока выход пишется
-        let MapData {
-            row_trees,
-            wood_trees,
-            standalone_trees,
-            trees,
-            ..
-        } = self;
-        let empty: &[PlantedTree] = &[];
-        let rows = if compose.rows {
-            row_trees.get(compose.layout)
-        } else {
-            empty
-        };
-        let wood_trees: &[PlantedTree] = if compose.woods { wood_trees } else { empty };
-        let standalone: &[PlantedTree] = if compose.standalone {
-            standalone_trees
-        } else {
-            empty
-        };
-
-        trees.clear();
-        trees.reserve(standalone.len() + wood_trees.len() + rows.len());
-
-        // одиночные первыми: у всех порог 0, ниже любого лесного, и на равных
-        // порогах с OSM-аллеями они и раньше стояли впереди
-        for &tree in standalone {
-            trees.push(tree);
-        }
-
-        let (mut wood, mut row) = (0, 0);
-        while wood < wood_trees.len() || row < rows.len() {
-            // при равных порогах первым идёт лес — порядок должен быть
-            // детерминированным, иначе поле хвои и оттенки крон разъезжаются
-            let take_wood = match (wood_trees.get(wood), rows.get(row)) {
-                (Some(&(.., wood_at)), Some(&(.., row_at))) => wood_at <= row_at,
-                (Some(_), None) => true,
-                _ => false,
-            };
-            let &tree = if take_wood {
-                wood += 1;
-                &wood_trees[wood - 1]
-            } else {
-                row += 1;
-                &rows[row - 1]
-            };
-            trees.push(tree);
-        }
-
-        self.composed_for = Some(compose);
     }
 }
 

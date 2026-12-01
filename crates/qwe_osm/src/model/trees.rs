@@ -1,5 +1,5 @@
-//! Деревья модели: сырьё посадки (ряды и ноды), собранный набор [`TreeSet`],
-//! раскладка аллей и то, из чего `MapData::compose_trees` его собирает.
+//! Деревья модели: сырьё посадки (ряды и ноды) и то, что посадка в него
+//! кладёт, — раскладка аллей и списки посаженных деревьев.
 
 use glam::Vec2;
 use serde::{Deserialize, Serialize};
@@ -29,111 +29,13 @@ pub struct TreeNode {
 }
 
 /// Посаженное дерево: центр, радиус кроны и плотность, на которой оно
-/// появляется (см. [`TreeSet`]).
+/// появляется — дерево видно, пока ползунок плотности не ниже его порога.
 pub type PlantedTree = (Vec2, f32, f32);
-
-/// Деревья карты — позиции и пороги появления **одним значением**.
-///
-/// Раньше это были два поля `MapData`: `trees: Vec<(Vec2, f32)>` и
-/// `tree_appears_at: Vec<f32>`, обязанные быть «той же длины и того же
-/// порядка». Инвариант держала проза, а оба поля были `pub` в типе, который
-/// упомянут в трёх десятках файлов, — то есть жить ему было негде. Здесь его
-/// держит тип: поля приватны, пополняется набор одним приватным `push`, и
-/// разъехаться им нечем.
-///
-/// Здесь же и **правило префикса**: ползунок плотности показывает не фильтр, а
-/// начало набора. Лес засаживается по потолку плотности, деревья отсортированы
-/// по порогу появления, и шаг ползунка вверх обязан только добавлять деревья, а
-/// не переставлять уже стоящие. Порог считается по номеру дерева внутри своего
-/// массива (`(номер + 1) · TREE_AREA_PER_TREE / площадь`), поэтому каждый лес
-/// отдаёт ровно свою долю, даже если засаживался до упора и не добрал
-/// запрошенного (см. `planting.rs`).
-#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
-pub struct TreeSet {
-    /// Центр и радиус кроны.
-    positions: Vec<(Vec2, f32)>,
-    /// На какой плотности (`TreeStyle::density`) появляется каждое, по
-    /// возрастанию.
-    appears_at: Vec<f32>,
-}
-
-impl TreeSet {
-    pub fn len(&self) -> usize {
-        self.positions.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.positions.is_empty()
-    }
-
-    /// Весь набор: центр и радиус каждого дерева, по возрастанию порога.
-    pub fn positions(&self) -> &[(Vec2, f32)] {
-        &self.positions
-    }
-
-    /// Сколько деревьев видно при этой плотности — **префикс, а не фильтр**
-    /// (см. док типа). Прореживание от этого монотонно: шаг ползунка вверх
-    /// только добавляет деревья, уже стоящие не переезжают.
-    ///
-    /// Породе прореживание ортогонально: её решает поле хвои по координатам
-    /// ствола, так что доля хвои в прореженном наборе та же, а дерево при
-    /// движении ползунка породу не меняет.
-    pub fn visible_count(&self, density: f32) -> usize {
-        self.appears_at.partition_point(|&at| at <= density)
-    }
-
-    /// Видимый при этой плотности префикс набора.
-    pub fn visible(&self, density: f32) -> &[(Vec2, f32)] {
-        &self.positions[..self.visible_count(density)]
-    }
-
-    /// Порог появления дерева `index` — тестам.
-    #[cfg(any(test, feature = "test-support"))]
-    pub fn appears_at(&self, index: usize) -> f32 {
-        self.appears_at[index]
-    }
-
-    /// Все пороги подряд — тестам, которые проверяют их возрастание.
-    #[cfg(any(test, feature = "test-support"))]
-    pub fn thresholds(&self) -> &[f32] {
-        &self.appears_at
-    }
-
-    /// Набор из готовых посадок — **тестам**. В игре его собирает только
-    /// [`MapData::compose_trees`](super::MapData::compose_trees), и это ровно
-    /// то, ради чего поля приватны:
-    /// сложить два массива разной длины больше негде.
-    #[cfg(any(test, feature = "test-support"))]
-    pub fn of(trees: impl IntoIterator<Item = PlantedTree>) -> Self {
-        let mut set = Self::default();
-        for tree in trees {
-            set.push(tree);
-        }
-        set
-    }
-
-    pub(super) fn clear(&mut self) {
-        self.positions.clear();
-        self.appears_at.clear();
-    }
-
-    pub(super) fn reserve(&mut self, additional: usize) {
-        self.positions.reserve(additional);
-        self.appears_at.reserve(additional);
-    }
-
-    /// Единственная дверь внутрь, видимая родителю: `MapData::compose_trees`
-    /// пополняет набор, и это ровно то, ради чего поля приватны.
-    pub(super) fn push(&mut self, (position, radius, at): PlantedTree) {
-        self.positions.push((position, radius));
-        self.appears_at.push(at);
-    }
-}
 
 /// Что делать с деревом аллеи, попавшим на занятое место.
 ///
-/// Живёт здесь, а не в `planting`, потому что по нему собирается
-/// [`MapData::trees`](super::MapData::trees): политика — часть состояния модели, а не только аргумент
+/// Живёт здесь, а не в `planting`, потому что по нему раскладываются аллеи
+/// ([`RowTrees`]): политика — часть состояния модели, а не только аргумент
 /// посадки. Игра переключает её на лету из панели Tree rows, поэтому обе
 /// раскладки считаются на загрузке разом (см. `planting::plant_rows`). Сама
 /// модель — только значение: порядок листания и подписи строк панели — у
@@ -219,31 +121,5 @@ impl RowTrees {
 
     pub fn set(&mut self, layout: TreeRowLayout, trees: Vec<PlantedTree>) {
         self.0[Self::slot(layout)] = trees;
-    }
-}
-
-/// Что входит в собранный [`MapData::trees`](super::MapData::trees): раскладка аллей и какие
-/// источники деревьев включены. Тумблеры панелей выключают источник целиком —
-/// сборка та же, выключенное слагаемое пустое.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct TreeCompose {
-    pub layout: TreeRowLayout,
-    /// Лесные массивы ([`MapData::wood_trees`](super::MapData::wood_trees)).
-    pub woods: bool,
-    /// Аллеи выбранной раскладки ([`MapData::row_trees`](super::MapData::row_trees)).
-    pub rows: bool,
-    /// Одиночные деревья из OSM-нод
-    /// ([`MapData::standalone_trees`](super::MapData::standalone_trees)).
-    pub standalone: bool,
-}
-
-impl Default for TreeCompose {
-    fn default() -> Self {
-        Self {
-            layout: TreeRowLayout::default(),
-            woods: true,
-            rows: true,
-            standalone: true,
-        }
     }
 }

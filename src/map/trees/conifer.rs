@@ -32,10 +32,9 @@ use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 use noise::{NoiseFn, Simplex};
 
 use super::TREE_NOISE_MIX_DEFAULT;
-use super::{TreeRowStyle, TreeStyle};
+use super::{TreeCompose, TreeRowStyle, TreeSet, TreeStyle};
 use crate::map::WorldMap;
-use qwe_osm::model::TreeSet;
-use qwe_osm::{TreeCompose, TreeRowLayout};
+use qwe_osm::TreeRowLayout;
 
 /// Длина волны поля, м: единица шума на столько метров. Массив — это не волна
 /// шума, а её **вершина**: отсекая верхние 10 %, получаешь острова втрое-вчетверо
@@ -168,7 +167,8 @@ pub struct ConiferField {
     style: ConiferNoiseStyle,
     /// Сила примеси, с которой посчитаны [`Self::values`].
     mix: f32,
-    /// Значение поля (с примесью) в каждом дереве, в порядке `MapData::trees`.
+    /// Значение поля (с примесью) в каждом дереве, в порядке посаженного
+    /// набора.
     values: Vec<f32>,
     /// Доля, под которую посчитан [`Self::threshold`]; `NaN` — не посчитан.
     share: f32,
@@ -217,7 +217,7 @@ impl ConiferField {
 
     /// Примесь дерева, ±0.5: хеш (финализатор murmur3) от битов мировых
     /// координат ствола. Именно от **позиции**, не от индекса: тумблеры состава
-    /// пересобирают `MapData::trees` и сдвигают индексы, а прореживание
+    /// пересобирают посаженный набор и сдвигают индексы, а прореживание
     /// плотностью берёт префикс — позиция же не двигается никогда, и порода
     /// дерева не мигает от чужих ручек.
     fn jitter(point: Vec2) -> f32 {
@@ -280,7 +280,7 @@ impl ConiferField {
         self.threshold
     }
 
-    /// Хвойное ли дерево с этим индексом в `MapData::trees`.
+    /// Хвойное ли дерево с этим индексом в посаженном наборе.
     pub fn is_conifer(&self, index: usize) -> bool {
         self.values
             .get(index)
@@ -294,16 +294,15 @@ impl ConiferField {
     }
 }
 
-/// Сборка `MapData::trees` из включённых источников: одиночные деревья, лес и
-/// аллеи выбранной политики размещения.
+/// Состав посаженного набора под ручки стилей: одиночные деревья, лес и аллеи
+/// выбранной политики размещения.
 ///
 /// Меняется сам набор деревьев, а не только их вид, поэтому вслед за сборкой
-/// пересчитывается поле хвои: оно индексировано по `MapData::trees`, и без
+/// пересчитывается поле хвои: оно индексировано по посаженному набору, и без
 /// пересемплирования порода поехала бы на все деревья после первой же аллеи.
 ///
-/// Состав набора деревьев под ручки стилей — без мира: его собирает и
-/// [`recompose_row_trees`] на входе в мир, и поток загрузки — под снимок
-/// ручек (`map/prepare.rs`).
+/// Состав — без мира: его собирает и [`recompose_row_trees`] на входе в мир, и
+/// поток загрузки — под снимок ручек (`map/prepare.rs`).
 pub(crate) fn tree_compose(style: &TreeStyle, rows: &TreeRowStyle) -> TreeCompose {
     TreeCompose {
         layout: TreeRowLayout {
@@ -332,9 +331,10 @@ pub fn resample_field(
     field.set_share(style.conifer_share);
 }
 
-/// Признак «уже собрано» лежит в `MapData::composed_for`, а не в `Local`: при
-/// смене города ресурс заменяется целиком, а `Local` пережил бы замену и решил,
-/// что для нового города работа сделана.
+/// Признак «уже собрано» едет вместе с набором в ресурсе карты, а не в
+/// `Local`: при смене города ресурс заменяется целиком, а `Local` пережил бы
+/// замену и решил, что для нового города работа сделана. Набор под тем же
+/// составом не пересобирается — и поле хвои вслед за ним не пересчитывается.
 pub fn recompose_row_trees(
     mut map: ResMut<WorldMap>,
     style: Res<TreeStyle>,
@@ -343,11 +343,10 @@ pub fn recompose_row_trees(
     mut field: ResMut<ConiferField>,
 ) {
     let compose = tree_compose(&style, &rows);
-    if map.composed_for == Some(compose) {
+    if !map.trees.recompose(compose) {
         return;
     }
-    map.compose_trees(compose);
-    resample_field(&mut field, &map.trees, &style, &noise);
+    resample_field(&mut field, map.trees.set(), &style, &noise);
 }
 
 /// Значение поля хвои в каждом посаженном дереве — до спавна крон, потому что
@@ -360,10 +359,10 @@ pub fn build_conifer_field(
     noise: Res<ConiferNoiseStyle>,
 ) {
     let started = std::time::Instant::now();
-    resample_field(&mut field, &map.trees, &style, &noise);
+    resample_field(&mut field, map.trees.set(), &style, &noise);
     debug!(
         "conifer field: {} trees sampled in {:.1?}",
-        map.trees.len(),
+        map.trees.set().len(),
         started.elapsed()
     );
 }
@@ -383,10 +382,10 @@ pub fn retune_conifer_field(
         return;
     }
     let started = std::time::Instant::now();
-    resample_field(&mut field, &map.trees, &style, &noise);
+    resample_field(&mut field, map.trees.set(), &style, &noise);
     debug!(
         "conifer field retuned: {} trees resampled in {:.1?}",
-        map.trees.len(),
+        map.trees.set().len(),
         started.elapsed()
     );
 }

@@ -11,7 +11,7 @@ use bevy::prelude::*;
 
 use super::{
     CROWN_CHUNK, ConiferField, CrownDetail, CrownMaterial, CrownParams, CrownVariant, TREE_LODS,
-    TreeLayer, TreeLodMask, TreeMaterials, TreeReport, TreeShape, TreeStyle, TreeTag,
+    TreeLayer, TreeLodMask, TreeMaterials, TreeReport, TreeSet, TreeShape, TreeStyle, TreeTag,
     TreeZoomBucket, crown_variant, step_counts,
 };
 use crate::loading::AppState;
@@ -19,7 +19,6 @@ use crate::map::surface::{LayerMaterials, LayerMesh, MaterialSpec, spawn_layers}
 use crate::map::z::{Z_TREE, Z_TREE_SHADOW};
 use crate::settings::TREE_VARIANTS;
 use qwe_osm::meshing::{MeshBuilder, sorted_by_cell};
-use qwe_osm::model::TreeSet;
 
 /// Одна крона в мире: какой меш из пула поставить, где, какого радиуса и каким
 /// оттенком.

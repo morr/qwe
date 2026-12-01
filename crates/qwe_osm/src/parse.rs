@@ -496,4 +496,4 @@ use self::ways::{driving_side, parse_way};
 #[cfg(test)]
 use self::house_pull::SIDEWALK_CLEARANCE;
 #[cfg(test)]
-use crate::model::{SidewalkSide, TreeCompose, point_in_area};
+use crate::model::{SidewalkSide, point_in_area};

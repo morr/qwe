@@ -1,20 +1,20 @@
 use super::*;
 use crate::map::roads::{DrawnPiece, PieceKind};
+use crate::map::trees::PlantedTrees;
 use crate::map::z::Z_ROAD_VERGE_YARD;
 use qwe_osm::fixture;
 use qwe_osm::model::{
-    AreaKind, AreaLayer, KerbParking, RoadArea, RoadAreaKind, RoadClass, TreeSet, WaterKind,
-    WaterLine,
+    AreaKind, AreaLayer, KerbParking, RoadArea, RoadAreaKind, RoadClass, WaterKind, WaterLine,
 };
 
 /// Запрос с дефолтным стилем дорог — все выведенные полосы отвечают.
-fn query(index: &InspectIndex, map: &MapData, tree_density: f32, at: Vec2) -> Vec<Hit> {
+fn query(index: &InspectIndex, map: &WorldMap, tree_density: f32, at: Vec2) -> Vec<Hit> {
     index.hits(map, tree_density, &RoadStyle::default(), at)
 }
 
 #[test]
 fn a_point_inside_the_feature_hits_it() {
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         buildings: vec![fixture::building(
             fixture::square(Vec2::new(100.0, 100.0), 10.0),
             vec![],
@@ -24,7 +24,7 @@ fn a_point_inside_the_feature_hits_it() {
             8.0,
         )],
         ..default()
-    };
+    });
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
 
     // внутри здания и внутри полотна дороги: здание сверху
@@ -50,13 +50,13 @@ fn a_point_inside_the_feature_hits_it() {
 
 #[test]
 fn a_point_outside_every_feature_hits_nothing() {
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         buildings: vec![fixture::building(
             fixture::square(Vec2::new(100.0, 100.0), 10.0),
             vec![],
         )],
         ..default()
-    };
+    });
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
     let hits = query(&index, &map, 0.0, Vec2::new(200.0, 200.0));
     assert!(hits.is_empty());
@@ -64,7 +64,7 @@ fn a_point_outside_every_feature_hits_nothing() {
 
 #[test]
 fn a_hole_punches_the_answer_through() {
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         buildings: vec![fixture::building(
             fixture::square(Vec2::new(100.0, 100.0), 10.0),
             vec![fixture::square(Vec2::new(100.0, 100.0), 4.0)],
@@ -74,7 +74,7 @@ fn a_hole_punches_the_answer_through() {
             vec![],
         )],
         ..default()
-    };
+    });
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
     let hits = query(&index, &map, 0.0, Vec2::new(100.0, 100.0));
     let labels: Vec<&str> = hits.iter().map(|hit| hit.label.as_str()).collect();
@@ -84,13 +84,13 @@ fn a_hole_punches_the_answer_through() {
 
 #[test]
 fn a_bridge_road_answers_as_a_bridge_layer() {
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         roads: vec![fixture::bridge(
             vec![Vec2::new(0.0, 50.0), Vec2::new(60.0, 50.0)],
             8.0,
         )],
         ..default()
-    };
+    });
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
     let hits = query(&index, &map, 0.0, Vec2::new(30.0, 50.0));
     assert_eq!(hits.len(), 1);
@@ -109,10 +109,10 @@ fn a_bridge_rail_answers_as_a_bridge_layer() {
     let mut tram = fixture::rail(vec![Vec2::new(0.0, 120.0), Vec2::new(50.0, 120.0)], 3.0);
     tram.kind = RailKind::Tram;
     tram.bridge = true;
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         rails: vec![ground, deck, tram],
         ..default()
-    };
+    });
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
 
     let hits = query(&index, &map, 0.0, Vec2::new(25.0, 0.0));
@@ -140,10 +140,10 @@ fn a_footway_path_is_not_named_twice() {
         sidewalks: [SidewalkSide::None; 2],
         ..fixture::street(vec![Vec2::new(0.0, 0.0), Vec2::new(50.0, 0.0)], 3.0)
     };
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         roads: vec![way],
         ..default()
-    };
+    });
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
     let hits = query(&index, &map, 0.0, Vec2::new(25.0, 0.0));
     assert_eq!(hits.len(), 1);
@@ -153,7 +153,7 @@ fn a_footway_path_is_not_named_twice() {
 #[test]
 fn a_culvert_is_not_drawn_so_it_is_not_a_hit() {
     // труба (`tunnel=culvert`) не рисуется вовсе — в ответе пробы ей не место
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         water_lines: vec![WaterLine {
             points: vec![Vec2::new(0.0, 0.0), Vec2::new(50.0, 0.0)],
             width: 2.5,
@@ -162,7 +162,7 @@ fn a_culvert_is_not_drawn_so_it_is_not_a_hit() {
             osm_id: None,
         }],
         ..default()
-    };
+    });
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
     let hits = query(&index, &map, 0.0, Vec2::new(25.0, 0.0));
     assert!(hits.is_empty());
@@ -170,7 +170,7 @@ fn a_culvert_is_not_drawn_so_it_is_not_a_hit() {
 
 #[test]
 fn an_open_waterway_is_a_hit() {
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         water_lines: vec![WaterLine {
             points: vec![Vec2::new(0.0, 0.0), Vec2::new(50.0, 0.0)],
             width: 2.5,
@@ -179,7 +179,7 @@ fn an_open_waterway_is_a_hit() {
             osm_id: None,
         }],
         ..default()
-    };
+    });
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
     let hits = query(&index, &map, 0.0, Vec2::new(25.0, 0.5));
     assert_eq!(hits[0].label, "waterway stream 2.5 m");
@@ -187,12 +187,12 @@ fn an_open_waterway_is_a_hit() {
 
 #[test]
 fn trees_answer_by_the_density_prefix() {
-    let map = MapData {
-        trees: TreeSet::of([
+    let map = WorldMap {
+        map: MapData::default(),
+        trees: PlantedTrees::of([
             (Vec2::new(100.0, 100.0), 4.0, 0.0),
             (Vec2::new(120.0, 100.0), 4.0, 0.7),
         ]),
-        ..default()
     };
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
 
@@ -206,7 +206,7 @@ fn trees_answer_by_the_density_prefix() {
 
 #[test]
 fn duplicates_of_one_kind_collapse() {
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         grass: vec![
             fixture::area(
                 AreaKind::Grass,
@@ -218,7 +218,7 @@ fn duplicates_of_one_kind_collapse() {
             ),
         ],
         ..default()
-    };
+    });
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
     let hits = query(&index, &map, 0.0, Vec2::new(100.0, 100.0));
     // две травы одного места — одна находка, земля фоном не считается
@@ -286,21 +286,23 @@ fn verge_piece(x0: f32, x1: f32, y0: f32, y1: f32, side: f32, road: u32) -> Draw
 /// rebuild флаг ожидания снят, у базы после догонки — тоже.
 #[test]
 fn prebuild_with_pieces_applied_answers_like_a_full_rebuild() {
-    let map = MapData {
-        buildings: vec![fixture::building(
-            fixture::square(Vec2::new(100.0, 100.0), 10.0),
-            vec![],
-        )],
-        water: vec![fixture::water_area(
-            fixture::square(Vec2::new(140.0, 100.0), 8.0),
-            vec![],
-        )],
-        roads: vec![fixture::street(
-            vec![Vec2::new(80.0, 70.0), Vec2::new(120.0, 70.0)],
-            8.0,
-        )],
-        trees: TreeSet::of([(Vec2::new(100.0, 140.0), 4.0, 0.0)]),
-        ..default()
+    let map = WorldMap {
+        map: MapData {
+            buildings: vec![fixture::building(
+                fixture::square(Vec2::new(100.0, 100.0), 10.0),
+                vec![],
+            )],
+            water: vec![fixture::water_area(
+                fixture::square(Vec2::new(140.0, 100.0), 8.0),
+                vec![],
+            )],
+            roads: vec![fixture::street(
+                vec![Vec2::new(80.0, 70.0), Vec2::new(120.0, 70.0)],
+                8.0,
+            )],
+            ..default()
+        },
+        trees: PlantedTrees::of([(Vec2::new(100.0, 140.0), 4.0, 0.0)]),
     };
     let pieces = vec![verge_piece(84.0, 120.0, 2.0, 5.0, 1.0, 0)];
     let full = InspectIndex::rebuild(&map, &RoadShape::default(), &pieces);
@@ -328,10 +330,10 @@ fn prebuild_with_pieces_applied_answers_like_a_full_rebuild() {
 /// `MapData` нет, его вывел закон стоянки по тегу `parking:<side>`.
 #[test]
 fn a_kerb_pocket_answers_as_a_hit_and_highlights() {
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         roads: vec![pocket_street(70.0)],
         ..default()
-    };
+    });
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
 
     // середина кармана: за кромкой полотна, внутри его полной ширины
@@ -355,10 +357,10 @@ fn a_kerb_pocket_answers_as_a_hit_and_highlights() {
 /// берётся из того же контура, а не с потолка.
 #[test]
 fn a_rule_pocket_answers_without_the_tagged_mark() {
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         roads: vec![rule_pocket_street(70.0)],
         ..default()
-    };
+    });
     let outlines = kerb_pocket_outlines(&map, &RoadShape::default());
     let Some(outline) = outlines.first() else {
         panic!("правило не положило карман на улицу");
@@ -381,10 +383,10 @@ fn a_rule_pocket_answers_without_the_tagged_mark() {
 
 #[test]
 fn a_sidewalk_band_answers_inside_itself_and_not_beyond() {
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         roads: vec![banded_street(70.0, [0.0; 2], [SidewalkSide::Inferred; 2])],
         ..default()
-    };
+    });
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
     let (_, sidewalk_edge, _) = band_edges(0.0);
 
@@ -417,14 +419,14 @@ fn a_sidewalk_band_answers_inside_itself_and_not_beyond() {
 fn a_one_sided_sidewalk_answers_only_on_its_side() {
     // тротуар по тегу слева (по ходу точек — +y), справа снят разбором:
     // сторона None находки не даёт вовсе
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         roads: vec![banded_street(
             70.0,
             [0.0; 2],
             [SidewalkSide::Tagged, SidewalkSide::None],
         )],
         ..default()
-    };
+    });
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
     let (_, sidewalk_edge, _) = band_edges(0.0);
     let offset = sidewalk_edge - 0.1;
@@ -437,13 +439,13 @@ fn a_one_sided_sidewalk_answers_only_on_its_side() {
 
 #[test]
 fn tagged_and_inferred_sides_label_their_reason() {
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         roads: vec![
             banded_street(70.0, [0.0; 2], [SidewalkSide::Tagged; 2]),
             banded_street(500.0, [0.0; 2], [SidewalkSide::Inferred; 2]),
         ],
         ..default()
-    };
+    });
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
     let (_, sidewalk_edge, _) = band_edges(0.0);
 
@@ -471,10 +473,10 @@ fn tagged_and_inferred_sides_label_their_reason() {
 
 #[test]
 fn the_sidewalks_knob_hides_the_generated_bands() {
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         roads: vec![banded_street(70.0, [0.0; 2], [SidewalkSide::Inferred; 2])],
         ..default()
-    };
+    });
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
     let (_, sidewalk_edge, _) = band_edges(0.0);
     let style = RoadStyle {
@@ -493,10 +495,10 @@ fn the_sidewalks_knob_hides_the_generated_bands() {
 
 #[test]
 fn a_verge_piece_answers_up_to_its_outer_edge() {
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         roads: vec![banded_street(70.0, [2.0; 2], [SidewalkSide::Inferred; 2])],
         ..default()
-    };
+    });
     let (_, sidewalk_edge, verge_edge) = band_edges(2.0);
     let piece = verge_piece(490.0, 510.0, sidewalk_edge, verge_edge, 1.0, 0);
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[piece]);
@@ -517,10 +519,10 @@ fn the_outer_edge_of_a_long_piece_is_found_across_the_cell_line() {
     // полнота сетки кусков: полоса вставляется по своим габаритам и
     // дотягивается до y = 62.3 — за границу ячейки 64, которую прежний
     // pad дорог (width/2 = 4) не задевал вовсе
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         roads: vec![banded_street(70.0, [2.0; 2], [SidewalkSide::Inferred; 2])],
         ..default()
-    };
+    });
     let (_, sidewalk_edge, verge_edge) = band_edges(2.0);
     // сторона 1 (−y): полоса дотягивается вниз, за границу ячейки 64
     let piece = verge_piece(490.0, 510.0, sidewalk_edge, verge_edge, -1.0, 0);
@@ -537,7 +539,7 @@ fn the_outer_edge_of_a_long_piece_is_found_across_the_cell_line() {
 
 #[test]
 fn an_osm_walkway_and_a_generated_sidewalk_are_two_rows() {
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         roads: vec![banded_street(70.0, [0.0; 2], [SidewalkSide::Inferred; 2])],
         road_areas: vec![RoadArea {
             outline: fixture::rect(Vec2::new(495.0, 72.0), Vec2::new(510.0, 80.0)),
@@ -545,7 +547,7 @@ fn an_osm_walkway_and_a_generated_sidewalk_are_two_rows() {
             osm_id: None,
         }],
         ..default()
-    };
+    });
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
     let (_, sidewalk_edge, _) = band_edges(0.0);
 
@@ -566,13 +568,13 @@ fn an_osm_walkway_and_a_generated_sidewalk_are_two_rows() {
 fn identical_bands_of_two_roads_collapse() {
     // две улицы в девяти метрах: точка посередине лежит в полосе тротуара
     // обеих — одинаковые находки на одном слое схлопываются в одну
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         roads: vec![
             banded_street(65.5, [0.0; 2], [SidewalkSide::Inferred; 2]),
             banded_street(74.5, [0.0; 2], [SidewalkSide::Inferred; 2]),
         ],
         ..default()
-    };
+    });
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
 
     let hits = query(&index, &map, 0.0, Vec2::new(500.0, 70.0));
@@ -658,7 +660,7 @@ fn a_parsed_feature_carries_its_osm_id() {
         &[("highway", "residential"), ("sidewalk", "both")],
         vec![Vec2::new(1000.0, 1400.0), Vec2::new(1400.0, 1400.0)],
     );
-    let map = overpass.parse();
+    let map = WorldMap::new(overpass.parse());
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
 
     let road = &map.roads[0];
@@ -689,18 +691,20 @@ fn a_parsed_feature_carries_its_osm_id() {
 
 #[test]
 fn every_hit_carries_its_feature_reference() {
-    let map = MapData {
-        buildings: vec![fixture::building(
-            fixture::square(Vec2::new(100.0, 100.0), 10.0),
-            vec![],
-        )],
-        roads: vec![banded_street(70.0, [2.0; 2], [SidewalkSide::Tagged; 2])],
-        water: vec![fixture::water_area(
-            fixture::square(Vec2::new(200.0, 200.0), 10.0),
-            vec![],
-        )],
-        trees: TreeSet::of([(Vec2::new(300.0, 100.0), 4.0, 0.0)]),
-        ..default()
+    let map = WorldMap {
+        map: MapData {
+            buildings: vec![fixture::building(
+                fixture::square(Vec2::new(100.0, 100.0), 10.0),
+                vec![],
+            )],
+            roads: vec![banded_street(70.0, [2.0; 2], [SidewalkSide::Tagged; 2])],
+            water: vec![fixture::water_area(
+                fixture::square(Vec2::new(200.0, 200.0), 10.0),
+                vec![],
+            )],
+            ..default()
+        },
+        trees: PlantedTrees::of([(Vec2::new(300.0, 100.0), 4.0, 0.0)]),
     };
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
     let (half, sidewalk_edge, verge_edge) = band_edges(2.0);
@@ -757,14 +761,14 @@ fn every_hit_carries_its_feature_reference() {
 #[test]
 fn a_band_shape_lies_on_its_side_only() {
     // тротуар слева (side 0, +y), справа снят — форма есть только слева
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         roads: vec![banded_street(
             70.0,
             [0.0; 2],
             [SidewalkSide::Tagged, SidewalkSide::None],
         )],
         ..default()
-    };
+    });
     let style = RoadStyle::default();
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
     let (half, sidewalk_edge, _) = band_edges(0.0);
@@ -796,13 +800,13 @@ fn a_band_shape_lies_on_its_side_only() {
 
 #[test]
 fn a_building_shape_carries_its_hole() {
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         buildings: vec![fixture::building(
             fixture::square(Vec2::new(100.0, 100.0), 10.0),
             vec![fixture::square(Vec2::new(100.0, 100.0), 4.0)],
         )],
         ..default()
-    };
+    });
 
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
     let shapes = feature_shape(
@@ -827,10 +831,10 @@ fn a_building_shape_carries_its_hole() {
 fn the_band_shape_covers_what_the_hit_answers() {
     // зона формы совпадает с зоной срабатывания находки: точка внутри
     // полосы и в форме, и в находке; за кромкой — ни там, ни там
-    let map = MapData {
+    let map = WorldMap::new(MapData {
         roads: vec![banded_street(70.0, [0.0; 2], [SidewalkSide::Tagged; 2])],
         ..default()
-    };
+    });
     let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[]);
     let style = RoadStyle::default();
     let (half, sidewalk_edge, _) = band_edges(0.0);
@@ -866,7 +870,7 @@ fn the_band_shape_covers_what_the_hit_answers() {
 
 #[test]
 fn an_unbuilt_index_answers_nothing() {
-    let map = MapData::default();
+    let map = WorldMap::default();
     let hits = query(&InspectIndex::default(), &map, 0.0, Vec2::ZERO);
     assert!(hits.is_empty());
 }

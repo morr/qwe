@@ -570,7 +570,7 @@ fn a_thread_mesh_built_for_panel_a_does_not_satisfy_panel_b() {
     let key_a = BuildKey::new(&panel_a);
     let key_b = BuildKey::new(&panel_b);
     app.insert_resource(poly);
-    app.insert_resource(WorldMap(map));
+    app.insert_resource(WorldMap::new(map));
     app.insert_resource(panel_b);
     app.add_systems(Update, sync_polymesh_build);
 
@@ -610,7 +610,7 @@ fn the_thread_mesh_built_under_the_live_panel_does_not_rebuild() {
     let mut poly = PolyNavmesh::default();
     poly.set_ready(build_polymesh_for(&map, panel_a.radius(), panel_a.chunks).expect("built"));
     app.insert_resource(poly);
-    app.insert_resource(WorldMap(map));
+    app.insert_resource(WorldMap::new(map));
     app.insert_resource(panel_a);
     app.add_systems(Update, sync_polymesh_build);
 

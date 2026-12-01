@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 use bevy::prelude::*;
 
 use crate::city::City;
+use crate::map::WorldMap;
 use crate::map::inspect::InspectIndex;
 use crate::map::osm::assemble::assemble;
 use crate::map::osm::store::Store;
@@ -45,14 +46,15 @@ const CHUNK_SIZE: usize = 64 * 1024;
 /// экране загрузки. По чанку в 64 КБ мерить бессмысленно — цифра прыгает.
 const SPEED_WINDOW: Duration = Duration::from_millis(250);
 
-/// Готовый к спавну мир: разобранная карта, позиция портала (снап нужен
-/// уже заполненному navmesh, а прунинг — уже снапнутому порталу), слои
-/// карты, собранные тем же потоком (`map/prepare.rs`) — спавн на входе в
-/// мир кладёт их в мир без пересборки — и база inspect-индекса, собранная
-/// тем же потоком в первой волне лейнов (`build_overlapped_world`); куски
-/// мира догоняет `rebuild_index` первым кадром.
+/// Готовый к спавну мир: карта с посаженными деревьями в роли ресурса мира
+/// (`WorldMap`; позиция портала нужна уже заполненному navmesh, а прунинг —
+/// уже снапнутому порталу), слои карты, собранные тем же потоком
+/// (`map/prepare.rs`) — спавн на входе в мир кладёт их в мир без пересборки — и
+/// база inspect-индекса, собранная тем же потоком в первой волне лейнов
+/// (`build_overlapped_world`); куски мира догоняет `rebuild_index` первым
+/// кадром.
 pub struct LoadedWorld {
-    pub map: MapData,
+    pub map: WorldMap,
     pub portal: Vec2,
     pub meshes: WorldMeshes,
     pub inspect: InspectIndex,
@@ -216,7 +218,7 @@ pub fn start_load_thread(
             let map = load(&store, &extract, knobs, Some(&mut fetch), &mut |step| {
                 job.set(step.into())
             })?;
-            prepare::build_overlapped_world(&job, map, &navmesh, city, &styles)
+            prepare::build_overlapped_world(&job, WorldMap::new(map), &navmesh, city, &styles)
         }))
         .unwrap_or_else(|panic| Err(load_panic_message(panic.as_ref())));
         job.set(match result {

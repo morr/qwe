@@ -10,8 +10,12 @@ mod canopy;
 pub mod conifer;
 mod crown;
 mod mesh;
+mod planted;
 
 pub use self::canopy::{CrownMaterial, CrownMaterialHandle, init_crown_material};
+// Посаженный набор и его сборка — `trees/planted.rs`; наружу — теми же
+// именами, под которыми они жили в модели крейта (`qwe_osm::model::TreeSet`)
+pub use self::planted::{PlantedTrees, TreeCompose, TreeSet};
 
 use self::crown::{
     CROWN_COLOR, INK_COLOR, crown_builder, crown_geometry, far_crown, shadow_templates, variant_rng,
@@ -29,7 +33,6 @@ use bevy::prelude::*;
 use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 use qwe_osm::TREE_DENSITY_DEFAULT;
 use qwe_osm::meshing::MeshBuilder;
-use qwe_osm::model::TreeSet;
 use qwe_osm::{TreeRowLayout, TreeRowPlacement};
 
 // Состав набора и поле хвои — в `trees/conifer.rs`; ре-экспорты держат
@@ -232,7 +235,7 @@ pub struct TreeRowStyle {
     pub enabled: bool,
     /// Что делать с деревом аллеи, попавшим на занятое место. Обе раскладки
     /// посчитаны на загрузке, так что переключение только пересобирает
-    /// `MapData::trees` (`recompose_row_trees`).
+    /// посаженный набор (`recompose_row_trees`).
     pub placement: TreeRowPlacementKnobs,
     /// Слушать ли шаг посадки из тегов OSM (`spacing` / `count`). `true` — такой
     /// ряд стоит целиком на любом шаге ползунка плотности, `false` — теги
@@ -690,7 +693,7 @@ pub fn spawn_prepared_trees(
 }
 
 /// Пересборка деревьев после правки стиля из UI: деспавн старых сущностей и
-/// повторный спавн из тех же позиций (`MapData::trees` не трогается).
+/// повторный спавн из тех же позиций (посаженный набор не трогается).
 #[allow(clippy::too_many_arguments)]
 pub fn rebuild_trees(
     mut commands: Commands,
@@ -716,7 +719,7 @@ pub fn rebuild_trees(
         field,
         stream,
         shown,
-        |field| mesh_game_trees(&style, &map.trees, field),
+        |field| mesh_game_trees(&style, map.trees.set(), field),
     );
 }
 

@@ -9,6 +9,7 @@ use i_overlay::float::single::SingleFloatOverlay;
 use i_overlay::mesh::float::style::LineCap;
 
 use crate::map::RoadStyle;
+use crate::map::WorldMap;
 use crate::map::footprint::FENCE_BAND_WIDTH;
 use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::meshing::push_shape;
@@ -32,7 +33,7 @@ pub struct FeatureShape {
 
 /// Форма элемента пробы для подсветки: что рисовать прозрачно-жёлтым, когда
 /// в панели инспектора включена галочка highlight (`ui/inspector.rs`). Чистая
-/// функция над [`MapData`] и индексом: площади — контуром с дырками, линии —
+/// функция над картой мира ([`WorldMap`]) и индексом: площади — контуром с дырками, линии —
 /// обводкой на своей полной ширине (`shapes::stroke`), полосы-генераты —
 /// квадом на отрезок осевой между двумя офсетами, узлы и деревья — дисками,
 /// карманы у бордюра — полигоном из индекса ([`InspectIndex::kerb_pockets`],
@@ -47,10 +48,11 @@ pub struct FeatureShape {
 /// тому, ни другому.
 pub fn feature_shape(
     index: &InspectIndex,
-    map: &MapData,
+    world: &WorldMap,
     roads: &RoadStyle,
     feature: FeatureRef,
 ) -> Option<Vec<FeatureShape>> {
+    let map: &MapData = world;
     match feature {
         // площадь ведёт в поле своего вида — форма одна на все виды, свой
         // контур с дырками
@@ -105,7 +107,7 @@ pub fn feature_shape(
             Some(vec![disk(structure.at, structure.radius)])
         }
         FeatureRef::Tree(rank) => {
-            let (pos, radius) = map.trees.positions().get(rank as usize)?;
+            let (pos, radius) = world.trees.set().positions().get(rank as usize)?;
             Some(vec![disk(*pos, *radius)])
         }
         FeatureRef::KerbPocket(i) => {

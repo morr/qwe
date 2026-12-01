@@ -121,12 +121,15 @@ assembled map, before any of those steps touch it).
 
 **The meshing lanes run in waves around the navmesh lane** (`map/prepare.rs::
 build_overlapped_world`): buildings ∥ roads (both verge steps) ∥ the small lane (parking
-layout, surfaces, trees with the tree-set compose and the conifer field, rails of every zoom
-step, the car placement) ∥ the inspect index base ∥ the navmesh lane, then prune ∥ polymesh ∥
+layout, surfaces, trees — the conifer field and the crowns over the planted set — rails of
+every zoom step, the car placement) ∥ the inspect index base ∥ the navmesh lane, then
+prune ∥ polymesh ∥
 fences (the entry bucket's step) behind the gates join — one
 thread per group, since the
-`MapData` is final by then (compose runs before the lanes; it is the only writer) and each
-group fills its own lists. Styles — height mode, road style/shape, tree styles, car
+`MapData` is final by then and each group fills its own lists. The tree set is world
+state, not map data (`WorldMap { map, trees }`, osm-map skill): it is recomposed before the
+lanes, beside the map, so no lane writes into `MapData`. Styles — height
+mode, road style/shape, tree styles, car
 occupancy, the polymesh panel, the **entry zoom** (`camera::next_entry_zoom`, the same
 decision `place_camera_on_world_ready` makes at entry: the fences lane must know the
 bucket the camera will open on) — arrive as a `StyleSnapshot` taken at thread start
