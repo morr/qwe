@@ -108,7 +108,7 @@ every entry zoom (−0.39 s owner's Paris view, −0.27 s Tula). A serial constr
 only as the pin's reference (`prepare.rs::build_world_meshes`, `#[cfg(test)]` — lanes in
 plain parallel groups, no overlap).
 
-**Before everything, `run()` tries the binary snapshot** (`map/osm/snapshot.rs`, the
+**Before everything, `run()` tries the binary snapshot** (`map/osm/store.rs`, the
 osm-map skill): a serialized `MapData` read instead of the map's assembly — the parse and
 the ground pockets, `map/osm/assemble.rs` — showing as `Parsing` on the loader. A hit skips
 the JSON read and the assembly entirely — the gates and pruning above

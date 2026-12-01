@@ -128,7 +128,7 @@ use bevy::prelude::*;
 use qwe::city::City;
 use qwe::map::osm::crop::{self, Cropper, GeoRect};
 use qwe::map::osm::download::city_extract;
-use qwe::map::osm::query::cache_path;
+use qwe::map::osm::store::Store;
 use qwe_osm::model::distance_to_segment;
 use qwe_osm::overpass::{Element, GeoBounds, LatLon, OverpassResponse};
 use serde::Deserialize;
@@ -266,10 +266,7 @@ pub(crate) fn load(city: City, window: Option<ManifestSample>) -> Result<Vec<Sam
         None
     };
     let cropper = extract.as_ref().map(Cropper::new);
-    let cache_name = cache_path(city)
-        .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_default();
+    let cache_name = city.extract().file_name();
 
     manifest
         .samples
@@ -369,8 +366,12 @@ fn read_extract(city: City) -> Result<OverpassResponse, String> {
     let started = Instant::now();
     let json = city_extract(city)?;
     let read = started.elapsed();
-    let extract: OverpassResponse = serde_json::from_str(&json)
-        .map_err(|error| format!("{}: {error}", cache_path(city).display()))?;
+    let extract: OverpassResponse = serde_json::from_str(&json).map_err(|error| {
+        format!(
+            "{}: {error}",
+            Store::local().extract_path(&city.extract()).display()
+        )
+    })?;
     info!(
         "roads: extract of {} MB read in {read:.0?}, deserialized in {:.0?} ({} elements)",
         json.len() / 1_000_000,

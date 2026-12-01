@@ -164,7 +164,7 @@ a screenshot belongs to.
 - **Binary snapshot** — the serialized `MapData` (bincode) written after a successful parse
   and read **instead of the parse** on the next warm start. The form — version, file name,
   `encode`/`decode` — is the crate's (`crates/qwe_osm/src/snapshot.rs`); where the file
-  lives, when it is written and deleted is the game's (`map/osm/snapshot.rs`).
+  lives, when it is written and deleted is the game's (`map/osm/store.rs`).
   (Paris: parse 5.5 s → read ~0.5 s, journal entry 18). The name is the extract file's name
   minus `.json` plus `s{SNAPSHOT_VERSION}` and the parse knobs (`k{lane}_{navtile}_{raw}`),
   so query/geo/size invalidation is inherited; the header additionally stamps the JSON
@@ -180,9 +180,12 @@ a screenshot belongs to.
   reads it through `download::city_extract` and cuts its windows out with
   `map/osm/crop.rs`, so a query bump reaches the gallery with no step of its own
   (`references/roads-gallery.md`).
-- **One file per city** — every load first runs `prune_stale_caches()`: anything under a
-  known city slug that is not that city's current `cache_path` or `snapshot_path` is
-  deleted (`.json` and `.bin` alike). That is what retires extracts left by an old geo
+- **One file per city** — every load first runs `Store::prune`: anything under a
+  known city slug that is not that city's current `Store::extract_path` or
+  `Store::snapshot_path` is deleted (`.json` and `.bin` alike). The files themselves —
+  paths, read, write, remove, prune — live in `map/osm/store.rs` behind one `Store`
+  whose directory is a field (the game's `assets/osm`, a temp folder in a test). That is
+  what retires extracts left by an old geo
   center, `MAP_SIZE` or `QUERY_VERSION` — tens of MB each. It sweeps **all** cities, not
   just the one being loaded; the current file of each city survives, so touring the
   cities is not a download per city per lap.

@@ -469,6 +469,7 @@ mod tests {
     use crate::demon::HordeStyle;
     use crate::map::trees::{TreeShape, TreeStyle};
     use crate::rng::WorldSeed;
+    use crate::testing::TempDir;
 
     /// Мир с парой настоящих групп настроек: структура с ручным `Default` и
     /// перечисление — у них разные пути в `PartialReflect::apply`.
@@ -521,28 +522,6 @@ mod tests {
 
         assert!(world.resource_ref::<TreeStyle>().is_changed());
         assert!(!world.resource_ref::<City>().is_changed());
-    }
-
-    /// Временный каталог для тестов чекаута: уникальный, удаляется на выходе.
-    struct TempDir(PathBuf);
-
-    impl TempDir {
-        fn new(tag: &str) -> Self {
-            let dir = std::env::temp_dir().join(format!("qwe-prefs-{}-{tag}", std::process::id()));
-            let _ = std::fs::remove_dir_all(&dir);
-            std::fs::create_dir_all(&dir).expect("создать временный каталог");
-            Self(dir)
-        }
-
-        fn path(&self) -> &Path {
-            &self.0
-        }
-    }
-
-    impl Drop for TempDir {
-        fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.0);
-        }
     }
 
     #[test]

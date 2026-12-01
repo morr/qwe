@@ -40,7 +40,7 @@ use std::time::Instant;
 
 use bevy::math::{IVec2, Vec2};
 use qwe::city::City;
-use qwe::map::osm::query;
+use qwe::map::osm::store::Store;
 use qwe::navigation::{
     Navmesh, PolymeshBuild, build_polymesh_from_map, find_path_polymesh, portal_clearance_tiles,
     snap_portal_position,
@@ -85,7 +85,7 @@ fn main() {
     for city in cities {
         // город без скачанного кеша — строка, а не паника: полный список
         // обязан доезжать до последнего города
-        let cache = query::cache_path(city);
+        let cache = Store::local().extract_path(&city.extract());
         if !cache.exists() {
             println!("{city:?}: skipped, no OSM cache at {}", cache.display());
             continue;

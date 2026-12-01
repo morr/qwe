@@ -12,8 +12,7 @@ use bevy::prelude::*;
 use crate::city::City;
 use crate::map::inspect::InspectIndex;
 use crate::map::osm::assemble::assemble;
-use crate::map::osm::query::{cache_path, prune_stale_caches};
-use crate::map::osm::snapshot;
+use crate::map::osm::store::Store;
 use crate::map::prepare::{self, StyleSnapshot, WorldMeshes};
 use crate::navigation::Navmesh;
 use qwe_osm::model::MapData;
@@ -148,15 +147,20 @@ fn load_panic_message(panic: &(dyn std::any::Any + Send)) -> String {
 }
 
 fn run(job: &MapLoadJob, city: City, knobs: ParseKnobs) -> Result<MapData, String> {
-    let path = cache_path(city);
+    let store = Store::local();
+    let extract = city.extract();
     // до чтения, а не после записи: устаревшие файлы надо подмести и на
     // попадании в кеш, иначе они переживут все следующие запуски
-    prune_stale_caches(knobs);
+    let extracts: Vec<_> = City::ALL.iter().map(|city| city.extract()).collect();
+    store.prune(&extracts, knobs);
 
-    // тёплый путь: бинарный снапшот разобранной карты (`snapshot.rs`) —
+    // тёплый путь: бинарный снапшот разобранной карты (`qwe_osm::snapshot`) —
     // разбор json-кеша целиком заменяется чтением его готовой формы
     job.set(JobState::Parsing);
-    if let Some(map) = snapshot::read(city, knobs) {
+    if let Some(map) = store.read_snapshot(&extract, knobs).unwrap_or_else(|_| {
+        store.remove_snapshot(&extract, knobs);
+        None
+    }) {
         return Ok(map);
     }
 
@@ -166,29 +170,29 @@ fn run(job: &MapLoadJob, city: City, knobs: ParseKnobs) -> Result<MapData, Strin
     // как битый json — файл удаляется, ответ качается заново. Без этого
     // Retry вечно жевал бы тот же мусор: провал чтения уезжал в `Failed`
     // мимо самоизлечения, а ответ без карты вообще не ловился.
-    match read_cache(city) {
+    match store.read_extract(&extract) {
         Ok(Some(json)) => {
             let cached = assemble_logged(&json, city, knobs)
                 .and_then(|map| validate_answer(&map).map(|()| map));
             match cached {
                 Ok(map) => {
-                    snapshot::write(city, knobs, &map);
+                    store.write_snapshot(&extract, knobs, &map);
                     return Ok(map);
                 }
                 Err(error) => {
                     warn!("osm: unusable cache ({error}), re-downloading");
-                    let _ = std::fs::remove_file(&path);
+                    store.remove_extract(&extract);
                 }
             }
         }
         Ok(None) => {}
         Err(error) => {
             warn!("osm: unusable cache ({error}), re-downloading");
-            let _ = std::fs::remove_file(&path);
+            store.remove_extract(&extract);
         }
     }
 
-    download_and_cache(job, city, knobs).map(|(_, map)| map)
+    download_and_cache(job, &store, city, knobs).map(|(_, map)| map)
 }
 
 /// Выгрузка города как её видит игра — JSON ответа Overpass: из кеша, а нет
@@ -199,12 +203,18 @@ fn run(job: &MapLoadJob, city: City, knobs: ParseKnobs) -> Result<MapData, Strin
 /// подъёма `QUERY_VERSION`. Кеш она не разбирает — только читает: битый файл
 /// вернётся ошибкой десериализации у неё, а самоизлечение остаётся за игрой.
 pub fn city_extract(city: City) -> Result<String, String> {
-    if let Some(json) = read_cache(city)? {
+    if let Some(json) = Store::local().read_extract(&city.extract())? {
         return Ok(json);
     }
     // разбор здесь — только проверка, что зеркало отдало годный ответ: карта
     // выбрасывается, так что входы разбора — любые
-    download_and_cache(&MapLoadJob::default(), city, ParseKnobs::default()).map(|(json, _)| json)
+    download_and_cache(
+        &MapLoadJob::default(),
+        &Store::local(),
+        city,
+        ParseKnobs::default(),
+    )
+    .map(|(json, _)| json)
 }
 
 /// Сборка карты — разбор выгрузки и карманы земли (`osm/assemble.rs`) — с
@@ -219,17 +229,6 @@ fn assemble_logged(json: &str, city: City, knobs: ParseKnobs) -> Result<MapData,
             started.elapsed()
         );
     })
-}
-
-fn read_cache(city: City) -> Result<Option<String>, String> {
-    let path = cache_path(city);
-    if !path.exists() {
-        return Ok(None);
-    }
-    info!("osm: cache hit at {}", path.display());
-    std::fs::read_to_string(&path)
-        .map(Some)
-        .map_err(|error| format!("cache read: {error}"))
 }
 
 /// Ответ обязан быть картой: настоящая выгрузка несёт улицы. Зеркало под
@@ -249,26 +248,21 @@ fn validate_answer(map: &MapData) -> Result<(), String> {
 /// Скачать, разобрать и только после успешного разбора записать кеш.
 fn download_and_cache(
     job: &MapLoadJob,
+    store: &Store,
     city: City,
     knobs: ParseKnobs,
 ) -> Result<(String, MapData), String> {
-    let path = cache_path(city);
+    let extract = city.extract();
     let json = download(job, city)?;
     job.set(JobState::Parsing);
     let map = assemble_logged(&json, city, knobs)?;
     // валидный json без карты не кешируется и не снапшотится: пустой город
-    // пережил бы все перезапуски, самоизлечение ловит только провал разбора
+    // пережил бы все перезапуски, самоисцеление ловит только провал разбора
     validate_answer(&map)?;
 
-    if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    match std::fs::write(&path, &json) {
-        Ok(()) => info!("osm: cached {} bytes at {}", json.len(), path.display()),
-        Err(error) => warn!("osm: cache write failed: {error}"),
-    }
+    store.write_extract(&extract, &json);
     // снапшот — после записи кеша: штамп снимается с готового файла
-    snapshot::write(city, knobs, &map);
+    store.write_snapshot(&extract, knobs, &map);
     Ok((json, map))
 }
 

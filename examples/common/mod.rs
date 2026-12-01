@@ -14,7 +14,7 @@
 #![allow(dead_code)]
 
 use qwe::city::City;
-use qwe::map::osm::{assemble, query};
+use qwe::map::osm::{assemble, store::Store};
 use qwe::navigation::{Navmesh, snap_portal_position};
 use qwe_osm::{MapData, parse};
 
@@ -29,7 +29,7 @@ pub fn load_map(city: City) -> MapData {
 /// Сырой JSON выгрузки из кеша — половина [`load_map`], отдельно для примера,
 /// которому `MapData` нужна несколько раз (`MapData` не `Clone`).
 pub fn load_json(city: City) -> String {
-    let path = query::cache_path(city);
+    let path = Store::local().extract_path(&city.extract());
     std::fs::read_to_string(&path).unwrap_or_else(|error| {
         panic!(
             "no OSM cache at {}: {error}. run the app once to download it",

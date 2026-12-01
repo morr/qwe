@@ -21,10 +21,12 @@ pub mod rng;
 pub mod settings;
 pub mod silhouette;
 pub mod sim_time;
-// только для юнит-тестов стендов поведения: в боевую библиотеку и
-// интеграционные тесты двор не собирается
+// только для юнит-тестов: стенды поведения и помощники вокруг мира (временный
+// каталог) — в боевую библиотеку и интеграционные тесты не собираются
 #[cfg(test)]
 pub mod sim_yard;
+#[cfg(test)]
+pub mod testing;
 pub mod slices;
 pub mod spatial;
 pub mod telemetry;

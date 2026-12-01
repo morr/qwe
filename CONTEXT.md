@@ -236,12 +236,12 @@ assembled map's door.
   `out tags` output). No answer means `Right`.
 - **Cache** — `assets/osm/{slug}_{lat}_{lon}_{w}x{h}_v{QUERY_VERSION}.json` (gitignored);
   written only after a successful parse, and **exactly one current file per city**
-  (`prune_stale_caches()`). The junction gallery reads the same file, so a query bump
+  (`Store::prune`). The junction gallery reads the same file, so a query bump
   reaches it by itself.
 - **Binary snapshot** — the serialized `MapData` (bincode) beside the JSON cache; the form —
   version, file name, encoding — is `crates/qwe_osm/src/snapshot.rs`, the files are the game's
-  (`map/osm/snapshot.rs`); on a warm start the load thread reads it **instead of parsing**.
-  Written
+  (`map/osm/store.rs`, the one `Store` over both files); on a warm start the load thread
+  reads it **instead of parsing**. Written
   after a successful parse, named after the cache file plus `s{SNAPSHOT_VERSION}` and the
   `ParseKnobs`, one current file per city, corrupt file self-heals like the cache. The
   header also stamps the JSON file's size and mtime — a re-downloaded extract under the
