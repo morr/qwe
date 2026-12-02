@@ -1,50 +1,53 @@
-//! Карта города, какой её видит игра: разбор выгрузки и то, что осталось
-//! вне разбора — карманы земли.
+//! Карта города, какой её видит игра. Разбор выгрузки и дверь над ним — в
+//! крейте загрузки (`qwe_osm_loader::assemble`); от игры им нужно одно — чем
+//! она доводит карту после разбора: карманами земли (`ground_pockets`).
 //!
-//! Разбор (`parse`) от рисунка улиц не зависит, засев карманов
-//! (`ground_pockets`) читает его — мощение углов, как его кладёт
-//! отрисовка. Это две двери, а не одна: разбор отдаёт карту без карманов, и
-//! тот, кому нужна карта целиком, идёт сюда и не помнит о втором шаге.
-//! Фикстуры разбора (`fixture.rs`) — исключение: им нужны сами правила
-//! разбора, и карманов они не получают.
+//! Разбор от рисунка улиц не зависит, засев карманов читает его — мощение
+//! углов, как его кладёт отрисовка. Это две двери, а не одна: разбор отдаёт
+//! карту без карманов, и тот, кому нужна карта целиком, идёт сюда и не помнит
+//! о втором шаге. Фикстуры разбора (`qwe_osm_loader::fixture`) — исключение:
+//! им нужны сами правила разбора, и карманов они не получают.
 //!
 //! Обе функции — одна дверь для двух входов: текста выгрузки и уже
 //! прочитанного ответа (витрина дорог читает выгрузку один раз и режет из
 //! неё окна).
 
-use crate::map::osm::ground_pockets;
 use qwe_osm::model::MapData;
 use qwe_osm::model::ParseKnobs;
 use qwe_osm_loader::overpass::{Extract, OverpassResponse};
-use qwe_osm_loader::parse;
+
+use crate::map::osm::ground_pockets;
+
+/// Чем игра доводит карту после разбора — карманы земли, с одной цифрой в
+/// логе: сколько карманов засеяно и во сколько это обошлось. Дверь загрузки
+/// собирает карту той же доводкой: из кеша, снапшота или сети карта
+/// получается такой же, как здесь из текста выгрузки.
+pub fn finish(map: &mut MapData) {
+    let started = std::time::Instant::now();
+    let sown = ground_pockets::fill_ground_pockets(map);
+    eprintln!(
+        "osm parse: {sown} ground pockets by the roads sown with grass in {:?}",
+        started.elapsed()
+    );
+}
 
 /// Карта города из текста выгрузки Overpass. Окно разбора — окно выгрузки.
 pub fn assemble(json: &str, extract: &Extract, knobs: ParseKnobs) -> Result<MapData, String> {
-    let response = OverpassResponse::from_json(json)?;
-    Ok(assemble_response(&response, extract, knobs))
+    qwe_osm_loader::assemble::assemble(json, extract, knobs, &mut finish)
 }
 
 /// Карта города из уже прочитанного ответа: разбор, затем карманы земли.
 ///
-/// Карманы — после разбора, а не между его проходами: засев зависит от
-/// рисунка улиц и живёт вне доводочных проходов (список над
-/// `finish_parse`). Сырой OSM (`RawOsm`) их не сеет, как и прочие проходы.
-/// Окно разбора — окно выгрузки города: сборка знает выгрузку, разбор — нет.
+/// Карманы — после разбора, а не между его проходами (почему — у двери
+/// крейта, `qwe_osm_loader::assemble`). Сырой OSM (`RawOsm`) их не сеет, как
+/// и прочие проходы. Окно разбора — окно выгрузки города: сборка знает
+/// выгрузку, разбор — нет.
 pub fn assemble_response(
     response: &OverpassResponse,
     extract: &Extract,
     knobs: ParseKnobs,
 ) -> MapData {
-    let mut map = parse::parse_response(response, &extract.bounds(), knobs);
-    if !knobs.raw.skips_passes() {
-        let started = std::time::Instant::now();
-        let sown = ground_pockets::fill_ground_pockets(&mut map);
-        eprintln!(
-            "osm parse: {sown} ground pockets by the roads sown with grass in {:?}",
-            started.elapsed()
-        );
-    }
-    map
+    qwe_osm_loader::assemble::assemble_response(response, extract, knobs, &mut finish)
 }
 
 #[cfg(test)]
