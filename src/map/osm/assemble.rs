@@ -25,7 +25,7 @@ use crate::map::osm::ground_pockets;
 pub fn finish(map: &mut MapData) {
     let started = std::time::Instant::now();
     let sown = ground_pockets::fill_ground_pockets(map);
-    eprintln!(
+    bevy::log::info!(
         "osm parse: {sown} ground pockets by the roads sown with grass in {:?}",
         started.elapsed()
     );
