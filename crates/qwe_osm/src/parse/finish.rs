@@ -5,16 +5,15 @@ use bevy_platform::collections::{HashMap, HashSet};
 use glam::Vec2;
 
 use crate::entrances::generate_entrances;
-use crate::model::{MapData, TreeRowLayout, point_in_area, ring_bounds};
+use crate::model::{MapData, point_in_area, ring_bounds};
 use crate::network::rings;
 use crate::network::sections;
-use crate::planting::plant_trees;
 use crate::surroundings::Surroundings;
 
 use super::{
-    InferredSidewalks, ParseKnobs, PassReport, Pending, PlantedReport, PulledHouses, RawOsm,
-    StretchedAreas, drop_untagged_sidewalks, faiths, infer_sidewalks, lots, pavements,
-    pull_areas_to_roads, pull_houses_off_sidewalks, rails, square_skewed_houses, verges,
+    InferredSidewalks, ParseKnobs, PassReport, Pending, PulledHouses, StretchedAreas,
+    drop_untagged_sidewalks, faiths, infer_sidewalks, lots, pavements, pull_areas_to_roads,
+    pull_houses_off_sidewalks, rails, square_skewed_houses, verges,
 };
 
 /// Шаг квантования координат при привязке входа к зданию, 1/м. Вход в OSM —
@@ -23,9 +22,9 @@ use super::{
 /// сантиметровая сетка — страховка от шума f32, а не поиск ближайшего.
 const ENTRANCE_SNAP_SCALE: f32 = 100.0;
 
-/// Доводочные проходы по сырой карте — девять — **и этот порядок и есть их
+/// Доводочные проходы по сырой карте — восемь — **и этот порядок и есть их
 /// интерфейс**. До этой функции он жил заметками в трёх doc-комментариях из
-/// восьми и не был записан целиком нигде.
+/// семи и не был записан целиком нигде.
 ///
 /// Почему именно так, сверху вниз:
 ///
@@ -64,13 +63,13 @@ const ENTRANCE_SNAP_SCALE: f32 = 100.0;
 ///    сантиметровому ключу.
 /// 4. **Выпрямление косых домиков** — после разметки дверей (уже
 ///    приложенную дверь перенос контура уносит с собой по тому же ключу; точное
-///    `==` молча оставило бы её на месте) и до генерации дверей и посадки
-///    деревьев (тем нужен уже выпрямленный контур).
+///    `==` молча оставило бы её на месте) и до генерации дверей (им нужен уже
+///    выпрямленный контур).
 /// 5. **Отодвигание домов от тротуаров** — после выпрямления (косой дом
 ///    сначала становится прямым, потом отъезжает) и до всего, что читает
 ///    контур.
 /// 6. **Подтягивание кварталов и стоянок к дорогам** — где угодно в хвосте: ни
-///    `landuse`, ни `parking` не трогают ни навмеш, ни двери, ни посадку.
+///    `landuse`, ни `parking` не трогают ни навмеш, ни двери.
 ///    Стоит здесь, потому что дома к этому моменту уже на своих местах, а
 ///    контуры стоянок — **после** выпрямления домиков (шаг 4): `vertex_uses`
 ///    считает общие вершины по сырым контурам стоянок, и дотянутый край не
@@ -80,39 +79,34 @@ const ENTRANCE_SNAP_SCALE: f32 = 100.0;
 ///    ссылками на то, что читает, а не `&mut MapData` целиком.
 /// 7. **Генерация дверей** — по уже окончательным контурам: дверь ставится по
 ///    стене того дома, который останется на карте.
-/// 8. **Посадка деревьев** — тоже по окончательным контурам: дерево обходит
-///    дом там, где дом стоит после выпрямления и сдвига. Разбор складывает
-///    посаженное в три источника `MapData` (`standalone_trees`, `wood_trees`,
-///    `row_trees`); набор под ручки панелей из них собирает игра, когда карта
-///    становится миром, — парсер о панелях ничего не знает.
 ///
-/// **Карманы земли — не шаг этого списка.** Засев голой земли у дорог
+/// **Посадка деревьев — не шаг этого списка, и не шаг разбора вовсе.** Разбор
+/// оставляет на `MapData` факты тегов — ноды деревьев, ряды, полигоны леса и
+/// парков, — а сажает игра (`map/trees/planting.rs`), своей полосой потока
+/// загрузки: посаженное — не свойство карты, набор под ручки панелей
+/// пересобирается на лету, и в снапшоте его нет.
+///
+/// **Карманы земли — тоже не шаг этого списка.** Засев голой земли у дорог
 /// (`osm/ground_pockets.rs::fill_ground_pockets`) зависит от рисунка улиц — мощения углов,
 /// как его кладёт отрисовка, — и потому зовётся после разбора, снаружи —
-/// `assemble_response` игры (`osm/assemble.rs`). Следствие для порядка: посадка (шаг 8) не
-/// видит зелени, выращенной карманами, и дерево леса может встать на луг,
-/// который карман дорастит позже.
+/// `assemble_response` игры (`osm/assemble.rs`). Посадка идёт ещё позже — по
+/// собранной карте, — так что дерево леса обходит и луг, выращенный карманом.
 ///
 /// **`vertex_uses` считается дважды, и это не расточительство.** Шаги 4 и 5
 /// оба спрашивают «эта вершина общая?», и между ними контуры **двигаются**:
 /// выпрямленный дом уносит свои вершины на новые места, и счёт, снятый до
 /// него, отвечал бы про старую карту.
 ///
-/// Входы вне ответа Overpass — только `knobs` и окно карты `window` (размер в
-/// метрах): ширину полосы берёт шаг 0, навтайл — шаг 7, окно — шаг 8, посадка
-/// (за краем окна деревьев нет). Глобалей проходы не читают.
+/// Входы вне ответа Overpass — только `knobs`: ширину полосы берёт шаг 0,
+/// навтайл — шаг 7. Глобалей проходы не читают.
 ///
 /// **Сырой OSM** (`knobs.raw`, [`super::RawOsm`]) пропускает все шаги, кроме
-/// размеченных дверей (шаг 3) и посадки (шаг 8); сеть улиц склеивается без
-/// вывода сечений (`sections::apply_raw`), а тротуар без тега снимается
-/// ([`drop_untagged_sidewalks`]). На втором уровне посадка оставляет только
-/// деревья-ноды OSM.
-pub(super) fn finish_parse(
-    map: &mut MapData,
-    pending: &Pending,
-    knobs: ParseKnobs,
-    window: Vec2,
-) -> PassReport {
+/// размеченных дверей (шаг 3); сеть улиц склеивается без вывода сечений
+/// (`sections::apply_raw`), а тротуар без тега снимается
+/// ([`drop_untagged_sidewalks`]). Второй уровень (`Draw`) на разбор не влияет
+/// вовсе: он выключает сгенерированные деревья — лес и аллеи, — а это решение
+/// посадки, которая читает `knobs.raw` уже в игре.
+pub(super) fn finish_parse(map: &mut MapData, pending: &Pending, knobs: ParseKnobs) -> PassReport {
     map.knobs = knobs;
     let entrances = &pending.entrances;
     // сырой OSM (`RawOsm`): доводочные проходы пропускаются все, кроме
@@ -201,27 +195,6 @@ pub(super) fn finish_parse(
     };
     let generating = started.elapsed();
 
-    let started = std::time::Instant::now();
-    let (standalone, mut woods, mut rows, asked) = plant_trees(map, window);
-    // второй уровень: сгенерированных деревьев нет — лес и аллеи не
-    // сажаются, остаются деревья-ноды OSM
-    if knobs.raw == RawOsm::Draw {
-        woods.clear();
-        rows = Default::default();
-    }
-    let planting = started.elapsed();
-    let planted = PlantedReport {
-        woods: woods.len(),
-        standalone: standalone.len(),
-        tree_nodes: map.tree_nodes.len(),
-        rows: TreeRowLayout::ALL.map(|layout| rows.get(layout).len()),
-        tree_rows: map.tree_rows.len(),
-        asked,
-    };
-    map.standalone_trees = standalone;
-    map.wood_trees = woods;
-    map.row_trees = rows;
-
     PassReport {
         raw: knobs.raw,
         straightened,
@@ -244,8 +217,6 @@ pub(super) fn finish_parse(
         paving,
         generated,
         generating,
-        planted,
-        planting,
     }
 }
 

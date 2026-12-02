@@ -165,7 +165,7 @@ ureq = "3"
 wgpu = { version = "30", default-features = false }
 
 # Тесты игры читают тестовые конструкторы крейта разбора (`PairRun::for_test`,
-# `TreeSet::of`, `Tapers::set`) и тестовые чтения сборщика мешей
+# `Tapers::set`) и тестовые чтения сборщика мешей
 # (`MeshBuilder::positions_for_test`, `unpack_material`); они стоят за фичей,
 # чтобы в обычной сборке их не было — см. `[features]` в
 # `crates/qwe_osm/Cargo.toml`

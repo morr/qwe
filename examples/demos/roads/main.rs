@@ -126,8 +126,9 @@ use qwe::map::surface::{
     retune_surface_materials, retunes_on, spawn_layers,
 };
 use qwe::map::trees::{
-    ConiferField, ConiferNoiseStyle, CrownMaterial, CrownParams, TreeMaterials, TreeRowStyle,
-    TreeStyle, TreeZoomBucket, init_crown_material, mesh_trees, resample_field, spawn_tree_meshes,
+    ConiferField, ConiferNoiseStyle, CrownMaterial, CrownParams, TreeCompose, TreeMaterials,
+    TreeRowStyle, TreeStyle, TreeZoomBucket, init_crown_material, mesh_trees, resample_field,
+    spawn_tree_meshes,
 };
 use qwe::map::{
     BuildingHeightMode, DrawnPieces, FenceZoomBucket, GROUND_COLOR, PaintMaterial, ParkingLayout,
@@ -795,8 +796,14 @@ fn build_next(
         raw: (*raw).into(),
         ..ParseKnobs::default()
     };
-    // карта мира — как в игре: с посаженными деревьями и собранным набором
-    let map = WorldMap::new(assemble_response(&sample.osm, &city.extract(), knobs));
+    // карта мира — как в игре: с посаженными деревьями и собранным набором.
+    // Витрина собирает карту синхронно, вне потока загрузки, — потому и сажает
+    // здесь же, под стилями по умолчанию
+    let map = WorldMap::planted(
+        assemble_response(&sample.osm, &city.extract(), knobs),
+        city.extract().bounds().size(),
+        TreeCompose::default(),
+    );
     let parsed = started.elapsed();
 
     // Всякий слой режется окном примера (в игровых координатах — до сдвига):
@@ -1096,11 +1103,11 @@ fn sync_current_map(
         raw: (*raw).into(),
         ..ParseKnobs::default()
     };
-    commands.insert_resource(WorldMap::new(assemble_response(
-        &sample.osm,
-        &city.extract(),
-        knobs,
-    )));
+    commands.insert_resource(WorldMap::planted(
+        assemble_response(&sample.osm, &city.extract(), knobs),
+        city.extract().bounds().size(),
+        TreeCompose::default(),
+    ));
 }
 
 /// Сдвиг только что заспавненных слоёв примера на его место в колонке. Ловит

@@ -205,7 +205,7 @@ a screenshot belongs to.
 
 ## MapData — the parsed model
 
-`crates/qwe_osm/src/model.rs` — plain data; the world holds it through the thin `WorldMap` resource (`map/world_map.rs`), which stays resident after spawn and carries the planted tree set beside the data (`map/trees/planted.rs` — the parse leaves only the planted sources on `MapData`). The **field catalog** —
+`crates/qwe_osm/src/model.rs` — plain data; the world holds it through the thin `WorldMap` resource (`map/world_map.rs`), which stays resident after spawn and carries the planted tree set beside the data (`map/trees/planted.rs` — planted trees are not on `MapData` at all: the parse leaves the tag facts, and the game plants, in its own load lane). The **field catalog** —
 per type, every field's parse provenance, consumers and invariants, starting with why
 the ten `Vec<PolyArea>` layers are not `AreaKind` written twice — is
 `references/model.md`. **RoadLine** —
@@ -372,8 +372,8 @@ going through the curb pin tests
   seed (`crown.rs::variant_rng`), not by a point; planting is deterministic, so the
   assignment survives the same rebuilds (the CONTEXT.md Map-seed bullet carries this).
   A copy of either primitive is the defect this module exists against.
-  The **parse** stage is deliberately not on it — doors (`crates/qwe_osm/src/entrances/`) and tree planting
-  (`crates/qwe_osm/src/planting.rs`) run on `lcg_seeded_by`, a different point-seeded LCG that lives in the
+  The load-time stages are deliberately not on it — doors (`crates/qwe_osm/src/entrances/`) and tree planting
+  (`src/map/trees/planting.rs`) run on `lcg_seeded_by`, a different point-seeded LCG that lives in the
   same module because it is seeded the same way (a stream per element, by the object's own
   point), and rewiring them would move every door and every tree in every city.
 - **Measuring the layer build** — `cargo run --example map_meshing -- [city slug]`

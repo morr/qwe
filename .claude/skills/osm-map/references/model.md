@@ -370,24 +370,25 @@ density slider. Like the rail branch, the `tree_row` branch in `parse_way` runs 
 ## TreeNode
 
 `natural=tree` node: a single surveyed tree, position plus `radius: Option<f32>` (half
-`diameter_crown`, same parse as on rows). Raw input for `planting::plant_standalone`;
-see `references/trees.md`.
-
-## standalone_trees / wood_trees / row_trees
-
-`(pos, radius, appears_at)`, each sorted by threshold (the standalone ones all at 0):
-the single surveyed trees, the forest, and the avenues under each placement policy
-(`RowTrees`). Raw material for the game's tree set, not what the renderer reads.
+`diameter_crown`, same parse as on rows). Raw input for the game's planting
+(`src/map/trees/planting.rs::plant_standalone`); see `references/trees.md`. Planted trees
+are not a field of `MapData` at all — not since snapshot 7: the parse leaves the tag
+facts (`tree_rows`, `tree_nodes`, the area vectors), the game places the trees.
 
 ## The tree set (`TreeSet` inside `PlantedTrees`) — on `WorldMap`, not on `MapData`
 
 What the renderer reads lives beside the map: `PlantedTrees` (`src/map/trees/planted.rs`)
-takes the three sources when `WorldMap::new` builds the world's map and keeps the set
-composed under a `TreeCompose` (the avenue layout plus which sources are on). It is
-world state, not city data — recomposed on the fly by `trees::recompose_row_trees`, built
-by the load thread under its style snapshot, absent from the snapshot file — and the
-reason it is not a field is the load thread: every lane reads `&MapData` at once, so
-nothing may write the set into the map there. `PlantedTrees::recompose` answers whether
+is filled from what the game's planting yields (`plant_trees`, `src/map/trees/planting.rs`)
+and keeps the set composed under a `TreeCompose` (the avenue layout plus which sources
+are on). `WorldMap::new` builds a world **without trees**; the load thread plants —
+`prepare::build_overlapped_world` runs the planting as its own lane of the first wave,
+beside buildings and roads, and writes the set into the world before the two lanes that
+read it start — and `WorldMap::planted` is the door for whoever assembles a map outside
+the load thread (the roads gallery). It is
+world state, not city data — recomposed on the fly by `trees::recompose_row_trees`, paid
+on every load (it is not in the snapshot file) — and the reason it is not a field is the
+load thread: every lane reads `&MapData` at once, so nothing may write the set into the
+map there. `PlantedTrees::recompose` answers whether
 it rebuilt, and the "already composed" mark rides with the set (never a system `Local`):
 a city switch replaces the whole resource, and a `Local` would survive it and skip the
 rebuild.

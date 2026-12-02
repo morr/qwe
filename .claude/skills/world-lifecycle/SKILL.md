@@ -120,15 +120,19 @@ run on the decoded map exactly as on an assembled one (the snapshot is written f
 assembled map, before any of those steps touch it).
 
 **The meshing lanes run in waves around the navmesh lane** (`map/prepare.rs::
-build_overlapped_world`): buildings ∥ roads (both verge steps) ∥ the small lane (parking
-layout, surfaces, trees — the conifer field and the crowns over the planted set — rails of
-every zoom step, the car placement) ∥ the inspect index base ∥ the navmesh lane, then
-prune ∥ polymesh ∥
+build_overlapped_world`): buildings ∥ roads (both verge steps) ∥ the planting lane ∥ the
+navmesh lane start together; then prune ∥ polymesh ∥
 fences (the entry bucket's step) behind the gates join — one
 thread per group, since the
-`MapData` is final by then and each group fills its own lists. The tree set is world
-state, not map data (`WorldMap { map, trees }`, osm-map skill): it is recomposed before the
-lanes, beside the map, so no lane writes into `MapData`. Styles — height
+`MapData` is final by then and each group fills its own lists. **The planting lane**
+(`trees::plant_trees`, about 0.2 s on Tula) is the game's — the parse leaves the tag
+facts — and its result is world state, not map data (`WorldMap { map, trees }`, osm-map
+skill): the set is composed from it and written into `world.trees`, the one write into
+the world before entry, and only then start its two readers — the small lane (parking
+layout, surfaces, trees — the conifer field and the crowns over the planted set — rails
+of every zoom step, the car placement) ∥ the inspect index base; no lane writes into
+`MapData`. The planting is joined **after the second wave is spawned**, so the wave
+follows the navmesh whichever of the two lanes finishes first. Styles — height
 mode, road style/shape, tree styles, car
 occupancy, the polymesh panel, the **entry zoom** (`camera::next_entry_zoom`, the same
 decision `place_camera_on_world_ready` makes at entry: the fences lane must know the

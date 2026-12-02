@@ -1,7 +1,8 @@
 use super::*;
-use crate::fixture::{building, rect, street, wood};
-use crate::model::PolyArea;
-use crate::model::{RoadLine, TreeNode, TreeRow, point_at_arc_length};
+use qwe_osm::fixture::{CENTER, Overpass, building, rect, square, street, window, wood};
+use qwe_osm::model::PolyArea;
+use qwe_osm::model::{RoadLine, TreeNode, TreeRow, point_at_arc_length};
+use qwe_osm::parse::ParseKnobs;
 
 /// Прямой ряд длиной `length` вдоль оси X, на высоте 1000 — подальше от
 /// края карты и от чего бы то ни было ещё.
@@ -438,4 +439,260 @@ fn woods_keep_clear_of_preoccupied_spots() {
             .all(|&(pos, ..)| pos.distance(spot) >= TREE_MIN_SPACING),
         "лесное дерево встало поверх занятого места"
     );
+}
+
+// ---- Сцены из выгрузки, конец в конец -----------------------------------
+//
+// Разбор оставляет на карте факты тегов — лес, луг, пруд, дом, дорожку, ряд
+// и ноду, — а расставляет по ним деревья посадка. Сцены собираются тестовой
+// выгрузкой (`qwe_osm::fixture`) и идут через разбор, как у игры; правила
+// проверяются как вычитание из леса во всю сцену.
+
+/// Половина стороны лесной сцены — посадке нужно место.
+const WOOD_HALF: f32 = 110.0;
+/// Половина стороны обычной сцены: ряд деревьев поперёк неё.
+const HALF: f32 = 55.0;
+
+/// Углы квадратной сцены вокруг центра окна: юго-западный, юго-восточный,
+/// северо-восточный, северо-западный.
+fn corners(half: f32) -> (Vec2, Vec2, Vec2, Vec2) {
+    let (min, max) = (CENTER - Vec2::splat(half), CENTER + Vec2::splat(half));
+    (min, Vec2::new(max.x, min.y), max, Vec2::new(min.x, max.y))
+}
+
+/// Лес во всю сцену — фон этих тестов: деревья растут только в лесных
+/// полигонах, поэтому каждое правило проверяется как вычитание из него.
+fn wood_scene() -> Overpass {
+    Overpass::new(window()).area(&[("natural", "wood")], square(CENTER, WOOD_HALF))
+}
+
+/// Ряд без шага в тегах поперёк обычной сцены.
+fn row_scene() -> Overpass {
+    let (sw, se, ..) = corners(HALF);
+    Overpass::new(window()).way(&[("natural", "tree_row")], vec![sw, se])
+}
+
+/// Посадка над разобранной сценой — тем же входом, что у потока загрузки:
+/// окно выгрузки, каким его задала сцена.
+fn plant_scene(map: &MapData) -> Planted {
+    plant_trees(map, window().size())
+}
+
+/// Лес детерминирован и стоит внутри своего полигона: два прогона над одной
+/// картой дают одни деревья, радиус — в лесной вилке, соседи — не ближе
+/// минимального зазора.
+#[test]
+fn woods_are_deterministic_and_inside_the_wood() {
+    let map = wood_scene().parse();
+    let first = plant_scene(&map);
+    let second = plant_scene(&map);
+
+    assert!(!first.woods.is_empty());
+    assert_eq!(first.woods, second.woods);
+    for &(pos, radius, ..) in &first.woods {
+        assert!(point_in_area(pos, &map.woods[0]), "{pos:?}");
+        assert!((TREE_MIN_RADIUS..=TREE_MAX_RADIUS).contains(&radius));
+    }
+    for (index, &(pos, ..)) in first.woods.iter().enumerate() {
+        for &(other, ..) in &first.woods[index + 1..] {
+            assert!(
+                pos.distance(other) >= TREE_MIN_SPACING,
+                "trees too close: {pos:?} vs {other:?}"
+            );
+        }
+    }
+}
+
+/// Пруд внутри массива: дерево не встаёт в воду и не стоит у самой воды —
+/// кроне полагается отойти от берега.
+#[test]
+fn woods_avoid_a_pond_inside_the_wood() {
+    let (.., ne, _) = corners(WOOD_HALF);
+    // пруд занимает северо-восточную четверть массива
+    let map = wood_scene()
+        .area(&[("natural", "water")], rect(CENTER, ne))
+        .parse();
+
+    assert_eq!(map.water.len(), 1);
+    let planted = plant_scene(&map);
+    assert!(!planted.woods.is_empty());
+    let pond = &map.water[0];
+    for &(pos, ..) in &planted.woods {
+        assert!(!point_in_area(pos, pond), "tree in the pond at {pos:?}");
+        assert!(
+            !near_area_edge(pos, pond, TREE_SHORE_CLEARANCE),
+            "tree on the shoreline at {pos:?}"
+        );
+    }
+}
+
+/// Луг и песок внутри массива — не лес: дерево их обходит.
+#[test]
+fn woods_avoid_grass_and_sand_inside_the_wood() {
+    let (sw, _, ne, nw) = corners(WOOD_HALF);
+    // луг — восточная половина массива, песок — северо-западная четверть
+    let map = wood_scene()
+        .area(
+            &[("landuse", "meadow")],
+            rect(Vec2::new(CENTER.x, sw.y), ne),
+        )
+        .area(
+            &[("natural", "beach")],
+            rect(Vec2::new(nw.x, CENTER.y), Vec2::new(CENTER.x, ne.y)),
+        )
+        .parse();
+
+    assert_eq!(
+        (map.woods.len(), map.grass.len(), map.sand.len()),
+        (1, 1, 1)
+    );
+    let planted = plant_scene(&map);
+    assert!(!planted.woods.is_empty());
+    for &(pos, ..) in &planted.woods {
+        assert!(
+            !point_in_area(pos, &map.grass[0]),
+            "tree on grass at {pos:?}"
+        );
+        assert!(!point_in_area(pos, &map.sand[0]), "tree on sand at {pos:?}");
+    }
+}
+
+/// Дом посреди массива: крона не должна наползать на стену — раньше
+/// проверка была только «центр внутри полигона», и дерево вырастало
+/// впритык к фасаду (Тула, павильон в парке). Дорожка через массив — то же
+/// для кромки.
+#[test]
+fn woods_keep_the_crown_off_walls_and_kerbs() {
+    let (sw, _, ne, _) = corners(WOOD_HALF);
+    // дом — центральная четверть массива, дорожка режет массив по диагонали
+    let map = wood_scene()
+        .area(&[("building", "yes")], square(CENTER, WOOD_HALF / 4.0))
+        .way(&[("highway", "footway")], vec![sw, ne])
+        .parse();
+
+    assert_eq!((map.buildings.len(), map.roads.len()), (1, 1));
+    let planted = plant_scene(&map);
+    assert!(!planted.woods.is_empty());
+    let house = &map.buildings[0];
+    let path = &map.roads[0];
+    for &(pos, radius, ..) in &planted.woods {
+        assert!(
+            !point_in_area(pos, house),
+            "tree inside the house at {pos:?}"
+        );
+        assert!(
+            !near_area_edge(pos, house, radius * TREE_CROWN_REACH + TREE_WALL_CLEARANCE),
+            "crown on the wall at {pos:?}"
+        );
+        let kerb = path
+            .points
+            .windows(2)
+            .map(|segment| distance_to_segment(pos, segment[0], segment[1]))
+            .fold(f32::INFINITY, f32::min)
+            - path.width / 2.0;
+        assert!(kerb > radius, "tree on the kerb at {pos:?}, gap {kerb}");
+    }
+}
+
+/// Открытая часть парка — поле: деревья растут только в лесных полигонах,
+/// парк без `natural=wood` остаётся пустым.
+#[test]
+fn a_park_without_wood_grows_no_trees() {
+    let map = Overpass::new(window())
+        .area(&[("leisure", "park")], square(CENTER, WOOD_HALF))
+        .parse();
+
+    assert_eq!(map.parks.len(), 1);
+    assert!(map.woods.is_empty());
+    assert!(plant_scene(&map).woods.is_empty());
+}
+
+/// Ряд без шага в тегах живёт по ползунку: деревья стоят на самой оси ряда,
+/// а порог появления ненулевой — ползунок их прореживает.
+#[test]
+fn a_row_without_tagged_spacing_follows_the_slider() {
+    let map = row_scene().parse();
+    let planted = plant_scene(&map);
+    let rows = planted.rows.get(TreeRowLayout::default());
+
+    assert!(!rows.is_empty());
+    assert!(rows.iter().all(|&(.., at)| at > 0.0));
+    // деревья лежат на самом ряду, а не где придётся
+    let row = &map.tree_rows[0];
+    for &(pos, ..) in rows {
+        assert!(distance_to_segment(pos, row.points[0], row.points[1]) < 1.0);
+    }
+}
+
+/// `count` в тегах задаёт шаг: пять деревьев на отрезке, и ползунок такой
+/// ряд не прореживает — порог нулевой у всех.
+#[test]
+fn a_row_with_tagged_count_ignores_the_slider() {
+    let (sw, se, ..) = corners(HALF);
+    let map = Overpass::new(window())
+        .way(&[("natural", "tree_row"), ("count", "5")], vec![sw, se])
+        .parse();
+
+    let planted = plant_scene(&map);
+    let rows = planted.rows.get(TreeRowLayout::default());
+    assert_eq!(rows.len(), 5);
+    assert!(rows.iter().all(|&(.., at)| at == 0.0));
+}
+
+/// Нода дерева — дерево из данных: стоит на своём месте, с радиусом из
+/// `diameter_crown`, и видно на любой плотности.
+#[test]
+fn a_tree_node_becomes_a_standalone_tree() {
+    let map = Overpass::new(window())
+        .node(&[("natural", "tree"), ("diameter_crown", "10")], CENTER)
+        .parse();
+
+    let planted = plant_scene(&map);
+    let &[(pos, radius, at)] = planted.standalone.as_slice() else {
+        panic!("ровно одно дерево: {:?}", planted.standalone)
+    };
+    assert!(pos.distance(CENTER) < 1.0, "{pos:?}");
+    assert_eq!((radius, at), (5.0, 0.0));
+}
+
+/// Второй уровень сырого OSM (`RawOsm::Draw`) снимает сгенерированные
+/// деревья — лес и аллеи под всякой раскладкой, — а деревья-ноды OSM, как
+/// данные, остаются; первый уровень сажает, как без флага. Раньше это решал
+/// разбор; правило ехало вместе с посадкой.
+#[test]
+fn raw_draw_keeps_only_the_tree_nodes() {
+    let scene = || {
+        wood_scene()
+            .way(
+                &[("natural", "tree_row")],
+                vec![Vec2::new(500.0, 500.0), Vec2::new(3_500.0, 500.0)],
+            )
+            // нода вне леса: внутри её ссаживает лес
+            .node(&[("natural", "tree")], Vec2::new(3_500.0, 3_500.0))
+    };
+    let plant_under = |raw| {
+        let map = scene().parse_with(ParseKnobs {
+            raw,
+            ..ParseKnobs::DEFAULT
+        });
+        plant_trees(&map, window().size())
+    };
+
+    let generated = plant_under(RawOsm::Parse);
+    assert!(!generated.woods.is_empty(), "первый уровень сажает лес");
+    assert!(
+        !generated.rows.get(TreeRowLayout::default()).is_empty(),
+        "первый уровень сажает аллеи"
+    );
+    assert_eq!(generated.standalone.len(), 1);
+
+    let drawn = plant_under(RawOsm::Draw);
+    assert!(drawn.woods.is_empty());
+    assert!(
+        TreeRowLayout::ALL
+            .iter()
+            .all(|&layout| drawn.rows.get(layout).is_empty()),
+        "аллеи под вторым уровнем не сажаются ни под одну раскладку"
+    );
+    assert_eq!(drawn.standalone.len(), 1, "дерево-нода — данные");
 }

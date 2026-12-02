@@ -2,21 +2,113 @@
 //! то, что читают кроны, тени, поле хвои и инспектор.
 //!
 //! Живёт рядом с картой ([`WorldMap`](crate::map::WorldMap)), а не в
-//! [`MapData`]: набор пересобирается на лету по ручкам панелей (раскладка
+//! `MapData`: набор пересобирается на лету по ручкам панелей (раскладка
 //! аллей, тумблеры источников), и в потоке загрузки его нельзя писать в карту
 //! — все дорожки читают `MapData` одновременно. В снапшоте набору тоже не
 //! место: он весь выводится из источников, и загрузка собирает его сама.
 //!
 //! Набор всегда собран и всегда отвечает своему [`PlantedTrees::composed_for`]
 //! — состояния «ещё не собрано» нет. Источники расставляет посадка
-//! (`qwe_osm::planting`) и складывает в [`MapData`]; [`WorldMap::new`] забирает
-//! их оттуда и собирает набор по составу по умолчанию.
+//! ([`super::planting`]) — своя полоса потока загрузки, её платит каждая
+//! загрузка; набор собирается из них под состав по снимку ручек.
 
 use bevy::math::Vec2;
 
-use qwe_osm::RowTrees;
-use qwe_osm::TreeRowLayout;
-use qwe_osm::model::{MapData, PlantedTree};
+use super::planting::Planted;
+
+/// Посаженное дерево: центр, радиус кроны и плотность, на которой оно
+/// появляется — дерево видно, пока ползунок плотности не ниже его порога.
+pub type PlantedTree = (Vec2, f32, f32);
+
+/// Что делать с деревом аллеи, попавшим на занятое место.
+///
+/// Значение модели ручки `TreeRowPlacementKnobs` панели Tree rows (`trees.rs`
+/// соединяет их `From`). Игра переключает его на лету, поэтому обе раскладки
+/// считаются на загрузке разом (см. `planting::plant_rows`): это состояние
+/// мира, а не только аргумент посадки.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum TreeRowPlacement {
+    /// Позиция из OSM как есть: выбрасываются только деревья в домах и в воде.
+    ///
+    /// Именно так, потому что ширина дороги у нас **синтезирована**
+    /// по классу highway (8–16 м) и о настоящих кромках ничего не знает.
+    /// Аллея вдоль бульвара сплошь и рядом лежит внутри этой ширины, и полная
+    /// проверка `blocked` стёрла бы ровно те ряды, ради которых всё и делалось.
+    #[default]
+    Keep,
+    /// Занятое место — сдвиг вперёд по ряду до свободного; не нашлось на длине
+    /// одного шага — дерева нет. Дороги и газоны при этом уважаются полностью.
+    Slide,
+}
+
+/// Что решает, **где именно** встанут деревья аллеи: политика размещения и то,
+/// слушаем ли мы шаг из тегов OSM. Обе оси меняют позиции, а не вид, поэтому
+/// каждое сочетание раскладывается на загрузке и переключение в UI остаётся
+/// пересборкой массива, а не пересадкой (см. [`RowTrees`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TreeRowLayout {
+    pub placement: TreeRowPlacement,
+    /// `true` — шаг берётся из `spacing` / `count`, и ползунок плотности такой
+    /// ряд не прореживает. `false` — теги игнорируются, ряд живёт по ползунку
+    /// наравне с лесом.
+    pub osm_spacing: bool,
+}
+
+impl Default for TreeRowLayout {
+    fn default() -> Self {
+        // по умолчанию данные важнее ползунка: если картограф проставил шаг,
+        // он знает про эту аллею больше, чем наша формула
+        Self {
+            placement: TreeRowPlacement::default(),
+            osm_spacing: true,
+        }
+    }
+}
+
+impl TreeRowLayout {
+    pub const ALL: [Self; 4] = [
+        Self {
+            placement: TreeRowPlacement::Keep,
+            osm_spacing: true,
+        },
+        Self {
+            placement: TreeRowPlacement::Keep,
+            osm_spacing: false,
+        },
+        Self {
+            placement: TreeRowPlacement::Slide,
+            osm_spacing: true,
+        },
+        Self {
+            placement: TreeRowPlacement::Slide,
+            osm_spacing: false,
+        },
+    ];
+}
+
+/// Аллеи, разложенные под каждое сочетание [`TreeRowLayout`]. Четыре варианта
+/// вместо одного стоят копейки — рядов на карте сотни против десятков тысяч
+/// лесных деревьев, — а взамен переключение любой из двух ручек не трогает
+/// индексы близости, которые строятся по всем домам и дорогам карты.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct RowTrees([Vec<PlantedTree>; 4]);
+
+impl RowTrees {
+    fn slot(layout: TreeRowLayout) -> usize {
+        TreeRowLayout::ALL
+            .iter()
+            .position(|&known| known == layout)
+            .expect("TreeRowLayout::ALL перечисляет все сочетания")
+    }
+
+    pub fn get(&self, layout: TreeRowLayout) -> &[PlantedTree] {
+        &self.0[Self::slot(layout)]
+    }
+
+    pub fn set(&mut self, layout: TreeRowLayout, trees: Vec<PlantedTree>) {
+        self.0[Self::slot(layout)] = trees;
+    }
+}
 
 /// Деревья карты — позиции и пороги появления **одним значением**.
 ///
@@ -33,7 +125,7 @@ use qwe_osm::model::{MapData, PlantedTree};
 /// не переставлять уже стоящие. Порог считается по номеру дерева внутри своего
 /// массива (`(номер + 1) · TREE_AREA_PER_TREE / площадь`), поэтому каждый лес
 /// отдаёт ровно свою долю, даже если засаживался до упора и не добрал
-/// запрошенного (см. `planting.rs` в `qwe_osm`).
+/// запрошенного (см. `planting.rs`).
 #[derive(Clone, Default, Debug, PartialEq)]
 pub struct TreeSet {
     /// Центр и радиус кроны.
@@ -161,33 +253,38 @@ pub struct PlantedTrees {
 }
 
 impl PlantedTrees {
-    /// Источники посадки с набором, собранным по составу по умолчанию.
-    fn from_sources(standalone: Vec<PlantedTree>, woods: Vec<PlantedTree>, rows: RowTrees) -> Self {
+    /// Набор из того, что посадила посадка ([`super::planting::plant_trees`]),
+    /// под состав `compose` — в потоке загрузки это состав по снимку ручек.
+    pub(crate) fn planted(planted: Planted, compose: TreeCompose) -> Self {
+        let Planted {
+            standalone,
+            woods,
+            rows,
+            ..
+        } = planted;
         let mut trees = Self {
             standalone,
             woods,
             rows,
             ..Self::default()
         };
-        trees.compose(TreeCompose::default());
+        trees.compose(compose);
         trees
-    }
-
-    /// Забрать посаженные источники из карты и собрать набор по составу по
-    /// умолчанию — так же собирал разбор, пока набор лежал в модели.
-    pub(crate) fn take_from(map: &mut MapData) -> Self {
-        Self::from_sources(
-            std::mem::take(&mut map.standalone_trees),
-            std::mem::take(&mut map.wood_trees),
-            std::mem::take(&mut map.row_trees),
-        )
     }
 
     /// Деревья, собранные в набор как лес, — **тестам**: им нужен готовый
     /// набор, а не посадка.
     #[cfg(test)]
     pub(crate) fn of(trees: impl IntoIterator<Item = PlantedTree>) -> Self {
-        Self::from_sources(Vec::new(), trees.into_iter().collect(), RowTrees::default())
+        Self::planted(
+            Planted {
+                standalone: Vec::new(),
+                woods: trees.into_iter().collect(),
+                rows: RowTrees::default(),
+                asked: 0,
+            },
+            TreeCompose::default(),
+        )
     }
 
     /// Собранный набор — то, что читают рендер, тени, поле хвои и инспектор.
@@ -271,6 +368,23 @@ impl PlantedTrees {
 mod tests {
     use super::*;
 
+    /// Источники с набором, собранным по составу по умолчанию.
+    fn sources(
+        standalone: Vec<PlantedTree>,
+        woods: Vec<PlantedTree>,
+        rows: RowTrees,
+    ) -> PlantedTrees {
+        PlantedTrees::planted(
+            Planted {
+                standalone,
+                woods,
+                rows,
+                asked: 0,
+            },
+            TreeCompose::default(),
+        )
+    }
+
     /// Лес из `count` деревьев вдоль x, порог растёт на 0.25 от дерева к дереву.
     fn wood(count: usize) -> Vec<PlantedTree> {
         (0..count)
@@ -307,7 +421,7 @@ mod tests {
     /// отсортированным по порогу — на этом стоит префикс плотности.
     #[test]
     fn standalone_trees_lead_the_planted_array() {
-        let trees = PlantedTrees::from_sources(standalone(1), wood(3), RowTrees::default());
+        let trees = sources(standalone(1), wood(3), RowTrees::default());
         let set = trees.set();
         assert_eq!(set.len(), 4);
         assert_eq!(set.positions()[0].0, Vec2::new(0.0, 100.0));
@@ -322,7 +436,7 @@ mod tests {
     /// Тумблер источника выключает своё слагаемое и не трогает чужие.
     #[test]
     fn compose_toggles_exclude_sources() {
-        let mut trees = PlantedTrees::from_sources(standalone(1), wood(4), rows(0.3, 2));
+        let mut trees = sources(standalone(1), wood(4), rows(0.3, 2));
 
         trees.compose(TreeCompose {
             standalone: false,
@@ -356,7 +470,7 @@ mod tests {
     #[test]
     fn the_wood_leads_the_rows_on_equal_thresholds() {
         // лес: 0.5, 0.75, 1.0; аллея: 0.75, 1.0 — на равных (0.75 и 1.0) лес впереди
-        let trees = PlantedTrees::from_sources(Vec::new(), wood(3), rows(0.75, 2));
+        let trees = sources(Vec::new(), wood(3), rows(0.75, 2));
         let set = trees.set();
         // лес стоит на x = 0, 10, 20; аллея — на x = 200
         let along_x = |i: usize| set.positions()[i].0.x;
@@ -371,7 +485,7 @@ mod tests {
     /// пересобирается, и признак состава едет вслед за ним.
     #[test]
     fn recompose_skips_the_composition_it_was_built_for() {
-        let mut trees = PlantedTrees::from_sources(Vec::new(), wood(4), rows(0.3, 2));
+        let mut trees = sources(Vec::new(), wood(4), rows(0.3, 2));
         let before = trees.set().clone();
 
         assert!(!trees.recompose(TreeCompose::default()));

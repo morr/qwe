@@ -1,12 +1,27 @@
 # Trees — planting and rendering
 
-Detail behind `crates/qwe_osm/src/planting.rs` and `map/trees/`. The crown drawing algorithm has
+Detail behind `src/map/trees/planting.rs` and `map/trees/`. The crown drawing algorithm has
 its own write-up in `tree-algo.md` next to this file; this one covers where trees
 stand, how density works, and which resources restyle them.
 
 ## Planting
 
-- **Trees** (`crates/qwe_osm/src/planting.rs::plant_woods`) — planted **only inside Wood polygons**,
+- **The planting is the game's, not the parse's.** Planted trees are world state, not a
+  property of the map (decision 33), so `qwe_osm` leaves only the tag facts — tree rows,
+  tree nodes, the area vectors — and `plant_trees` runs in the game, as **its own lane of
+  the load thread** (`prepare::build_overlapped_world`, first wave, beside buildings and
+  roads; about 0.2 s on Tula and 0.43 s on Paris). Only two lanes wait for it — the small
+  lane (crowns and the conifer field over the planted set) and the inspector index; the
+  navmesh, the buildings and the roads start with it. The set is composed from its result
+  under the style snapshot's `TreeCompose` before those two readers start, and nothing is
+  cached: every load pays the planting again (decision 35 — no second cache; it is absent
+  from the snapshot file since form 7). It runs on the **assembled** map, after the ground
+  pockets, so a forest tree avoids the meadow a pocket grows. `RawOsm::Draw` is its rule
+  now: the generated trees (forest and avenues, under every layout) are not planted at
+  all, the surveyed nodes stay. Outside the load thread the door is `WorldMap::planted`
+  (the roads gallery assembles its maps synchronously); `WorldMap::new` is a world without
+  trees. The health line is the lane's own: `trees planted: N of M asked, …`.
+- **Trees** (`planting.rs::plant_woods`) — planted **only inside Wood polygons**,
   never across a whole park (avenues are separate, see **Tree rows** below):
   deterministic LCG seeded per wood polygon, rejection sampling
   inside the polygon, never on buildings or within `TREE_KERB_CLEARANCE` (0.5 m) of a road
@@ -84,16 +99,17 @@ stand, how density works, and which resources restyle them.
     gives up on it. Both respect the forest's `Occupied` grid, so a row crossing a wood
     never stacks on a forest tree.
   - **Every layout is planted at load.** `TreeRowLayout` = placement × `osm_spacing`, and
-    both axes move *positions*, so all four combinations are planted up front into
-    `MapData::row_trees` (`RowTrees`); flipping either toggle only recomposes the set
-    (`PlantedTrees::recompose`, `map/trees/planted.rs` — `references/model.md`) plus a
+    both axes move *positions*, so all four combinations are planted up front into the
+    world's `PlantedTrees` (`RowTrees`, `map/trees/planted.rs` — `references/model.md`);
+    flipping either toggle only recomposes the set
+    (`PlantedTrees::recompose`) plus a
     conifer resample (`trees::recompose_row_trees`).
     Planting on click would mean rebuilding `Obstacles` — index grids over ~7 000
     buildings and every road — which is far too expensive for a UI toggle; four passes
     over a few hundred rows are not. The load log prints all four counts.
 - **Tree density** — base density is 1 / `TREE_AREA_PER_TREE` (410 m² of wood outline) at
   `TreeStyle::density == 1`; the slider multiplies it, `TREE_DENSITY_MIN` (0.25) …
-  `TREE_DENSITY_MAX`, step 0.25 — the whole range, default included, lives in `crates/qwe_osm/src/planting.rs`,
+  `TREE_DENSITY_MAX`, step 0.25 — the whole range, default included, lives in `src/map/trees/planting.rs`,
   where the ceiling is computed from the planting; the resource only renders it. Planting runs once at the ceiling, so
   the planted set holds the densest forest and the slider only **shows a prefix** of it —
   never a replant, which would reshuffle every position and make the whole forest jump on
@@ -274,7 +290,7 @@ accepted price for dropping the entity step there.
   (615 ms on Tula). Candidates now come from uniform cell grids over the same padded AABBs
   (`NearbyAreas`, and `NearbySegments` — roads and watercourses indexed **per segment**,
   because a river's AABB spans the map; the cell carries the ribbon width, since the two
-  sources index different vectors). They live in `crates/qwe_osm/src/planting/index.rs`, the same idiom as
+  sources index different vectors). They live in `src/map/trees/planting/index.rs`, the same idiom as
   `crates/qwe_osm/src/entrances/index.rs`; the precise tests behind the
   lookup are unchanged, so the planted set is identical.
 

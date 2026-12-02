@@ -17,9 +17,11 @@
 //! Сериализованная форма карты — снапшот `snapshot`: та же `MapData`
 //! байтами, её читают на тёплом старте вместо разбора.
 //! **Факты города** — то, что разобранная карта знает о себе: чем дом стал
-//! (`buildings`), где у него двери (`entrances`), где стоят деревья
-//! (`planting`), где сквозь ограду ходят (`fences`), какова округа машины
-//! (`surroundings`), рельеф (`contours`).
+//! (`buildings`), где у него двери (`entrances`), где сквозь ограду ходят
+//! (`fences`), какова округа машины (`surroundings`), рельеф (`contours`).
+//! Деревья крейт оставляет сырьём — ряды и ноды из тегов (`model::trees`), —
+//! а расставляет их игра (`map/trees/planting.rs`): посаженное — состояние
+//! мира, а не данные города, и в снапшот оно не едет.
 //! **Рисование** — `meshing`: сборщик слитых мешей карты (`MeshBuilder`) с его
 //! лентами, краской, рамками стен и нарезкой по клеткам; `layers` — слои,
 //! которые на нём стоят, начиная с воды; свет и тень — `sun` (процессная глобаль
@@ -45,7 +47,6 @@ pub mod network;
 pub mod overpass;
 pub mod parallel;
 pub mod parse;
-pub mod planting;
 pub mod seed;
 pub mod shadow;
 pub mod shapes;
@@ -58,12 +59,7 @@ pub mod tapers;
 pub use self::model::{
     AreaHit, AreaKind, AreaLayer, AreaLayerDesc, AreaTag, BuildingUse, Colours, Faith, FenceKind,
     FenceLine, Highway, LaneTurn, LotKind, MapData, PipeLine, PitchKind, PolyArea, RailKind,
-    RailLine, Rgb, RoadArea, RoadAreaKind, RoadClass, RoadLine, RoadNode, RoadNodeKind, RowTrees,
-    Sacred, SacredForm, ServiceTrack, SidewalkSide, Structure, StructureKind, TrafficSide, TreeRow,
-    TreeRowLayout, TreeRowPlacement, WallLine, WaterKind, WaterLine, water_line_caps,
-};
-// диапазон плотности считается от посадки (потолок — от минимального зазора),
-// поэтому живёт рядом с ней, а не в `settings.rs` игры
-pub use self::planting::{
-    TREE_DENSITY_DEFAULT, TREE_DENSITY_MAX, TREE_DENSITY_MIN, TREE_DENSITY_STEP,
+    RailLine, Rgb, RoadArea, RoadAreaKind, RoadClass, RoadLine, RoadNode, RoadNodeKind, Sacred,
+    SacredForm, ServiceTrack, SidewalkSide, Structure, StructureKind, TrafficSide, TreeRow,
+    WallLine, WaterKind, WaterLine, water_line_caps,
 };

@@ -3,18 +3,18 @@
 //! [`NEARBY_CELL`]-сетку: полный скан по 7500 зданиям на каждую из десятков
 //! тысяч попыток посадки квадратичен, и на Токио это минуты.
 //!
-//! Та же идиома, что у `entrances/index.rs`; политику посадки (сколько сажать,
-//! какие зазоры держать) задаёт [`super`].
+//! Та же идиома, что у индекса генератора входов (`qwe_osm::entrances`);
+//! политику посадки (сколько сажать, какие зазоры держать) задаёт [`super`].
 
-use bevy_platform::collections::HashMap;
-use glam::{IVec2, Vec2};
+use bevy::math::{IVec2, Vec2};
+use bevy::platform::collections::HashMap;
 
 use super::{
     TREE_CROWN_REACH, TREE_KERB_CLEARANCE, TREE_MAX_RADIUS, TREE_MIN_SPACING, TREE_SHORE_CLEARANCE,
     TREE_WALL_CLEARANCE,
 };
-use crate::grid::Grid;
-use crate::model::{
+use qwe_osm::grid::Grid;
+use qwe_osm::model::{
     MapData, PolyArea, casing_width, distance_to_outline, distance_to_segment, point_in_area,
     ring_bounds,
 };
@@ -205,7 +205,7 @@ impl<'a> Obstacles<'a> {
 }
 
 /// Сетка занятых мест со стороной ячейки [`TREE_MIN_SPACING`] — **не**
-/// [`Grid`](crate::grid::Grid), и это осознанно: у неё обратное
+/// [`Grid`](qwe_osm::grid::Grid), и это осознанно: у неё обратное
 /// соглашение. Всё на карте кладётся рамкой, раздутой на собственный радиус, и
 /// спрашивается одной ячейкой; здесь кладётся голая точка, а радиус знает
 /// спрашивающий, поэтому обходятся девять соседних ячеек. Заводить ради

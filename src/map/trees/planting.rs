@@ -1,25 +1,31 @@
 //! Посадка деревьев по разобранной карте: где именно вырастет крона, решает
-//! этот модуль, а рисует её `map::trees`. Отделено от парсинга — с тегами
-//! Overpass посадка не связана ничем, кроме того, что работает по его выходу.
+//! этот модуль, а рисует её `map::trees`. Посадка — не свойство карты, а
+//! расстановка по её фактам (решение 33): с тегами Overpass она не связана
+//! ничем, кроме того, что работает по его выходу, и её платит каждая
+//! загрузка — своя полоса потока загрузки (`map/prepare.rs`) сажает лес и
+//! аллеи по тегам, пока здания и дороги считают свои меши, и ждёт её только
+//! полоса крон.
 
-use glam::Vec2;
+use bevy::math::Vec2;
 
-use crate::model::{
-    MapData, PlantedTree, RowTrees, TreeRowLayout, TreeRowPlacement, distance_to_segment,
-    point_in_area, polyline_length, ring_area, ring_bounds,
+use qwe_osm::grid::Grid;
+use qwe_osm::model::{
+    MapData, distance_to_segment, point_in_area, polyline_length, ring_area, ring_bounds,
 };
-use crate::seed::lcg_seeded_by;
+use qwe_osm::parse::RawOsm;
+use qwe_osm::seed::lcg_seeded_by;
+
+use super::planted::{PlantedTree, RowTrees, TreeRowLayout, TreeRowPlacement};
 
 mod index;
 
 // Приватные реэкспорты: `use super::*` в `tests.rs` продолжает доставать
 // индексы, как когда они лежали в этом же файле.
-// нужен только тестам парсера — они прогоняют весь конвейер и проверяют
-// зазоры до кромок теми же предикатами, что и посадка
+// нужен только тестам посадки — они проверяют зазоры до кромок теми же
+// предикатами, что и посадка
 #[cfg(test)]
 pub(super) use self::index::near_area_edge;
 use self::index::{Obstacles, Occupied};
-use crate::grid::Grid;
 
 /// Плотность деревьев при `TreeStyle::density == 1`: одно дерево на столько м²
 /// леса (1600 / 1.3 / 1.5 / 2 — плотность поднималась на 30%, затем ещё на 50%,
@@ -526,21 +532,61 @@ fn free_spot(
 /// платить этим за клик нельзя. Сами аллеи — сотни объектов, четыре прохода по
 /// ним стоят копейки.
 ///
-/// Возвращает одиночные деревья, лес, аллеи под все раскладки и сколько лесных
-/// деревьев было запрошено по площади (см. [`plant_woods`]). Источники лежат
-/// отдельными массивами — панели включают и выключают каждый сам по себе, а
-/// сводит их в набор игра (`PlantedTrees` в `map/trees/planted.rs`).
-///
+/// Что посадила [`plant_trees`]: три источника посаженного набора и запрос леса.
+/// Источники лежат отдельными массивами — панели включают и выключают каждый
+/// сам по себе, а сводит их в набор [`PlantedTrees`](super::PlantedTrees).
+#[derive(Debug, Default)]
+pub(crate) struct Planted {
+    pub(crate) standalone: Vec<PlantedTree>,
+    pub(crate) woods: Vec<PlantedTree>,
+    pub(crate) rows: RowTrees,
+    /// Сколько лесных деревьев было запрошено по площади (см. [`plant_woods`]).
+    pub(crate) asked: usize,
+}
+
+impl Planted {
+    /// Строка здоровья в логе — та, что раньше заканчивала отчёт разбора.
+    /// «Посажено меньше, чем запрошено» — лес упёрся в насыщение: потолок
+    /// плотности стоит выше достижимого (`TREE_MIN_SPACING`). Аллеи считаются
+    /// отдельно и под все раскладки: равные числа `keep` и `slide` означают,
+    /// что сдвигать было нечего, а `0` при ненулевом числе рядов — что тег
+    /// доехал, а посадка по нему не встала никуда. Одиночные ноды выбывают
+    /// штатно — в лесу и у аллей дерево уже посажено процедурно.
+    pub(crate) fn log(&self, map: &MapData, took: std::time::Duration) {
+        let counts = TreeRowLayout::ALL
+            .iter()
+            .map(|layout| self.rows.get(*layout).len().to_string())
+            .collect::<Vec<_>>()
+            .join("/");
+        bevy::log::info!(
+            "trees planted: {} of {} asked, {} standalone of {} tree nodes, \
+             {counts} in {} tree rows (keep/slide x osm/slider) in {took:?}",
+            self.woods.len(),
+            self.asked,
+            self.standalone.len(),
+            map.tree_nodes.len(),
+            map.tree_rows.len()
+        );
+    }
+}
+
 /// `window` — размер окна карты в метрах: за его краем не сажается ничего, и
 /// какой картой оно задано, посадка не знает.
-pub(super) fn plant_trees(
-    map: &MapData,
-    window: Vec2,
-) -> (Vec<PlantedTree>, Vec<PlantedTree>, RowTrees, usize) {
+///
+/// Второй уровень сырого OSM ([`RawOsm::Draw`]) снимает сгенерированные
+/// деревья: лес и аллеи не сажаются, остаются деревья-ноды OSM. Раньше это
+/// решал разбор; теперь, когда посадка в игре, правило едет вместе с ней.
+pub(crate) fn plant_trees(map: &MapData, window: Vec2) -> Planted {
     let obstacles = Obstacles::build(map);
     let mut occupied = Occupied::default();
     // одиночные — первыми: лес и аллеи держат от них TREE_MIN_SPACING
     let standalone = plant_standalone(map, &obstacles, &mut occupied, window);
+    if map.knobs.raw == RawOsm::Draw {
+        return Planted {
+            standalone,
+            ..Planted::default()
+        };
+    }
     let (woods, asked) = plant_woods(map, &obstacles, &mut occupied, window);
 
     let mut rows = RowTrees::default();
@@ -552,7 +598,12 @@ pub(super) fn plant_trees(
             plant_rows(map, &obstacles, occupied.clone(), layout, window),
         );
     }
-    (standalone, woods, rows, asked)
+    Planted {
+        standalone,
+        woods,
+        rows,
+        asked,
+    }
 }
 
 #[cfg(test)]

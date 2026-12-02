@@ -264,9 +264,12 @@ a reader without one touches nothing), the cache files, the assembled map's door
   `Res<WorldMap>` and what stays resident after spawn (debug, rebuilds). The two are
   split so that the data lives in the parse crate (no ECS) and only the carrier
   stays with the game. The tree set rides the carrier rather than the data because it
-  is world state, not city fact: it is recomposed on the fly under the panel knobs,
-  and the load thread builds it beside the map, since every lane reads `MapData` at
-  once.
+  is world state, not city fact: **the game plants** (`trees::plant_trees`, its own lane
+  of the load thread — the parse leaves only the tag facts), the set is recomposed on
+  the fly under the panel knobs, and the planting lane hands its result to the carrier,
+  since every lane reads `MapData` at once. `WorldMap::new` is a world **without**
+  trees (the load thread fills them); `WorldMap::planted` is the door for a map
+  assembled outside the load thread.
   - **The ten `Vec<PolyArea>` and `AreaKind` are not the same fact twice** — the vector
     says which *layer* an area is drawn in, the kind says which *member of that layer* it
     is, and three vectors hold more than one member. The layer set itself is enumerated
@@ -456,9 +459,10 @@ a reader without one touches nothing), the cache files, the assembled map's door
   - **TreeRow / TreeNode** — `natural=tree_row` avenues and single surveyed trees, with
     optional `spacing`/`radius` from tags.
   - **Planted trees** (`PlantedTrees`, `map/trees/planted.rs` — on **WorldMap**, not on
-    `MapData`) — the three planted sources the parse leaves on `MapData`
-    (`standalone_trees`, `wood_trees`, `row_trees`: single surveyed trees, the forest, the
-    avenues under every layout) and the **set** the renderer reads (`TreeSet`), always
+    `MapData`) — the three planted sources the game's planting yields
+    (`standalone`, `woods`, `rows`: single surveyed trees, the forest, the
+    avenues under every layout — `map/trees/planting.rs`) and the **set** the renderer
+    reads (`TreeSet`), always
     composed under a known `TreeCompose` (the avenue layout plus which sources are on). A
     position and its appearance threshold are **one value** (they enter through one `push`
     and cannot drift apart). **The prefix rule**: the density slider shows the beginning of
@@ -548,8 +552,10 @@ a reader without one touches nothing), the cache files, the assembled map's door
   **green apron** (`Scene::green_aprons`) asks the same question of strips that are
   never holes. Sown **after the parse**, not among its steps — the pass reads the drawn
   corner fans — and by the **assembled map**'s door alone: a fixture scene has none. The
-  planting no longer sees the green it grows: 110 of 359 364 wood
-  trees across the 13 cached cities stand otherwise. Detail — `parse-geometry.md`.
+  planting runs after it too, on the assembled map, so a wood tree avoids the green a
+  pocket grows (until snapshot form 7 the planting was a parse step and saw none of it:
+  110 of 359 364 wood trees across the 13 cached cities stood otherwise). Detail —
+  `parse-geometry.md`.
 - **Inferred storeys** (`crates/qwe_osm/src/buildings/heights.rs`) — a fact of the city: what a
   building without a `height`
   tag is drawn as: **the shape of the footprint decides**, the way an eye reads an
@@ -736,7 +742,8 @@ a reader without one touches nothing), the cache files, the assembled map's door
   door is the one dropped) **and a half-mapped building is topped up**. A **section's
   подъезд is through** — the courtyard half added as its own `entrances` element, the
   cohort count unchanged. Detail — `entrances.md`.
-- **Trees** (`crates/qwe_osm/src/planting.rs`) — planted **only inside Wood polygons** plus
+- **Trees** (`src/map/trees/planting.rs` — the game's, run as its own lane of the load
+  thread) — planted **only inside Wood polygons** plus
   standalone trees and avenues; deterministic LCGs seeded by geometry. **Planting runs
   once at the density ceiling**; the slider shows a monotone **prefix**. **Crown
   geometry** is all in `CrownParams` (`map/trees/crown.rs`); **the city is drawn with
@@ -862,7 +869,7 @@ a reader without one touches nothing), the cache files, the assembled map's door
   convenience: `HashMap` iteration order must not reach the geometry. `near_each` is the
   raw form; `pairs()` the candidate enumeration; `cell_of` the escape hatch for the one
   ring-walking caller. **`spatial.rs` is a different animal** and stays outside; so does
-  `planting::Occupied`, on the opposite convention.
+  the planting's `Occupied` grid (`map/trees/planting/index.rs`), on the opposite convention.
 - **Footprint bands** (`map/footprint.rs`; the fence-gap machinery and the bridge-deck cut
   are the crate's, `crates/qwe_osm/src/fences.rs`, read here through its re-exports) — the
   strips linear geometry occupies on the

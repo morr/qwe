@@ -1,10 +1,10 @@
 //! Парсинг ответа Overpass в [`MapData`]: проекция, классификация по тегам,
-//! сборка колец мультиполигонов. Деревья по разобранной карте сажает
-//! `super::planting`.
+//! сборка колец мультиполигонов и доводочные проходы. Деревья по разобранной
+//! карте сажает не разбор, а игра — своей полосой потока загрузки.
 
 use glam::Vec2;
 
-use crate::model::{MapData, RoadShape, TrafficSide, TreeRowLayout};
+use crate::model::{MapData, RoadShape, TrafficSide};
 use crate::network::rings;
 use crate::network::sections::SectionReport;
 use crate::overpass::{GeoBounds, LatLon, OverpassResponse};
@@ -98,10 +98,11 @@ impl ParseKnobs {
 ///   выпрямление домиков, сдвиги домов, кварталов и стоянок, засев карманов,
 ///   генерацию дверей. Размеченные двери (`attach_entrances`) остаются — это
 ///   данные;
-/// - [`RawOsm::Draw`] — то же, и ещё в разборе не сажаются сгенерированные
-///   деревья: остаются только деревья-ноды OSM. Достройки отрисовки — дорога
-///   простой лентой по оси OSM, стоянки без раскладки и разметки, без машин,
-///   вагонов и посаженных деревьев — снимает не разбор, а его потребитель.
+/// - [`RawOsm::Draw`] — то же, и ещё карта остаётся без сгенерированных
+///   деревьев: посадка оставляет только деревья-ноды OSM, а лес и аллеи не
+///   сажаются. Достройки отрисовки — дорога простой лентой по оси OSM,
+///   стоянки без раскладки и разметки, без машин, вагонов и деревьев —
+///   снимает не разбор, а его потребитель.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, serde::Serialize, serde::Deserialize)]
 pub enum RawOsm {
     #[default]
@@ -145,7 +146,7 @@ pub fn parse_response(
 ) -> MapData {
     let (mut map, pending, read) = read_elements(response, bounds);
     eprint!("{read}");
-    let passes = finish_parse(&mut map, &pending, knobs, bounds.size());
+    let passes = finish_parse(&mut map, &pending, knobs);
     eprint!("{passes}");
     map
 }
@@ -194,19 +195,6 @@ impl std::fmt::Display for ReadReport {
     }
 }
 
-/// Что дала посадка — то, чем была самая длинная строка лога.
-struct PlantedReport {
-    woods: usize,
-    standalone: usize,
-    tree_nodes: usize,
-    /// По одной на политику размещения аллей, в порядке [`TreeRowLayout::ALL`]
-    /// — массивом той же длины, а не `Vec`: «столько же и в том же порядке»
-    /// держит тип, а не эта строчка.
-    rows: [usize; TreeRowLayout::ALL.len()],
-    tree_rows: usize,
-    asked: usize,
-}
-
 /// Что сделали доводочные проходы — значением, а не восемью `eprintln!`.
 ///
 /// Те же счётчики, что уходили в лог, но теперь их можно сравнить в тесте: до
@@ -242,14 +230,12 @@ struct PassReport {
     paving: std::time::Duration,
     generated: usize,
     generating: std::time::Duration,
-    planted: PlantedReport,
-    planting: std::time::Duration,
 }
 
 impl std::fmt::Display for PassReport {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        // разбор по полям, а не `self.…`: в строке посадки шесть подстановок, и
-        // по именам они читаются, а по позициям — только счётом
+        // разбор по полям, а не `self.…`: подстановок больше десятка, и по
+        // именам они читаются, а по позициям — только счётом
         let Self {
             raw,
             straightened,
@@ -272,8 +258,6 @@ impl std::fmt::Display for PassReport {
             paving,
             generated,
             generating,
-            planted,
-            planting,
         } = self;
         if raw.skips_passes() {
             writeln!(
@@ -350,31 +334,6 @@ impl std::fmt::Display for PassReport {
         writeln!(
             f,
             "osm parse: {attached} entrances attached, {generated} generated in {generating:?}"
-        )?;
-        // «посажено меньше, чем запрошено» — лес упёрся в насыщение, потолок
-        // плотности стоит выше достижимого (см. `planting::TREE_MIN_SPACING`).
-        // Аллеи считаются отдельно и под обе политики: `kept` = `slid`
-        // означает, что сдвигать было нечего, а `0 in K tree rows` при `K > 0`
-        // — что тег доехал, а посадка по нему не встала никуда. Одиночные ноды
-        // выбывают штатно — в лесу и у аллей дерево уже посажено процедурно
-        let PlantedReport {
-            woods,
-            standalone,
-            tree_nodes,
-            rows,
-            tree_rows,
-            asked,
-        } = planted;
-        let counts = rows
-            .iter()
-            .map(usize::to_string)
-            .collect::<Vec<String>>()
-            .join("/");
-        writeln!(
-            f,
-            "osm parse: {woods} trees planted of {asked} asked, {standalone} standalone of \
-             {tree_nodes} tree nodes, {counts} in {tree_rows} tree rows \
-             (keep/slide x osm/slider) in {planting:?}"
         )
     }
 }

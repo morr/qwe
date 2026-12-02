@@ -32,9 +32,8 @@ use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 use noise::{NoiseFn, Simplex};
 
 use super::TREE_NOISE_MIX_DEFAULT;
-use super::{TreeCompose, TreeRowStyle, TreeSet, TreeStyle};
+use super::{TreeCompose, TreeRowLayout, TreeRowStyle, TreeSet, TreeStyle};
 use crate::map::WorldMap;
-use qwe_osm::TreeRowLayout;
 
 /// Длина волны поля, м: единица шума на столько метров. Массив — это не волна
 /// шума, а её **вершина**: отсекая верхние 10 %, получаешь острова втрое-вчетверо

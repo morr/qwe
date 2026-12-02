@@ -545,8 +545,8 @@ const BRIDGE_CURB_SCALE: f32 = 0.12;
 pub(crate) const BRIDGE_CURB_RANGE: std::ops::RangeInclusive<f32> = 0.8..=2.0;
 
 /// Толщина канта для ленты такой ширины, м. Общая с подложкой аллей
-/// (`map::spawn`) и клиренсом посадки деревьев (`planting/index.rs`), чтобы
-/// кант везде на карте был одной толщины.
+/// (`map::spawn`) и клиренсом посадки деревьев (`map/trees/planting/index.rs`
+/// игры), чтобы кант везде на карте был одной толщины.
 pub fn casing_width(width: f32) -> f32 {
     (width * CASING_SCALE).clamp(*CASING_RANGE.start(), *CASING_RANGE.end())
 }

@@ -400,11 +400,14 @@ parse, in the game — but their mechanism is still described here, at the end.
   over one parse**), with its own `osm parse:` line and timing. It
   used to stand between the block and lot pulls and the doors, and left that place because
   it reads the drawing (the corner fans the renderer lays) and the parse proper cannot.
-  **The price, measured** on the 13 cached cities (~460 k trees): planting no longer sees
-  the green the pockets grow, and 110 of 359 364 wood trees stand elsewhere or newly on a
+  **The price, measured** on the 13 cached cities (~460 k trees) while the planting was
+  still a parse step behind the pockets: it no longer saw
+  the green the pockets grow, and 110 of 359 364 wood trees stood elsewhere or newly on a
   grown lawn — Berlin 12 moved, Moscow NE 44, Moscow NW +17, Ryazan +31, Rostov 3, Moscow
   C and Moscow E 1 each; Tula, Paris, Kaluga, Oryol, Belgorod and Devils Lake bit-identical.
   Standalone trees and tree rows do not change at all (they ask `solid`, not `blocked`).
+  That price is paid back since the planting left the parse (snapshot form 7): it runs on
+  the assembled map, after the pockets, and a wood tree avoids the grown lawn again.
   What it closes: a scrap of bare ground **enclosed** by what
   is drawn, which no tag describes and the vertex pull cannot reach — the wedge's corner
   stands on the footways' junction, where the block has no vertex to move — no vertex rule

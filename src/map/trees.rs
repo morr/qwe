@@ -11,11 +11,21 @@ pub mod conifer;
 mod crown;
 mod mesh;
 mod planted;
+mod planting;
 
 pub use self::canopy::{CrownMaterial, CrownMaterialHandle, init_crown_material};
 // Посаженный набор и его сборка — `trees/planted.rs`; наружу — теми же
 // именами, под которыми они жили в модели крейта (`qwe_osm::model::TreeSet`)
-pub use self::planted::{PlantedTrees, TreeCompose, TreeSet};
+pub use self::planted::{PlantedTrees, TreeCompose, TreeRowLayout, TreeRowPlacement, TreeSet};
+// Посадка — `trees/planting.rs`: сажает по фактам карты (ряды, ноды, полигоны
+// лесов) в своей полосе потока загрузки; вход в неё — поток загрузки и
+// `WorldMap::planted`. Диапазон плотности считается от неё
+// (потолок — от минимального зазора), поэтому живёт рядом, а не в
+// `settings.rs`
+pub(crate) use self::planting::plant_trees;
+pub use self::planting::{
+    TREE_DENSITY_DEFAULT, TREE_DENSITY_MAX, TREE_DENSITY_MIN, TREE_DENSITY_STEP,
+};
 
 use self::crown::{
     CROWN_COLOR, INK_COLOR, crown_builder, crown_geometry, far_crown, shadow_templates, variant_rng,
@@ -31,9 +41,7 @@ use crate::map::zoom::{ZoomBucket, ZoomLods};
 use crate::prefs::retuned;
 use bevy::prelude::*;
 use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
-use qwe_osm::TREE_DENSITY_DEFAULT;
 use qwe_osm::meshing::MeshBuilder;
-use qwe_osm::{TreeRowLayout, TreeRowPlacement};
 
 // Состав набора и поле хвои — в `trees/conifer.rs`; ре-экспорты держат
 // внешние пути (`crate::map::trees::…`) прежними.
@@ -120,10 +128,10 @@ pub struct TreeStyle {
     /// значениям с примесью).
     pub noise_mix: f32,
     /// Плотность посадки, множитель к базовой. Диапазон и умолчание —
-    /// `TREE_DENSITY_{MIN,STEP,MAX,DEFAULT}` в `map::osm::planting`, у самой
-    /// посадки, чью густоту они задают. `1` — одно дерево на `TREE_AREA_PER_TREE`
-    /// (410 м²) леса.
-    /// `map::osm::planting` засаживает лес сразу по `TREE_DENSITY_MAX`, а спавн
+    /// `TREE_DENSITY_{MIN,STEP,MAX,DEFAULT}` у самой посадки
+    /// ([`super::planting`]), чью густоту они задают. `1` — одно дерево на
+    /// `TREE_AREA_PER_TREE` (410 м²) леса.
+    /// Посадка засаживает лес сразу по `TREE_DENSITY_MAX`, а спавн
     /// показывает префикс набора (см. [`TreeSet::visible_count`]) — деревья при движении
     /// ползунка не пересаживаются, а появляются и исчезают.
     pub density: f32,

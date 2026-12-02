@@ -182,7 +182,7 @@ only *lose* barrier, never add it — and a pair is the typical case, not the
 maximum: a junction of footbridge ways routinely puts three or more curb
 chains on one tile. The probe asks a **spatial
 hash of the bridge ribbons** (`BridgeBands`, 32 m cells — the
-`crates/qwe_osm/src/planting/index.rs` idiom), never a linear scan of every bridge way: curb tiles
+`src/map/trees/planting/index.rs` idiom), never a linear scan of every bridge way: curb tiles
 grow with the number of bridges, so the scan was the quadratic part of the fill.
 The index is exact, not
 approximate — a segment goes into every cell of its AABB grown by its own

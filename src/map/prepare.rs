@@ -7,11 +7,13 @@
 //! кладёт готовое. До выноса кадр перехода на Париже замирал на 15.7 с —
 //! мешинг шёл на главном потоке при замершем экране загрузки (запись 10).
 //!
-//! Группы мешатся **параллельно, по потоку на группу**: здания, дороги,
+//! Группы мешятся **параллельно, по потоку на группу**: здания, дороги,
 //! заборы, полимеш и «мелкая» дорожка (поверхности, деревья, рельсы,
-//! машины). Карта одна на всех и к началу дорожек финальна (гейты и прунинг
-//! уже отыграли, состав деревьев собран до них — он один мутирует карту),
-//! списки у групп свои — от раскладки по ядрам не зависит ничего.
+//! машины). Карта одна на всех и к началу лейнов финальна (гейты и прунинг
+//! уже отыграли), списки у групп свои — от раскладки по ядрам не зависит
+//! ничего. Посадка деревьев — своя полоса первой волны: её результат ждут
+//! только «мелкая» дорожка (кроны и поле хвои над посаженным набором) и
+//! индекс инспектора, а здания, дороги и навмеш стартуют вместе с ней.
 //!
 //! Режутся куски карты тоже здесь: разрез непрозрачных слоёв — та же работа,
 //! что раньше стояла в спавне рядом со сборкой. На входе в мир остаётся
@@ -38,7 +40,7 @@ use crate::map::roads::{
 use crate::map::spawn::{SurfaceReport, mesh_surfaces};
 use crate::map::surface::{LayerMesh, MAP_CHUNK};
 use crate::map::trees::{
-    ConiferField, ConiferNoiseStyle, TreeMeshes, TreeReport, TreeRowStyle, TreeStyle,
+    ConiferField, ConiferNoiseStyle, PlantedTrees, TreeMeshes, TreeReport, TreeRowStyle, TreeStyle,
 };
 use crate::map::zoom::ZoomLods;
 use crate::navigation::{Navmesh, PolymeshBuild, snap_portal_position};
@@ -315,6 +317,15 @@ pub(crate) fn fill_navmesh_and_snap_portal(
 /// после всех дорожек. Порядок «калитки до прунинга» (ограда, отрезавшая
 /// участок с дверями, открывается раньше, чем его выбросят) держится и здесь:
 /// прунинг стартует присоединением дорожки калиток.
+///
+/// Посадка деревьев — своя полоса первой волны, рядом со зданиями и дорогами:
+/// разбирать выгрузку больше не её дело, и на каждой загрузке её платят заново
+/// (её цена — запись 37 журнала производительности: 0.43 с на Париже). Набор под
+/// ручки панелей собирается из её результата до старта тех, кто его читает, —
+/// «мелкой» дорожки и индекса инспектора; зданиям, дорогам и навмешу деревья
+/// не нужны. Мир на время дорожек держит замыкание scope целиком: ссылка на
+/// карту и «мир с посаженным набором» — два разных взгляда на него, и запись
+/// набора между ними — единственное, что в нём меняется до входа в мир.
 pub fn build_overlapped_world(
     job: &MapLoadJob,
     mut world: WorldMap,
@@ -325,36 +336,27 @@ pub fn build_overlapped_world(
     let started = Instant::now();
     job.set(JobState::BuildingNavmesh);
 
-    // Состав деревьев — до дорожек, серийно: набор один пересобирается, а
-    // перекрытая загрузка начинает лейны раньше готовности навмеша. Та же
-    // проверка-и-сбор, что у `build_world_meshes` и `recompose_row_trees`.
-    world.trees.recompose(crate::map::trees::tree_compose(
-        &styles.trees,
-        &styles.tree_rows,
-    ));
+    // Состав, под которым полоса посадки собирает набор: те же ручки, что у
+    // `build_world_meshes` и `recompose_row_trees`.
+    let compose = crate::map::trees::tree_compose(&styles.trees, &styles.tree_rows);
     // та же глобаль, что лейнам: карманные контуры индекса отвечают той же
     // узловой осью, что рисунок
     crate::map::roads::shape::set_lane_width(world.map.knobs.shape.lane_width());
 
-    let map_ref = &world.map;
     let (meshes, portal, inspect, gate_lists) = std::thread::scope(
         |scope| -> Result<(WorldMeshes, Vec2, InspectIndex, Vec<Vec<Vec2>>), String> {
+            let map_ref = &world.map;
             // Первая волна: лейны, не читающие калиток.
             let buildings = scope.spawn(|| timed("buildings", || buildings_lane(map_ref, styles)));
             let roads = scope.spawn(|| timed("roads", || roads_lane(map_ref, styles)));
-            let small = scope.spawn(|| {
-                timed("surfaces, trees, rails, cars", || {
-                    small_lane(&world, styles)
-                })
-            });
-            let inspect = scope.spawn(|| {
+
+            // Полоса посадки: окно — у выгрузки (за краем окна деревьев нет).
+            let planting = scope.spawn(|| {
                 let started = Instant::now();
-                let index = InspectIndex::prebuild(&world, &styles.road_shape);
-                info!(
-                    "map meshes: inspect index base in {:.1?}",
-                    started.elapsed()
-                );
-                index
+                let planted =
+                    crate::map::trees::plant_trees(map_ref, city.extract().bounds().size());
+                planted.log(map_ref, started.elapsed());
+                planted
             });
 
             // Навмеш-дорожка: заливка, снап и калитки — на клоне карты под
@@ -413,6 +415,29 @@ pub fn build_overlapped_world(
             let fences = scope.spawn(move || timed("fences", || fences_lane(&fence_map, styles)));
             let polymesh =
                 scope.spawn(move || timed("polymesh", || polymesh_lane(&scratch, styles)));
+
+            // Посадку ждут здесь, а не до второй волны: волна стартует по
+            // готовности навмеша, кто бы из двух ни закончился первым. Набор
+            // ложится в мир — и только тогда стартуют его читатели.
+            let planted = planting
+                .join()
+                .map_err(|_| "tree planting panicked".to_string())?;
+            world.trees = PlantedTrees::planted(planted, compose);
+            let planted_world: &WorldMap = &world;
+            let small = scope.spawn(|| {
+                timed("surfaces, trees, rails, cars", || {
+                    small_lane(planted_world, styles)
+                })
+            });
+            let inspect = scope.spawn(|| {
+                let started = Instant::now();
+                let index = InspectIndex::prebuild(planted_world, &styles.road_shape);
+                info!(
+                    "map meshes: inspect index base in {:.1?}",
+                    started.elapsed()
+                );
+                index
+            });
 
             let (pruned, prune_time) = join(prune_lane, "prune")?;
             info!("navmesh: pruned {pruned} unreachable tiles in {prune_time:?}");
@@ -555,9 +580,12 @@ mod tests {
     /// `gates/tests.rs::a_sealed_plot_gets_its_gate_on_the_street_side`):
     /// замкнутая ограда участка, дом с дверью внутри и улица вдоль северной
     /// стороны — `open_sealed_fences` открывает непустую калитку, так что
-    /// слияние перекрытой загрузки проверяется не на пустом множестве.
+    /// слияние перекрытой загрузки проверяется не на пустом множестве. Лес
+    /// и нода-дерево в стороне от участка — полоса посадки проверяется так же:
+    /// ни навмеш, ни калитки деревьев не читают.
     fn gated_plot_map() -> MapData {
-        use qwe_osm::fixture::{building, fence, rect, street};
+        use qwe_osm::fixture::{building, fence, rect, street, wood};
+        use qwe_osm::model::TreeNode;
 
         let plot = Vec2::new(300.0, 300.0);
         let corners = [
@@ -590,6 +618,12 @@ mod tests {
             ],
             8.0,
         ));
+        map.woods
+            .push(wood(rect(Vec2::new(400.0, 400.0), Vec2::new(500.0, 500.0))));
+        map.tree_nodes.push(TreeNode {
+            pos: Vec2::new(350.0, 350.0),
+            radius: Some(5.0),
+        });
         map
     }
 
@@ -621,7 +655,14 @@ mod tests {
                 Duration::ZERO,
             );
             serial_nav.open_gates_and_prune(&mut serial_map, serial_portal, |_, _| {});
-            let mut serial_world = WorldMap::new(serial_map);
+            // серийный референс сажает синхронно, до дорожек: полоса посадки —
+            // часть расписания перекрытой загрузки, а не тел дорожек
+            let window = City::Tula.extract().bounds().size();
+            let mut serial_world = WorldMap::planted(
+                serial_map,
+                window,
+                crate::map::trees::TreeCompose::default(),
+            );
             let serial_meshes = build_world_meshes(&mut serial_world, &styles, &job)
                 .expect("serial meshing failed");
 
@@ -684,6 +725,19 @@ mod tests {
                     "вершины слоя заборов бит-в-бит, zoom {fence_zoom}"
                 );
             }
+
+            // деревья — тот же набор: полоса посадки сажает по той же карте и
+            // под тем же составом, что и серийный путь, и набор непуст — иначе
+            // сверка впустую
+            assert!(
+                !world.map.trees.set().is_empty(),
+                "фикстура обязана посадить дерево"
+            );
+            assert_eq!(
+                world.map.trees.set(),
+                serial_world.trees.set(),
+                "набор деревьев бит-в-бит, zoom {fence_zoom}"
+            );
         }
     }
 }

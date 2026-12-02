@@ -21,11 +21,12 @@
 
 use std::ops::{Deref, DerefMut};
 
+use bevy::math::Vec2;
 use bevy::prelude::Resource;
 
 use qwe_osm::MapData;
 
-use crate::map::trees::PlantedTrees;
+use crate::map::trees::{PlantedTrees, TreeCompose};
 
 /// Карта города, лежащая в мире: [`MapData`] в роли ресурса, а рядом —
 /// посаженные деревья с собранным из них набором.
@@ -50,12 +51,25 @@ impl DerefMut for WorldMap {
 }
 
 impl WorldMap {
-    /// Мир над разобранной картой. Посаженные источники забираются из карты
-    /// (в модели они больше не нужны), набор собирается по составу по
-    /// умолчанию — поток загрузки потом пересобирает его под снимок ручек.
+    /// Мир над разобранной картой — **без деревьев**: посадку платит поток
+    /// загрузки (`prepare::build_overlapped_world` сажает своей полосой и
+    /// кладёт результат в `trees`); тому, кто собирает карту вне потока, —
+    /// [`Self::planted`].
     pub fn new(map: MapData) -> Self {
-        let mut map = map;
-        let trees = PlantedTrees::take_from(&mut map);
-        Self { map, trees }
+        Self {
+            map,
+            trees: PlantedTrees::default(),
+        }
+    }
+
+    /// Мир над разобранной картой с посаженными деревьями — для того, кто
+    /// собирает карту вне потока загрузки (витрина): сажает здесь же, синхронно,
+    /// и собирает набор под `compose`.
+    pub fn planted(map: MapData, window: Vec2, compose: TreeCompose) -> Self {
+        let planted = crate::map::trees::plant_trees(&map, window);
+        Self {
+            map,
+            trees: PlantedTrees::planted(planted, compose),
+        }
     }
 }

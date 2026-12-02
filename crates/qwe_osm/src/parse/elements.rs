@@ -131,8 +131,9 @@ fn parse_road_node(element: &Element, bounds: &GeoBounds) -> Option<RoadNode> {
     })
 }
 
-/// Нода `natural=tree` → одиночное дерево. Сажает его (и отсеивает
-/// продублированные процедурной посадкой) `planting::plant_standalone`.
+/// Нода `natural=tree` → сырьё одиночного дерева. Сажает его (и отсеивает
+/// продублированные процедурной посадкой) посадка игры
+/// (`map/trees/planting.rs::plant_standalone`).
 fn parse_tree_node(element: &Element, bounds: &GeoBounds) -> Option<TreeNode> {
     if element.tags.get("natural").map(String::as_str) != Some("tree") {
         return None;

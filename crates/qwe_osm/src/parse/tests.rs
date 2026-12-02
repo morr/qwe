@@ -1,6 +1,4 @@
-use super::fixtures::{
-    CENTER, HALF, WINDOW, corners, fixture, read, right_angles, skewed_house, window, wood_scene,
-};
+use super::fixtures::{CENTER, HALF, corners, fixture, read, right_angles, skewed_house, window};
 use super::lots::PavedLots;
 use super::*;
 use crate::MapData;
@@ -271,7 +269,7 @@ fn finishing_the_parse_reports_what_each_pass_did() {
         );
 
     let (mut map, pending, _) = read(&scene);
-    let report = finish_parse(&mut map, &pending, ParseKnobs::default(), WINDOW);
+    let report = finish_parse(&mut map, &pending, ParseKnobs::default());
 
     assert_eq!(report.drowned, 1);
     assert_eq!(report.squared, 1);
@@ -289,12 +287,7 @@ fn finishing_the_parse_reports_what_each_pass_did() {
         PavedLots::default(),
         "и стоянок тоже — ни выросших, ни обрезанных отмосткой"
     );
-    assert_eq!(report.planted.tree_nodes, 1);
-    assert_eq!(report.planted.standalone, 1);
     assert_eq!(map.buildings.len(), 1, "остался только косой домик");
-    // посаженная одиночка доехала до источника, из которого игра соберёт
-    // набор рендера
-    assert_eq!(map.standalone_trees.len(), 1, "дерево посажено");
 }
 
 /// Сцена сырого OSM: косой домик с размеченным входом, дом без входов и
@@ -362,30 +355,6 @@ fn raw_osm_skips_the_finishing_passes() {
     // сеть склеивается и в сыром режиме: её читают отрисовка и оверлей
     assert_eq!(raw.network.streets.len(), 1);
     assert_eq!(raw.knobs.raw, RawOsm::Parse);
-}
-
-/// Второй уровень сырого OSM (`RawOsm::Draw`) не сажает сгенерированных
-/// деревьев — ни леса, ни аллей; первый уровень сажает, как без флага.
-#[test]
-fn raw_osm_draw_plants_no_generated_trees() {
-    let knobs = |raw| ParseKnobs {
-        raw,
-        ..ParseKnobs::DEFAULT
-    };
-    assert!(
-        !wood_scene()
-            .parse_with(knobs(RawOsm::Parse))
-            .wood_trees
-            .is_empty()
-    );
-    let raw = wood_scene().parse_with(knobs(RawOsm::Draw));
-    assert!(raw.wood_trees.is_empty());
-    assert!(
-        TreeRowLayout::ALL
-            .iter()
-            .all(|&layout| raw.row_trees.get(layout).is_empty()),
-        "аллеи под вторым уровнем не сажаются ни под одну раскладку"
-    );
 }
 
 /// Сравнение снимка с ручками, с которыми мир должен быть разобран:

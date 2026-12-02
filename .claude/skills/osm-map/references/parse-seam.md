@@ -52,25 +52,29 @@ a map built by hand in a test carries the defaults.
   rings yellow, flat material at `Z_OSM_CONTOURS_OVERLAY` 29.5 over the network overlay — in the Debug tab
   (`OSM contours`) and in the roads gallery (`Contours`, `ROADS_CONTOURS=1`). It is the
   cheap half of the **raw OSM** question («data or our parse?»): no reload, one frame.
-- **`finish_parse(&mut MapData, &Pending, ParseKnobs, window) -> PassReport`** (`crates/qwe_osm/src/parse/finish.rs`) — the
-  **nine** finishing passes
+- **`finish_parse(&mut MapData, &Pending, ParseKnobs) -> PassReport`** (`crates/qwe_osm/src/parse/finish.rs`) — the
+  **eight** finishing passes
   (step 0 is the street sections, `map::roads::network::sections`, since the width they
   set is read by the passes after them — and right before them the roundabout tail Ys
   are straightened, `map::roads::network::rings::straighten_tails`, which moves nodes and cuts a
   way and so must run before the network is assembled; `references/roads.md`, **A tail
   Y is straightened in the data**) in their one correct order. **That order is their
-  interface.** The numbered list (0–8), each with its "why here", lives on
+  interface.** The numbered list (0–7), each with its "why here", lives on
   `finish_parse`'s doc comment; a pass's own doc comment only points at its step number.
-  The list no longer closes with a tree-set compose: the parser leaves the three planted
-  sources on `MapData` (`references/model.md`), and the game composes the set when the
-  map becomes the world (`WorldMap::new`, then the load thread under its style snapshot).
-- **The ground pockets are not one of the nine steps.** `osm/ground_pockets.rs::fill_ground_pockets`
+  The list does not plant trees: the parser leaves the tag facts on `MapData` — tree rows,
+  tree nodes, the area vectors (`references/model.md`) — and the game places the trees,
+  in its own load lane (`src/map/trees/planting.rs`, `references/trees.md`), by the
+  window of the extract. `RawOsm::Draw` (no generated trees) is therefore the planting's
+  rule now: it reads `knobs.raw` on the assembled map.
+- **The ground pockets are not one of the eight steps.** `osm/ground_pockets.rs::fill_ground_pockets`
   reads the drawing — the corner fans the renderer lays (`corner_paving_contours`) — so the
   module stands outside `parse/` and the sowing runs **after** `finish_parse`, from
   `osm/assemble.rs`, the door to the map as the game
   sees it, with its own `osm parse:` line. The sowing used to stand between the lot pull and the
-  doors; the price of the move is that planting no longer sees the green the pockets grow
-  (detail and the measurement — `parse-geometry.md`, **Ground pockets sown with grass**).
+  doors; then it moved after the parse, and the planting — still a parse step then — stopped
+  seeing the green the pockets grow (detail and the measurement — `parse-geometry.md`,
+  **Ground pockets sown with grass**). Since the planting left the parse too it runs on the
+  assembled map, after the pockets: a forest tree avoids the meadow a pocket grows.
 - **Two doors over one parse, and which one a caller takes is a rule.** `parse(json, …)`
   and `parse_response(&response, …)` are the parse alone: the map comes back **without
   ground pockets**, and that is what the fixtures want — `fixture.rs::Overpass::parse`
