@@ -69,7 +69,8 @@ impl TrafficSide {
 /// `WorldMap` (`map/world_map.rs` игры), и после спавна он остаётся — для
 /// отладки.
 ///
-/// `PartialEq` и serde — под бинарный снапшот (`map/osm/snapshot.rs` игры): тест
+/// `PartialEq` и serde — под бинарный снапшот
+/// (`crates/qwe_osm_loader/src/snapshot.rs`): тест
 /// равенства проверяет, что снапшот даёт ту же карту, что разбор. `Clone` —
 /// под клоны перекрытой загрузки (`qwe::map::prepare::build_overlapped_world`):
 /// навмеш-дорожка заливает копию, пока лейны мешат оригинал, а лейны

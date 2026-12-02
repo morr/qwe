@@ -99,7 +99,7 @@ pub fn merge_ribbon_points(points: &[Vec2], closed: bool, merge_distance: f32) -
 
 /// Какие точки `points` лента оставит вершинами ([`merge_ribbon_points`] —
 /// ровно они, по порядку). По ним скругления бордюра в узле
-/// (`roads/corners.rs`) меряют прямой край луча: край ленты идёт по этим
+/// (`roads/corners.rs` игры) меряют прямой край луча: край ленты идёт по этим
 /// вершинам, а не по слитым, и дуга по слитой вершине садилась мимо края —
 /// у широкой улицы, где слияние берёт четверть ширины, на десятки сантиметров.
 pub fn ribbon_vertices(points: &[Vec2], closed: bool, merge_distance: f32) -> Vec<bool> {

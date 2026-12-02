@@ -279,7 +279,7 @@ impl Pairs {
             .count();
         let tram = raw <= TRAM_BED_MAX_GAP && railed as f32 >= TRAM_SHARE_MIN * probes.len() as f32;
         // полотно — асфальт той ширины, что есть: половины расширяются до
-        // середины (`roads/medians.rs`), и разводить их не к чему
+        // середины (`roads/medians.rs` игры), и разводить их не к чему
         let gap = if tram {
             raw.max(PAVED_MIN_GAP)
         } else {

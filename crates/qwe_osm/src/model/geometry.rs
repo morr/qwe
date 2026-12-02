@@ -42,7 +42,7 @@ pub fn distance_to_outline(point: Vec2, area: &PolyArea) -> f32 {
 
 /// Расстояние от точки до площади: ноль внутри, иначе до ближайшего ребра.
 /// «Стоянка в стольких-то метрах» — это оно (`crates/qwe_osm_loader/src/parse/lots.rs`,
-/// `roads/pockets.rs`).
+/// `roads/pockets.rs` игры).
 pub fn distance_to_area(point: Vec2, area: &PolyArea) -> f32 {
     if point_in_area(point, area) {
         return 0.0;

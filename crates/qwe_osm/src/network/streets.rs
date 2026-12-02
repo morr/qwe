@@ -78,7 +78,7 @@ pub struct Street {
 /// Дороги карты, склеенные в улицы. Каждая дорога, кроме дорожек, лежит ровно
 /// в одной улице; дорожка ([`Highway::Path`]) — ни в одной.
 ///
-/// serde — под бинарный снапшот `MapData` (`map/osm/snapshot.rs` игры): приватные
+/// serde — под бинарный снапшот `MapData` (`crates/qwe_osm_loader/src/snapshot.rs`): приватные
 /// `place` и `continuations` дерейвятся на месте, снаружи им взяться неоткуда.
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct RoadNetwork {
@@ -297,7 +297,7 @@ pub(super) fn next_ways(roads: &[RoadLine]) -> Vec<[Option<(usize, bool)>; 2]> {
 /// Продолжения через границу улиц ([`RoadNetwork::continuations`]): среди
 /// торцов, не склеенных в улицу (`partners`), пары по той же соосности, но
 /// без оглядки на класс и односторонность — партнёр каждого такого торца.
-/// Половины слияния (`roads/merges.rs`) не берутся: у торца-половины есть
+/// Половины слияния (`roads/merges.rs` игры) не берутся: у торца-половины есть
 /// двойник — другой односторонний свободный торец узла с обратным потоком,
 /// идущий с ним в одну сторону, — и продолжение с двусторонней улицы туда
 /// рисует само слияние.
@@ -498,7 +498,7 @@ mod tests {
     #[test]
     fn the_halves_of_a_merge_are_no_continuation_of_the_street() {
         // две односторонних половины уходят от узла вправо, двусторонняя
-        // улица — влево: слияние (`roads/merges.rs`), а не смена сечения
+        // улица — влево: слияние (`roads/merges.rs` игры), а не смена сечения
         let mut into = street(vec![Vec2::new(100.0, 4.0), Vec2::new(50.0, 0.0)], 8.0);
         into.oneway = true;
         let mut out = street(vec![Vec2::new(50.0, 0.0), Vec2::new(100.0, -4.0)], 8.0);
