@@ -3,16 +3,16 @@
 //! расстановка по её фактам (решение 33): с тегами Overpass она не связана
 //! ничем, кроме того, что работает по его выходу, и её платит каждая
 //! загрузка — своя полоса потока загрузки (`map/prepare.rs`) сажает лес и
-//! аллеи по тегам, пока здания и дороги считают свои меши, и ждёт её только
-//! полоса крон.
+//! аллеи по тегам, пока здания и дороги считают свои меши; её результат
+//! ждут «мелкая» дорожка (кроны и поле хвои) и индекс инспектора.
 
 use bevy::math::Vec2;
 
+use crate::map::osm::raw_osm::{DrawBuildout, disables};
 use qwe_osm::grid::Grid;
 use qwe_osm::model::{
     MapData, distance_to_segment, point_in_area, polyline_length, ring_area, ring_bounds,
 };
-use qwe_osm::model::RawOsm;
 use qwe_osm::seed::lcg_seeded_by;
 
 use super::planted::{PlantedTree, RowTrees, TreeRowLayout, TreeRowPlacement};
@@ -573,31 +573,39 @@ impl Planted {
 /// `window` — размер окна карты в метрах: за его краем не сажается ничего, и
 /// какой картой оно задано, посадка не знает.
 ///
-/// Второй уровень сырого OSM ([`RawOsm::Draw`]) снимает сгенерированные
-/// деревья: лес и аллеи не сажаются, остаются деревья-ноды OSM. Раньше это
-/// решал разбор; теперь, когда посадка в игре, правило едет вместе с ней.
+/// Второй уровень сырого OSM ([`qwe_osm::model::RawOsm::Draw`]) снимает
+/// сгенерированные деревья: лес и аллеи не сажаются, остаются деревья-ноды
+/// OSM. Спрашивает посадка перечнем достроек ([`disables`]), как всякий
+/// потребитель набора, — ответ «что снимает уровень» держит перечень
+/// (`raw_osm`), а не дисциплина веток. Раньше уровень решал разбор; теперь,
+/// когда посадка в игре, правило едет вместе с ней.
 pub(crate) fn plant_trees(map: &MapData, window: Vec2) -> Planted {
     let obstacles = Obstacles::build(map);
     let mut occupied = Occupied::default();
     // одиночные — первыми: лес и аллеи держат от них TREE_MIN_SPACING
     let standalone = plant_standalone(map, &obstacles, &mut occupied, window);
-    if map.knobs.raw == RawOsm::Draw {
-        return Planted {
-            standalone,
-            ..Planted::default()
-        };
-    }
-    let (woods, asked) = plant_woods(map, &obstacles, &mut occupied, window);
+    // лес считается и под вторым уровнем: в строке здоровья должно быть
+    // видно, сколько деревьев запросил лес, даже когда посаженное снимет
+    // перечень достроек
+    let (mut woods, asked) = plant_woods(map, &obstacles, &mut occupied, window);
 
-    let mut rows = RowTrees::default();
-    for layout in TreeRowLayout::ALL {
-        // свой клон сетки на каждую раскладку: все они должны видеть один и тот
-        // же лес и не видеть друг друга
-        rows.set(
-            layout,
-            plant_rows(map, &obstacles, occupied.clone(), layout, window),
-        );
-    }
+    let rows = if disables(map.knobs.raw, DrawBuildout::PlantedTrees) {
+        // второй уровень: сгенерированных деревьев нет — лес и аллеи не
+        // сажаются, остаются деревья-ноды OSM
+        woods.clear();
+        RowTrees::default()
+    } else {
+        let mut rows = RowTrees::default();
+        for layout in TreeRowLayout::ALL {
+            // свой клон сетки на каждую раскладку: все они должны видеть один и
+            // тот же лес и не видеть друг друга
+            rows.set(
+                layout,
+                plant_rows(map, &obstacles, occupied.clone(), layout, window),
+            );
+        }
+        rows
+    };
     Planted {
         standalone,
         woods,

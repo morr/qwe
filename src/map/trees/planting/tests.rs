@@ -2,6 +2,7 @@ use super::*;
 use qwe_osm::fixture::{CENTER, building, rect, square, street, wood};
 use qwe_osm::model::ParseKnobs;
 use qwe_osm::model::PolyArea;
+use qwe_osm::model::RawOsm;
 use qwe_osm::model::{RoadLine, TreeNode, TreeRow, point_at_arc_length};
 use qwe_osm_loader::fixture::{Overpass, window};
 
@@ -448,7 +449,6 @@ fn woods_keep_clear_of_preoccupied_spots() {
 // и ноду, — а расставляет по ним деревья посадка. Сцены собираются тестовой
 // выгрузкой (`qwe_osm_loader::fixture`) и идут через разбор, как у игры;
 // правила проверяются как вычитание из леса во всю сцену.
-// проверяются как вычитание из леса во всю сцену.
 
 /// Половина стороны лесной сцены — посадке нужно место.
 const WOOD_HALF: f32 = 110.0;
