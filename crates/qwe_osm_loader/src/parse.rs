@@ -3,6 +3,7 @@
 //! карте сажает не разбор, а игра — своей полосой потока загрузки.
 
 use glam::Vec2;
+use tracing::info;
 
 use crate::overpass::{GeoBounds, LatLon, OverpassResponse};
 use qwe_osm::model::{MapData, ParseKnobs, RawOsm, TrafficSide};
@@ -43,9 +44,9 @@ pub fn parse_response(
     knobs: ParseKnobs,
 ) -> MapData {
     let (mut map, pending, read) = read_elements(response, bounds);
-    eprint!("{read}");
+    info!("{read}");
     let passes = finish_parse(&mut map, &pending, knobs);
-    eprint!("{passes}");
+    info!("{passes}");
     map
 }
 
@@ -103,7 +104,7 @@ struct PassReport {
     /// проходов нулевые не потому, что делать было нечего.
     raw: RawOsm,
     /// Y-подходов с хвостом, выпрямленных в обычный «Y»
-    /// (`roads::network::rings::straighten_tails`).
+    /// (`qwe_osm::network::rings::straighten_tails`).
     straightened: rings::Straightened,
     sections: SectionReport,
     drowned: usize,
@@ -254,7 +255,7 @@ struct Link {
 
 /// На сколько метров дотянутый край площади — квартала или стоянки —
 /// заводится **под** полотно, м.
-/// Лента рисуется по сглаженной оси (`roads::centerline`), а зазор меряется по
+/// Лента рисуется по сглаженной оси (`drawn::centerline` игры), а зазор меряется по
 /// сырым точкам OSM — без запаса на повороте осталась бы щель в сантиметр.
 pub const LANDUSE_OVERLAP: f32 = 0.5;
 
