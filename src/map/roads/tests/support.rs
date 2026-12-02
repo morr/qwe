@@ -51,7 +51,7 @@ fn diag_window() {
     use crate::city::City;
     use crate::map::osm::assemble::assemble_response;
     use qwe_osm::model::ParseKnobs;
-    use qwe_osm::overpass::OverpassResponse;
+    use qwe_osm_loader::overpass::OverpassResponse;
     let path = std::env::var("QWE_DIAG_JSON").unwrap();
     let city = match std::env::var("QWE_DIAG_CITY").unwrap().as_str() {
         "oryol" => City::Oryol,

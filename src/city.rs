@@ -19,7 +19,7 @@ use crate::map::osm::raw_osm::RawOsmKnobs;
 use crate::prefs::{PrefsExt, retuned};
 use crate::settings::MAP_SIZE;
 use qwe_osm::model::{ParseKnobs, RawOsm};
-use qwe_osm::overpass::{Extract, LatLon};
+use qwe_osm_loader::overpass::{Extract, LatLon};
 
 /// Гео-центр Тулы (от Мясново на западе до Пролетарского моста на востоке,
 /// Кремль — в правой части кадра). Проекция — локальная равнопромежуточная:
@@ -234,7 +234,7 @@ impl City {
 
     /// Выгрузка города — то, что двери загрузки спрашивают у крейта: окно
     /// карты, запрос к Overpass и имя файла кеша
-    /// (`qwe_osm::overpass::Extract`). Размер карты — общий всем городам.
+    /// (`qwe_osm_loader::overpass::Extract`). Размер карты — общий всем городам.
     pub fn extract(self) -> Extract {
         let center = self.geo_center();
         Extract {

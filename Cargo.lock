@@ -4950,6 +4950,7 @@ dependencies = [
  "pathfinding",
  "polyanya",
  "qwe_osm",
+ "qwe_osm_loader",
  "rand 0.10.3",
  "serde",
  "serde_json",
@@ -4963,13 +4964,24 @@ version = "0.1.0"
 dependencies = [
  "bevy_color",
  "bevy_platform",
- "bincode",
  "earcutr",
  "glam",
  "i_overlay 9.1.0",
  "serde",
- "serde_json",
  "tracing",
+]
+
+[[package]]
+name = "qwe_osm_loader"
+version = "0.1.0"
+dependencies = [
+ "bevy_platform",
+ "bincode",
+ "glam",
+ "i_overlay 9.1.0",
+ "qwe_osm",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

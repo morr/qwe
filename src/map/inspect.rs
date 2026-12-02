@@ -165,7 +165,7 @@ pub enum HitSource {
 pub enum HitReason {
     /// Тротуар по тегу `sidewalk=*`.
     Tagged,
-    /// Тротуар по правдоподобию (`qwe_osm::parse::infer_sidewalks`). Отрисованные
+    /// Тротуар по правдоподобию (`qwe_osm_loader::parse::infer_sidewalks`). Отрисованные
     /// куски обочины (`FeatureRef::Piece`) несут его же без различения
     /// причины: тега у обочины нет, и подпись куска (`piece_label`) короткая —
     /// `verge paving (auto)` и родственные, без хвоста причины.

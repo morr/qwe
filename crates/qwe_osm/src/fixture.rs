@@ -5,10 +5,10 @@
 //! (`tiny_city`, `crowded_yard`) — в `map::world_fixtures`: им нужен размер
 //! карты игры, а фикстуре разбора — нет. Этой половине нужна только модель.
 //!
-//! **До разбора**: [`Overpass`] — ответ выгрузки, собранный из сцены в метры
-//! карты, — и окно сцены ([`window`]) живут в [`self::overpass`]: им нужны
-//! читатель выгрузки и разбор, поэтому половина стоит своим модулем, а отсюда
-//! только реэкспортируется.
+//! **До разбора**: `Overpass` — ответ выгрузки, собранный из сцены в метры
+//! карты, — и окно сцены `window` живут в крейте загрузки
+//! (`qwe_osm_loader::fixture`): им нужны читатель выгрузки и разбор. Крейт
+//! загрузки зависит от этого, сюда им дороги нет.
 //!
 //! Модуль не спрятан за `#[cfg(test)]` намеренно: интеграционные тесты
 //! (`tests/navigation.rs`) собирают библиотеку без `cfg(test)` и иначе его не
@@ -22,10 +22,6 @@ use crate::model::{
     RoadLine, SidewalkSide, WallLine, WaterKind, WaterLine,
 };
 use crate::network::sections;
-
-mod overpass;
-
-pub use self::overpass::{Overpass, window};
 
 pub fn rect(min: Vec2, max: Vec2) -> Vec<Vec2> {
     vec![min, Vec2::new(max.x, min.y), max, Vec2::new(min.x, max.y)]

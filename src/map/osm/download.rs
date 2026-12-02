@@ -24,7 +24,7 @@ use crate::map::prepare::{self, StyleSnapshot, WorldMeshes};
 use crate::navigation::Navmesh;
 use qwe_osm::model::MapData;
 use qwe_osm::model::ParseKnobs;
-use qwe_osm::overpass::Extract;
+use qwe_osm_loader::overpass::Extract;
 
 /// Зеркала Overpass по порядку обхода. Основной инстанс на плотных городах
 /// (Нью-Йорк, Лондон) регулярно отвечает 504 «server too busy» — или, того
@@ -255,7 +255,7 @@ pub fn load(
     report: &mut dyn FnMut(LoadStep),
 ) -> Result<MapData, LoadError> {
     let heals = fetch.is_some();
-    // тёплый путь: бинарный снапшот разобранной карты (`qwe_osm::snapshot`) —
+    // тёплый путь: бинарный снапшот разобранной карты (`qwe_osm_loader::snapshot`) —
     // разбор json-кеша целиком заменяется чтением его готовой формы
     report(LoadStep::Parsing);
     match store.read_snapshot(extract, knobs) {
@@ -472,8 +472,9 @@ fn download_from(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use qwe_osm::fixture::{Overpass, WINDOW, square, window};
-    use qwe_osm::overpass::LatLon;
+    use qwe_osm::fixture::{WINDOW, square};
+    use qwe_osm_loader::fixture::{Overpass, window};
+    use qwe_osm_loader::overpass::LatLon;
 
     use crate::testing::TempDir;
 

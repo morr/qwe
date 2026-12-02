@@ -6,6 +6,7 @@ use qwe_osm::fixture;
 use qwe_osm::model::{
     AreaKind, AreaLayer, KerbParking, RoadArea, RoadAreaKind, RoadClass, WaterKind, WaterLine,
 };
+use qwe_osm_loader::fixture::{Overpass, window};
 
 /// Запрос с дефолтным стилем дорог — все выведенные полосы отвечают.
 fn query(index: &InspectIndex, map: &WorldMap, tree_density: f32, at: Vec2) -> Vec<Hit> {
@@ -656,7 +657,7 @@ fn the_z_column_keeps_the_ladders_fine_steps_distinct() {
 fn a_parsed_feature_carries_its_osm_id() {
     // улица с тротуаром по тегу: и находка полотна, и дорисованная полоса
     // наследуют way id своей дороги
-    let overpass = fixture::Overpass::new(fixture::window()).way(
+    let overpass = Overpass::new(window()).way(
         &[("highway", "residential"), ("sidewalk", "both")],
         vec![Vec2::new(1000.0, 1400.0), Vec2::new(1400.0, 1400.0)],
     );

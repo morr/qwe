@@ -8,14 +8,15 @@ edition = "2024"
 # `cargo run --example determinism_replay` работает как раньше.
 autoexamples = false
 
-# Игра и разбор OpenStreetMap — два члена одного воркспейса: общий `target/`,
-# общий lock, общие линты. Разбор и сборщик мешей вынесены из игры
-# (`crates/qwe_osm`, без ECS и рендера), чтобы их правка пересобирала крейт, а
-# не движок. `default-members` — оба, поэтому `cargo build` / `test` / `clippy`
-# без `-p` по-прежнему покрывают всё
+# Игра, разбор OpenStreetMap и загрузка карты — три члена одного воркспейса:
+# общий `target/`, общий lock, общие линты. Разбор и сборщик мешей вынесены из
+# игры (`crates/qwe_osm`, без ECS и рендера), а загрузка — от сети до готовой
+# модели — стоит над ним (`crates/qwe_osm_loader`), чтобы их правка
+# пересобирала крейты, а не движок. `default-members` — все три, поэтому
+# `cargo build` / `test` / `clippy` без `-p` по-прежнему покрывают всё
 [workspace]
-members = [".", "crates/qwe_osm"]
-default-members = [".", "crates/qwe_osm"]
+members = [".", "crates/qwe_osm", "crates/qwe_osm_loader"]
+default-members = [".", "crates/qwe_osm", "crates/qwe_osm_loader"]
 
 [workspace.lints.clippy]
 type_complexity = "allow"
@@ -151,10 +152,13 @@ pathfinding = "4"
 # общие, отдельный инстанс glam больше не нужен. recast (импорт из rerecast)
 # не используется — выключен вместе с дефолтами
 polyanya = { version = "0.18", default-features = false, features = ["async"] }
-# разбор OpenStreetMap, сборка мешей карты и её рисуемые слои (`crates/qwe_osm`,
-# без ECS и рендера): модель карты, парсинг выгрузки, уличная сеть, сборщик
-# слитых мешей и слой воды. Игра читает их как `qwe_osm::…`
+# модель карты OpenStreetMap, сборка мешей карты и её рисуемые слои
+# (`crates/qwe_osm`, без ECS и рендера): модель, уличная сеть, сборщик слитых
+# мешей и слой воды. Игра читает их как `qwe_osm::…`
 qwe_osm = { path = "crates/qwe_osm" }
+# загрузка карты (`crates/qwe_osm_loader`, без ECS и рендера): читатель выгрузки
+# Overpass, разбор и форма снапшота. Игра читает их как `qwe_osm_loader::…`
+qwe_osm_loader = { path = "crates/qwe_osm_loader" }
 rand = "0.10"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

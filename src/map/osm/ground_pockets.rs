@@ -11,7 +11,7 @@
 //! ложится ничего, — и он светится голой землёй, обрамлённый плиткой и
 //! двором с трёх сторон (Тула, витрина 02: квартал 164045103 не доходит до
 //! дорожки десяти метров; Орёл, 03: полоса у квартала 141157692 и клин у
-//! обочины). Сдвиг вершин (`qwe_osm::parse::pull_areas_to_roads`) такой клин не
+//! обочины). Сдвиг вершин (`qwe_osm_loader::parse::pull_areas_to_roads`) такой клин не
 //! закрывает: у треугольника между двумя дорожками вершины, которую надо
 //! сдвинуть, нет вовсе — угол клина стоит на перекрёстке дорожек.
 //!
@@ -82,9 +82,9 @@ use qwe_osm::model::{
 };
 use qwe_osm::network::rings::islands as ring_islands;
 use qwe_osm::parallel::in_parallel;
-use qwe_osm::parse::LANDUSE_OVERLAP;
-use qwe_osm::parse::verges::{Cover, verge_rings};
 use qwe_osm::shapes::{Contour, Shape, area_contours, contour_bounds, oriented, ring_of};
+use qwe_osm_loader::parse::LANDUSE_OVERLAP;
+use qwe_osm_loader::parse::verges::{Cover, verge_rings};
 
 use crate::map::footprint::distance_to_polyline;
 use crate::map::roads::corner_paving_contours;
@@ -218,7 +218,7 @@ struct Pocket {
 /// (сквер Сойфера, N8b), и спрашивать прежнюю — значит оставить полосу.
 ///
 /// Плитки друг от друга не зависят и считаются по потокам, как стоянки
-/// (`qwe_osm::parse::lots::pave_lots`); порядок результата — порядок плиток, так что он
+/// (`qwe_osm_loader::parse::lots::pave_lots`); порядок результата — порядок плиток, так что он
 /// не зависит от числа потоков.
 pub(super) fn fill_ground_pockets(map: &mut MapData) -> usize {
     let scene = Scene::of(map);
@@ -304,11 +304,11 @@ fn merge_into_green(map: &mut MapData, green: Green, pocket: &[Vec2]) -> bool {
     let Some(outer) = shape.first() else {
         return false;
     };
-    area.outer = qwe_osm::parse::collapse_slivers(&ring_of(outer));
+    area.outer = qwe_osm_loader::parse::collapse_slivers(&ring_of(outer));
     area.holes = shape
         .iter()
         .skip(1)
-        .map(|hole| qwe_osm::parse::collapse_slivers(&ring_of(hole)))
+        .map(|hole| qwe_osm_loader::parse::collapse_slivers(&ring_of(hole)))
         .collect();
     area.holes.retain(|hole| hole.len() >= 3);
     true

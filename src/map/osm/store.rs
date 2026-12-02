@@ -4,8 +4,8 @@
 //!
 //! Каталог — поле, а не константа: игра открывает `assets/osm` от рабочего
 //! каталога запуска, тест — временную папку. Что лежит в именах файлов и в
-//! байтах снапшота, знает крейт (`qwe_osm::overpass::Extract`,
-//! `qwe_osm::snapshot`).
+//! байтах снапшота, знает крейт (`qwe_osm_loader::overpass::Extract`,
+//! `qwe_osm_loader::snapshot`).
 
 use std::fs::{self, File};
 use std::io::{BufReader, BufWriter, Write};
@@ -16,8 +16,8 @@ use bevy::log::{info, warn};
 
 use qwe_osm::model::MapData;
 use qwe_osm::model::ParseKnobs;
-use qwe_osm::overpass::Extract;
-use qwe_osm::snapshot::{self, ExtractStamp, Rejected};
+use qwe_osm_loader::overpass::Extract;
+use qwe_osm_loader::snapshot::{self, ExtractStamp, Rejected};
 
 /// Кеш выгрузок на диске: каталог с JSON-выгрузками и бинарными снапшотами
 /// разобранных карт.
@@ -240,7 +240,8 @@ mod tests {
     use std::path::Path;
 
     use bevy::math::Vec2;
-    use qwe_osm::fixture::{Overpass, square, window};
+    use qwe_osm::fixture::square;
+    use qwe_osm_loader::fixture::{Overpass, window};
 
     use crate::city::City;
     use crate::testing::TempDir;

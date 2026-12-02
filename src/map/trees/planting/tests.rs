@@ -1,8 +1,9 @@
 use super::*;
-use qwe_osm::fixture::{CENTER, Overpass, building, rect, square, street, window, wood};
+use qwe_osm::fixture::{CENTER, building, rect, square, street, wood};
 use qwe_osm::model::ParseKnobs;
 use qwe_osm::model::PolyArea;
 use qwe_osm::model::{RoadLine, TreeNode, TreeRow, point_at_arc_length};
+use qwe_osm_loader::fixture::{Overpass, window};
 
 /// Прямой ряд длиной `length` вдоль оси X, на высоте 1000 — подальше от
 /// края карты и от чего бы то ни было ещё.
