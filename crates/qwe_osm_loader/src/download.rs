@@ -188,7 +188,9 @@ pub fn load(
 /// отдало город (карта без улиц — не карта), та же, что в [`load`]: с той же
 /// доводкой `finish`; карта выбрасывается, и снапшот дверь не пишет: под
 /// входы разбора, с которыми её звали, его пишет игра. Нечитаемый кеш лечится
-/// как в [`load`] — удаляется и качается заново.
+/// как в [`load`] — удаляется и качается заново; до чтения дверь подметает
+/// устаревшие файлы своего слага ([`Store::prune_extract`]) — тот же порядок,
+/// что у потока игры.
 pub fn extract(
     store: &Store,
     extract: &Extract,
@@ -197,6 +199,9 @@ pub fn extract(
     fetch: &mut Fetch,
     report: &mut dyn FnMut(LoadStep),
 ) -> Result<String, LoadError> {
+    // до чтения, а не после записи: устаревшие файлы надо подмести и на
+    // попадании в кеш, иначе они переживут все следующие запуски
+    store.prune_extract(extract, knobs);
     match store.read_extract(extract) {
         Ok(Some(json)) => return Ok(json),
         Err(error) => {
@@ -338,11 +343,8 @@ fn download_from(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use glam::Vec2;
 
-    use crate::fixture::{Overpass, window};
     use crate::testing::{self, TempDir};
-    use qwe_osm::fixture::square;
 
     /// Выгрузка окна фикстур (`testing::extract`): сцена теста стоит в метрах
     /// вокруг экватора, и окно выгрузки обязано совпасть с окном фикстуры.
@@ -350,28 +352,14 @@ mod tests {
         testing::extract("tula")
     }
 
-    /// Ответ зеркала с городом: дом и улица в окне фикстур.
+    /// Ответ зеркала с городом: общая сцена крейта в тексте выгрузки.
     fn city_json() -> String {
-        Overpass::new(window())
-            .area(
-                &[("building", "yes")],
-                square(Vec2::new(500.0, 500.0), 30.0),
-            )
-            .way(
-                &[("highway", "secondary")],
-                vec![Vec2::ZERO, Vec2::new(200.0, 0.0)],
-            )
-            .json()
+        testing::city_scene().json()
     }
 
     /// Ответ без улиц — валидный json, каким зеркало отвечает под лимитом.
     fn roadless_json() -> String {
-        Overpass::new(window())
-            .area(
-                &[("building", "yes")],
-                square(Vec2::new(500.0, 500.0), 30.0),
-            )
-            .json()
+        testing::roadless_scene().json()
     }
 
     /// Загрузчик, который всегда отвечает текстом `answer`.
@@ -403,20 +391,10 @@ mod tests {
     #[test]
     fn an_answer_without_roads_is_not_a_city() {
         let knobs = ParseKnobs::DEFAULT;
-        let roadless = Overpass::new(window())
-            .area(
-                &[("building", "yes")],
-                square(Vec2::new(500.0, 500.0), 30.0),
-            )
-            .parse_with(knobs);
+        let roadless = testing::roadless_scene().parse_with(knobs);
         assert!(validate_answer(&roadless).is_err());
 
-        let city = Overpass::new(window())
-            .way(
-                &[("highway", "secondary")],
-                vec![Vec2::ZERO, Vec2::new(200.0, 0.0)],
-            )
-            .parse_with(knobs);
+        let city = testing::city_scene().parse_with(knobs);
         assert_eq!(validate_answer(&city), Ok(()));
     }
 
@@ -689,5 +667,36 @@ mod tests {
         .unwrap();
         assert_eq!(json, city_json());
         assert_eq!(std::fs::read_to_string(&cache).unwrap(), city_json());
+    }
+
+    /// `extract` подметает устаревшие файлы своего слага до чтения — то же
+    /// правило, что у потока игры; актуальные файлы и чужие имена остаются.
+    #[test]
+    fn extract_prunes_stale_files_of_its_slug() {
+        let temp = TempDir::new("extract-prune");
+        let store = Store::at(temp.path());
+        let city = scene_extract();
+        let knobs = ParseKnobs::DEFAULT;
+        let stale = temp.path().join(format!(
+            "{}_54.18969_37.59148_7600x5700_v14.json",
+            city.slug
+        ));
+        let foreign = temp.path().join("notes.json");
+        std::fs::write(&stale, "stale").unwrap();
+        std::fs::write(&foreign, "{}").unwrap();
+
+        let json = extract(
+            &store,
+            &city,
+            knobs,
+            &mut |_| {},
+            &mut answering(city_json()),
+            &mut |_| {},
+        )
+        .unwrap();
+        assert_eq!(json, city_json());
+        assert!(!stale.exists(), "stale file of the same slug swept");
+        assert!(foreign.exists(), "a foreign name is not ours to touch");
+        assert!(store.extract_path(&city).exists());
     }
 }

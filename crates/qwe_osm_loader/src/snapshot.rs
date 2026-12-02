@@ -163,8 +163,8 @@ mod tests {
     use super::*;
     use glam::Vec2;
 
-    use crate::fixture::{Overpass, window};
-    use qwe_osm::fixture::square;
+    use crate::fixture::Overpass;
+    use crate::testing;
     use qwe_osm::model::RoadShape;
 
     fn stamp() -> ExtractStamp {
@@ -175,16 +175,7 @@ mod tests {
     }
 
     fn scene() -> Overpass {
-        Overpass::new(window())
-            .area(
-                &[("building", "yes")],
-                square(Vec2::new(500.0, 500.0), 30.0),
-            )
-            .way(
-                &[("highway", "secondary")],
-                vec![Vec2::ZERO, Vec2::new(200.0, 0.0)],
-            )
-            .node(&[("natural", "tree")], Vec2::new(600.0, 600.0))
+        testing::city_scene().node(&[("natural", "tree")], Vec2::new(600.0, 600.0))
     }
 
     fn tula() -> Extract {
@@ -213,12 +204,7 @@ mod tests {
     fn a_roadless_snapshot_is_corrupt_not_a_map() {
         let knobs = ParseKnobs::DEFAULT;
         // сцена без улиц — то, что разбор делает из пустого ответа зеркала
-        let roadless = Overpass::new(window())
-            .area(
-                &[("building", "yes")],
-                square(Vec2::new(500.0, 500.0), 30.0),
-            )
-            .parse_with(knobs);
+        let roadless = testing::roadless_scene().parse_with(knobs);
         let mut bytes = Vec::new();
         encode(&mut bytes, knobs, stamp(), &roadless).unwrap();
 

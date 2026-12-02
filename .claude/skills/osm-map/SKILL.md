@@ -169,7 +169,9 @@ a screenshot belongs to.
   the game heals broken files (deletes, re-downloads) and writes the snapshot after a
   parse — while `None` is a reader: it takes the snapshot, else the cache, else answers
   `LoadError::NoExtract`, and removes nothing (nothing could re-download in its place).
-  `Store::prune` runs from the game's load thread and from `extract` only. `report` gets
+  `Store::prune` runs from the game's load thread, across all cities; the `extract` door
+  runs its narrow one-slug form (`Store::prune_extract`) before it reads and heals its own
+  unreadable cache the same way `load` does. `report` gets
   `LoadStep` values (`Connecting`/`Downloading`/`Parsing`) — the thread turns them into
   `JobState` (world-lifecycle skill); the file operations are `Store`'s
   (`crates/qwe_osm_loader/src/store.rs`).

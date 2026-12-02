@@ -207,6 +207,26 @@ impl Store {
                 .iter()
                 .map(|extract| self.snapshot_path(extract, knobs)),
         );
+        let slugs: Vec<String> = extracts
+            .iter()
+            .map(|extract| extract.slug.clone())
+            .collect();
+        self.sweep(&keep, &slugs);
+    }
+
+    /// Узкая форма [`Self::prune`] под одну выгрузку — для двери
+    /// [`crate::download::extract`]: список городов знает игра, крейту — только
+    /// своя выгрузка, а мусор под её слагом подметать надо так же, до чтения.
+    pub fn prune_extract(&self, extract: &Extract, knobs: ParseKnobs) {
+        let keep = [
+            self.extract_path(extract),
+            self.snapshot_path(extract, knobs),
+        ];
+        self.sweep(&keep, std::slice::from_ref(&extract.slug));
+    }
+
+    /// Само подметание: под слагами `slugs` удаляется всё, кроме `keep`.
+    fn sweep(&self, keep: &[PathBuf], slugs: &[String]) {
         let Ok(entries) = fs::read_dir(&self.dir) else {
             return;
         };
@@ -219,9 +239,9 @@ impl Store {
             let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
                 continue;
             };
-            let ours = extracts
+            let ours = slugs
                 .iter()
-                .any(|extract| name.starts_with(&format!("{}_", extract.slug)));
+                .any(|slug| name.starts_with(&format!("{slug}_")));
             if !ours || !(name.ends_with(".json") || name.ends_with(".bin")) {
                 continue;
             }
@@ -238,11 +258,7 @@ mod tests {
     use super::*;
     use std::path::Path;
 
-    use glam::Vec2;
-
-    use crate::fixture::{Overpass, window};
     use crate::testing::{self, TempDir};
-    use qwe_osm::fixture::square;
 
     fn touch(path: &Path) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -261,15 +277,7 @@ mod tests {
         let store = Store::at(temp.path());
         let extract = testing::extract("tula");
         let knobs = ParseKnobs::DEFAULT;
-        let scene = Overpass::new(window())
-            .area(
-                &[("building", "yes")],
-                square(Vec2::new(500.0, 500.0), 30.0),
-            )
-            .way(
-                &[("highway", "secondary")],
-                vec![Vec2::ZERO, Vec2::new(200.0, 0.0)],
-            );
+        let scene = testing::city_scene();
         let map = scene.parse_with(knobs);
 
         // ни файлов, ни выгрузки — снапшота нет
