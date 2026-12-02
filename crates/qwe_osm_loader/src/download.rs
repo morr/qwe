@@ -1,30 +1,24 @@
-//! Фоновая подготовка мира: кеш-файл → сеть (с прогрессом) → парсинг →
-//! растеризация navmesh → прунинг. Работает на выделенном потоке; прогресс —
-//! через `Arc<Mutex<JobState>>`. Всё, что не требует ECS, живёт здесь, а не в
-//! `OnEnter(Playing)`: там кадр не рисуется, и экран загрузки замирает.
+//! Загрузка выгрузки города: снапшот → кеш → сеть, с самоисцелением и
+//! проверкой ответа. Дверь одна — [`load`]: город → карта (`MapData`): разбор
+//! — крейта ([`assemble`]), доводка — звонящего ([`Finish`]; у игры это
+//! карманы земли). Снапшот, кеш, самоисцеление и проверка ответа — внутри;
+//! каталог кеша, загрузчик сети и отчёт о ходе — аргументы, так что тест
+//! подставляет временную папку и готовые ответы. Вторая дверь, [`extract`],
+//! отдаёт сырой JSON выгрузки — витрине дорог.
 //!
-//! Дверь одна — [`load`]: город → карта (`MapData` такой, какой её видит
-//! игра: разбор и карманы земли). Снапшот, кеш, самоисцеление и проверка
-//! ответа — внутри; каталог кеша, загрузчик сети и отчёт о ходе — аргументы,
-//! так что тест подставляет временную папку и готовые ответы. Вторая дверь,
-//! [`extract`], отдаёт сырой JSON выгрузки — витрине дорог.
+//! Чего здесь нет — потока: его заводит игра (`map/osm/load_thread.rs`):
+//! экрану загрузки нужны её `JobState`, а мешингу — её слои.
 
 use std::io::Read;
-use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
-use bevy::prelude::*;
+use tracing::{info, warn};
 
-use crate::city::City;
-use crate::map::WorldMap;
-use crate::map::inspect::InspectIndex;
-use crate::map::osm::assemble::assemble;
-use crate::map::osm::store::Store;
-use crate::map::prepare::{self, StyleSnapshot, WorldMeshes};
-use crate::navigation::Navmesh;
+use crate::assemble::{self, Finish};
+use crate::overpass::Extract;
+use crate::store::Store;
 use qwe_osm::model::MapData;
 use qwe_osm::model::ParseKnobs;
-use qwe_osm_loader::overpass::Extract;
 
 /// Зеркала Overpass по порядку обхода. Основной инстанс на плотных городах
 /// (Нью-Йорк, Лондон) регулярно отвечает 504 «server too busy» — или, того
@@ -46,53 +40,9 @@ const CHUNK_SIZE: usize = 64 * 1024;
 /// экране загрузки. По чанку в 64 КБ мерить бессмысленно — цифра прыгает.
 const SPEED_WINDOW: Duration = Duration::from_millis(250);
 
-/// Готовый к спавну мир: карта с посаженными деревьями в роли ресурса мира
-/// (`WorldMap`; позиция портала нужна уже заполненному navmesh, а прунинг —
-/// уже снапнутому порталу), слои карты, собранные тем же потоком
-/// (`map/prepare.rs`) — спавн на входе в мир кладёт их в мир без пересборки — и
-/// база inspect-индекса, собранная тем же потоком в первой волне лейнов
-/// (`build_overlapped_world`); куски мира догоняет `rebuild_index` первым
-/// кадром.
-pub struct LoadedWorld {
-    pub map: WorldMap,
-    pub portal: Vec2,
-    pub meshes: WorldMeshes,
-    pub inspect: InspectIndex,
-}
-
-pub enum JobState {
-    /// Ждём первый байт ответа: TCP/TLS плюс — почти всё время — счёт запроса
-    /// на стороне Overpass. На плотном городе это минуты, поэтому экран
-    /// загрузки тикает секундами (`poll_job`): поток здесь заблокирован внутри
-    /// `send()` и сам о себе сообщить не может. `attempt` — номер зеркала,
-    /// 1-based; по его смене UI перезапускает счётчик.
-    Connecting {
-        attempt: usize,
-    },
-    Downloading {
-        bytes: u64,
-        total: Option<u64>,
-        /// Сглаженная скорость, байт/с. 0 — первое окно ещё не набралось.
-        bytes_per_sec: f64,
-    },
-    Parsing,
-    /// Растеризация карты в navmesh.
-    BuildingNavmesh,
-    /// Отсечение карманов, недостижимых от портала.
-    Pruning,
-    /// Сборка слоёв карты: здания, дороги, поверхности, деревья, рельсы и
-    /// полимеш — параллельными группами в самом потоке (`map/prepare.rs`).
-    /// Одно состояние, а не по группе: группы идут разом, и «чем занят
-    /// поток» отвечает не одна строка.
-    BuildingMeshes,
-    /// `Option`, чтобы poll-система могла забрать данные через `take()`.
-    Done(Option<Box<LoadedWorld>>),
-    Failed(String),
-}
-
 /// Чем занята дверь ([`load`], [`extract`]) — то, что она сообщает замыканию
 /// `report`. Значение, а не ресурс: тест собирает шаги в вектор, а поток
-/// игры переводит их в [`JobState`].
+/// игры (`map/osm/load_thread.rs`) переводит их в свой `JobState`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum LoadStep {
     /// Ждём первый байт ответа зеркала №`attempt` (1-based).
@@ -106,24 +56,6 @@ pub enum LoadStep {
     },
     /// Разбираем выгрузку или читаем снапшот.
     Parsing,
-}
-
-impl From<LoadStep> for JobState {
-    fn from(step: LoadStep) -> Self {
-        match step {
-            LoadStep::Connecting { attempt } => JobState::Connecting { attempt },
-            LoadStep::Downloading {
-                bytes,
-                total,
-                bytes_per_sec,
-            } => JobState::Downloading {
-                bytes,
-                total,
-                bytes_per_sec,
-            },
-            LoadStep::Parsing => JobState::Parsing,
-        }
-    }
 }
 
 /// Откуда дверь берёт выгрузку, когда файлов нет: игра — зеркала Overpass
@@ -162,85 +94,11 @@ impl From<LoadError> for String {
     }
 }
 
-#[derive(Resource, Clone)]
-pub struct MapLoadJob(pub Arc<Mutex<JobState>>);
-
-impl Default for MapLoadJob {
-    fn default() -> Self {
-        Self(Arc::new(Mutex::new(JobState::Connecting { attempt: 1 })))
-    }
-}
-
-impl MapLoadJob {
-    /// Толерантно к отравлению: паника треда при зажатом локе не должна
-    /// превращать следующий `set` (или чтение `poll_job`) во вторую панику —
-    /// статус джобы это перезаписываемое перечисление, чужой мусор в нём
-    /// не переживёт и мгновения.
-    pub(crate) fn set(&self, state: JobState) {
-        *self
-            .0
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = state;
-    }
-}
-
-/// Выделенный поток, а не пул задач: многосекундное блокирующее чтение
-/// сети не должно занимать воркер `AsyncComputeTaskPool`. Входы разбора
-/// (`knobs`) и снимок стилей (`styles`) приходят аргументом: ECS в потоке
-/// нет, а глобалей разбор и сборка слоёв не читают — ширину полосы поток
-/// ставит сам из снимка карты, солнце сеется на первом кадре задолго до
-/// конца парса.
-///
-/// Сам поток тонкий: очистка старых файлов → [`load`] → мешинг
-/// (`prepare::build_overlapped_world`).
-pub fn start_load_thread(
-    job: MapLoadJob,
-    navmesh: Arc<RwLock<Navmesh>>,
-    city: City,
-    knobs: ParseKnobs,
-    styles: StyleSnapshot,
-) {
-    std::thread::spawn(move || {
-        // Паника где угодно на треде — Failed, а не замерший экран. Лейны
-        // мешинга покрывает `prepare::join`, но всё вокруг них — сеть,
-        // снапшот, парс, заливка с калитками и прунингом — летит здесь, и
-        // без поимки `JobState` застревает на последней фазе, а экран
-        // загрузки молчит навсегда. `AssertUnwindSafe`: захваты треда
-        // не обязаны быть unwind-safe, тред всё равно не переживает панику.
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let store = Store::local();
-            let extract = city.extract();
-            // до чтения, а не после записи: устаревшие файлы надо подмести и на
-            // попадании в кеш, иначе они переживут все следующие запуски
-            let extracts: Vec<_> = City::ALL.iter().map(|city| city.extract()).collect();
-            store.prune(&extracts, knobs);
-            let mut fetch = fetch_from_mirrors(&extract);
-            let map = load(&store, &extract, knobs, Some(&mut fetch), &mut |step| {
-                job.set(step.into())
-            })?;
-            prepare::build_overlapped_world(&job, WorldMap::new(map), &navmesh, city, &styles)
-        }))
-        .unwrap_or_else(|panic| Err(load_panic_message(panic.as_ref())));
-        job.set(match result {
-            Ok(world) => JobState::Done(Some(Box::new(world))),
-            Err(message) => JobState::Failed(message),
-        });
-    });
-}
-
-/// Текст паники для `Failed`. Payload бывает `&str`, `String` и «никто не
-/// положил сообщение» — все три сводятся к одной строке на экране загрузки.
-fn load_panic_message(panic: &(dyn std::any::Any + Send)) -> String {
-    let payload = panic
-        .downcast_ref::<&str>()
-        .map(|message| (*message).to_string())
-        .or_else(|| panic.downcast_ref::<String>().cloned())
-        .unwrap_or_else(|| "no panic message".to_string());
-    format!("load thread panicked: {payload}")
-}
-
 /// Карта города — одна дверь «город → карта»: снапшот → кеш → сеть, с
 /// самоисцелением и проверкой ответа.
+///
+/// Карта выходит доведённой: `finish` идёт после разбора, уже с картой в
+/// руках, и снапшот пишется с его правкой — тёплый старт читает готовое.
 ///
 /// Кто может удалять и писать файлы, решает наличие загрузчика `fetch`. У
 /// игры он есть — она лечит битые файлы (удаляет и перекачивает) и пишет
@@ -251,12 +109,13 @@ pub fn load(
     store: &Store,
     extract: &Extract,
     knobs: ParseKnobs,
+    finish: &mut Finish<'_>,
     fetch: Option<&mut Fetch>,
     report: &mut dyn FnMut(LoadStep),
 ) -> Result<MapData, LoadError> {
     let heals = fetch.is_some();
-    // тёплый путь: бинарный снапшот разобранной карты (`qwe_osm_loader::snapshot`) —
-    // разбор json-кеша целиком заменяется чтением его готовой формы
+    // тёплый путь: бинарный снапшот разобранной карты (`snapshot`) — разбор
+    // json-кеша целиком заменяется чтением его готовой формы
     report(LoadStep::Parsing);
     match store.read_snapshot(extract, knobs) {
         Ok(Some(map)) => return Ok(map),
@@ -272,7 +131,7 @@ pub fn load(
     // мимо самоизлечения, а ответ без карты вообще не ловился.
     match store.read_extract(extract) {
         Ok(Some(json)) => {
-            match assemble_logged(&json, extract, knobs)
+            match assemble_logged(&json, extract, knobs, finish)
                 .and_then(|map| validate_answer(&map).map(|()| map))
             {
                 Ok(map) => {
@@ -309,9 +168,9 @@ pub fn load(
     };
     let json = fetch(report).map_err(LoadError::Download)?;
     report(LoadStep::Parsing);
-    let map = assemble_logged(&json, extract, knobs).map_err(LoadError::NotACity)?;
+    let map = assemble_logged(&json, extract, knobs, finish).map_err(LoadError::NotACity)?;
     // валидный json без карты не кешируется и не снапшотится: пустой город
-    // пережил бы все перезапуски, самоизцеление ловит только провал разбора
+    // пережил бы все перезапуски, самоисцеление ловит только провал разбора
     validate_answer(&map).map_err(LoadError::NotACity)?;
 
     store.write_extract(extract, &json);
@@ -326,13 +185,15 @@ pub fn load(
 /// Дверь витрины дорог (`examples/demos/roads`): она режет свои окна из того
 /// же файла, что читает игра, поэтому срез не может разойтись с игрой после
 /// подъёма `QUERY_VERSION`. Разбор здесь — только проверка, что зеркало
-/// отдало город (карта без улиц — не карта); карта выбрасывается, и снапшот
-/// дверь не пишет: под входы разбора, с которыми её звали, его пишет игра.
-/// Нечитаемый кеш лечится как в [`load`] — удаляется и качается заново.
+/// отдало город (карта без улиц — не карта), та же, что в [`load`]: с той же
+/// доводкой `finish`; карта выбрасывается, и снапшот дверь не пишет: под
+/// входы разбора, с которыми её звали, его пишет игра. Нечитаемый кеш лечится
+/// как в [`load`] — удаляется и качается заново.
 pub fn extract(
     store: &Store,
     extract: &Extract,
     knobs: ParseKnobs,
+    finish: &mut Finish<'_>,
     fetch: &mut Fetch,
     report: &mut dyn FnMut(LoadStep),
 ) -> Result<String, LoadError> {
@@ -346,18 +207,23 @@ pub fn extract(
     }
     let json = fetch(report).map_err(LoadError::Download)?;
     report(LoadStep::Parsing);
-    let map = assemble_logged(&json, extract, knobs).map_err(LoadError::NotACity)?;
+    let map = assemble_logged(&json, extract, knobs, finish).map_err(LoadError::NotACity)?;
     validate_answer(&map).map_err(LoadError::NotACity)?;
     store.write_extract(extract, &json);
     Ok(json)
 }
 
-/// Сборка карты — разбор выгрузки и карманы земли (`osm/assemble.rs`) — с
-/// одной цифрой в логе: записи проходов (`osm parse: …`) суммарное время не
-/// называют, а оно — то, что снапшот экономит.
-fn assemble_logged(json: &str, extract: &Extract, knobs: ParseKnobs) -> Result<MapData, String> {
+/// Сборка карты — дверь крейта ([`assemble::assemble`]) с доводкой звонящего
+/// — с одной цифрой в логе: записи проходов (`osm parse: …`) суммарное время
+/// не называют, а оно — то, что снапшот экономит.
+fn assemble_logged(
+    json: &str,
+    extract: &Extract,
+    knobs: ParseKnobs,
+    finish: &mut Finish<'_>,
+) -> Result<MapData, String> {
     let started = Instant::now();
-    assemble(json, extract, knobs).inspect(|_| {
+    assemble::assemble(json, extract, knobs, finish).inspect(|_| {
         info!(
             "osm: parsed {} MB of json in {:?}",
             json.len() / 1_048_576,
@@ -380,7 +246,7 @@ fn validate_answer(map: &MapData) -> Result<(), String> {
     }
 }
 
-/// Загрузчик игры для дверей [`load`] и [`extract`]: зеркала Overpass по
+/// Загрузчик по сети для дверей [`load`] и [`extract`]: зеркала Overpass по
 /// порядку ([`OVERPASS_URLS`]), запрос — города. Замыкание владеет текстом
 /// запроса и ничего не держит за выгрузку (`use<>`).
 pub fn fetch_from_mirrors(
@@ -472,21 +338,16 @@ fn download_from(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use qwe_osm::fixture::{WINDOW, square};
-    use qwe_osm_loader::fixture::{Overpass, window};
-    use qwe_osm_loader::overpass::LatLon;
+    use glam::Vec2;
 
-    use crate::testing::TempDir;
+    use crate::fixture::{Overpass, window};
+    use crate::testing::{self, TempDir};
+    use qwe_osm::fixture::square;
 
-    /// Выгрузка окна фикстур: сцена теста стоит в метрах вокруг экватора, и
-    /// окно выгрузки обязано совпасть с окном фикстуры — иначе разбор
-    /// отсечёт всю сцену.
+    /// Выгрузка окна фикстур (`testing::extract`): сцена теста стоит в метрах
+    /// вокруг экватора, и окно выгрузки обязано совпасть с окном фикстуры.
     fn scene_extract() -> Extract {
-        Extract {
-            slug: "tula".to_string(),
-            center: LatLon { lat: 0.0, lon: 0.0 },
-            size: WINDOW,
-        }
+        testing::extract("tula")
     }
 
     /// Ответ зеркала с городом: дом и улица в окне фикстур.
@@ -524,9 +385,17 @@ mod tests {
         |_| panic!("the network must not be asked")
     }
 
-    /// Читатель-пример: та же дверь без загрузчика и без интереса к ходу.
+    /// Читатель-пример: та же дверь без загрузчика, без доводки и без
+    /// интереса к ходу.
     fn read_map(store: &Store, extract: &Extract) -> Result<MapData, LoadError> {
-        load(store, extract, ParseKnobs::DEFAULT, None, &mut |_| {})
+        load(
+            store,
+            extract,
+            ParseKnobs::DEFAULT,
+            &mut |_| {},
+            None,
+            &mut |_| {},
+        )
     }
 
     /// Ответ без улиц — не город: таймаут или лимит зеркала приходит
@@ -551,49 +420,6 @@ mod tests {
         assert_eq!(validate_answer(&city), Ok(()));
     }
 
-    #[test]
-    fn a_panic_message_names_str_string_and_silent_payloads() {
-        let text = std::panic::catch_unwind(|| panic!("boom")).unwrap_err();
-        assert_eq!(
-            load_panic_message(text.as_ref()),
-            "load thread panicked: boom"
-        );
-
-        let owned = std::panic::catch_unwind(|| std::panic::panic_any(String::from("owned boom")))
-            .unwrap_err();
-        assert_eq!(
-            load_panic_message(owned.as_ref()),
-            "load thread panicked: owned boom"
-        );
-
-        let silent = std::panic::catch_unwind(|| std::panic::panic_any(7u32)).unwrap_err();
-        assert_eq!(
-            load_panic_message(silent.as_ref()),
-            "load thread panicked: no panic message"
-        );
-    }
-
-    /// Паника с зажатым локом травит мьютекс джобы навсегда; `set` после
-    /// этого обязан перезаписать статус, а не паниковаться сам — иначе
-    /// Retry мёртв, как и до толерантных локов.
-    #[test]
-    fn job_set_survives_a_poisoned_mutex() {
-        let job = MapLoadJob::default();
-        let poisoned = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let _guard = job.0.lock().unwrap();
-            panic!("poisoning");
-        }))
-        .is_err();
-        assert!(poisoned);
-
-        job.set(JobState::Parsing);
-        let state = job
-            .0
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        assert!(matches!(*state, JobState::Parsing));
-    }
-
     /// Тёплый старт: со снапшотом на диске карта читается без загрузчика —
     /// читателю сети не нужно.
     #[test]
@@ -606,6 +432,7 @@ mod tests {
             &store,
             &extract,
             knobs,
+            &mut |_| {},
             Some(&mut answering(city_json())),
             &mut |_| {},
         )
@@ -616,7 +443,10 @@ mod tests {
         );
 
         let mut steps = Vec::new();
-        let warm = load(&store, &extract, knobs, None, &mut |step| steps.push(step)).unwrap();
+        let warm = load(&store, &extract, knobs, &mut |_| {}, None, &mut |step| {
+            steps.push(step)
+        })
+        .unwrap();
         assert_eq!(warm, first);
         assert!(matches!(steps.first(), Some(LoadStep::Parsing)));
     }
@@ -640,6 +470,7 @@ mod tests {
             &store,
             &extract,
             knobs,
+            &mut |_| {},
             Some(&mut no_network()),
             &mut |_| {},
         )
@@ -668,6 +499,7 @@ mod tests {
             &store,
             &extract,
             knobs,
+            &mut |_| {},
             Some(&mut answering(city_json())),
             &mut |_| {},
         )
@@ -703,6 +535,7 @@ mod tests {
             &store,
             &extract,
             knobs,
+            &mut |_| {},
             Some(&mut answering(city_json())),
             &mut |_| {},
         )
@@ -721,6 +554,7 @@ mod tests {
             &store,
             &extract,
             knobs,
+            &mut |_| {},
             Some(&mut answering(roadless_json())),
             &mut |_| {},
         );
@@ -768,6 +602,40 @@ mod tests {
         );
     }
 
+    /// Снапшот хранит карту уже доведённой: тёплый старт читает готовое и
+    /// доводку не зовёт.
+    #[test]
+    fn a_warm_snapshot_skips_the_finish() {
+        let temp = TempDir::new("load-finish");
+        let store = Store::at(temp.path());
+        let extract = scene_extract();
+        let knobs = ParseKnobs::DEFAULT;
+
+        let mut finished = 0;
+        let first = load(
+            &store,
+            &extract,
+            knobs,
+            &mut |_| finished += 1,
+            Some(&mut answering(city_json())),
+            &mut |_| {},
+        )
+        .unwrap();
+        assert_eq!(finished, 1, "холодная загрузка доводит карту");
+
+        let warm = load(
+            &store,
+            &extract,
+            knobs,
+            &mut |_| finished += 1,
+            None,
+            &mut |_| {},
+        )
+        .unwrap();
+        assert_eq!(warm, first);
+        assert_eq!(finished, 1, "снапшот прочитан — доводка не нужна");
+    }
+
     /// `extract` пишет кеш и не пишет снапшот; при втором зове кеш отвечает
     /// сам — сеть молчит.
     #[test]
@@ -780,6 +648,7 @@ mod tests {
             &store,
             &city,
             knobs,
+            &mut |_| {},
             &mut answering(city_json()),
             &mut |_| {},
         )
@@ -788,7 +657,15 @@ mod tests {
         assert!(store.extract_path(&city).exists());
         assert!(!store.snapshot_path(&city, knobs).exists());
 
-        let again = extract(&store, &city, knobs, &mut no_network(), &mut |_| {}).unwrap();
+        let again = extract(
+            &store,
+            &city,
+            knobs,
+            &mut |_| {},
+            &mut no_network(),
+            &mut |_| {},
+        )
+        .unwrap();
         assert_eq!(again, city_json());
     }
 
@@ -805,6 +682,7 @@ mod tests {
             &store,
             &city,
             ParseKnobs::DEFAULT,
+            &mut |_| {},
             &mut answering(city_json()),
             &mut |_| {},
         )

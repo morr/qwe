@@ -58,20 +58,9 @@ mod tests {
     use glam::Vec2;
 
     use crate::fixture::{Overpass, window};
-    use crate::overpass::{Extract, LatLon, OverpassResponse};
-    use qwe_osm::fixture::WINDOW;
+    use crate::overpass::OverpassResponse;
+    use crate::testing;
     use qwe_osm::model::{MapData, ParseKnobs, RawOsm};
-
-    /// Окно выгрузки — окно фикстур: сцена теста стоит в метрах вокруг
-    /// экватора, и окно разбора обязано совпасть с ним, иначе разбор отсечёт
-    /// всю сцену.
-    fn scene_extract() -> Extract {
-        Extract {
-            slug: "scene".to_string(),
-            center: LatLon { lat: 0.0, lon: 0.0 },
-            size: WINDOW,
-        }
-    }
 
     /// Сцена с улицей: разбору есть что собрать, доводке — что увидеть.
     fn scene() -> Overpass {
@@ -101,7 +90,7 @@ mod tests {
     /// без правки оба входа отдают ровно то, что разбор.
     #[test]
     fn the_door_is_the_parse_and_the_finish() {
-        let extract = scene_extract();
+        let extract = testing::extract("scene");
         let scene = scene();
         let parsed = scene.parse();
         assert!(!parsed.roads.is_empty(), "у сцены есть улица");
@@ -125,7 +114,7 @@ mod tests {
     /// Сырой OSM доводку пропускает — здесь, как и в каждом проходе разбора.
     #[test]
     fn raw_osm_skips_the_finish() {
-        let extract = scene_extract();
+        let extract = testing::extract("scene");
         let scene = scene();
         let raw = ParseKnobs {
             raw: RawOsm::Parse,

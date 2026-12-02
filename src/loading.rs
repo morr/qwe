@@ -14,7 +14,7 @@ use crate::camera::{
 use crate::city::City;
 use crate::grid::NavtileBase;
 use crate::map::osm::raw_osm::RawOsmKnobs;
-use crate::map::osm::{JobState, LoadedWorld, MapLoadJob, OVERPASS_MIRRORS, start_load_thread};
+use crate::map::osm::{JobState, LoadedWorld, MapLoadJob, start_load_thread};
 use crate::map::{
     BuildingHeightMode, CarStyle, ConiferNoiseStyle, PreparedMeshes, RoadShapeKnobs,
     RoadShapeOnMap, RoadStyle, StyleSnapshot, TreeRowStyle, TreeStyle,
@@ -28,6 +28,7 @@ use bevy::feathers::theme::ThemeBackgroundColor;
 use bevy::feathers::tokens;
 use qwe_osm::model::ParseKnobs;
 use qwe_osm::model::RoadShape;
+use qwe_osm_loader::download::OVERPASS_MIRRORS;
 
 #[derive(States, Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum AppState {

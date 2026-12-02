@@ -156,13 +156,13 @@ polyanya = { version = "0.18", default-features = false, features = ["async"] }
 # (`crates/qwe_osm`, без ECS и рендера): модель, уличная сеть, сборщик слитых
 # мешей и слой воды. Игра читает их как `qwe_osm::…`
 qwe_osm = { path = "crates/qwe_osm" }
-# загрузка карты (`crates/qwe_osm_loader`, без ECS и рендера): читатель выгрузки
-# Overpass, разбор и форма снапшота. Игра читает их как `qwe_osm_loader::…`
+# загрузка карты (`crates/qwe_osm_loader`, без ECS и рендера): выгрузка
+# Overpass — от зеркал и файлов кеша до разбора и снапшота. Игра читает их
+# как `qwe_osm_loader::…`
 qwe_osm_loader = { path = "crates/qwe_osm_loader" }
 rand = "0.10"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-ureq = "3"
 # типы wgpu (QuerySet, timestamp_writes) под GPU-разрез кадра
 # (src/gpu_cut.rs, QWE_PERF_GPU_CUT). Дефолтных фич не добавляет —
 # фичи крейта унифицируются с теми, что уже включил bevy_render

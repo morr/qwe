@@ -126,12 +126,13 @@ use std::time::Instant;
 
 use bevy::prelude::*;
 use qwe::city::City;
+use qwe::map::osm::assemble::finish;
 use qwe::map::osm::crop::{self, Cropper, GeoRect};
-use qwe::map::osm::download::{extract as extract_city, fetch_from_mirrors};
-use qwe::map::osm::store::Store;
 use qwe_osm::model::ParseKnobs;
 use qwe_osm::model::distance_to_segment;
+use qwe_osm_loader::download::{extract as extract_city, fetch_from_mirrors};
 use qwe_osm_loader::overpass::{Element, GeoBounds, LatLon, OverpassResponse};
+use qwe_osm_loader::store::Store;
 use serde::Deserialize;
 
 /// Дорога считается проходящей через узел, если её осевая ближе этого к центру
@@ -371,6 +372,7 @@ fn read_extract(city: City) -> Result<OverpassResponse, String> {
         &Store::local(),
         &extract,
         ParseKnobs::default(),
+        &mut finish,
         &mut fetch,
         &mut |_| {},
     )?;

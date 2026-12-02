@@ -2,8 +2,9 @@
 //! Overpass (`overpass`: окно города, запрос, ответ сервера), разбор (`parse`:
 //! выгрузка в `MapData`) и форма снапшота (`snapshot`: та же карта байтами для
 //! тёплого старта). Дверь над разбором — `assemble`: карта города из ответа,
-//! доведённая тем, кто её читает. Игра и примеры читают их как
-//! `qwe_osm_loader::…`.
+//! доведённая тем, кто её читает; дверь загрузки — `download`: снапшот → кеш →
+//! зеркала Overpass, с самоисцелением; файлы кеша — `store`. Игра и примеры
+//! читают их как `qwe_osm_loader::…`.
 //!
 //! Крейт зависит от `qwe_osm` — там модель карты (`MapData`), факты города и
 //! рисование, — и не знает ни ECS, ни рендера движка: правка разбора
@@ -15,7 +16,11 @@
 //! (`qwe_osm::fixture`).
 
 pub mod assemble;
+pub mod download;
 pub mod fixture;
 pub mod overpass;
 pub mod parse;
 pub mod snapshot;
+pub mod store;
+#[cfg(test)]
+mod testing;

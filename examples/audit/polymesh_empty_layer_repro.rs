@@ -4,19 +4,21 @@
 //! ещё до лога `polymesh baked`.
 //!
 //! Проходит все города панели и печатает, сколько чанков у каждого пустые.
-//! Недостающую карту OSM приносит та же дверь, что и игра (`download::load`
-//! с загрузчиком зеркал): сеть, проверка ответа, кеш и снапшот — общие.
+//! Недостающую карту OSM приносит та же дверь, что и игра
+//! (`qwe_osm_loader::download::load` с загрузчиком зеркал): сеть, проверка
+//! ответа, кеш и снапшот — общие.
 //!
 //! ```text
 //! cargo run --example polymesh_empty_layer_repro -- [radius] [city ...]
 //! ```
 
 use qwe::city::City;
-use qwe::map::osm::download::{fetch_from_mirrors, load};
-use qwe::map::osm::store::Store;
+use qwe::map::osm::assemble::finish;
 use qwe::navigation::build_polymesh_from_map;
 use qwe_osm::MapData;
 use qwe_osm::model::ParseKnobs;
+use qwe_osm_loader::download::{fetch_from_mirrors, load};
+use qwe_osm_loader::store::Store;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -70,6 +72,7 @@ fn load_map(city: City) -> MapData {
         &Store::local(),
         &city.extract(),
         ParseKnobs::default(),
+        &mut finish,
         Some(&mut fetch),
         &mut |_| {},
     )

@@ -52,7 +52,7 @@ case "$rel" in
 esac
 
 # Domain skills, one per row of the CLAUDE.md table. A path may sit in two
-# rows (movement/wander.rs, map/osm/download.rs) — both skills are required.
+# rows (movement/wander.rs, map/osm/load_thread.rs) — both skills are required.
 case "$rel" in
   src/map/*|examples/demos/*_gallery/*|examples/demos/roads/*|examples/bench/map_meshing.rs|examples/audit/pocket_probe.rs|examples/audit/fence_prune_audit.rs) add osm-map ;;
   # The OSM crates (`crates/qwe_osm/` — the model, the facts of the city and
@@ -74,7 +74,7 @@ case "$rel" in
   examples/demos/blood_gallery/*) add species-behavior ;;
 esac
 case "$rel" in
-  src/loading.rs|src/restart.rs|src/city.rs|src/map/osm/download.rs) add world-lifecycle ;;
+  src/loading.rs|src/restart.rs|src/city.rs|src/map/osm/load_thread.rs) add world-lifecycle ;;
 esac
 case "$rel" in
   src/sim_time.rs|src/sim_time/*) add sim-speed ;;

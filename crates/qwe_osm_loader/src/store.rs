@@ -1,23 +1,22 @@
 //! Файлы выгрузки и её кеша: каталог, пути, чтение, запись, удаление и чистка
-//! устаревших. Всё, что трогает файлы выгрузки, идёт сюда — загрузка мира
-//! (`download.rs`) и её тесты.
+//! устаревших. Всё, что трогает файлы выгрузки, идёт сюда — дверь загрузки
+//! (`download`) и её тесты.
 //!
 //! Каталог — поле, а не константа: игра открывает `assets/osm` от рабочего
 //! каталога запуска, тест — временную папку. Что лежит в именах файлов и в
-//! байтах снапшота, знает крейт (`qwe_osm_loader::overpass::Extract`,
-//! `qwe_osm_loader::snapshot`).
+//! байтах снапшота, знают `overpass::Extract` и `snapshot` этого крейта.
 
 use std::fs::{self, File};
 use std::io::{BufReader, BufWriter, Write};
 use std::path::PathBuf;
 use std::time::Instant;
 
-use bevy::log::{info, warn};
+use tracing::{info, warn};
 
+use crate::overpass::Extract;
+use crate::snapshot::{self, ExtractStamp, Rejected};
 use qwe_osm::model::MapData;
 use qwe_osm::model::ParseKnobs;
-use qwe_osm_loader::overpass::Extract;
-use qwe_osm_loader::snapshot::{self, ExtractStamp, Rejected};
 
 /// Кеш выгрузок на диске: каталог с JSON-выгрузками и бинарными снапшотами
 /// разобранных карт.
@@ -239,12 +238,11 @@ mod tests {
     use super::*;
     use std::path::Path;
 
-    use bevy::math::Vec2;
-    use qwe_osm::fixture::square;
-    use qwe_osm_loader::fixture::{Overpass, window};
+    use glam::Vec2;
 
-    use crate::city::City;
-    use crate::testing::TempDir;
+    use crate::fixture::{Overpass, window};
+    use crate::testing::{self, TempDir};
+    use qwe_osm::fixture::square;
 
     fn touch(path: &Path) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -261,7 +259,7 @@ mod tests {
     fn snapshot_round_trips_and_follows_its_extract() {
         let temp = TempDir::new("store");
         let store = Store::at(temp.path());
-        let extract = City::Tula.extract();
+        let extract = testing::extract("tula");
         let knobs = ParseKnobs::DEFAULT;
         let scene = Overpass::new(window())
             .area(
@@ -307,7 +305,7 @@ mod tests {
     fn a_broken_snapshot_file_is_corrupt_and_stays_until_removed() {
         let temp = TempDir::new("store-corrupt");
         let store = Store::at(temp.path());
-        let extract = City::Tula.extract();
+        let extract = testing::extract("tula");
         let knobs = ParseKnobs::DEFAULT;
         store.write_extract(&extract, "{\"elements\": []}");
         touch(&store.snapshot_path(&extract, knobs));
@@ -326,8 +324,8 @@ mod tests {
     fn prune_drops_stale_files_and_keeps_the_rest() {
         let temp = TempDir::new("store-prune");
         let store = Store::at(temp.path());
-        let tula = City::Tula.extract();
-        let ryazan = City::Ryazan.extract();
+        let tula = testing::extract("tula");
+        let ryazan = testing::extract("ryazan");
         let knobs = ParseKnobs::DEFAULT;
         let at = |name: &str| temp.path().join(name);
 
