@@ -423,7 +423,7 @@ parse, in the game — but their mechanism is still described here, at the end.
     verge side (`RoadLine::verge_at`) as a band from the axis to the kerb plus the verge,
     every `VERGE_STEP` 5 m (the profile's own probe step); the outlines of blocks,
     parks, woods, grass, sand, water, lots and pitches; and **every ring island** — the
-    raw loop of a roundabout (`roads::network::rings::islands`: the same chains of arcs and the
+    raw loop of a roundabout (`qwe_osm::network::rings::islands`: the same chains of arcs and the
     same figure `qwe_osm::network::rings::fit_rings` fits, so exactly the islands the render fills with
     `ring_island_lawns`). The island is lawn whole, and its interior was a hole of the
     union that touches the ring's band: sown as yard grass, it lay over the lawn as a

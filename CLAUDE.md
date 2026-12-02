@@ -321,7 +321,7 @@ one measured session grew its context to 570K over 409 turns and burned 114.6M t
 
 - **A file over ~30K characters is read in full once.** `meshing.rs`,
   `parking.rs`, `crates/qwe_osm/src/model.rs`, `inspect.rs` and `crates/qwe_osm_loader/src/parse.rs` joined the split pattern in October 2026;
-  the November 2026 wave split `roads.rs`, `roads/tests.rs`, `meshing/ribbon.rs`,
+  the November 2026 wave split `roads.rs`, `roads/tests.rs`, `crates/qwe_osm/src/meshing/ribbon.rs`,
   `buildings/layers.rs`, `buildings/tests.rs`, `buildings/material.rs`,
   `buildings/clutter.rs`, `buildings/roofs.rs`, `buildings/temples.rs`,
   `cars/mod.rs`, `human/systems.rs`, `human/lod.rs`, `sim_time.rs`, `trees.rs`,

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Сколько в bbox города лежит того, что запрос игры даже не спрашивает.
 
-Считает через Overpass `out count` по тому же bbox, что и `GeoBounds::for_city`.
+Считает через Overpass `out count` по тому же bbox, что и `GeoBounds::around`
+(`crates/qwe_osm_loader/src/overpass.rs`).
 Результат копится в JSON, поэтому перезапуск дособирает недостающее.
 
     python3 tools/osm_audit/overpass_counts.py tula paris berlin london tokyo ny
@@ -111,7 +112,7 @@ ONLY = os.environ.get("ONLY", "")
 
 
 def bbox(lat, lon):
-    """overpass.rs::GeoBounds::for_city — та же равнопромежуточная рамка."""
+    """`GeoBounds::around` (crates/qwe_osm_loader/src/overpass.rs) — та же равнопромежуточная рамка."""
     lon_scale = METERS_PER_DEG_LAT * math.cos(math.radians(lat))
     half_lat = MAP_SIZE[1] / 2 / METERS_PER_DEG_LAT
     half_lon = MAP_SIZE[0] / 2 / lon_scale

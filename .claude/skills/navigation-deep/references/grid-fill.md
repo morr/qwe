@@ -49,7 +49,7 @@ blocks) is impassable except at a **gap** `{ at, reach }`:
 - **a road ending on the fence** (its end within half its width of the centerline) — a
   path drawn up to the gate and stopped there;
 - **a road ending short of the fence but aimed at it** — reach `GAP_END_REACH`, which
-  *is* `roads::network::STITCH_MAX_GAP` (6 m), because it is the same sloppy mapping the
+  *is* `qwe_osm::network::STITCH_MAX_GAP` (6 m), because it is the same sloppy mapping the
   stitch answers: a drive is mapped «to the pavement» and dropped a few metres before the
   gate it goes through on the ground. Two conditions carry it, and dropping either is
   measurably worse: the end must be

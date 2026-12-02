@@ -159,12 +159,15 @@ Summary; the mechanism — **world-lifecycle skill** (states and the warmup hold
 - **MapLoadJob / JobState** (`map/osm/load_thread.rs`) — background `std::thread` doing
   everything that needs no ECS: `Connecting → Downloading → Parsing → BuildingNavmesh →
   Pruning → BuildingMeshes → Done | Failed`, every state a line on the loader screen.
-  **The load is one overlapped shape** (`prepare::build_overlapped_world`): the navmesh
-  lane (fill → snap → gates on a **clone** of the map) runs beside the meshing lanes
-  (buildings ∥ roads ∥ surfaces+trees+rails+cars ∥ the inspect index), then a second
-  wave starts as the gates lane joins — prune ∥ polymesh ∥ **fences** (the fences lane
+  **The load is one overlapped shape** (`prepare::build_overlapped_world`): the first
+  wave runs buildings ∥ roads ∥ **the planting lane** ∥ the navmesh lane (fill → snap →
+  gates on a **clone** of the map), then a second wave starts as the gates lane joins —
+  prune ∥ polymesh ∥ **fences** (the fences lane
   reads gate openings through `fence_gaps`, so it builds from a clone with the gates
-  already open; serial pre-66 builds had the gates merged in first). The polymesh lane
+  already open; serial pre-66 builds had the gates merged in first). The planting lane's
+  set lands in `world.trees` only once it joins, and only then start its two readers —
+  the surfaces+trees+rails+cars lane and the inspect index; buildings, roads and the
+  navmesh need no trees and run beside it. The polymesh lane
   follows the Navmesh panel's toggle, and a panic in any lane surfaces as `Failed`. The
   clone's gates merge into `MapData` after all lanes join. The serial prefix this
   replaced (`fill → gates → prune` before the lanes, gated by the entry fence bucket)
@@ -397,7 +400,7 @@ map's door.
     `roads-sidewalks.md` (**Kerb pockets**).
   - **Sidewalk sides** — `sidewalk=*` decides which sides carry a sidewalk band; an
     **untagged** street has none on an unpaved surface, and a residential-class street
-    has them only where the surroundings average 3+ storeys (`qwe_osm_loader::parse::infer_sidewalks`,
+    has them only where the surroundings average 3+ storeys (`qwe_osm_loader::parse::sidewalks::infer_sidewalks`,
     over **`Surroundings`**); any
     carriageway loses an untagged side to a **separately mapped footway** beside it.
     A side with such a footway alongside carries a **verge** (`RoadLine::verges`,
@@ -850,7 +853,7 @@ map's door.
   **probed**. **How densely either parks is decided by the surroundings**: the reading —
   the area-weighted mean height within 120 m — is the crate's **`Surroundings`**
   (`crates/qwe_osm/src/surroundings.rs`, the built-up area around a point; the same reading
-  decides whether an untagged street gets sidewalks, `qwe_osm_loader::parse::infer_sidewalks`), and
+  decides whether an untagged street gets sidewalks, `qwe_osm_loader::parse::sidewalks::infer_sidewalks`), and
   the factor over it is the car layer's own (`cars/surroundings.rs` — a car is a game object,
   not a map property); it multiplies both shares. **A car is not a
   rectangle** (`cars/body.rs`): a rounded silhouette with a cabin, by **body type**; each
@@ -1873,7 +1876,9 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   `City` in `city.rs`, its only reader; only `METERS_PER_DEG_LAT` stays, because it belongs
   to the projection rather than to a city.
   Detail — **species-behavior** and **navigation-deep** skills.
-- OSM pipeline: `src/map/osm/{overpass,download,parse,model,buildings}.rs`; rendering:
+- OSM pipeline: `crates/qwe_osm_loader/src/{overpass,download,parse,snapshot,assemble}.rs`
+  on top of `crates/qwe_osm/src/{model,buildings,network,meshing,layers}.rs`; in the game —
+  `src/map/osm/{load_thread,assemble,ground_pockets,raw_osm}.rs`; rendering:
   `src/map/{meshing,spawn}.rs`. Detail — **osm-map skill** (`SKILL.md` is the map; its
   `references/` carry the parse passes, roads, parking and cars, the other layers,
   buildings, trees, doors, the tag coverage audit and the crown-algorithm write-up).

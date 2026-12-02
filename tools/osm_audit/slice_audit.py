@@ -66,7 +66,7 @@ STORE = os.environ.get("STORE", "slice_audit.json")
 
 class Frame:
     """Рамка среза: гео-центр, bbox и проекция в метры карты
-    (`overpass.rs::GeoBounds`, начало координат — юго-западный угол)."""
+    (`crates/qwe_osm_loader/src/overpass.rs::GeoBounds`, начало координат — юго-западный угол)."""
 
     def __init__(self, heart_lat, heart_lon, edge, depth):
         self.edge = edge

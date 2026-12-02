@@ -48,7 +48,7 @@ place to look at a road-network defect end to end:
   left them silently behind the game — exactly what the gallery exists to catch.) The
   price is that a sample is no longer immutable: a
   re-downloaded cache may bring a mapper's edit into the junction.
-  Each sample goes through the game's `assemble_response` — the parse with all nine
+  Each sample goes through the game's `assemble_response` — the parse with all eight
   finishing passes, then the ground pockets — and then
   the game's `mesh_*` and `spawn_*` doors (surfaces with the parking layout, roads,
   buildings, fences, rails, tree rows, trees; near zoom buckets). **No parked cars, by the

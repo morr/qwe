@@ -41,7 +41,12 @@ a file split would scatter one mechanism.
 
 Remaining above the ~40K line — every file across `src/**`, `examples/**` and
 `.claude/skills/**`, measured `wc -c` on 2026-11-22 after the wave, not a top
-selection:
+selection. Paths are as measured on that date: the December 2026 crate split
+has since moved the parse (`osm/parse/*` → `crates/qwe_osm_loader/src/parse/…`,
+except `osm/parse/pockets.rs` → `src/map/osm/ground_pockets.rs`), the street
+network (`roads/network/*` → `crates/qwe_osm/src/network/…`) and the mesher
+(`meshing.rs`, `meshing/tests.rs` → `crates/qwe_osm/src/meshing*`) — follow the
+name, not the path:
 
 - 60K+ (5): `roads/corners/tests.rs` 73.9K, `roads/gores.rs` 67.1K,
   `roads/corners/gather.rs` 67.1K, `roads/node_paint/cluster.rs` 64.7K,

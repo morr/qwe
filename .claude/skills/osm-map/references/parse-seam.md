@@ -56,9 +56,9 @@ a map built by hand in a test carries the defaults.
   cheap half of the **raw OSM** question («data or our parse?»): no reload, one frame.
 - **`finish_parse(&mut MapData, &Pending, ParseKnobs) -> PassReport`** (`crates/qwe_osm_loader/src/parse/finish.rs`) — the
   **eight** finishing passes
-  (step 0 is the street sections, `map::roads::network::sections`, since the width they
+  (step 0 is the street sections, `qwe_osm::network::sections`, since the width they
   set is read by the passes after them — and right before them the roundabout tail Ys
-  are straightened, `map::roads::network::rings::straighten_tails`, which moves nodes and cuts a
+  are straightened, `qwe_osm::network::rings::straighten_tails`, which moves nodes and cuts a
   way and so must run before the network is assembled; `references/roads.md`, **A tail
   Y is straightened in the data**) in their one correct order. **That order is their
   interface.** The numbered list (0–7), each with its "why here", lives on

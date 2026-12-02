@@ -55,7 +55,7 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   answer must not rest on an unspecified detail of `std`; the direction comes from the
   nearest link that has length (`direction_at`, forward first, then back). `None` is
   left only where there is no direction at all — under two points, or a polyline of
-  zero length. `map/along/tests.rs` pins all four cases.
+  zero length. `crates/qwe_osm/src/along/tests.rs` pins all four cases.
 - **Nobody parks by a ruler**, and a row that does reads as warehouse markings rather
   than a yard: every car is turned by `PARK_SKEW_DEGREES` (2.5°) and shifted across by
   `PARK_SLOP` (0.12 m), both through the LCG's `bell4` — a bell, so most of the row is

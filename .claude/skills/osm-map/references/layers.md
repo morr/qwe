@@ -31,7 +31,7 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
     (`split_channels`, under **Waterways** below) — two polygons of one river that do
     *not* touch, because OSM cut the `riverbank` at a bridge, are joined by the channel
     between them, and their service edges across the river stop being banks the same way.
-    **The union is an intersection with the map** (`within`, inflated by
+    **The union is an intersection with the map** (the `min..max` window, inflated by
     `WATER_CLIP_MARGIN` 50 m — wider than the shoal, so the shoal along the cut lies off
     the map): Overpass hands a lake's multipolygon over whole, and meshing every shoal
     band of a 38 km lake mostly outside the map hung `spawn_map` for minutes; clipped,
@@ -228,8 +228,8 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
     edge, so the rails hold the gauge through a bend instead of drifting outward at the
     corner.
   - **No style resource.** Like the tram (whose only resource is a visibility toggle),
-    rails ignore `RoadStyle` and hardwire
-    `Round` + `Light` with a fixed `RAIL_SMOOTH_WIDTH` (5 m), so the centerline is
+    rails ignore `RoadStyle` and hardwire a `Round` join and one smoothing pass
+    (`RAIL_PASSES`) with a fixed `RAIL_SMOOTH_WIDTH` (5 m), so the centerline is
     identical on every bucket — a smoothing knob would slide the track against its own
     ballast, and an LOD switch would wiggle it.
   - **`RailKind` is the palette**: `Active` is ballast grey-brown, creosote ties, bright
@@ -290,7 +290,7 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
   a step so a bar never lands exactly on a way endpoint and pairs into a cross at joins.
   The style is fixed, and the panel has exactly one row: on a line 1.5–2 px wide a join
   style is invisible and Strong smoothing is indistinguishable from Light, so it is
-  hardwired to `Round` + `Light` (`TRAM_JOIN` / `TRAM_SMOOTHING`), and the sparse tie
+  hardwired to a `Round` join and one pass (`TRAM_JOIN` / `TRAM_PASSES`), and the sparse tie
   spacing is baked into the LOD table.
 
   **`TramStyle`** (resource, one field `visible`, **off** by default — the blue line lies on

@@ -103,7 +103,7 @@ on is `roads-markings.md` (**Markings**), the leading roads whose ruts run throu
     crossing's position, and a fixed setback from the edge put arrows on it. The setback is measured **along the lane**: each arrow carries `LaneArrow::back`,
     its lane's centreline from the edge back against the travel for `ARROW_BACK` 60 m (the
     drawn axis offset by the lane, `turns::lane_back`), and `paint_arrow` puts tip and tail
-    on it by arc length (`map::along::place_on_path`); a straight line back from the edge
+    on it by arc length (`qwe_osm::along::place_on_path`); a straight line back from the edge
     left the lane on a curved approach. A lane shorter than that falls back to the
     straight line. **A second row** stands
     `ARROW_REPEAT` 20 m behind the first (`Painter::repeat_setback`; ГОСТ 1.18 repeats

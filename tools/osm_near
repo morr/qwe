@@ -6,7 +6,7 @@
     tools/osm_near 3538 1757 --verts    # + every vertex in metres
     tools/osm_near --id 179102449       # one way / node / relation, all tags + vertices
 
-The projection is `map/osm/overpass.rs::GeoBounds::project`, with the centre and the map
+The projection is `crates/qwe_osm_loader/src/overpass.rs::GeoBounds::project`, with the centre and the map
 size taken from the cache file name (`<city>_<lat>_<lon>_<W>x<H>_v<N>.json`), so the
 numbers are the same metres `brp cam`, `SimPosition` and the HUD camera line use.
 Distance is 0 for a point inside a closed way, else to the nearest segment.
