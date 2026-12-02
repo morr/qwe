@@ -342,6 +342,17 @@ pub fn recompose_row_trees(
     mut field: ResMut<ConiferField>,
 ) {
     let compose = tree_compose(&style, &rows);
+    // Состав сверяется до изменяемого доступа: deref_mut у ResMut ставит
+    // ресурсу пометку «изменён» самим разыменованием, ещё до того, как
+    // `recompose` решит, что пересобирать нечего, — а по пометке карты
+    // инспектор перестраивает индекс по всему городу
+    // (`inspect::rebuild_index`) и стирает закреплённые пины
+    // (`ui/inspector.rs`). Тяга ползунков плотности, цвета листвы, шума
+    // хвои и оседание солнца гоняют систему каждый кадр, состав при таких
+    // правках не меняется.
+    if map.trees.composed_for() == compose {
+        return;
+    }
     if !map.trees.recompose(compose) {
         return;
     }
@@ -441,6 +452,59 @@ mod tests {
             }
             .lacunarity(),
             CONIFER_NOISE_LACUNARITY_MIN
+        );
+    }
+
+    /// Состав сверяется до изменяемого доступа: правка плотности, цвета
+    /// листвы, шума хвои или солнца гоняет систему каждый кадр, состав при
+    /// них не меняется — и пометки карты быть не должно, по ней инспектор
+    /// перестраивает индекс по всему городу (`inspect::rebuild_index`).
+    /// Читатель — система, как и в живом мире: её `last_run` отстаёт ровно
+    /// на прогон.
+    #[test]
+    fn recompose_with_unchanged_compose_leaves_the_map_unmarked() {
+        use bevy::ecs::change_detection::DetectChanges;
+        use bevy::ecs::schedule::IntoScheduleConfigs;
+        use bevy::prelude::{Schedule, World};
+
+        #[derive(Resource, Default)]
+        struct ProbedChanges(Vec<bool>);
+
+        fn probe(map: Res<WorldMap>, mut seen: ResMut<ProbedChanges>) {
+            seen.0.push(map.is_changed());
+        }
+
+        let compose = tree_compose(&TreeStyle::default(), &TreeRowStyle::default());
+        let mut world = World::new();
+        world.init_resource::<WorldMap>();
+        world.init_resource::<TreeStyle>();
+        world.init_resource::<TreeRowStyle>();
+        world.init_resource::<ConiferNoiseStyle>();
+        world.init_resource::<ConiferField>();
+        world.init_resource::<ProbedChanges>();
+        // Набор — под состав по умолчанию, как его собирает поток загрузки
+        // под снимок ручек (`prepare.rs`): дальше система выходит сразу.
+        world.resource_mut::<WorldMap>().trees.recompose(compose);
+
+        let mut schedule = Schedule::default();
+        schedule.add_systems((recompose_row_trees, probe).chain());
+        for _ in 0..3 {
+            schedule.run(&mut world);
+        }
+        let seen = world.resource::<ProbedChanges>().0.clone();
+        assert_eq!(seen.len(), 3);
+        assert!(
+            !seen[1] && !seen[2],
+            "прогон без смены состава пометил карту изменённой: {seen:?}"
+        );
+
+        // Позитивный контроль: настоящий перевод тумблера леса помечает.
+        let current = world.resource::<TreeStyle>().woods;
+        world.resource_mut::<TreeStyle>().woods = !current;
+        schedule.run(&mut world);
+        assert!(
+            *world.resource::<ProbedChanges>().0.last().unwrap(),
+            "смена состава обязана пометить карту изменённой"
         );
     }
 }
