@@ -158,7 +158,7 @@ pub struct MapData {
 impl MapData {
     /// Дороги **в одном уровне с землёй** ([`RoadLine::is_at_grade`]) — улицы
     /// и дворовые проезды, не мосты и не арки. Одно правило на двоих: переезд
-    /// ищет пересечение пути с такой дорогой (`parse/rails.rs` при сшивке
+    /// ищет пересечение пути с такой дорогой (`crates/qwe_osm_loader/src/parse/rails.rs` при сшивке
     /// разрывов), стоянка дотягивает места до кромки такой дороги
     /// (`qwe::map::parking`).
     pub fn at_grade_roads(&self) -> impl Iterator<Item = &RoadLine> + '_ {

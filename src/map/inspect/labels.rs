@@ -123,8 +123,8 @@ pub(super) fn piece_label(kind: PieceKind) -> String {
 /// вместо двух: расстояние — то же, что у `distance_to_polyline`, сторона —
 /// у отрезка, который его дал. Смещение меряется от отрезка к точке, и
 /// `perp` смотрит влево по ходу — точка слева даёт плюс (та же сторона 0,
-/// что у `parse/verges.rs`, там смещение развёрнуто). Равные отрезки —
-/// к первому.
+/// что у `crates/qwe_osm_loader/src/parse/verges.rs`, там смещение
+/// развёрнуто). Равные отрезки — к первому.
 fn distance_and_side(point: Vec2, points: &[Vec2]) -> (f32, bool) {
     let mut best = (f32::INFINITY, false);
     for segment in points.windows(2) {

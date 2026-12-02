@@ -1,7 +1,7 @@
 //! Разбор независимых заданий карты **по потокам** — один на все проходы
 //! загрузки и сборки слоёв, которым он нужен: карманы земли и газоны обочин
-//! (`parse/verges.rs`, `ground_pockets.rs` игры), замощение стоянок
-//! (`parse/lots.rs`), кузова машин (`cars::mesh_bodies` игры).
+//! (`crates/qwe_osm_loader/src/parse/verges.rs`, `ground_pockets.rs` игры), замощение стоянок
+//! (`crates/qwe_osm_loader/src/parse/lots.rs`), кузова машин (`cars::mesh_bodies` игры).
 //!
 //! Потоки — свои (`std::thread::scope`), а не `ComputeTaskPool`: игра отдаёт
 //! тому пулу треть ядер (половина уходит A*-таскам, `main.rs`), а загрузка

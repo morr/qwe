@@ -377,8 +377,8 @@ pub(in crate::parse) fn area_height(
 /// Правдоподобность не проверяется — в отличие от высоты, где диапазон
 /// отсекает `height=0` и опечатки на порядок. Здесь отсекать нечего: ноль
 /// этажей это брошенная разметка, которая и так не мешает (высоту такому дому
-/// выводит `buildings/heights.rs`), а нелепо большое число отвечает на вопрос
-/// предиката ровно тем, чем надо, — «не коробка».
+/// выводит `crates/qwe_osm/src/buildings/heights.rs`), а нелепо большое число
+/// отвечает на вопрос предиката ровно тем, чем надо, — «не коробка».
 pub(in crate::parse) fn area_storeys(
     kind: AreaKind,
     tags: &HashMap<String, String>,
@@ -413,7 +413,7 @@ pub(in crate::parse) fn area_colours(kind: AreaKind, tags: &HashMap<String, Stri
 /// Hex берётся как есть — его мапер подбирал по фотографии. **Имя — краской
 /// карты**, а не значением CSS: `blue` у мапера значит «синяя кровля», и
 /// `#0000FF` на карте был бы маркером, а не краской; тона в [`CSS_COLOURS`]
-/// взяты из палитр кровель и стен (`buildings/temples.rs`, `material.rs`).
+/// взяты из палитр кровель и стен (`crates/qwe_osm/src/buildings/temples.rs`, `material.rs`).
 pub(in crate::parse) fn colour(value: &str) -> Option<Rgb> {
     let value = value.trim();
     if let Some(hex) = value.strip_prefix('#') {

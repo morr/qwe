@@ -36,7 +36,7 @@ pub enum AreaKind {
     Pitch(PitchKind),
 }
 
-/// Что за стоянка — решается при разборе (`parse/lots.rs`), и читают её
+/// Что за стоянка — решается при разборе (`crates/qwe_osm_loader/src/parse/lots.rs`), и читают её
 /// раскладка мест (`map::parking`) и кромка большой стоянки (`roads/lots.rs`),
 /// а сами ничего не выводят.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -44,8 +44,9 @@ pub enum LotKind {
     /// **Kerbside lot** — `parking=street_side`: карман вдоль улицы отдельным
     /// контуром. Дотягивается до бордюра, врезаясь в тротуар, а не до его края.
     Kerbside,
-    /// **Big lot** — замощённый контур от `GROUND_MIN_AREA` (`parse/lots.rs`):
-    /// дорога сквозь неё видна на её асфальте, а не спрятана под ним.
+    /// **Big lot** — замощённый контур от `GROUND_MIN_AREA`
+    /// (`crates/qwe_osm_loader/src/parse/lots.rs`): дорога сквозь неё видна
+    /// на её асфальте, а не спрятана под ним.
     Ground,
     /// Остальные: двор, стоянка у магазина.
     Yard,
@@ -75,7 +76,8 @@ pub enum PitchKind {
 /// своя пара цветов крыши и стены, чтобы частный сектор, многоэтажки,
 /// промзона и церкви читались с общего
 /// плана. Не «вид опорного пункта» из `ROADMAP.md` — тот считается от
-/// `amenity` своей веткой. Полный словарь значений — `parse/tags.rs::building_use`.
+/// `amenity` своей веткой. Полный словарь значений —
+/// `crates/qwe_osm_loader/src/parse/tags.rs::building_use`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum BuildingUse {
     /// Частный дом: `house`, `detached`, `terrace`, `bungalow`, дача, изба.
@@ -204,7 +206,7 @@ pub struct PolyArea {
     pub outer: Vec<Vec2>,
     pub holes: Vec<Vec<Vec2>>,
     pub kind: AreaKind,
-    /// Назначение здания (`parse/tags.rs::building_use`); у всего, что не
+    /// Назначение здания (`crates/qwe_osm_loader/src/parse/tags.rs::building_use`); у всего, что не
     /// здание, — [`BuildingUse::Other`].
     pub building_use: BuildingUse,
     /// Высота здания в метрах из OSM (`parse::building_height`). `None` —
@@ -213,10 +215,10 @@ pub struct PolyArea {
     /// потребитель обязан иметь свой дефолт, а не считать `None` ошибкой.
     pub height: Option<f32>,
     /// Этажей по разметке — `building:levels` как его написал маппер
-    /// (`parse/tags.rs::area_storeys`), без `roof:levels`: тот по схеме S3DB
-    /// описывает кровлю, а не этажи. `None` — тега нет либо это не здание;
-    /// покрытие такое же дырявое, как у [`Self::height`] (Тула 31%), так что
-    /// потребитель обязан уметь без него.
+    /// (`crates/qwe_osm_loader/src/parse/tags.rs::area_storeys`), без
+    /// `roof:levels`: тот по схеме S3DB описывает кровлю, а не этажи. `None` —
+    /// тега нет либо это не здание; покрытие такое же дырявое, как у
+    /// [`Self::height`] (Тула 31%), так что потребитель обязан уметь без него.
     ///
     /// Это **не** выведенная этажность `buildings/heights.rs`: та придумывает
     /// дому высоту там, где OSM молчит, а здесь лежит сказанное тегом. Читает
@@ -228,10 +230,10 @@ pub struct PolyArea {
     /// работать без них. См. `parse::finish::attach_entrances`.
     pub entrances: Vec<Vec2>,
     /// Цвета из разметки — `building:colour` и `roof:colour`
-    /// (`parse/tags.rs::area_colours`). У большинства домов пусто; сейчас их
-    /// читают только храмы (`buildings/temples.rs`) — у них цвет глав и стен
-    /// решает узнаваемость, а палитра по посеву красила золотые главы
-    /// кремлёвского собора серебром.
+    /// (`crates/qwe_osm_loader/src/parse/tags.rs::area_colours`). У большинства
+    /// домов пусто; сейчас их читают только храмы (`buildings/temples.rs`) — у
+    /// них цвет глав и стен решает узнаваемость, а палитра по посеву красила
+    /// золотые главы кремлёвского собора серебром.
     pub colours: Colours,
     /// OSM id элемента выгрузки; `None` — сгенерировано разбором или карта
     /// собрана тестом. Проба точки (`map/inspect.rs`) печатает его хвостом
@@ -245,7 +247,7 @@ impl PolyArea {
     /// (`parse::pull_areas_to_roads`), контур зубчатый, и минимальный
     /// прямоугольник разворачивается по случайному зубцу. `None` — контур
     /// вырожден. Читают раскладка стоянки (`parking::generated_rows`) и карман у
-    /// бордюра при разборе (`parse/lots.rs::runs_along`).
+    /// бордюра при разборе (`crates/qwe_osm_loader/src/parse/lots.rs::runs_along`).
     pub fn longest_side(&self) -> Option<Vec2> {
         let ring = &self.outer;
         (0..ring.len())
@@ -255,8 +257,8 @@ impl PolyArea {
     }
 
     /// Большая ли это стоянка — [`LotKind::Ground`], который решил разбор по
-    /// замощённому контуру (`parse/lots.rs`). У неё сквозь площадку видна дорога
-    /// — в Туле сквозь одну, стоянку ТРЦ «Макси», 8.3 га.
+    /// замощённому контуру (`crates/qwe_osm_loader/src/parse/lots.rs`). У неё сквозь
+    /// площадку видна дорога — в Туле сквозь одну, стоянку ТРЦ «Макси», 8.3 га.
     pub fn is_ground_lot(&self) -> bool {
         self.kind == AreaKind::Parking(LotKind::Ground)
     }
@@ -365,7 +367,7 @@ pub enum FenceKind {
     /// `barrier=fence` — доска, штакетник, профнастил.
     Fence,
     /// `barrier=fence` сквозной — решётка, сетка, проволока, жерди по
-    /// `fence_type` (`parse/tags.rs::fence_kind`): линия есть, тени нет.
+    /// `fence_type` (`crates/qwe_osm_loader/src/parse/tags.rs::fence_kind`): линия есть, тени нет.
     /// Метровая решётка посреди проспекта сплошной тенью ложилась на асфальт
     /// тёмным бруском.
     Railing,

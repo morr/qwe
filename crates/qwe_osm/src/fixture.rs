@@ -131,7 +131,8 @@ pub fn street(points: Vec<Vec2>, width: f32) -> RoadLine {
 /// Полуширина `highway=residential` без `lanes` при входах разбора `knobs`, м:
 /// две полосы по классу и две кромки (`roads::network::sections`) — при
 /// ширине полосы по умолчанию 2 × 3.3 + 2 × 0.5, полуширина 3.8. Общая для
-/// тестов разбора (`parse/tests.rs`) и тестов мощения (`parse/lots.rs`).
+/// тестов разбора (`crates/qwe_osm_loader/src/parse/tests.rs`) и тестов
+/// мощения (`crates/qwe_osm_loader/src/parse/lots.rs`).
 pub fn residential_half(knobs: ParseKnobs) -> f32 {
     sections::section_width(Highway::Residential, 2, knobs.shape.lane_width()).expect("a street")
         / 2.0

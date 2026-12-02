@@ -131,8 +131,9 @@ pub struct RoadLine {
     pub sidewalks: [SidewalkSide; 2],
     /// **Обочина** `[слева, справа]` по ходу точек, м: у стороны мощёной
     /// улицы, вдоль которой идёт отдельно замапленная мощёная дорожка, — от
-    /// кромки до её оси (`parse/verges.rs::measure_footways_beside_streets`), с полосой
-    /// тротуара или без; ноль — нет.
+    /// кромки до её оси
+    /// (`crates/qwe_osm_loader/src/parse/verges.rs::measure_footways_beside_streets`),
+    /// с полосой тротуара или без; ноль — нет.
     /// Только рисунок: плитка под зеленью (`map::roads`), навмеш и дома её не
     /// читают.
     pub verges: [f32; 2],
@@ -227,7 +228,7 @@ impl RoadLine {
     /// Грунтовая улица или проезд (`surface=unpaved|gravel|ground|dirt|…`):
     /// своим слоем под асфальтом, без линий краски и без стоп-линии по
     /// рангу узла (`map::roads`). Тротуара без тега у неё нет и так
-    /// (`parse/tags.rs::untagged_sidewalks`).
+    /// (`crates/qwe_osm_loader/src/parse/tags.rs::untagged_sidewalks`).
     pub fn is_unpaved_street(&self) -> bool {
         self.class == RoadClass::Street && self.pavement == Some(Pavement::Unpaved)
     }
@@ -602,7 +603,7 @@ impl SidewalkProfile {
     /// оси: полуширина `half` плюс тротуар, если он есть хоть с одной
     /// стороны. Один на обе стороны и у одностороннего тротуара. К нему
     /// тянутся кварталы и стоянки (`parse::pull_areas_to_roads`,
-    /// `parse/lots.rs`).
+    /// `crates/qwe_osm_loader/src/parse/lots.rs`).
     pub fn mapped_edge(&self, half: f32) -> f32 {
         half + self.any().unwrap_or_default()
     }
