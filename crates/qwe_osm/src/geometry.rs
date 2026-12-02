@@ -245,9 +245,9 @@ pub fn miter_offsets(path: &[Vec2], closed: bool, half_width: f32) -> Vec<Vec2> 
 /// них нет, и допуск на концах тут ничего не решает.
 ///
 /// Где проходит граница «внутри отрезка», решает уже спрашивающий: у
-/// `footprint::fences::segment_crossing` концы с допуском, у
-/// [`segments_cross`] — строгие `[0, 1]`.
-pub fn crossing_params(a: Vec2, b: Vec2, c: Vec2, d: Vec2) -> Option<(f32, f32)> {
+/// `fences::segment_crossing` концы с допуском, у [`segments_cross`] —
+/// строгие `[0, 1]`.
+pub(crate) fn crossing_params(a: Vec2, b: Vec2, c: Vec2, d: Vec2) -> Option<(f32, f32)> {
     let (r, s) = (b - a, d - c);
     let denominator = r.perp_dot(s);
     if denominator.abs() <= f32::EPSILON * r.length() * s.length() {
@@ -265,9 +265,9 @@ pub fn crossing_params(a: Vec2, b: Vec2, c: Vec2, d: Vec2) -> Option<(f32, f32)>
 ///
 /// Концы строгие, без допуска `segment_crossing`: там точку ищут у ломаной,
 /// собранной из общих узлов, и вопрос «а не прошло ли ровно через узел» стоит
-/// в полный рост. Здесь спрашивают иначе — упёрся ли сдвиг в забор
-/// (`footprint`) или пересекает ли путь улицу в одном уровне (`parse::rails`),
-/// и касание концом на десятую долю миллиметра ни того, ни другого не делает.
+/// в полный рост. Здесь спрашивают, пересекает ли путь улицу в одном уровне
+/// (`qwe_osm_loader::parse::rails`), и касание концом на десятую долю
+/// миллиметра его не делает.
 pub fn segments_cross(a: Vec2, b: Vec2, c: Vec2, d: Vec2) -> bool {
     crossing_params(a, b, c, d)
         .is_some_and(|(t, u)| (0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&u))
