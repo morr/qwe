@@ -332,7 +332,7 @@ use self::tags::{
 };
 // Словарь `highway` нужен и резаку окон витрины (`crop`): какие значения —
 // дорожки, решает он один.
-pub use self::tags::road_class;
+pub(crate) use self::tags::road_class;
 // Элементная и финишная половины разбора, разрезанные в соседние файлы:
 // `parse_response` зовёт их по-прежнему из корня, как и `elements` — `ways`
 // с `relations`, а `finish` — проходы из своих соседей.

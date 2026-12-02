@@ -22,7 +22,7 @@ pub mod download;
 pub mod fixture;
 pub mod overpass;
 pub mod parse;
-pub mod snapshot;
+mod snapshot;
 pub mod store;
 #[cfg(test)]
 mod testing;

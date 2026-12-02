@@ -15,7 +15,7 @@ use glam::Vec2;
 ///
 /// Тем же допуском отсекаются веера на почти прямых изломах — см.
 /// `meshing::MeshBuilder::push_join_fan`.
-pub const ARC_TOLERANCE: f32 = 0.05;
+pub(crate) const ARC_TOLERANCE: f32 = 0.05;
 
 /// Потолок числа хорд в дуге — страховка от вырожденного радиуса.
 pub(super) const MAX_ARC_STEPS: usize = 12;
