@@ -26,8 +26,8 @@ use crate::navigation::{ArcNavmesh, Pathfinder, PolyNavmesh, PolymeshDebug};
 use crate::portal::PortalPos;
 use bevy::feathers::theme::ThemeBackgroundColor;
 use bevy::feathers::tokens;
+use qwe_osm::model::ParseKnobs;
 use qwe_osm::model::RoadShape;
-use qwe_osm::parse::ParseKnobs;
 
 #[derive(States, Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum AppState {

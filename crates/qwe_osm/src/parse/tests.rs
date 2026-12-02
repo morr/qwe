@@ -4,6 +4,7 @@ use super::*;
 use crate::MapData;
 use crate::fixture::{Overpass, building, rect, residential_half, square, water_area};
 use crate::model::Highway;
+use crate::model::RoadShape;
 use crate::model::sidewalk_band;
 use glam::Vec2;
 

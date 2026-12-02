@@ -37,7 +37,7 @@ use qwe_osm::along::{arclengths, place_on_path};
 use qwe_osm::grid::Grid;
 use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::model::distance_to_segment;
-use qwe_osm::parse::RawOsm;
+use qwe_osm::model::RawOsm;
 use qwe_osm::seed::{Lcg, seed_from_point};
 use qwe_osm::shadow;
 use qwe_osm::{RailKind, RailLine, ServiceTrack};

@@ -26,8 +26,8 @@ use std::io::{Read, Write};
 use serde::{Deserialize, Serialize};
 
 use crate::model::MapData;
+use crate::model::{ParseKnobs, RawOsm};
 use crate::overpass::Extract;
-use crate::parse::{ParseKnobs, RawOsm};
 
 /// Форма снапшота; растёт при любом изменении того, что разбор кладёт в
 /// [`MapData`] — бинарь чувствителен к каждому полю, и ошибка раскодирования

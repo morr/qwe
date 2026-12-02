@@ -1,8 +1,8 @@
 use super::cohorts::COHORT_ROW_MEAN;
 use super::*;
 use crate::fixture;
+use crate::model::NOMINAL_NAVTILE_SIZE;
 use crate::model::{BuildingUse, RoadLine};
-use crate::parse::NOMINAL_NAVTILE_SIZE;
 
 fn rect(min: Vec2, max: Vec2) -> Vec<Vec2> {
     vec![min, Vec2::new(max.x, min.y), max, Vec2::new(min.x, max.y)]

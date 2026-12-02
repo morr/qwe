@@ -15,8 +15,8 @@ use std::time::Instant;
 use bevy::log::{info, warn};
 
 use qwe_osm::model::MapData;
+use qwe_osm::model::ParseKnobs;
 use qwe_osm::overpass::Extract;
-use qwe_osm::parse::ParseKnobs;
 use qwe_osm::snapshot::{self, ExtractStamp, Rejected};
 
 /// Кеш выгрузок на диске: каталог с JSON-выгрузками и бинарными снапшотами

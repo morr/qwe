@@ -1,8 +1,8 @@
 use super::super::fixtures::{CENTER, HALF, window};
 use super::*;
 use crate::fixture::{Overpass, building, fence, rect, residential_half, square, street};
+use crate::model::ParseKnobs;
 use crate::model::{SidewalkSide, sidewalk_band, signed_ring_area};
-use crate::parse::ParseKnobs;
 
 /// Прогон прохода на сцене из дорог, домов, заборов и стоянок: зелень и
 /// вода — пустые срезы, их сцены мощения не строят. Сцену без домов и

@@ -18,11 +18,11 @@ use crate::settings::MAP_SIZE;
 /// `navtile:` ([`NavtileBase`]) и читается через [`navtile_size`].
 pub const DEFAULT_NAVTILE_SIZE: f32 = 2.0;
 
-// Умолчание ручки — номинал разбора (`qwe_osm::parse::NOMINAL_NAVTILE_SIZE`):
+// Умолчание ручки — номинал разбора (`qwe_osm::model::NOMINAL_NAVTILE_SIZE`):
 // панель открывается на том размере, под который генератор дверей проверен,
 // а разбор получает живой размер аргументом и сетку не читает.
 const _: () = {
-    assert!(DEFAULT_NAVTILE_SIZE == qwe_osm::parse::NOMINAL_NAVTILE_SIZE);
+    assert!(DEFAULT_NAVTILE_SIZE == qwe_osm::model::NOMINAL_NAVTILE_SIZE);
 };
 
 /// Текущий размер навтайла — process-global атомик, а не ресурс: его читает

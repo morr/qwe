@@ -19,13 +19,13 @@
 use glam::Vec2;
 use serde_json::{Value, json};
 
+use crate::model::ParseKnobs;
 use crate::model::{
     AreaKind, BuildingUse, FenceKind, FenceLine, Highway, MapData, PolyArea, RailKind, RailLine,
     RoadClass, RoadLine, SidewalkSide, WallLine, WaterKind, WaterLine,
 };
 use crate::network::sections;
 use crate::overpass::{GeoBounds, LatLon, METERS_PER_DEG_LAT};
-use crate::parse::ParseKnobs;
 
 pub fn rect(min: Vec2, max: Vec2) -> Vec<Vec2> {
     vec![min, Vec2::new(max.x, min.y), max, Vec2::new(min.x, max.y)]

@@ -12,7 +12,7 @@ use qwe_osm::grid::Grid;
 use qwe_osm::model::{
     MapData, distance_to_segment, point_in_area, polyline_length, ring_area, ring_bounds,
 };
-use qwe_osm::parse::RawOsm;
+use qwe_osm::model::RawOsm;
 use qwe_osm::seed::lcg_seeded_by;
 
 use super::planted::{PlantedTree, RowTrees, TreeRowLayout, TreeRowPlacement};

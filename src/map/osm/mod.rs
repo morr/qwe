@@ -15,7 +15,7 @@ pub mod crop;
 pub mod download;
 mod ground_pockets;
 // сырой OSM глазами игры — ручка панели и перечень снятых достроек отрисовки;
-// сам уровень — значение разбора (`qwe_osm::parse::RawOsm`)
+// сам уровень — значение разбора (`qwe_osm::model::RawOsm`)
 pub mod raw_osm;
 pub mod store;
 

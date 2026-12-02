@@ -1,8 +1,8 @@
-use super::super::ParseKnobs;
 use super::super::fixtures::{CENTER, window};
 use super::*;
 use crate::MapData;
 use crate::fixture::{Overpass, building, closed, rect, residential_half, square, street};
+use crate::model::ParseKnobs;
 use crate::model::sidewalk_band;
 use crate::model::{AreaKind, Highway, Pavement, PolyArea, RoadClass, SidewalkSide};
 use glam::Vec2;

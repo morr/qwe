@@ -18,7 +18,7 @@ use qwe::map::osm::download::{LoadError, load};
 use qwe::map::osm::store::Store;
 use qwe::navigation::{Navmesh, snap_portal_position};
 use qwe_osm::MapData;
-use qwe_osm::parse;
+use qwe_osm::model::ParseKnobs;
 
 /// Карта города — той же дверью, что и игра, но читателем, без загрузчика
 /// сети: снапшот игры (доли секунды), а нет его под ручки по умолчанию —
@@ -38,7 +38,7 @@ pub fn try_load_map(city: City) -> Result<MapData, LoadError> {
     load(
         &Store::local(),
         &city.extract(),
-        parse::ParseKnobs::default(),
+        ParseKnobs::default(),
         None,
         &mut |_| {},
     )

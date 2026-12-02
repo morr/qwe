@@ -23,8 +23,8 @@ use crate::map::osm::store::Store;
 use crate::map::prepare::{self, StyleSnapshot, WorldMeshes};
 use crate::navigation::Navmesh;
 use qwe_osm::model::MapData;
+use qwe_osm::model::ParseKnobs;
 use qwe_osm::overpass::Extract;
-use qwe_osm::parse::ParseKnobs;
 
 /// Зеркала Overpass по порядку обхода. Основной инстанс на плотных городах
 /// (Нью-Йорк, Лондон) регулярно отвечает 504 «server too busy» — или, того

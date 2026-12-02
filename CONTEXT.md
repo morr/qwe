@@ -494,7 +494,7 @@ a reader without one touches nothing), the cache files, the assembled map's door
   `map/osm/contours_overlay.rs`) — the map's geometry as the element loop read it, **before
   any finishing pass**, drawn as an overlay. **The contour sits on the defect — the data;
   it does not — our processing.**
-- **Raw OSM** (`parse.rs::RawOsm`, `ParseKnobs::raw`; the setting row holds its Bevy
+- **Raw OSM** (`model/knobs.rs::RawOsm`, `ParseKnobs::raw`; the setting row holds its Bevy
   twin `RawOsmKnobs`, `map/osm/raw_osm.rs`) — the map with our own additions
   switched off, to tell a data defect from a processing one: **`Parse`** skips every
   finishing pass but the mapped doors; **`Draw`** adds no drawing additions on top —
@@ -503,7 +503,7 @@ a reader without one touches nothing), the cache files, the assembled map's door
   a consumer asks `raw_osm::disables` for its own member, so the integrity of the level
   is the list's, not branch discipline. A parse input, so switching it
   **reloads the world**.
-- **ParseKnobs** (`crates/qwe_osm/src/parse.rs`) — the parse's inputs that are not in the Overpass
+- **ParseKnobs** (`crates/qwe_osm/src/model/knobs.rs`) — the parse's inputs that are not in the Overpass
   answer: `shape` (the whole `RoadShape`, of which the parse reads the lane width),
   `navtile`, `raw`. `parse` **reads no process global**; the map keeps a snapshot
   (`MapData::knobs`) — what the world was parsed with, what the reload compares against

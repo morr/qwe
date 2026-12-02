@@ -3,7 +3,8 @@
 //! Субъекты модели живут в каталоге `model/`: `features` (площадные зоны,
 //! здания и линейные сооружения), `areas` (перечень площадных слоёв —
 //! единственный источник списка видов площадных фич), `roads` (дорожный
-//! словарь), `trees` (сырьё посадки — ряды и ноды из тегов), `geometry` (примитивы поверх
+//! словарь), `knobs` (входы разбора — то, с чем карта разобрана), `trees`
+//! (сырьё посадки — ряды и ноды из тегов), `geometry` (примитивы поверх
 //! контуров); здесь остаются сам ресурс `MapData` и общие типы. Все имена
 //! субъектов реэкспортируются ниже — наружу путь `qwe_osm::model::X` неизменен,
 //! а корень крейта повторяет их ещё раз: игра пишет `qwe_osm::MapData`.
@@ -13,6 +14,7 @@ use serde::{Deserialize, Serialize};
 mod areas;
 mod features;
 mod geometry;
+mod knobs;
 mod roads;
 mod trees;
 
@@ -28,6 +30,7 @@ pub use geometry::{
     point_at_arc_length, point_in_area, point_in_polygon, polyline_length, ring_area, ring_bounds,
     ring_vertex_mean, signed_ring_area,
 };
+pub use knobs::{NOMINAL_NAVTILE_SIZE, ParseKnobs, RawOsm};
 pub use roads::{
     CORNER_RADIUS_MAX, CORNER_RADIUS_MIN, CORNER_RADIUS_STEP, CURVE_TOLERANCE_MAX,
     CURVE_TOLERANCE_MIN, CURVE_TOLERANCE_STEP, Highway, KerbParking, LANE_WIDTH_DEFAULT,
@@ -78,14 +81,14 @@ pub struct MapData {
     /// (зеркало без областей, `is_in` пуст) — правостороннее, с предупреждением
     /// при разборе.
     pub traffic_side: TrafficSide,
-    /// С какими входами разобрана карта — снимок [`ParseKnobs`](crate::parse::ParseKnobs),
+    /// С какими входами разобрана карта — снимок [`ParseKnobs`],
     /// которые получил разбор. С ним условие перезагрузки мира сравнивает
     /// осевшие ручки (`qwe::city::parse_knobs_diverged`, сравнение полей —
-    /// [`ParseKnobs::diverged`](crate::parse::ParseKnobs::diverged)), и из него же
+    /// [`ParseKnobs::diverged`]), и из него же
     /// на входе в мир пишется глобаль краски
     /// (`qwe::map::roads::shape::adopt_lane_width`). У карты, собранной тестом
     /// руками, — входы по умолчанию.
-    pub knobs: crate::parse::ParseKnobs,
+    pub knobs: ParseKnobs,
     /// **Контуры OSM** — геометрия, какой её прочёл элементный цикл, до
     /// доводочных проходов (`crate::contours`): по ней рисуется оверлей
     /// `OSM contours`, который отвечает «данные или наш разбор». У карты,

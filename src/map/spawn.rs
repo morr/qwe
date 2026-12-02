@@ -402,7 +402,7 @@ pub fn mesh_surfaces(
     // стоянка — асфальт своим слоем, того же тона, что проезжая часть; по
     // нему идёт разметка мест (`map::parking`)
     // сырой OSM, второй уровень: стоянка и площадка — своими полигонами, без
-    // раскладки мест и разметки поля (`qwe_osm::parse::RawOsm`)
+    // раскладки мест и разметки поля (`qwe_osm::model::RawOsm`)
     let mut parking_lines = MeshBuilder::default();
     if !disables(map.knobs.raw, DrawBuildout::LotMarkings) {
         for (area, stalls) in AreaLayer::Parking.field(map).iter().zip(&parking_layout.0) {

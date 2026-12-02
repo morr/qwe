@@ -14,14 +14,16 @@ makes a single pass reachable. The **window** (`GeoBounds`) is the parse's other
 that is not in the Overpass answer: the parse asks it its size in metres (`GeoBounds::size`)
 and the planting puts nothing past that edge — where the map ends is the window's
 say-so, never `settings::MAP_SIZE`, which the parse does not read. **`ParseKnobs
-{ shape, navtile, raw }`** (`parse.rs`) are
+{ shape, navtile, raw }`** (`model/knobs.rs` — the model's: `MapData::knobs` stores it and
+the parse only consumes it) are
 the parse's inputs that are not in the Overpass answer: the road shape, of which the parse
 reads the **lane width** (the sections — and by the width the houses, blocks and lots
 move; the other four numbers are a way to draw), the navtile size (the
 door generator's clearance, one tile in front of a door, carried by
 `entrances::FootprintIndex`) and the **Raw OSM** level (below). **The parse reads no process global** —
 `Default` is the knobs' defaults (3.3 m, and the parse's own nominal navtile
-`NOMINAL_NAVTILE_SIZE`, 2 m — `crates/qwe_osm/src/grid.rs` asserts that the game's default equals it, so the
+`NOMINAL_NAVTILE_SIZE`, 2 m — `src/grid.rs` of the game asserts that its default equals
+it, so the
 panel opens on the size the doors are cut for) — the fixture, the tests, the bench and the replay parse with it; the game's
 load thread gets the knobs from `loading.rs::start_job`, the roads gallery the shape off
 its own `RoadShapeOnMap`. `finish_parse` stores them in the map as
@@ -114,7 +116,7 @@ a map built by hand in a test carries the defaults.
   hands it to `infer_sidewalks(&mut roads, &Surroundings)` — no lazy `OnceCell`, no reader
   rebuilding it; the parse is the one place outside the cars layer that asks it.
 - **Raw OSM** — `ParseKnobs::raw: RawOsm` (`Off` / `Parse` / `Draw`), a plain value of the
-  parse: its Bevy roles — a persisted settings group `debug.raw_osm`, the Debug tab's
+  model (`model/knobs.rs`): its Bevy roles — a persisted settings group `debug.raw_osm`, the Debug tab's
   `Raw OSM` row beside `Navtile`, the gallery's `Raw OSM` row / `ROADS_RAW=parse|draw` —
   sit on the twin **`RawOsmKnobs`** (`map/osm/raw_osm.rs`, the `RoadShapeKnobs` shape), and
   the load thread and `parse_knobs_diverged` convert the knob into the level. With any

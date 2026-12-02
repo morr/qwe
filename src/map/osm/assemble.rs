@@ -14,8 +14,9 @@
 
 use crate::map::osm::ground_pockets;
 use qwe_osm::model::MapData;
+use qwe_osm::model::ParseKnobs;
 use qwe_osm::overpass::{Extract, OverpassResponse};
-use qwe_osm::parse::{self, ParseKnobs};
+use qwe_osm::parse;
 
 /// Карта города из текста выгрузки Overpass. Окно разбора — окно выгрузки.
 pub fn assemble(json: &str, extract: &Extract, knobs: ParseKnobs) -> Result<MapData, String> {
@@ -53,7 +54,7 @@ mod tests {
     use crate::settings::MAP_SIZE;
     use bevy::math::Vec2;
     use qwe_osm::fixture::Overpass;
-    use qwe_osm::parse::RawOsm;
+    use qwe_osm::model::RawOsm;
 
     /// Сцена кармана — та же, что `ground_pockets/tests.rs::pocket_scene`, но
     /// выговоренная тегами OSM: квартал со срезанным северо-западным углом и

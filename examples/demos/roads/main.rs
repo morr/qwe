@@ -143,7 +143,7 @@ use qwe::ui::{
     sync_city_label,
 };
 use qwe_osm::meshing::MeshBuilder;
-use qwe_osm::parse::ParseKnobs;
+use qwe_osm::model::ParseKnobs;
 use serde::Deserialize;
 
 use crate::overlay::Overlays;

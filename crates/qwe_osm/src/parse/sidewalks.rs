@@ -35,7 +35,7 @@ impl std::fmt::Display for InferredSidewalks {
     }
 }
 
-/// Сырой OSM ([`super::RawOsm`]): тротуар без тега — наша достройка, и он снимается
+/// Сырой OSM ([`crate::model::RawOsm`]): тротуар без тега — наша достройка, и он снимается
 /// со всех улиц; остаётся только тротуар по тегу `sidewalk*`. Возвращает, со
 /// скольких сторон он снят.
 pub(super) fn drop_untagged_sidewalks(roads: &mut [RoadLine]) -> usize {

@@ -15,7 +15,8 @@ use qwe::city::City;
 use qwe::map::osm::download::{fetch_from_mirrors, load};
 use qwe::map::osm::store::Store;
 use qwe::navigation::build_polymesh_from_map;
-use qwe_osm::{MapData, parse};
+use qwe_osm::MapData;
+use qwe_osm::model::ParseKnobs;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -68,7 +69,7 @@ fn load_map(city: City) -> MapData {
     load(
         &Store::local(),
         &city.extract(),
-        parse::ParseKnobs::default(),
+        ParseKnobs::default(),
         Some(&mut fetch),
         &mut |_| {},
     )
