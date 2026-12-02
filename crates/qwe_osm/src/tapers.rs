@@ -14,7 +14,7 @@
 //!
 //! Только картинка: `RoadLine` не меняется, навмеш и разбор видят ширину
 //! участка как есть. Машины — тоже, но ряд у бордюра на длину клина
-//! прерывается (`row_breaks`, `roads/pockets.rs`): иначе он встал бы на
+//! прерывается (`row_breaks`, `roads/pockets.rs` игры): иначе он встал бы на
 //! тротуар.
 
 mod seams;
@@ -26,14 +26,15 @@ use crate::model::polyline_length;
 
 /// Длина клина на метр разницы ширин по умолчанию, м: полоса в 3.3 м
 /// появляется за 33 м — как отгон уширения на городской улице. В игре — ручка
-/// `Taper` ([`RoadShape::taper`](crate::model::RoadShape::taper)); здесь — для тестов.
+/// `Taper` ([`RoadShape::taper`](crate::model::RoadShape::taper)); здесь — для тестов,
+/// и число берётся у формы по умолчанию, чтобы два места не разъехались.
 #[cfg(any(test, feature = "test-support"))]
-pub const TAPER_PER_METER: f32 = 10.0;
+pub const TAPER_PER_METER: f32 = crate::model::RoadShape::DEFAULT.taper;
 /// Самый короткий клин, м: короче — та же ступенька, только скошенная.
 const TAPER_MIN_LENGTH: f32 = 1.0;
 /// Доля нарисованной длины way, которую может занять один клин: у way бывают
 /// клинья с обоих концов, и между ними должна остаться полная ширина. Ею же
-/// ограничен разрыв ряда машин на клине (`pockets::row_breaks`).
+/// ограничен разрыв ряда машин на клине (`pockets::row_breaks` игры).
 pub const TAPER_MAX_SHARE: f32 = 0.45;
 
 /// Клин у одного торца way: длина по разнице ширин (до обрезки по длине
@@ -52,7 +53,7 @@ pub struct Taper {
 impl Taper {
     /// Кромка, которую клин не трогает: `+1` — левая по ходу way, `-1` —
     /// правая, `None` — клин симметричен. Раскладка полос на односторонне
-    /// суженном клине прижата к ней (`roads/paint.rs`).
+    /// суженном клине прижата к ней (`roads/paint.rs` игры).
     pub fn kept(&self) -> Option<f32> {
         match self.sides {
             [true, true] => None,
@@ -113,7 +114,7 @@ pub fn split(path: &[Vec2], lengths: [Option<f32>; 2]) -> [Option<Vec<Vec2>>; 3]
 
 /// Длины клиньев `[у начала, у конца]` на пути длиной `total` — так, как их
 /// нарежет [`split`]: не больше [`TAPER_MAX_SHARE`] пути, короче
-/// [`TAPER_MIN_LENGTH`] — клина нет. Слой краски (`roads/paint.rs`) плывёт по
+/// [`TAPER_MIN_LENGTH`] — клина нет. Слой краски (`roads/paint.rs` игры) плывёт по
 /// тем же длинам.
 pub fn fit(total: f32, lengths: [Option<f32>; 2]) -> [Option<f32>; 2] {
     lengths.map(|length| {
