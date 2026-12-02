@@ -143,7 +143,8 @@ use qwe::ui::{
     sync_city_label,
 };
 use qwe_osm::meshing::MeshBuilder;
-use qwe_osm::model::ParseKnobs;
+use qwe_osm::model::{ParseKnobs, RoadShape};
+use qwe_osm_loader::overpass::OverpassResponse;
 use serde::Deserialize;
 
 use crate::overlay::Overlays;
@@ -764,6 +765,25 @@ fn apply_lane_width(shape: Res<RoadShapeOnMap>) {
     set_lane_width(shape.shape().lane_width());
 }
 
+/// Карта примера — как в игре: сборка крейта доводится карманами земли, и
+/// поверх посажены деревья с собранным из них набором, под стилями по
+/// умолчанию. Витрина собирает карту синхронно, вне потока загрузки, — потому
+/// и сажает здесь же. Форма — осевшей ручки, как у игры (разбор читает из неё
+/// ширину полосы); навтайл витрина не переключает, двери она не рисует; сырой
+/// OSM — строки `Raw OSM`.
+fn planted_map(city: City, osm: &OverpassResponse, shape: RoadShape, raw: RawOsmKnobs) -> WorldMap {
+    let knobs = ParseKnobs {
+        shape,
+        raw: raw.into(),
+        ..ParseKnobs::default()
+    };
+    WorldMap::planted(
+        assemble_response(osm, &city.extract(), knobs),
+        city.extract().bounds().size(),
+        TreeCompose::default(),
+    )
+}
+
 /// Следующий пример очереди: срез OSM → игровой `parse` → игровые `mesh_*`
 /// → игровые `spawn_*`. Порядок слоёв и их входы — те же, что у
 /// `map::spawn::spawn_map` и цепочки `rebuild_*` за ним.
@@ -788,22 +808,7 @@ fn build_next(
     let slot = gallery.slots[index];
     let started = std::time::Instant::now();
 
-    // форма — осевшей ручки, как у игры (разбор читает из неё ширину полосы);
-    // навтайл витрина не переключает, двери она не рисует; сырой OSM — строки
-    // `Raw OSM`
-    let knobs = ParseKnobs {
-        shape: road_shape.shape(),
-        raw: (*raw).into(),
-        ..ParseKnobs::default()
-    };
-    // карта мира — как в игре: с посаженными деревьями и собранным набором.
-    // Витрина собирает карту синхронно, вне потока загрузки, — потому и сажает
-    // здесь же, под стилями по умолчанию
-    let map = WorldMap::planted(
-        assemble_response(&sample.osm, &city.extract(), knobs),
-        city.extract().bounds().size(),
-        TreeCompose::default(),
-    );
+    let map = planted_map(*city, &sample.osm, road_shape.shape(), *raw);
     let parsed = started.elapsed();
 
     // Всякий слой режется окном примера (в игровых координатах — до сдвига):
@@ -1098,16 +1103,7 @@ fn sync_current_map(
     let Some(sample) = gallery.samples.get(index) else {
         return;
     };
-    let knobs = ParseKnobs {
-        shape: road_shape.shape(),
-        raw: (*raw).into(),
-        ..ParseKnobs::default()
-    };
-    commands.insert_resource(WorldMap::planted(
-        assemble_response(&sample.osm, &city.extract(), knobs),
-        city.extract().bounds().size(),
-        TreeCompose::default(),
-    ));
+    commands.insert_resource(planted_map(*city, &sample.osm, road_shape.shape(), *raw));
 }
 
 /// Сдвиг только что заспавненных слоёв примера на его место в колонке. Ловит
