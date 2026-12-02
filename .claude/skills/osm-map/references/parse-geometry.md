@@ -1,8 +1,8 @@
 # Parsing — the geometry passes
 
-The geometry half of the parse: the way readings (`crates/qwe_osm/src/parse/ways.rs`) and the passes that move or cut way
-geometry (`crates/qwe_osm/src/parse/tags.rs::path_width`, `crates/qwe_osm/src/parse/rails.rs`, `crates/qwe_osm/src/parse/verges.rs`,
-`crates/qwe_osm/src/parse/pavements.rs`, `crates/qwe_osm/src/parse/block_pull.rs`, `crates/qwe_osm/src/parse/lots.rs`). The seam they hang on —
+The geometry half of the parse: the way readings (`crates/qwe_osm_loader/src/parse/ways.rs`) and the passes that move or cut way
+geometry (`crates/qwe_osm_loader/src/parse/tags.rs::path_width`, `crates/qwe_osm_loader/src/parse/rails.rs`, `crates/qwe_osm_loader/src/parse/verges.rs`,
+`crates/qwe_osm_loader/src/parse/pavements.rs`, `crates/qwe_osm_loader/src/parse/block_pull.rs`, `crates/qwe_osm_loader/src/parse/lots.rs`). The seam they hang on —
 `ParseKnobs`, `read_elements`/`finish_parse`, the pass order, how a parse is tested — is
 `parse-seam.md`; the building readings and passes are `parse-buildings.md`. The ground
 pockets (`osm/ground_pockets.rs`) are not among these passes — the module stands outside the
@@ -10,7 +10,7 @@ parse, in the game — but their mechanism is still described here, at the end.
 
 ## Reading
 
-- **Path width** (`crates/qwe_osm/src/parse/tags.rs::path_width`, in `parse_way`, not a pass — it reads only
+- **Path width** (`crates/qwe_osm_loader/src/parse/tags.rs::path_width`, in `parse_way`, not a pass — it reads only
   the way's own tags). A path's width is not one class constant: a `width=1 surface=mud`
   trail beside a street is not a boulevard, and the park's alleys, trails and yard paths
   are not all one width. A plausible
@@ -22,11 +22,11 @@ parse, in the game — but their mechanism is still described here, at the end.
   other `footway` 3. **Footbridges and arches keep the class 3.5**: their band is the
   corridor the navmesh carves (the navigation-deep skill) and a `width=1` footbridge
   would narrow a river crossing to a tile. Pinned by
-  `crates/qwe_osm/src/parse/tests.rs::a_path_takes_its_width_from_the_tag_or_its_kind`.
+  `crates/qwe_osm_loader/src/parse/tests.rs::a_path_takes_its_width_from_the_tag_or_its_kind`.
 
 ## Finishing passes
 
-- **Rail gaps stitched across a street** (`crates/qwe_osm/src/parse/rails.rs::stitch_rail_gaps`, step 1
+- **Rail gaps stitched across a street** (`crates/qwe_osm_loader/src/parse/rails.rs::stitch_rail_gaps`, step 1
   right after the drowned buildings) — OSM routinely breaks a spur exactly at the road it
   crosses: two `railway=rail` ways stop at the two kerbs and the crossing itself is not
   mapped (`level_crossing` nodes are not even in the query). Two **free** ends (no vertex
@@ -42,7 +42,7 @@ parse, in the game — but their mechanism is still described here, at the end.
   condition is load-bearing: without it, station stubs facing each other over a platform
   get stitched (Berlin alone would stitch 37). Skipped in raw
   OSM; logged when non-zero.
-- **Sidewalks of untagged streets** (`crates/qwe_osm/src/parse/sidewalks.rs::infer_sidewalks`, right after the drowned
+- **Sidewalks of untagged streets** (`crates/qwe_osm_loader/src/parse/sidewalks.rs::infer_sidewalks`, right after the drowned
   buildings, which must not count) — a residential / unclassified / living street with no
   `sidewalk*` key (`SidewalkSide::Inferred` — the tristate is the whole "who is asked")
   keeps its band only where the buildings around it average at least
@@ -56,7 +56,7 @@ parse, in the game — but their mechanism is still described here, at the end.
   the house pull and the block pull, so both push and pull against the sidewalk that is
   drawn. The rule itself — `roads.md`,
   **Sidewalks**; logged as `N of M untagged residential streets left without sidewalks`.
-- **Sidewalks left to a separate footway** (`crates/qwe_osm/src/parse/verges.rs::measure_footways_beside_streets`,
+- **Sidewalks left to a separate footway** (`crates/qwe_osm_loader/src/parse/verges.rs::measure_footways_beside_streets`,
   right after the pavements pass, whose answer it reads) — OSM maps a sidewalk either as a
   `sidewalk*` tag or as its own `footway` along the kerb, and the street then should say
   `sidewalk=separate`. Often it does not, and the rule band lay a metre from the mapped
@@ -99,10 +99,10 @@ parse, in the game — but their mechanism is still described here, at the end.
   already had: no band means no kerb pocket on an arterial side (`qwe_osm::model::kerb_parking`)
   and no rule zebra there. Logged as
   `N of M untagged sidewalk sides left to a separately mapped footway in T`; pinned by
-  `crates/qwe_osm/src/parse/tests.rs::a_footway_along_the_kerb_takes_the_inferred_sidewalk_of_its_side`,
+  `crates/qwe_osm_loader/src/parse/tests.rs::a_footway_along_the_kerb_takes_the_inferred_sidewalk_of_its_side`,
   `a_sidewalk_stays_unless_a_paved_footway_runs_beside_it` and, through the whole parse,
   `a_mapped_sidewalk_beside_an_untagged_street_replaces_its_band`.
-- **Pavement of untagged footways** (`crates/qwe_osm/src/parse/pavements.rs::infer_pavements`, beside the
+- **Pavement of untagged footways** (`crates/qwe_osm_loader/src/parse/pavements.rs::infer_pavements`, beside the
   sidewalks pass; its place is free — the greenery it reads never moves and only the
   renderer reads the answer). `RoadLine::pavement` leaves `parse_way` from
   `tags.rs::tagged_pavement`:
@@ -121,9 +121,9 @@ parse, in the game — but their mechanism is still described here, at the end.
   they left the steps as paved stubs with round caps on it. Keys are the
   points in centimetres; logged as `…, N more are paved between paved paths`. Pinned by
   `a_footway_on_a_lawn_between_paved_paths_is_paved` and
-  `crates/qwe_osm/src/parse/tests.rs::a_footway_is_paved_by_its_tag_its_kind_or_the_greenery_around`. How
+  `crates/qwe_osm_loader/src/parse/tests.rs::a_footway_is_paved_by_its_tag_its_kind_or_the_greenery_around`. How
   it is drawn — `roads.md`, **Paved paths**.
-- **Blocks pulled to the roads** (`crates/qwe_osm/src/parse/block_pull.rs::pull_areas_to_roads`, step 6) — the same mismatch
+- **Blocks pulled to the roads** (`crates/qwe_osm_loader/src/parse/block_pull.rs::pull_areas_to_roads`, step 6) — the same mismatch
   as the house pull, read from the other side. The road's width is a class constant and its sidewalk is the
   renderer's, while a `landuse` block is traced along the red line or the plot fences, so
   between the yard and the drawn sidewalk a strip of bare ground is left showing. On a
@@ -180,7 +180,7 @@ parse, in the game — but their mechanism is still described here, at the end.
     its neighbours went under it, and the edge between them stuck out as a wedge of yard.
     A vertex under a
     carriageway is still left alone — under what is **drawn** of it, though.
-    **A vertex in the bare side's verge** (`crates/qwe_osm/src/parse/block_pull.rs::in_bare_verge`, `Edge::gap`): the
+    **A vertex in the bare side's verge** (`crates/qwe_osm_loader/src/parse/block_pull.rs::in_bare_verge`, `Edge::gap`): the
     mapped edge is one for both sides, so beside a street with a sidewalk on one side
     only, a vertex beyond the kerb of the side without one (`sidewalk=separate|no`, the
     `Edge::bare` flag) but within the other side's band counted as «under the road» and
@@ -194,7 +194,7 @@ parse, in the game — but their mechanism is still described here, at the end.
     zigzag between the two. Pinned by
     `a_block_edge_in_the_verge_of_a_bare_side_goes_to_the_nearer_of_its_rims`. What the
     vertex rules still miss the area cut below takes.
-  - **Slivers of yard on the verge tiles are cut out by area** (`crates/qwe_osm/src/parse/verges.rs::
+  - **Slivers of yard on the verge tiles are cut out by area** (`crates/qwe_osm_loader/src/parse/verges.rs::
     cut_verges_from_blocks`, right after the vertex pull, before the lots). The rules
     above decide **per vertex**, and the edge between two decided vertices is straight:
     at a footways' fork one vertex of the hook can stand outside the phantom band while
@@ -231,7 +231,7 @@ parse, in the game — but their mechanism is still described here, at the end.
     arch through a house is not the edge of a yard. Everything else that is drawn does,
     alleys included — a footpath with a seam of ground beside it reads the same way.
   - **The parking lots reach their roads in the same step, by a different construction**
-    — `crates/qwe_osm/src/parse/lots.rs::pave_lots`, a **polygon closing**, its own line of step 6 right
+    — `crates/qwe_osm_loader/src/parse/lots.rs::pave_lots`, a **polygon closing**, its own line of step 6 right
     after `pull_areas_to_roads` and the pilot
     of the **pass context**: it takes `PaveLotsCtx` — references to the eight fields it
     reads and the one `parking` it writes — not `&mut MapData`.
@@ -535,11 +535,11 @@ parse, in the game — but their mechanism is still described here, at the end.
 
 ## During the read
 
-- **Ring assembly** (`crates/qwe_osm/src/parse/relations.rs::assemble_rings`) — multipolygon relation members joined
+- **Ring assembly** (`crates/qwe_osm_loader/src/parse/relations.rs::assemble_rings`) — multipolygon relation members joined
   end-to-end (ε = 0.01 m) into closed rings; chains broken by the bbox edge are
   force-closed if ≥ 3 points. Inner rings become holes of the outer containing them.
 - **Every area ring is cleaned of needles** (`parse.rs::collapse_slivers` in
-  `crates/qwe_osm/src/parse/relations.rs::push_area`,
+  `crates/qwe_osm_loader/src/parse/relations.rs::push_area`,
   the one choke point every parsed area flows through): consecutive repeats and
   p → q → p backtracks closer than `RING_SLIVER` 0.05 m collapse to one point. OSM
   contours like to touch themselves, and a zero-width needle is invisible as a fill but

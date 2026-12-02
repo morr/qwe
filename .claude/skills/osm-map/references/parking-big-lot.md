@@ -13,7 +13,7 @@ in `parse-geometry.md`).
   (`parking-layout.md`).
 - **Big** is `LotKind::Ground` (`PolyArea::is_ground_lot` reads it), the **paved**
   outline at `GROUND_MIN_AREA` 8000 m² or more — decided by the parse
-  (`crates/qwe_osm/src/parse/lots.rs::settled_kind`, `references/parse-geometry.md`). **Through** is
+  (`crates/qwe_osm_loader/src/parse/lots.rs::settled_kind`, `references/parse-geometry.md`). **Through** is
   `parking::is_through`: a `Street` that is not a `parking_aisle`, a bridge or a
   passage, and is **one-way, a roundabout or a carriageway**. That is the one thing
   tags say about it: the mall's boulevard is `highway=service` + `oneway=yes`, while

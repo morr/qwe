@@ -6,7 +6,7 @@ description: Use when working on how a qwe world comes up, restarts or is replac
 # World lifecycle — deep detail
 
 Detail behind `src/loading.rs`, `src/restart.rs`, `src/city.rs` and
-`src/map/osm/download.rs`. `CONTEXT.md` names the states and the seams; this file is the
+`src/map/osm/load_thread.rs`. `CONTEXT.md` names the states and the seams; this file is the
 mechanism behind them, and why each piece sits in the schedule slot it does.
 
 **Changing that mechanism is changing this file, in the same turn** — a new phase, a moved
@@ -77,7 +77,7 @@ leaks 16 ticks.
 
 ## MapLoadJob / JobState
 
-`map/osm/download.rs` — a background `std::thread` that prepares everything not needing ECS:
+`map/osm/load_thread.rs` — a background `std::thread` that prepares everything not needing ECS:
 
 ```
 Connecting{attempt} → Downloading{bytes,total,bytes_per_sec} → Parsing
@@ -109,13 +109,16 @@ only as the pin's reference (`prepare.rs::build_world_meshes`, `#[cfg(test)]` �
 plain parallel groups, no overlap).
 
 **The thread is thin: prune → `load` → meshing.** `download::load(store, extract, knobs,
-fetch, report)` is the one door "city → map": snapshot (`map/osm/store.rs`, the osm-map
-skill) → JSON cache → network, with the self-healing and the answer check inside. It takes
-the cache directory, the network loader (`fetch_from_mirrors`, or `None` for the examples,
+finish, fetch, report)` — the loader crate's door (`qwe_osm_loader::download`, the osm-map
+skill) — is the one door "city → map": snapshot (`qwe_osm_loader::store`) → JSON cache →
+network, with the self-healing and the answer check inside. It takes
+the cache directory, the finisher the parsed map is handed to — the game passes
+`map/osm/assemble.rs::finish`, the ground pockets — the network loader
+(`fetch_from_mirrors`, or `None` for the examples,
 which then only read) and a `report` closure it hands `LoadStep` values to (the thread
 turns them into `JobState` — the door writes no resource). A snapshot hit skips the JSON
-read and the assembly entirely — the parse and the ground pockets,
-`map/osm/assemble.rs` — and shows as `Parsing` on the loader; the gates and pruning above
+read and the assembly entirely — the parse and the ground pockets — and shows as
+`Parsing` on the loader; the gates and pruning above
 run on the decoded map exactly as on an assembled one (the snapshot is written from the
 assembled map, before any of those steps touch it).
 

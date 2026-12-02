@@ -20,7 +20,7 @@ bbox, 294 доезжают до `MapData::landuse`.
 Лондон 10, Токио 3, NY 3; `location=underground|roof` — 0 во всех шести.
 Замер зазоров стоянок (метод — проход `parse.rs::pull_landuse_to_roads` по
 кешу, без запуска игры) — это откуда взялись радиусы замыкания
-`crates/qwe_osm/src/parse/lots.rs::pave_lots` (7 м, у большой площадки 12): контур 349 стоянок —
+`crates/qwe_osm_loader/src/parse/lots.rs::pave_lots` (7 м, у большой площадки 12): контур 349 стоянок —
 **54.4 км**, из них 13.1 км уже под полотном дороги, в `PARKING_GAP_MAX` 12 м
 попадает 35.1 км (в пять метров — 24.9 км); зелени в зазорах 773 м, зданий
 144 м, вместе 2.6 %.
@@ -118,7 +118,7 @@ bbox-запросе его ноль при 623 `oneway` в Туле). Поэто
 выводом — `is_in` по гео-центру карты → `rel(pivot)["driving_side"]` → `out tags`
 (без геометрии: граница страны весит мегабайты). Проверено на `maps.mail.ru`:
 United Kingdom `left`, Japan `left`, Russia `right`. Зеркало без областей
-отдаёт пустой вывод, и разбор (`crates/qwe_osm/src/parse/ways.rs::driving_side`) берёт правостороннее
+отдаёт пустой вывод, и разбор (`crates/qwe_osm_loader/src/parse/ways.rs::driving_side`) берёт правостороннее
 с предупреждением в лог; из нескольких границ побеждает наибольший
 `admin_level`. Читают его припаркованные машины, краска узлов, траектории
 поворотов, карманы у бордюра и стрелки полос (`map/cars`, `roads/node_paint.rs`,
@@ -239,7 +239,7 @@ OSM — это весь кооператив одним контуром, в Т�
 | `highway=elevator`, `bus_stop`, прочая мелочь | 0 | 24 | 3 |
 | `entrance=no\|garage\|emergency` | 9 | 41 | 8 |
 
-Подземка и нерабочие входы выброшены осознанно (`crates/qwe_osm/src/parse/tags.rs::is_underground`,
+Подземка и нерабочие входы выброшены осознанно (`crates/qwe_osm_loader/src/parse/tags.rs::is_underground`,
 `NON_WALKABLE_ENTRANCES`). Глазами заметны два пункта: **перроны** (с появлением
 рельсов станции читаются как пути в пустоте) и **`*_link`** (в NY 187 съездов,
 развязки рвутся); данные уже в кеше, перекачка не нужна. Съезды разбираются с
@@ -249,7 +249,7 @@ OSM — это весь кооператив одним контуром, в Т�
 
 ### Подземные дороги — пересчитано 12.08.2026 на кешах v7
 
-Правило подземного (`crates/qwe_osm/src/parse/tags.rs::is_road_underground`) с этой правки
+Правило подземного (`crates/qwe_osm_loader/src/parse/tags.rs::is_road_underground`) с этой правки
 охватывает и `highway` — до неё подземный переход выходил на карту обычной
 дорожкой. Считано по всем шести кешам:
 
@@ -263,7 +263,7 @@ OSM — это весь кооператив одним контуром, в Т�
 вестибюли и лестницы метрополитена. Токио — худший случай: каждая двенадцатая
 дорога в кадре рисовалась поверх города.
 
-**У правила три исключения, и все три несущие** (`crates/qwe_osm/src/parse/tags.rs::is_road_underground`).
+**У правила три исключения, и все три несущие** (`crates/qwe_osm_loader/src/parse/tags.rs::is_road_underground`).
 Риск здесь несимметричен: лишняя лента — косметика, лишний снос — дыра в
 навмеше, потому что именно дороги режут его мостами и арками.
 
@@ -275,7 +275,7 @@ OSM — это весь кооператив одним контуром, в Т�
 
 Для водотока `culvert` при этом обязан остаться подземным — иначе труба
 перегородит навмеш и отрежет квартал (`navigation-deep`, «Linear waterways
-block»). Пины — `qwe_osm::parse::tests::a_culvert_hides_the_stream_and_leaves_the_street_above_it`
+block»). Пины — `qwe_osm_loader::parse::tests::a_culvert_hides_the_stream_and_leaves_the_street_above_it`
 и `a_bridge_and_an_arch_outrank_the_underground_rule`.
 
 Проверено живьём на Туле: `navmesh: pruned 9898 unreachable tiles` до и после
@@ -325,7 +325,7 @@ block»). Пины — `qwe_osm::parse::tests::a_culvert_hides_the_stream_and_le
 улиц и проездов: Калуга 126 (56 `unpaved`, 40 `gravel`, 18 `ground`), Орёл 39,
 Ростов 37 (`grass;unpaved` не читается — значение со списком).
 
-**`width` у дорожек** (кеш v15, `crates/qwe_osm/src/parse/tags.rs::path_width`, зажим 1–8 м): в
+**`width` у дорожек** (кеш v15, `crates/qwe_osm_loader/src/parse/tags.rs::path_width`, зажим 1–8 м): в
 Туле тег у 100 из 3375 дорожек (77 `footway`, 16 `path`, 6 `steps`, 1
 `cycleway`): `1` и `2` — по 23, `3` — 13, `0.5` — 8, `4` — 7. Без тега ширину
 дают вид и `surface`.
@@ -433,7 +433,7 @@ python3 tools/osm_audit/road_attributes.py assets/osm/*.json
 python3 tools/osm_audit/cache_audit.py assets/osm/*.json
 ```
 
-Повторяет правила `crates/qwe_osm/src/parse.rs` (белые списки `road_class` / `rail_class`,
+Повторяет правила `crates/qwe_osm_loader/src/parse.rs` (белые списки `road_class` / `rail_class`,
 `is_underground`, `area_kind`, ноды входов и деревьев) и печатает KEPT/DROPPED по
 каждому кешу. **Скрипт обязан идти в ногу с парсером**: добавили ветку в
 `parse_way` — добавьте её и сюда, иначе новая сущность попадёт в «выбрасываем».

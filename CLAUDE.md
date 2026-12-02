@@ -54,11 +54,11 @@ candidate for deletion.
 | any git operation — staging, committing, branching, rebasing, history | `git` |
 | running the app, BRP, screenshots, the trace log | `live-app` |
 | any Bevy API — components, systems, observers, queries, UI nodes, plugin wiring | `bevy` |
-| `map/*`, `crates/qwe_osm/*` — the whole OSM pipeline and every layer it renders, whatever the module is called (the crate has no ECS: there `osm-map` alone is enough) | `osm-map` |
+| `map/*`, `crates/qwe_osm/*`, `crates/qwe_osm_loader/*` — the whole OSM pipeline and every layer it renders, whatever the module is called (the crates have no ECS: there `osm-map` alone is enough) | `osm-map` |
 | `navigation/*`, `movement/*` (incl. separation, slots), `grid.rs` (the navtile), `tests/{navigation,movement}.rs` | `navigation-deep` |
 | `rng.rs`, `determinism/*`, `sim_yard.rs`, `tick_stage.rs`, `tests/determinism.rs`, `examples/acceptance/*`, anything a replay depends on | `determinism` |
 | `human/*`, `demon/*`, `silhouette/*`, `portal.rs`, `movement/wander.rs`, `slices.rs`, `spatial.rs`, `telemetry.rs`, `tests/spatial.rs` | `species-behavior` |
-| `loading.rs`, `restart.rs`, `city.rs`, `map/osm/download.rs` | `world-lifecycle` |
+| `loading.rs`, `restart.rs`, `city.rs`, `map/osm/load_thread.rs` | `world-lifecycle` |
 | `sim_time.rs` + `sim_time/regulator.rs` (the regulator's constants stay at the top of `sim_time.rs`) | `sim-speed` |
 | `ui/*`, `camera.rs`, `post.rs`, `prefs.rs`, `dev.rs` | `ui-panels` |
 | `examples/demos/*` — a gallery also takes the skill of what it draws (`*_gallery` and `roads` → `osm-map`, `blood_gallery` → `species-behavior`, `crowd_demo` → `navigation-deep`) | `ui-panels` |
@@ -67,7 +67,7 @@ candidate for deletion.
 - **`CONTEXT.md` names the terms; the domain skills carry the mechanism behind them** — that is why they are in this table rather than in the glossary.
 - **`src/settings.rs` has no domain skill on purpose, and that is a decision, not a gap.** What is left in it is by definition what more than one owner reads — the projection scale, the numbers two modules both need — so no single domain owns the file; a constant that *does* have one owner belongs beside that owner and is gated by that owner's row (see "Code Conventions"). The map's z-ladder is such an owner-owned invariant: it lives in `map/z.rs` with its assert block, not here. Editing it needs `bevy` and the skill of whatever module the change is really about.
 - **Re-check the table when the work spreads to an area you didn't expect at the start** — the misses are never in the module the session is about, always in the one it drifts into (a UI change that ends up moving a threshold, a navigation fix that touches the replay contract).
-- **Two `PreToolUse` hooks enforce the table** (`.claude/hooks/`, wired in `.claude/settings.json`): `require-skill.sh` denies an `Edit`/`Write` of a gated path — every `.rs` under `src/`, `tests/`, `examples/` needs `bevy`, plus the domain skill of its row (`crates/qwe_osm/src/` needs only `osm-map`: the crate has no ECS to ask about); `guard-bash.sh` denies a mutating git command without `git`, `cargo run` of the app or a `brp` call without `live-app`, a foreground heavy cargo command (`build`/`run`/`test`/`clippy`/`check`/`bench`/`doc`/`nextest`, and `tools/check.sh`), one of those piped through `tail`/`head`/`grep`/`rg`/`less`/`more`, `--features bevy/dynamic_linking`, a cargo command whose build directory nobody seeded (see "Running cargo so progress stays visible"; exemption: the literal `# cold-build`), and a command that **writes** a source file (`.rs`, `.wesl`, any `.md`, `Cargo.toml`) instead of Edit/Write — a `python3 - <<PY … write_text()`, a `sed -i`, a `cat > file`. That last one is what closes the hole under the other hook: `require-skill.sh` only ever sees `Edit`/`Write`, so a file rewritten from Bash skipped the skill gate entirely. Its one exemption is the mechanical sweep CLAUDE.md already allows, and it is spelled rather than guessed — put the literal `# mechanical-sweep` in the command. `record-skill.sh` (PostToolUse/Skill) is what tells them which skills the session has loaded; `worktree-drift.sh` reports, on `EnterWorktree` and on each `Skill` load, what the worktree's branch changed under `.claude/` — because skills, hooks and settings always load from the main checkout. They are the net, not the trigger — a deny costs the whole rejected call, so load ahead of the action.
+- **Two `PreToolUse` hooks enforce the table** (`.claude/hooks/`, wired in `.claude/settings.json`): `require-skill.sh` denies an `Edit`/`Write` of a gated path — every `.rs` under `src/`, `tests/`, `examples/` needs `bevy`, plus the domain skill of its row (`crates/qwe_osm/src/` and `crates/qwe_osm_loader/src/` need only `osm-map`: the crates have no ECS to ask about); `guard-bash.sh` denies a mutating git command without `git`, `cargo run` of the app or a `brp` call without `live-app`, a foreground heavy cargo command (`build`/`run`/`test`/`clippy`/`check`/`bench`/`doc`/`nextest`, and `tools/check.sh`), one of those piped through `tail`/`head`/`grep`/`rg`/`less`/`more`, `--features bevy/dynamic_linking`, a cargo command whose build directory nobody seeded (see "Running cargo so progress stays visible"; exemption: the literal `# cold-build`), and a command that **writes** a source file (`.rs`, `.wesl`, any `.md`, `Cargo.toml`) instead of Edit/Write — a `python3 - <<PY … write_text()`, a `sed -i`, a `cat > file`. That last one is what closes the hole under the other hook: `require-skill.sh` only ever sees `Edit`/`Write`, so a file rewritten from Bash skipped the skill gate entirely. Its one exemption is the mechanical sweep CLAUDE.md already allows, and it is spelled rather than guessed — put the literal `# mechanical-sweep` in the command. `record-skill.sh` (PostToolUse/Skill) is what tells them which skills the session has loaded; `worktree-drift.sh` reports, on `EnterWorktree` and on each `Skill` load, what the worktree's branch changed under `.claude/` — because skills, hooks and settings always load from the main checkout. They are the net, not the trigger — a deny costs the whole rejected call, so load ahead of the action.
 - **After a compaction, load the gated skills again before the first gated action** — the first edit, the first git command, the first `brp` call. A continued session gets a new session id, so the record starts empty however many skills the previous context had loaded; and that same compaction truncated the skills' text away, so the call is due on its own merits. Doing it up front is free — `Skill` answers with a one-line note when the text did survive — while waiting for the hook to say it costs a rejected call each, and the rejected call is the *edit*, not the load.
 
 What each one carries, starting with the three engine-level skills:
@@ -84,11 +84,11 @@ The links are absolute on purpose. A relative `../../../zxc` resolves only from 
 
 **Domain skills** — this project's own (not symlinked), the detail layer behind `CONTEXT.md`'s summaries. Each carries the measurements and design rationale its `CONTEXT.md` section only concludes:
 
-- **`osm-map` — before changing the OSM pipeline or map rendering** (all of `map/*`, whatever the module is called): parse/model detail, entrance generation statistics, tree planting, merged-mesh rendering, style resources. Its `references/osm-coverage.md` is the **tag coverage audit** (which OSM tags reach the map, with per-city counts, and the `tools/osm_audit/` scripts that regenerate them) — read it before widening the Overpass query, and widening the query or adding a `parse_way` branch means updating it in the same change. `references/tree-algo.md` is the watabou crown-algorithm write-up, and `references/buildings-{heights,landmarks,material,clutter,garages}.md` carry the buildings layer — height modes, temples and the fortress, inferred storeys, roof material and clutter, arches — which `SKILL.md` only summarises. `SKILL.md` itself is the map and the shared invariants; the mechanisms are split by subject so a session reads only its own: `references/parse-{seam,buildings,geometry}.md` (the parse seam, the passes and their tests), `references/roads.md` and the `roads-*.md` subjects it indexes (sidewalks and verges, paired halves and medians, sections and tapers, markings, junctions and junction paint, kerb returns, roundabouts, merges, bridges and asphalt wear, the `roads` gallery), `references/parking-{layout,big-lot,parked-cars}.md` (the lot layout, the big lot's kerb and gores, parked cars), `references/layers.md` (water, rails, tram, fences, industry, wagons, pitches).
+- **`osm-map` — before changing the OSM pipeline or map rendering** (all of `map/*` and the two OSM crates, whatever the module is called): parse/model detail, entrance generation statistics, tree planting, merged-mesh rendering, style resources. Its `references/osm-coverage.md` is the **tag coverage audit** (which OSM tags reach the map, with per-city counts, and the `tools/osm_audit/` scripts that regenerate them) — read it before widening the Overpass query, and widening the query or adding a `parse_way` branch means updating it in the same change. `references/tree-algo.md` is the watabou crown-algorithm write-up, and `references/buildings-{heights,landmarks,material,clutter,garages}.md` carry the buildings layer — height modes, temples and the fortress, inferred storeys, roof material and clutter, arches — which `SKILL.md` only summarises. `SKILL.md` itself is the map and the shared invariants; the mechanisms are split by subject so a session reads only its own: `references/parse-{seam,buildings,geometry}.md` (the parse seam, the passes and their tests), `references/roads.md` and the `roads-*.md` subjects it indexes (sidewalks and verges, paired halves and medians, sections and tapers, markings, junctions and junction paint, kerb returns, roundabouts, merges, bridges and asphalt wear, the `roads` gallery), `references/parking-{layout,big-lot,parked-cars}.md` (the lot layout, the big lot's kerb and gores, parked cars), `references/layers.md` (water, rails, tram, fences, industry, wagons, pitches).
 - **`navigation-deep` — before changing navigation or movement internals** (`navigation/*`, `movement/*`): navmesh fill mechanics (bridge curbs, waterways, passages), backends and the dispatch pipeline, polymesh, rescue, separation, destination slots.
 - **`determinism` — before changing anything a replay depends on** (`rng.rs`, `determinism/*`): seed derivation, the per-decision RNG stream, `PawnId`/`Species` identity, `SimTick`, the `SimPipeline` sets, the deterministic dispatcher (retire tick, dispatch rate, FIFO key), the frozen backend, the replay yards and what they pin.
 - **`species-behavior` — before changing pawn behaviour or how a pawn is drawn** (`human/*`, `demon/*`, `silhouette/*`, `portal.rs`, `movement/wander.rs`, `slices.rs`, `spatial.rs`): the two decision ladders, wander/flee/chase/devour, the flee fan, `PanicRecoil`, `Pace`, chase claims and the lunge, the demon spawner, corpses, the spatial grids, the behavior slices (`slices.rs` — one family declaration per species: the marker writer, the gated registration, the pin), plus the look layer — the silhouette atlas and its mips, the screen-size floor and the two LOD systems, the portal vortex and its stain.
-- **`world-lifecycle` — before changing how a world comes up or is torn down** (`loading.rs`, `restart.rs`, `city.rs`, `map/osm/download.rs`): the states and the warmup hold, `SimBootPlugin`, the load thread, the `WorldStarted` seam and its run-state resets, restart slots, the city switch.
+- **`world-lifecycle` — before changing how a world comes up or is torn down** (`loading.rs`, `restart.rs`, `city.rs`, `map/osm/load_thread.rs`): the states and the warmup hold, `SimBootPlugin`, the load thread, the `WorldStarted` seam and its run-state resets, restart slots, the city switch.
 - **`sim-speed` — before changing simulation speed machinery** (`sim_time.rs` + `sim_time/regulator.rs`): SimSpeed/SimLoad, the regulator, the frame-budget guard, TickDebt.
 - **`ui-panels` — before changing UI** (`ui/*`, `camera.rs`, `post.rs`, `prefs.rs`): panel internals, the tabbed shell and its section order, the slider/row kits, camera start view, persistence.
 
@@ -100,10 +100,11 @@ QWE is a 2D demon-invasion simulation prototype built with **Bevy 0.20** (Rust, 
 2024): the Tula city center generated from OpenStreetMap data, 20 000 wandering humans,
 demons spawning from a portal. ECS with a plugin-based modular design; the simulation
 runs in `FixedUpdate`, the world spawns in `OnEnter(AppState::Playing)` after the OSM
-map loads. The OSM parse itself — the map model, the passes over the extract and the
-street network — and the mesh builder the map's layers are drawn with are a crate of
-their own without ECS or rendering, `crates/qwe_osm`, which the game reads as
-`qwe_osm::…`. Full domain picture — `CONTEXT.md`. Where it is heading as a game — the
+map loads. The OSM data is two crates of their own without ECS or rendering: the
+loading — the extract's window and Overpass query, the parse, the snapshot, the cache
+and the download — in `crates/qwe_osm_loader`, and under it `crates/qwe_osm` — the map
+model, the street network and the mesh builder the map's layers are drawn with; the
+game reads them as `qwe_osm_loader::…` and `qwe_osm::…`. Full domain picture — `CONTEXT.md`. Where it is heading as a game — the
 pillars, the milestones and the open decisions — `VISION.md` (in Russian, by the
 author's choice; its candidate terms enter `CONTEXT.md` only with the code that carries
 them). The nearest milestone broken into steps — `ROADMAP.md` (same language, same
@@ -216,13 +217,15 @@ A cold `cargo build` here takes minutes. Two hard rules:
 Bash timeouts are raised to 10 min in `.claude/settings.json` (`BASH_DEFAULT_TIMEOUT_MS`)
 for the cases that do run in the foreground.
 
-**Two workspace members, one target directory.** The game (`qwe`, the root package) and
-the OSM parse (`crates/qwe_osm`, no ECS or rendering) share `target/`, the lockfile and
-the lints. A bare `cargo build` / `test` / `clippy` covers both — `default-members` in
-the root `Cargo.toml` — so the commands need no `-p`. `-p qwe_osm` builds the parse alone:
-`cargo check -p qwe_osm` is seconds and rebuilds no engine crate, which is what the split
-is for. Whatever the crate needs from a dependency's feature it declares itself — inside
-the full build the game's features are unified with the crate's and hide a missing one
+**Three workspace members, one target directory.** The game (`qwe`, the root package) and
+the two OSM crates (`crates/qwe_osm_loader` — the loading, on top of `crates/qwe_osm` —
+the model and the meshing; neither has ECS or rendering) share `target/`, the lockfile and
+the lints. A bare `cargo build` / `test` / `clippy` covers all three — `default-members` in
+the root `Cargo.toml` — so the commands need no `-p`. `-p` builds one alone:
+`cargo check -p qwe_osm_loader` is seconds and rebuilds no engine crate, which is what the
+split is for — a change to the parse rebuilds the loader and the model, not the game.
+Whatever a crate needs from a dependency's feature it declares itself — inside
+the full build the game's features are unified with the crates' and hide a missing one
 (`glam/serde` was one).
 
 **A second checkout builds only what it changed — but only if its `target/` was seeded.**
@@ -270,9 +273,9 @@ Bash(command: "tools/check.sh src/changed_a.rs src/changed_b.rs", run_in_backgro
 It stops at a broken build (test/clippy would just repeat the same errors),
 runs test and clippy even if the other fails, fmt-s only the files given
 (nightly rustfmt), and ends with one `check: OK` / `check: FAILED (…)` line —
-read the tail of the task output, not four separate outputs. Both workspace members are
-in the run — the game's tests and the parse crate's own; a changed file of the crate is
-passed like any other, by its path under `crates/`. The individual
+read the tail of the task output, not four separate outputs. All three workspace members
+are in the run — the game's tests and the two OSM crates' own; a changed file of a crate
+is passed like any other, by its path under `crates/`. The individual
 commands (`cargo build --verbose`, `cargo test --verbose`,
 `cargo clippy -- -D warnings`) are still fine when only one of them is needed.
 
@@ -317,7 +320,7 @@ one measured session grew its context to 570K over 409 turns and burned 114.6M t
 99.6% of them cache re-reads. Three rules keep a session cheap:
 
 - **A file over ~30K characters is read in full once.** `meshing.rs`,
-  `parking.rs`, `crates/qwe_osm/src/model.rs`, `inspect.rs` and `crates/qwe_osm/src/parse.rs` joined the split pattern in October 2026;
+  `parking.rs`, `crates/qwe_osm/src/model.rs`, `inspect.rs` and `crates/qwe_osm_loader/src/parse.rs` joined the split pattern in October 2026;
   the November 2026 wave split `roads.rs`, `roads/tests.rs`, `meshing/ribbon.rs`,
   `buildings/layers.rs`, `buildings/tests.rs`, `buildings/material.rs`,
   `buildings/clutter.rs`, `buildings/roofs.rs`, `buildings/temples.rs`,
@@ -360,18 +363,22 @@ Current third-party crates and why they exist:
   upstream master (`vendor/polyanya`, see `[patch.crates-io]`); since 0.18 it shares
   glam 0.33 with bevy 0.20, so its `Vec2` **is** bevy's `Vec2`
 - `rand` 0.10 — gameplay randomness (`rand::rng()`, `random_range`)
-- `serde` / `serde_json` — Overpass JSON parsing
-- `ureq` 3 — blocking HTTPS download of the OSM extract (rustls + gzip by default)
+- `serde` / `serde_json` — the roads tests and the roads gallery read an Overpass answer
 - `i_overlay` — boolean union of building shadow sweeps, so the translucent shadow
   layer never overlaps itself
-- `qwe_osm` (path, `crates/qwe_osm`) — the OSM parse, the mesh builder and the map's
-  layers that stand on it: the map model, the passes over the extract, the street
-  network, `MeshBuilder` and `layers`, a crate
-  without ECS or rendering that the game reads as `qwe_osm::…`. It is a workspace
+- `qwe_osm` (path, `crates/qwe_osm`) — the map model, the street network, the mesh
+  builder and the map's layers that stand on it — `MapData`, `MeshBuilder`, `layers` —
+  a crate without ECS or rendering that the game reads as `qwe_osm::…`. It is a workspace
   member, not a module: what it needs from its dependencies (`glam`, `bevy_color`,
   `bevy_platform`, `tracing` — the versions bevy already pulls — and `earcutr`) it
   declares in its own `Cargo.toml`, features included. Code there imports by name, never
   `bevy::prelude::*`: a glob is how a Bevy type (`Srgba`, once) hid in the model
+- `qwe_osm_loader` (path, `crates/qwe_osm_loader`) — the loading, on top of `qwe_osm`:
+  the extract's window and Overpass query, the parse into `MapData`, the snapshot form,
+  the cache files, the download door with its mirrors and the window cropper; the game
+  reads it as `qwe_osm_loader::…`. The network side (`ureq`) moved here with the
+  download door, which is why the list above no longer carries it; its dependencies it
+  declares the same way, in its own `Cargo.toml`.
 
 Before adding anything else, check `~/develop/bevy/bevy/crates/` for a first-party
 option — 0.19/0.20 absorbed a lot of what used to need crates (e.g. first-party `PanCamera`
@@ -406,10 +413,10 @@ those additions.
   `SunStyle`, does so there), a rule
   of a decision ladder beside its `decide.rs`. "It is a constant" is not itself a reason to
   put it in `settings.rs`
-- **A setting the parse reads is a plain value in the model; the panel holds its Bevy
-  twin.** The values the parse reads (`RoadShape`, `TreeRowPlacement`, `RawOsm` — in
-  `qwe_osm::model` and `qwe_osm::parse`) are plain data — no `Component`, `Resource` or
-  `Reflect` derive — because they live in the parse crate, which has no ECS. The roles live on a twin in the panel's
+- **A setting the map is built with is a plain value; the panel holds its Bevy
+  twin.** The values the map build reads (`RoadShape`, `RawOsm` — in `qwe_osm::model`;
+  `TreeRowPlacement` — in `map/trees/planted.rs`) are plain data — no `Component`, `Resource` or
+  `Reflect` derive — because they live outside the ECS — in the OSM crates, which have none, or on the load thread. The roles live on a twin in the panel's
   module, joined to the value by `From` (`RoadShape` ↔ `RoadShapeKnobs`,
   `map/roads/shape.rs`). A new slider over something the parse reads gets the same pair;
   a derive on the model type is how Bevy gets back in.

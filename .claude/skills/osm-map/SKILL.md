@@ -1,6 +1,6 @@
 ---
 name: osm-map
-description: Use when working on the OSM pipeline or map rendering in qwe — the Overpass query/mirrors/cache, the parse crate qwe_osm (OSM parsing, the MapData model, the street network), building heights, entrance generation, tree planting and crowns, merged-mesh rendering, road/rail/tram/bridge layers, building and tree style resources. Deep detail behind CONTEXT.md's OSM section.
+description: Use when working on the OSM pipeline or map rendering in qwe — the Overpass query/mirrors/cache, the two OSM crates (qwe_osm_loader — the loading, the parse; qwe_osm — the MapData model, the street network), building heights, entrance generation, tree planting and crowns, merged-mesh rendering, road/rail/tram/bridge layers, building and tree style resources. Deep detail behind CONTEXT.md's OSM section.
 ---
 
 # OSM map pipeline — deep detail
@@ -8,16 +8,19 @@ description: Use when working on the OSM pipeline or map rendering in qwe — th
 This is the detail layer behind the **OSM map pipeline** summary in `CONTEXT.md`:
 how the downloaded data becomes `MapData` and pixels.
 
-**Where the parse lives.** The parse, the map model, the street network, the mesh
-builder and the map's layers that stand on it (`layers`) are **the parse
-crate**, `qwe_osm` (`crates/qwe_osm/src/`, no ECS and no rendering) — the game reads it
-as `qwe_osm::…`, and its paths in this skill are written under `crates/qwe_osm/src/`.
-`map/osm/` in the game keeps what needs the game: the download, the snapshot, the
-cache files, the assembled map's door and the overlay of the contours. What names an
-extract — its window, its Overpass query and its cache file name — is the crate's
-`Extract` (`crates/qwe_osm/src/overpass.rs`). The crate has to build
-on its own (`cargo check -p qwe_osm`): a feature it needs from a dependency is declared
-in its own `Cargo.toml`, never borrowed from the game's.
+**Where the loading and the parse live.** The OSM data is **two crates**, neither with
+ECS or rendering. `qwe_osm_loader` (`crates/qwe_osm_loader/src/`) is the loading, from
+the network to the model: the extract (`overpass` — its window, its Overpass query, the
+answer), the parse (`parse`), the snapshot form, the cache files (`store`), the download
+door (`download`) and the window cropper (`crop`); it stands on `qwe_osm`
+(`crates/qwe_osm/src/`) — the map model, the street network, the mesh builder and the
+map's layers that stand on it (`layers`). The game reads them as `qwe_osm_loader::…` and
+`qwe_osm::…`, and their paths in this skill are written under `crates/qwe_osm_loader/src/`
+and `crates/qwe_osm/src/`. `map/osm/` in the game keeps what needs the game: the load
+thread, the assembled map's door (the crate's parse finished with the game's ground
+pockets) and the overlay of the contours. Both crates have to build
+on their own (`cargo check -p qwe_osm_loader`): a feature one needs from a dependency is
+declared in its own `Cargo.toml`, never borrowed from the game's.
 
 This file is the **map and the invariants** every layer shares; the mechanisms live in
 the reference files next to it, read on demand — **read the
@@ -133,7 +136,7 @@ a screenshot belongs to.
 
 - **Overpass** — the Overpass API (`overpass-api.de`), queried once with `[out:json]` +
   `out geom` (inline geometry, no node lookup). The full tag list lives in the query
-  itself (`Extract::query`, `crates/qwe_osm/src/overpass.rs`); the per-tag, per-city audit
+  itself (`Extract::query`, `crates/qwe_osm_loader/src/overpass.rs`); the per-tag, per-city audit
   is `references/osm-coverage.md`.
   The bbox is `MAP_SIZE` around the selected `City`'s geo center. `QUERY_VERSION`
   may only **grow**: caches stay on disk, so a reused number would silently
@@ -145,9 +148,9 @@ a screenshot belongs to.
   it on the **country boundary**, and everything inside inherits it. `out tags`, never
   `out geom` — a country's border geometry is megabytes.
   `is_in` needs areas, which not every mirror builds; an empty answer leaves
-  `MapData::traffic_side` at `TrafficSide::Right` and logs it (`crates/qwe_osm/src/parse/ways.rs::driving_side`,
+  `MapData::traffic_side` at `TrafficSide::Right` and logs it (`crates/qwe_osm_loader/src/parse/ways.rs::driving_side`,
   the innermost `admin_level` wins).
-- **Mirrors** — `OVERPASS_URLS` in `download.rs` is tried in order; the VK/Mail.ru
+- **Mirrors** — `OVERPASS_URLS` in `crates/qwe_osm_loader/src/download.rs` is tried in order; the VK/Mail.ru
   instance leads (full planet, current data, the nearest pipe from here). On dense
   cities those answer 504 "server too busy", or worse, a **200 with an HTML error
   page** — hence the "response must start with `{`" check before a mirror is
@@ -155,15 +158,21 @@ a screenshot belongs to.
   no map** (empty `elements`, or a remark) — that one passes the `{` check, so the
   parsed answer is validated as a city (`download.rs::validate_answer`, roads
   non-empty) before anything is cached.
-- **One load door** — `download::load(store, extract, knobs, fetch, report)`: snapshot →
-  JSON cache → network, with the self-healing and the answer check inside. `fetch` is the
+- **One load door** — `download::load(store, extract, knobs, finish, fetch, report)`:
+  snapshot →
+  JSON cache → network, with the self-healing and the answer check inside. `finish` is
+  the caller's finisher over the parsed map (`assemble::Finish`): the door runs the
+  parse and hands the map to it, the game's pockets among them
+  (`map/osm/assemble.rs::finish`), and writes the snapshot with that finish in it —
+  a warm start reads the finished map and skips both. `fetch` is the
   network loader (`fetch_from_mirrors`); **whoever holds one may remove and write files** —
   the game heals broken files (deletes, re-downloads) and writes the snapshot after a
   parse — while `None` is a reader: it takes the snapshot, else the cache, else answers
   `LoadError::NoExtract`, and removes nothing (nothing could re-download in its place).
   `Store::prune` runs from the game's load thread and from `extract` only. `report` gets
   `LoadStep` values (`Connecting`/`Downloading`/`Parsing`) — the thread turns them into
-  `JobState` (world-lifecycle skill); the file operations are `Store`'s (`map/osm/store.rs`).
+  `JobState` (world-lifecycle skill); the file operations are `Store`'s
+  (`crates/qwe_osm_loader/src/store.rs`).
   The errors are values too (`LoadError`), so a reader can tell "no extract — run the
   game" from "the file is broken and only the game can fix it".
 - **Cache** — `assets/osm/tula_{lat}_{lon}_{w}x{h}_v{QUERY_VERSION}.json` (gitignored).
@@ -175,8 +184,8 @@ a screenshot belongs to.
   forever), and a map-less one. Second launch never touches the network.
 - **Binary snapshot** — the serialized `MapData` (bincode) written after a successful parse
   and read **instead of the parse** on the next warm start. The form — version, file name,
-  `encode`/`decode` — is the crate's (`crates/qwe_osm/src/snapshot.rs`); where the file
-  lives, when it is written and deleted is the game's (`map/osm/store.rs`).
+  `encode`/`decode` — is `crates/qwe_osm_loader/src/snapshot.rs`; where the file
+  lives, when it is written and deleted is the loader crate's too (`store`, `download`).
   (Paris: parse 5.5 s → read ~0.5 s, journal entry 18). The name is the extract file's name
   minus `.json` plus `s{SNAPSHOT_VERSION}` and the parse knobs (`k{lane}_{navtile}_{raw}`),
   so query/geo/size invalidation is inherited; the header additionally stamps the JSON
@@ -191,12 +200,12 @@ a screenshot belongs to.
 - **The cache has a second reader** — the junction gallery (`examples/demos/roads`)
   reads it through `download::extract` — the cache, else the network; the cache is written
   and no snapshot — and cuts its windows out with
-  `map/osm/crop.rs`, so a query bump reaches the gallery with no step of its own
+  `qwe_osm_loader::crop` (`crates/qwe_osm_loader/src/crop.rs`), so a query bump reaches the gallery with no step of its own
   (`references/roads-gallery.md`).
 - **One file per city** — every load first runs `Store::prune`: anything under a
   known city slug that is not that city's current `Store::extract_path` or
   `Store::snapshot_path` is deleted (`.json` and `.bin` alike). The files themselves —
-  paths, read, write, remove, prune — live in `map/osm/store.rs` behind one `Store`
+  paths, read, write, remove, prune — live in `crates/qwe_osm_loader/src/store.rs` behind one `Store`
   whose directory is a field (the game's `assets/osm`, a temp folder in a test). That is
   what retires extracts left by an old geo
   center, `MAP_SIZE` or `QUERY_VERSION` — tens of MB each. It sweeps **all** cities, not

@@ -70,7 +70,7 @@ on the paired side themselves (`roads-pairs-medians.md`, **Paired halves**).
   `corners/tests.rs::a_tile_overlap_covers_the_yard_wedge_at_a_paved_merge`.
   **Unpaved streets** (`RoadLine::is_unpaved_street` — a `Street` whose `surface` is
   `unpaved|gravel|fine_gravel|pebblestone|ground|dirt|earth|mud|sand|grass|compacted|…`,
-  the same vocabulary as the paths, `crates/qwe_osm/src/parse/tags.rs::surface_pavement`) are the private sector's
+  the same vocabulary as the paths, `crates/qwe_osm_loader/src/parse/tags.rs::surface_pavement`) are the private sector's
   lanes, and they used to be drawn as grey asphalt with a dashed axis. Now the fill goes
   to its own layer `unpaved_roads` at `Z_UNPAVED_ROAD` 1.8 — above the sidewalks and the
   alleys like any carriageway, **below the asphalt at 2.0**, so where a dirt lane runs
@@ -138,23 +138,23 @@ on the paired side themselves (`roads-pairs-medians.md`, **Paired halves**).
   both sides, laid uncut. On a half with a taper the runs are shifted by the head
   wedge's length, since the band is laid along the body past it.
   **`sidewalk=*` picks the sides**: `RoadLine::sidewalks` `[left, right]` along
-  the points (`crates/qwe_osm/src/parse/tags.rs::tagged_sidewalks` — `both|left|right|no|none|separate`,
+  the points (`crates/qwe_osm_loader/src/parse/tags.rs::tagged_sidewalks` — `both|left|right|no|none|separate`,
   refined by `sidewalk:both|left|right`; `no` and `separate` mean no band, a separate
   footway draws itself; `oneway=-1` swaps them with the points). Each side is a
   **`SidewalkSide`** (`crates/qwe_osm/src/model/roads.rs`): `Tagged` from the tag, `Inferred` without one,
   `None` where there is no band — whatever took it. **Untagged** (no
   `sidewalk*` key at all — `tagged_sidewalks` returns `None`) is decided by the street and
   what stands around it, not taken as "both": an unpaved `surface`
-  (`crates/qwe_osm/src/parse/tags.rs::untagged_sidewalks`) never has
+  (`crates/qwe_osm_loader/src/parse/tags.rs::untagged_sidewalks`) never has
   one; a residential / unclassified / living street keeps both only where the mean
   **storeys of the surroundings** along it (`qwe_osm::surroundings::Surroundings::storeys_at`, the very
   measure that thins the parked row, probed every 40 m) are at least
   `SIDEWALK_STOREYS_MIN` 3 — the private sector and an empty field get a kerb with no
-  band (`crates/qwe_osm/src/parse/sidewalks.rs::infer_sidewalks`, right after the drowned buildings, so the house
+  band (`crates/qwe_osm_loader/src/parse/sidewalks.rs::infer_sidewalks`, right after the drowned buildings, so the house
   pull and the block pull already read the decision); trunk…tertiary and the links keep
   both (silence means "yes" in a city centre and "no" among private houses). And any
   carriageway — arterials included — gives an untagged side up to a **separately mapped
-  paved footway** running alongside it (`crates/qwe_osm/src/parse/verges.rs::measure_footways_beside_streets`,
+  paved footway** running alongside it (`crates/qwe_osm_loader/src/parse/verges.rs::measure_footways_beside_streets`,
   `parse-geometry.md`, **Sidewalks left to a separate footway**): the band beside it was a second
   sidewalk — but only behind a real lawn (`SEPARATE_LAWN` 1.5 m to the footway's near
   edge); a footway at the kerb keeps the band under it. **Any side** of a paved street
@@ -409,7 +409,7 @@ bands a zoom-in reveals.
   (a second answer would put a car
   beside its pocket, on the sidewalk, and leave the inspector panel silent under a
   cursor standing on the pocket). `RoadLine::parking` `[left, right]` is
-  `crates/qwe_osm/src/parse/tags.rs::tagged_parking` over `parking:<side>|both` (2022 scheme):
+  `crates/qwe_osm_loader/src/parse/tags.rs::tagged_parking` over `parking:<side>|both` (2022 scheme):
   `street_side` → `KerbParking::Pocket`, `lane|on_kerb|half_on_kerb|shoulder|yes` →
   `Lane`, `no|separate` → `No`, and `parking:<side>:restriction=no_stopping|no_parking|
   no_standing` → `No` over anything. The law itself is the OSM model's (`qwe_osm::model`,

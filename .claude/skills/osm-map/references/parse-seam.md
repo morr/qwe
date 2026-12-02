@@ -1,8 +1,8 @@
 # The parse seam — reading the elements, finishing the map
 
-Detail behind `crates/qwe_osm/src/parse.rs` — with the element half in `crates/qwe_osm/src/parse/elements.rs`, the
-way reading in `crates/qwe_osm/src/parse/ways.rs`, ring assembly in `crates/qwe_osm/src/parse/relations.rs` and the finishing
-passes in `crates/qwe_osm/src/parse/finish.rs` — and the parse tests. Siblings: `parse-buildings.md`
+Detail behind `crates/qwe_osm_loader/src/parse.rs` — with the element half in `crates/qwe_osm_loader/src/parse/elements.rs`, the
+way reading in `crates/qwe_osm_loader/src/parse/ways.rs`, ring assembly in `crates/qwe_osm_loader/src/parse/relations.rs` and the finishing
+passes in `crates/qwe_osm_loader/src/parse/finish.rs` — and the parse tests. Siblings: `parse-buildings.md`
 (the building readings and passes) and `parse-geometry.md` (the geometry passes —
 sidewalks, blocks, lots, pockets, rings). `SKILL.md` keeps the model (**MapData**) and
 the map of the pipeline; tag coverage lives in `references/osm-coverage.md`.
@@ -35,7 +35,7 @@ the other shape numbers), the paint's global
 (`roads::shape::adopt_lane_width`) and the roundabout legs (`roads::leg_sections`) read;
 a map built by hand in a test carries the defaults.
 
-- **`read_elements(response, bounds) -> (MapData, Pending, ReadReport)`** (`crates/qwe_osm/src/parse/elements.rs`) —
+- **`read_elements(response, bounds) -> (MapData, Pending, ReadReport)`** (`crates/qwe_osm_loader/src/parse/elements.rs`) —
   the element loop and nothing else. What comes out is *raw*: houses still standing in water, churches
   without a faith, skewed outlines, no doors, no trees. `Pending` is what has nowhere to go
   yet: the entrances (Overpass hands out nodes before ways, so at that moment the
@@ -54,7 +54,7 @@ a map built by hand in a test carries the defaults.
   rings yellow, flat material at `Z_OSM_CONTOURS_OVERLAY` 29.5 over the network overlay — in the Debug tab
   (`OSM contours`) and in the roads gallery (`Contours`, `ROADS_CONTOURS=1`). It is the
   cheap half of the **raw OSM** question («data or our parse?»): no reload, one frame.
-- **`finish_parse(&mut MapData, &Pending, ParseKnobs) -> PassReport`** (`crates/qwe_osm/src/parse/finish.rs`) — the
+- **`finish_parse(&mut MapData, &Pending, ParseKnobs) -> PassReport`** (`crates/qwe_osm_loader/src/parse/finish.rs`) — the
   **eight** finishing passes
   (step 0 is the street sections, `map::roads::network::sections`, since the width they
   set is read by the passes after them — and right before them the roundabout tail Ys
@@ -79,31 +79,35 @@ a map built by hand in a test carries the defaults.
   assembled map, after the pockets: a forest tree avoids the meadow a pocket grows.
 - **Two doors over one parse, and which one a caller takes is a rule.** `parse(json, …)`
   and `parse_response(&response, …)` are the parse alone: the map comes back **without
-  ground pockets**, and that is what the fixtures want — `fixture.rs::Overpass::parse`
+  ground pockets**, and that is what the fixtures want — `fixture::Overpass::parse`
   goes through `parse`, so a fixture scene has no pockets however many roads and blocks
   it lays, and a parse test never depends on the drawing. The parse doors take the
   **window** (`GeoBounds`), never a city: the city is resolved into its window on the
   game's side (`City::extract().bounds()`), so below the doors nothing knows a `City`.
   `osm/assemble.rs` is the door of
   everything that draws or plays the map: `assemble(json, …)` (the text — the load door's
-  `download.rs::assemble_logged`) and
+  `download::assemble_logged`) and
   `assemble_response(&response, …)` (an already deserialized answer — the roads gallery
-  cuts its windows out of one, and the diagnostic tests read a file) are the parse
+  cuts its windows out of one, and the diagnostic tests read a file) are the loader
+  crate's two (`qwe_osm_loader::assemble`), which take the finisher as a parameter — the
+  game's door hands them its own, `finish`, the pockets. Either way it is the parse
   followed by the pockets, under the same Raw OSM rule as every other pass. A test that
   needs pockets on a scene of its own sows them by name — that is what
   `osm/ground_pockets/tests.rs` does; one that needs them on a real city loads it through the
   assemble door (`roads/tests/support.rs`). The rule is pinned on one scene spoken in OSM
-  tags (`assemble.rs`'s own test, `the_assembled_map_is_the_parse_and_the_pockets`): the
+  tags — twice: by the crate, with a finisher of its own
+  (`the_door_is_the_parse_and_the_finish`), and by the game with its pockets
+  (`assemble.rs`'s own test, `the_assembled_map_is_the_parse_and_the_pockets`): the
   same JSON gives no pocket through `parse`, one through `assemble` and the same map
   otherwise, and none under Raw OSM.
-- **A narrow pass takes a pass context, not the whole map** (`crates/qwe_osm/src/parse/lots.rs::PaveLotsCtx`,
+- **A narrow pass takes a pass context, not the whole map** (`crates/qwe_osm_loader/src/parse/lots.rs::PaveLotsCtx`,
   the pilot): `pave_lots(PaveLotsCtx)` — a struct of shared references to exactly what the
   pass reads (`roads`, `buildings`, `parks`, `woods`, `grass`, `sand`, `water`, `fences`)
   and the one `&mut` it writes (`parking`). The field list is the pass's contract with the
   map — what is not in it is not touched — and a test builds it by hand, empty slices
   standing for the inputs its scene has none of. `<Pass>Ctx::of(&mut MapData)` is the
-  bridge `finish_parse` calls it through. The same shape carry `crates/qwe_osm/src/parse/pavements.rs`
-  (`InferPavementsCtx`: roads in and out, three green layers in) and `crates/qwe_osm/src/parse/faiths.rs`
+  bridge `finish_parse` calls it through. The same shape carry `crates/qwe_osm_loader/src/parse/pavements.rs`
+  (`InferPavementsCtx`: roads in and out, three green layers in) and `crates/qwe_osm_loader/src/parse/faiths.rs`
   (`ResolveFaithsCtx`: buildings, the one field it both reads and writes) — a converted
   pass lives in its own `parse/` module with its tests beside it. A pass that follows
   **ten fields or more** stays on `&mut MapData` — its footprint is the map itself
@@ -170,8 +174,8 @@ be called alone:
 
 ## Testing the parse
 
-`crates/qwe_osm/src/parse/tests.rs` is where a tag rule is pinned, and the fixture it uses is
-`fixture.rs::Overpass` — a scene stated in **map metres**, turned into an Overpass
+`crates/qwe_osm_loader/src/parse/tests.rs` is where a tag rule is pinned, and the fixture it uses is
+`fixture::Overpass` (`crates/qwe_osm_loader/src/fixture.rs`) — a scene stated in **map metres**, turned into an Overpass
 response, fed through the real `parse`:
 
 ```rust
@@ -193,8 +197,10 @@ Four things about it worth knowing before writing a case:
   `fixture::window()` is the test window — `fixture::WINDOW` metres around the equator and
   the prime meridian, `fixture::CENTER` at its middle. Which city's geo center and which
   map size build a window is the game's business (`City::extract().bounds()`), so no fixture
-  knows a `City`. One exception, by the rule above: a scene the **assemble** door reads
-  stands in the city's own window, because that door takes a city (`assemble.rs`'s test).
+  knows a `City`. One exception, by the rule above: the scene the game's **assemble**
+  door is tested on stands in a city's own window — the fixture's window has to be the
+  window of the extract handed to the door, and the game's test hands it a city's
+  (`assemble.rs`'s test); the crate's own test uses the fixture window.
 - **It goes through the JSON text**, not around it: deserialization of the Overpass DTO
   is part of what these tests cover. That is why the builder emits a string rather than
   handing `Element`s to an inner function.

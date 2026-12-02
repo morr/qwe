@@ -134,7 +134,7 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
     blocks nothing on the navmesh, so pawns still walk the path across it. Parking lies
     over the roads too, one hair lower (see **Parking**), so where a lot and a pitch
     overlap the pitch wins.
-  - **The kind is decided in three steps** (`crates/qwe_osm/src/parse/tags.rs::pitch_kind`), because `sport`
+  - **The kind is decided in three steps** (`crates/qwe_osm_loader/src/parse/tags.rs::pitch_kind`), because `sport`
     is often missing on a pitch: `leisure` first, then `sport`, then `surface`. The last
     fallback is `Hard` on purpose: a nameless yard pitch in a Russian city is an asphalt
     box far more often than a lawn.
@@ -249,7 +249,7 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
     neighbour's ramp past the seam — that is the decks' real outline, which the cap
     painted over. The slab, parapet and shadow
     under it are the road layer's (`roads.md`, **Bridge layers**). A bridge track never
-    forms a **level crossing**, is never a **rail gap** end (`crates/qwe_osm/src/parse/rails.rs::free_ends`),
+    forms a **level crossing**, is never a **rail gap** end (`crates/qwe_osm_loader/src/parse/rails.rs::free_ends`),
     and holds no **standing wagons** (they would lie under the slab at `Z_WAGON`). It does
     keep its **car keepout** (`cars/rails.rs`): a car at `Z_CAR` would be drawn on top of
     the slab, so the row under a track bridge is cleared the way a street bridge clears
@@ -545,7 +545,7 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
     shadow_dir()` — hard at the fence, soft at the far edge. **Shadows first, lines last**
     still holds: the whole union goes into the mesh before any ribbon.
   - **A see-through fence casts no shadow** — `FenceKind::Railing`, a `barrier=fence`
-    whose every `fence_type` value is in `crates/qwe_osm/src/parse/tags.rs::SEE_THROUGH_FENCES` (`metal`,
+    whose every `fence_type` value is in `crates/qwe_osm_loader/src/parse/tags.rs::SEE_THROUGH_FENCES` (`metal`,
     `bars`, `chain_link`, `mesh`, `wire`, `pole`, …; a mix such as
     `barbed_wire;concrete` stays a solid `Fence`). It is drawn as a grey-metal line and
     skipped by `push_shadows`. The case that brought it: a metre-high `metal` median

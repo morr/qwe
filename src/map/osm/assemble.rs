@@ -65,7 +65,8 @@ mod tests {
     fn pocket_scene() -> Overpass {
         let at = |x: f32, y: f32| Vec2::splat(MAP_SIZE.x / 2.0) + Vec2::new(x, y);
         let footway = &[("highway", "footway"), ("surface", "paved")];
-        // окно — города: дверь принимает город, и фикстура обязана стоять в его окне
+        // окно сцены — окно города: фикстура задаёт точки относительно своего
+        // окна, разбор снимает их по окну выгрузки (`city` ниже) — окна должны совпасть
         Overpass::new(City::Tula.extract().bounds())
             .area(
                 &[("landuse", "residential")],

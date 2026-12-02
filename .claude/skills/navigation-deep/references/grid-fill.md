@@ -254,7 +254,7 @@ offset against the grid, and even 3 m still left a gap. Pinned by
 
 **Building passage** (арка) — a road that runs *through* a building: OSM
 `tunnel=building_passage`, or `covered=building_passage|yes` (both tag styles occur;
-`tunnel=yes` is an underground tunnel and is **not** one). `crates/qwe_osm/src/parse/tags.rs::is_building_passage`
+`tunnel=yes` is an underground tunnel and is **not** one). `crates/qwe_osm_loader/src/parse/tags.rs::is_building_passage`
 sets `RoadLine::passage`; the navmesh carves those centerlines passable **last**, after
 buildings and walls, since the whole point is to punch through a block that was just
 filled. Carve width is `min(road width, PASSAGE_MAX_WIDTH)` — the way is usually tagged

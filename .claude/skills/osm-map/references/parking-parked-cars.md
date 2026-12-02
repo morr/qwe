@@ -293,8 +293,8 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   a divided avenue, an 8 m residential street, a `service` drive and a bridge (both
   empty). Under each one, in the caption, what it is there to show. It may not roll
   its own geometry: `cars_mesh` is the one door out of `map/cars/` and the cells are
-  described with the very `qwe_osm::fixture` the parse tests use, so a cell and a test
-  talk about the same object. Its own is only the asphalt underneath, drawn with
+  described with the very `qwe_osm::fixture` constructors the map tests use, so a cell
+  and a test talk about the same object. Its own is only the asphalt underneath, drawn with
   `MeshBuilder::push_ribbon` in the game's `ROAD_COLOR` — the brightness step between
   a body and the surface is half of how the row reads. `CAR_GALLERY_SHOT=path.png`
   takes one frame and exits, the way the roof gallery does and for the same reason.

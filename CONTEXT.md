@@ -41,11 +41,13 @@ read on demand, and reading the file whole is a phase change, not the default lo
 center**. The map is generated from real OpenStreetMap data at first launch. 20 000
 humans wander the streets; demons pour out of a portal, chase and devour them; humans
 panic and flee off-map. Built on **Bevy 0.20 ECS** — one plugin per feature, registered
-in `main.rs`. The OSM parse — the map model, the passes over the extract and the street
-network — and the mesh builder the map's layers are drawn with are **the parse crate**,
-`qwe_osm` (`crates/qwe_osm`), a workspace member without ECS or rendering: the game reads
-it as `qwe_osm::…`, and every path under `crates/qwe_osm/src/` named in this file belongs
-to it.
+in `main.rs`. The OSM data is **two workspace crates**, neither with ECS or rendering:
+`qwe_osm_loader` (`crates/qwe_osm_loader`) — the loading, from the Overpass extract and
+its parse to the snapshot and the cache — on top of `qwe_osm` (`crates/qwe_osm`) — the
+map model, the street network and the mesh builder the map's layers are drawn with. The
+game reads them as `qwe_osm_loader::…` and `qwe_osm::…`, and every path under
+`crates/qwe_osm_loader/src/` or `crates/qwe_osm/src/` named in this file belongs to one
+of them.
 
 ## Coordinates & units
 
@@ -90,7 +92,7 @@ to it.
 - **Geo anchor** — a `*_GEO_CENTER` per city (Tula's puts the kremlin near frame center),
   beside `City` in `city.rs`, which is the only reader; the portal hints
   (`TULA_PORTAL_POS`, `NY_PORTAL_POS`, `MAP_CENTER_PORTAL_POS`) live there with them.
-  Projection is local equirectangular (`GeoBounds` in `crates/qwe_osm/src/overpass.rs`, built by
+  Projection is local equirectangular (`GeoBounds` in `crates/qwe_osm_loader/src/overpass.rs`, built by
   `GeoBounds::around` from a center, a size and the metres-per-degree — the game's window
   around a city is `City::extract().bounds()`, `Extract` in the same file): bbox SW
   corner → (0,0), f64 math, `MAP_SIZE`-sized bbox derived from the center, with
@@ -154,7 +156,7 @@ Summary; the mechanism — **world-lifecycle skill** (states and the warmup hold
 - **SimBootPlugin** (`loading.rs`) — one world bring-up shared by the game and the replay
   app: the two states, the `WorldInitSet` chain, the warmup pause, the **WorldStarted**
   announcement on entering `Live` (chained before the unpause).
-- **MapLoadJob / JobState** (`map/osm/download.rs`) — background `std::thread` doing
+- **MapLoadJob / JobState** (`map/osm/load_thread.rs`) — background `std::thread` doing
   everything that needs no ECS: `Connecting → Downloading → Parsing → BuildingNavmesh →
   Pruning → BuildingMeshes → Done | Failed`, every state a line on the loader screen.
   **The load is one overlapped shape** (`prepare::build_overlapped_world`): the navmesh
@@ -222,16 +224,18 @@ Summary; the mechanism — **world-lifecycle skill** (states and the warmup hold
 Summary; the mechanism — **osm-map skill** (entrance statistics in
 `references/entrances.md`, planting and crowns in `references/trees.md`, the tag coverage
 audit in `references/osm-coverage.md`, the crown algorithm in `references/tree-algo.md`).
-**Where things live:** the parse, the model and the street network are the parse crate
-(`crates/qwe_osm/src/`, read as `qwe_osm::…`), together with what names an extract —
-its window, its Overpass query and its cache file name (`Extract`); `map/osm/` in the
-game keeps what needs the game — the download and its one load door (`download::load`:
-snapshot → cache → network; whoever holds the network loader may remove and write files,
-a reader without one touches nothing), the cache files, the assembled map's door.
+**Where things live:** the loading and the parse are the loader crate
+(`crates/qwe_osm_loader/src/`, read as `qwe_osm_loader::…`) — what names an extract, its
+window, its Overpass query and its cache file name (`Extract`), the download and its one
+load door (`download::load`: snapshot → cache → network; whoever holds the network loader
+may remove and write files, a reader without one touches nothing), the cache files — on
+top of the model and the street network (`crates/qwe_osm/src/`, read as `qwe_osm::…`);
+`map/osm/` in the game keeps what needs the game — the load thread and the assembled
+map's door.
 
 - **Overpass** — the Overpass API, queried once per city with `[out:json]` + `out geom`;
   bbox is `MAP_SIZE` around the `City` geo center; mirrors in `OVERPASS_URLS` tried in
-  order. **Bump `QUERY_VERSION` in `crates/qwe_osm/src/overpass.rs` whenever the query gains
+  order. **Bump `QUERY_VERSION` in `crates/qwe_osm_loader/src/overpass.rs` whenever the query gains
   tags** (currently 15), or existing caches keep serving extracts that lack them.
 - **Driving side** (`TrafficSide: Right | Left`, `MapData::traffic_side`) — the
   `driving_side` tag of the country boundary the map's centre lies in (`is_in`, a second
@@ -241,8 +245,8 @@ a reader without one touches nothing), the cache files, the assembled map's door
   (`Store::prune`). The junction gallery reads the same file, so a query bump
   reaches it by itself.
 - **Binary snapshot** — the serialized `MapData` (bincode) beside the JSON cache; the form —
-  version, file name, encoding — is `crates/qwe_osm/src/snapshot.rs`, the files are the game's
-  (`map/osm/store.rs`, the one `Store` over both files); on a warm start the load thread
+  version, file name, encoding — is `crates/qwe_osm_loader/src/snapshot.rs`, the files are
+  the same crate's (`qwe_osm_loader::store`, the one `Store` over both files); on a warm start the load thread
   reads it **instead of parsing**. Written
   after a successful parse, named after the cache file plus `s{SNAPSHOT_VERSION}` and the
   `ParseKnobs`, one current file per city, corrupt file self-heals like the cache. The
@@ -250,7 +254,7 @@ a reader without one touches nothing), the cache files, the assembled map's door
   same name invalidates. **Bump `SNAPSHOT_VERSION` whenever the parse changes what lands
   in `MapData`**: the file name cannot see a parse change, and a stale snapshot decodes
   silently instead of failing.
-- **Overpass fixture** (`crates/qwe_osm/src/fixture.rs::Overpass`) — a test scene stated in **map
+- **Overpass fixture** (`crates/qwe_osm_loader/src/fixture.rs::Overpass`) — a test scene stated in **map
   metres** and fed through the real `parse` — so it comes back **without ground pockets**
   (**The assembled map**): a fixture tests the parse's rules, not the drawing. **Add a
   tag case here, not another literal.**
@@ -262,7 +266,7 @@ a reader without one touches nothing), the cache files, the assembled map's door
   Bevy resource carrying `MapData` (and dereferencing to it) beside the **planted trees**
   (`PlantedTrees`, in the MapData list below) — what a system takes as
   `Res<WorldMap>` and what stays resident after spawn (debug, rebuilds). The two are
-  split so that the data lives in the parse crate (no ECS) and only the carrier
+  split so that the data lives in the model crate (no ECS) and only the carrier
   stays with the game. The tree set rides the carrier rather than the data because it
   is world state, not city fact: **the game plants** (`trees::plant_trees`, its own lane
   of the load thread — the parse leaves only the tag facts), the set is recomposed on
@@ -299,7 +303,7 @@ a reader without one touches nothing), the cache files, the assembled map's door
     island point on a two-way street is a **safety island** — a kerbed lens over the
     asphalt and its paint — and the closed line an area also arrives as is **not laid as
     a ribbon** (`roads/islands.rs`).
-  - **RoadLine** — centerline + width **from its section** (`crates/qwe_osm/src/parse/tags.rs::path_width` for a
+  - **RoadLine** — centerline + width **from its section** (`crates/qwe_osm_loader/src/parse/tags.rs::path_width` for a
     path; footbridges and arches keep the class 3.5, their band is a navmesh corridor);
     `RoadClass: Street | Alley`; `highway: Highway` — **`Highway::is_street` is what makes
     a carriageway, not the width**; `bridge` / `passage` flags, and the model names the
@@ -393,7 +397,7 @@ a reader without one touches nothing), the cache files, the assembled map's door
     `roads-sidewalks.md` (**Kerb pockets**).
   - **Sidewalk sides** — `sidewalk=*` decides which sides carry a sidewalk band; an
     **untagged** street has none on an unpaved surface, and a residential-class street
-    has them only where the surroundings average 3+ storeys (`qwe_osm::parse::infer_sidewalks`,
+    has them only where the surroundings average 3+ storeys (`qwe_osm_loader::parse::infer_sidewalks`,
     over **`Surroundings`**); any
     carriageway loses an untagged side to a **separately mapped footway** beside it.
     A side with such a footway alongside carries a **verge** (`RoadLine::verges`,
@@ -467,8 +471,8 @@ a reader without one touches nothing), the cache files, the assembled map's door
     position and its appearance threshold are **one value** (they enter through one `push`
     and cannot drift apart). **The prefix rule**: the density slider shows the beginning of
     the set, not a filter — a step up only ever adds trees and never moves the standing ones.
-- **The parse seam** (`crates/qwe_osm/src/parse.rs`; the halves live in `crates/qwe_osm/src/parse/elements.rs` and
-  `crates/qwe_osm/src/parse/finish.rs`) — reading the elements and finishing the map are
+- **The parse seam** (`crates/qwe_osm_loader/src/parse.rs`; the halves live in `crates/qwe_osm_loader/src/parse/elements.rs` and
+  `crates/qwe_osm_loader/src/parse/finish.rs`) — reading the elements and finishing the map are
   two things, and either half is callable alone. **`read_elements`** runs the Overpass
   element loop and stops; **`finish_parse`** runs the finishing passes (the street
   sections first), **and that order is their interface** — all steps written down whole
@@ -481,11 +485,12 @@ a reader without one touches nothing), the cache files, the assembled map's door
   or more stays on the whole map. Detail — `parse-seam.md`.
 - **The assembled map** (`map/osm/assemble.rs`) — the map as the game sees it: the parse
   **followed by the ground pockets**, and nothing else different. Two doors over one
-  parse, and which one a caller takes is a rule. **`parse`** (`qwe_osm::parse::parse` from the
-  JSON text, `qwe_osm::parse::parse_response` from a deserialized answer) returns the map
+  parse, and which one a caller takes is a rule. **`parse`** (`qwe_osm_loader::parse::parse` from the
+  JSON text, `qwe_osm_loader::parse::parse_response` from a deserialized answer) returns the map
   **without** pockets and belongs to the fixtures and the parse tests; it takes the
   **window** (`GeoBounds`), not a city. **`assemble`**
-  (`assemble::assemble` / `assemble_response`) belongs to everything that draws or
+  (`qwe_osm_loader::assemble`, which takes the finisher as a parameter — the game's door
+  hands it the pockets) belongs to everything that draws or
   plays the map — the load thread, the offline tools, the roads gallery, the replay. A
   **fixture scene has no ground pockets**, however many roads and blocks it lays; a test
   that needs them sows them by name (`fill_ground_pockets`) or loads a city through the
@@ -509,25 +514,25 @@ a reader without one touches nothing), the cache files, the assembled map's door
   (`MapData::knobs`) — what the world was parsed with, what the reload compares against
   (`ParseKnobs::diverged`: the lane width, the navtile and the raw level; the other four
   numbers of the shape redraw the layers and never reload the world).
-- **Building height** (`crates/qwe_osm/src/parse/tags.rs::building_height`) — metres from `height` or
+- **Building height** (`crates/qwe_osm_loader/src/parse/tags.rs::building_height`) — metres from `height` or
   (`building:levels` + `roof:levels`) × 3 m; outside 2–600 m counts as no tag. `None` is
   normal and common (coverage varies wildly by city, logged on load).
-- **Squared house** (`crates/qwe_osm/src/parse/squaring.rs::square_skewed_houses`) — a small skewed-quad or skewed-L
+- **Squared house** (`crates/qwe_osm_loader/src/parse/squaring.rs::square_skewed_houses`) — a small skewed-quad or skewed-L
   house is replaced at parse by a rectangle of the same centroid and area, or a
   right-angled L; not when a vertex is shared with another building, a line, or one of
   the three area layers whose **edge is drawn**. Everything downstream sees the
   straightened outline.
-- **Pulled-back house** (`crates/qwe_osm/src/parse/house_pull.rs::pull_houses_off_sidewalks`) — a building whose
+- **Pulled-back house** (`crates/qwe_osm_loader/src/parse/house_pull.rs::pull_houses_off_sidewalks`) — a building whose
   outline reaches into a street's **verge edge** is moved at parse, whole and with its
   doors, straight away from the street, by at most 6 m — **its row with it**, so the
   facade line stays straight; a shift that would crowd something is shortened or
   dropped. Not for churches, fortresses, shared vertices, or a street through the house.
-- **Block pulled to the road** (`crates/qwe_osm/src/parse/block_pull.rs::pull_areas_to_roads`) — a `landuse` block's
+- **Block pulled to the road** (`crates/qwe_osm_loader/src/parse/block_pull.rs::pull_areas_to_roads`) — a `landuse` block's
   edge traced along the plot line leaves bare ground against the drawn sidewalk; a
   vertex near the road's edge is pulled **under** the asphalt, **green only grows**
   (the move must lead outward from the fill), and slivers left on the verge tiles are
-  then **cut out by area** (`crates/qwe_osm/src/parse/verges.rs`). Render-only in effect.
-- **Lot paved to its roads** (`crates/qwe_osm/src/parse/lots.rs::pave_lots`) — a parking lot reaches its
+  then **cut out by area** (`crates/qwe_osm_loader/src/parse/verges.rs`). Render-only in effect.
+- **Lot paved to its roads** (`crates/qwe_osm_loader/src/parse/lots.rs::pave_lots`) — a parking lot reaches its
   roads **as a polygon, not vertex by vertex**: lot and road bands are **closed** and
   only the pieces lying **between the lot and a road** are kept — and each kept piece
   **holds on by an edge, not by a tangent point** (the corner rounding where a drive
@@ -564,12 +569,12 @@ a reader without one touches nothing), the cache files, the assembled map's door
   footprints are measured in **metres of span**). The slot inside each group comes from
   the building's own **seed** — stable across rebuilds and modes. **The tag always
   wins.** Detail — `buildings-heights.md`.
-- **Building use** (`crates/qwe_osm/src/parse/tags.rs::building_use`) — the **drawing class** of a building,
+- **Building use** (`crates/qwe_osm_loader/src/parse/tags.rs::building_use`) — the **drawing class** of a building,
   `BuildingUse: House | Apartments | Commercial | Retail | Industrial | Garage |
   GarageBlock | Church(Sacred) | Public | Other`, from `building=*`, then `shop=*`, then
   `amenity=*`. **`Sacred { faith, form }`** rides inside `Church`: **`Faith`** from
   `religion` + `denomination` (`Unknown` does not survive the parse —
-  `qwe_osm::parse::faiths::resolve_faiths` gives a part the faith of its church, anything else the
+  `qwe_osm_loader::parse::faiths::resolve_faiths` gives a part the faith of its church, anything else the
   city's majority), **`SacredForm: Nave | Tower | Dome | Annex`**. **Fortress** —
   `AreaKind::Kremlin` is told also by `building=wall` ≥ 6 m and `man_made=tower` +
   `tower:type=defensive` (Tula carries no `historic` at all). **`garages` (plural) is its
@@ -845,7 +850,7 @@ a reader without one touches nothing), the cache files, the assembled map's door
   **probed**. **How densely either parks is decided by the surroundings**: the reading —
   the area-weighted mean height within 120 m — is the crate's **`Surroundings`**
   (`crates/qwe_osm/src/surroundings.rs`, the built-up area around a point; the same reading
-  decides whether an untagged street gets sidewalks, `qwe_osm::parse::infer_sidewalks`), and
+  decides whether an untagged street gets sidewalks, `qwe_osm_loader::parse::infer_sidewalks`), and
   the factor over it is the car layer's own (`cars/surroundings.rs` — a car is a game object,
   not a map property); it multiplies both shares. **A car is not a
   rectangle** (`cars/body.rs`): a rounded silhouette with a cabin, by **body type**; each
@@ -1876,7 +1881,7 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   `src/movement/`. Detail — **navigation-deep skill** (crowd and slots in
   `references/crowd.md`).
 - World bring-up, restart, city switch: `src/{loading,restart,city}.rs`,
-  `src/map/osm/download.rs`. Detail — **world-lifecycle skill**.
+  `src/map/osm/load_thread.rs`. Detail — **world-lifecycle skill**.
 - Determinism and replay: `src/rng.rs`, `src/determinism/`. Detail — **determinism skill**.
 - Species behaviour: `src/human/`, `src/demon/`, `src/movement/wander.rs`, `src/spatial.rs`.
   Detail — **species-behavior skill**.

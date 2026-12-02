@@ -377,7 +377,7 @@ retail); this file carries what it does not.
     (`qwe_osm::model::is_big_box`), `SHOP_HEIGHTS` 4.5–6.5 for a corner shop, and the branch stands
     beside the industrial hall's rather than in the shape test, for the hall's reason: a
     hypermarket is one tall trading floor whatever its plan looks like. The big-box numbers
-    are deliberately the same ones `qwe_osm::parse::building_height` assembles out of
+    are deliberately the same ones `qwe_osm_loader::parse::building_height` assembles out of
     `building:levels` — a box next to an identical box must not come out half as tall
     for want of a tag. The class and the threshold are in `parse-buildings.md`, **Retail box**.
   - **The slot inside a group is the building's own seed** — the same
