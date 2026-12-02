@@ -152,10 +152,11 @@ a map built by hand in a test carries the defaults.
   `PassReport` opens with an `osm parse: RAW OSM (…)` line so the zeros are not read as
   "nothing to do". The world comes up on it: navmesh and spawn read roads and outlines, and
   the gates only lose the plots whose doors were generated. Pinned by
-  `raw_osm_skips_the_finishing_passes` and
-  `raw_osm_draw_plants_no_generated_trees`.
-- **The reports are values**, not prints. `parse_response` prints both of them at the end
-  of the load, as one contiguous block; a test compares the counters, which before meant
+  `raw_osm_skips_the_finishing_passes` and — since planting became the game's own load
+  lane, pinned in the planting tests rather than the parse's —
+  `raw_draw_keeps_only_the_tree_nodes`.
+- **The reports are values**, not prints. `parse_response` logs both of them through
+  `tracing` at the end of the load, as one contiguous block; a test compares the counters, which before meant
   reading stderr. A pass that still prints on its own prints *before* that block — the door
   generator's two warnings (`crates/qwe_osm/src/entrances/mod.rs`) precede it; moving them into a report is
   work inside `entrances/`.

@@ -257,7 +257,7 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
   - **Level crossings** (`rail::mesh_level_crossings`, layer `rail_crossings` at
     `Z_RAIL_CROSSING` 2.0375 — over the ties it hides, under the steel that runs over it).
     Where the axis of a ground track crosses the axis of a road that can be crossed at
-    grade (`rail::crossable`: `RoadClass::Street` — streets *and* service drives — not a
+    grade (`RoadLine::is_at_grade`: `RoadClass::Street` — streets *and* service drives — not a
     bridge, not a passage — the same predicate the **rail gap** stitch asks, so a spur
     broken at a yard drive is stitched across it where the deck would lie), the ballast and ties inside the road and its sidewalks are
     covered by a light concrete deck (`CROSSING_COLOR`) and the rails run on over it, the

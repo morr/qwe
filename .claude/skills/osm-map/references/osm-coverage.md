@@ -18,7 +18,7 @@ bbox, 294 доезжают до `MapData::landuse`.
 почти нет (Overpass 10.09.2026, `amenity=parking` без `building` со
 `parking=underground|multi-storey|rooftop`): Тула 1, Париж 11, Берлин 26,
 Лондон 10, Токио 3, NY 3; `location=underground|roof` — 0 во всех шести.
-Замер зазоров стоянок (метод — проход `parse.rs::pull_landuse_to_roads` по
+Замер зазоров стоянок (метод — проход `parse/block_pull.rs::pull_areas_to_roads` по
 кешу, без запуска игры) — это откуда взялись радиусы замыкания
 `crates/qwe_osm_loader/src/parse/lots.rs::pave_lots` (7 м, у большой площадки 12): контур 349 стоянок —
 **54.4 км**, из них 13.1 км уже под полотном дороги, в `PARKING_GAP_MAX` 12 м
@@ -449,7 +449,7 @@ python3 tools/osm_audit/cache_audit.py assets/osm/*.json
 python3 tools/osm_audit/overpass_counts.py tula paris berlin london tokyo ny
 ```
 
-Считает `out count` по тому же bbox, что `GeoBounds::for_city`, по списку
+Считает `out count` по тому же bbox, что `Extract::bounds()` (`GeoBounds::around`), по списку
 кандидатов в `GROUPS`. Результат копится в `osm_counts.json` (путь меняется
 переменной `STORE`), так что перезапуск дособирает недостающее.
 

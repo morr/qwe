@@ -115,7 +115,7 @@ no spread). `CONTEXT.md` carries the **Garage rows** glossary entry.
     (`garage_shade`): it has no roof age, and the one thing it still reads in metres is
     the rust, which lives on the roof rather than in the run's cells.
   - **The wall of a run is the ribbon's other half** (`WallKind::GarageDoors`,
-    `layers::wall_of_run`, `roof.wesl::gate_of`) — and it has to be, because from the
+    `run_wall_look`, `roof.wesl::gate_of`) — and it has to be, because from the
     south a ГСК is *read by its gates* the way it is read from above by its comb.
     The cell of that wall is the **bay** rather than the 3.2 m panel
     (`layers::cell_width`), so a gate stands under its own roof seam; a gate is

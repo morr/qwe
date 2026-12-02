@@ -107,7 +107,7 @@ dictionary.
       exactly **one** kind of building, and while the wall was one, a garage and a church
       wore them too. Six of them are chosen by the tables below; `Sacred` by the class
       alone (every `Church`, before any table); **`GarageDoors` is chosen
-      by geometry**, like the garage runs on the roof — `layers::wall_of_run` puts it on
+      by geometry**, like the garage runs on the roof — `run_wall_look` puts it on
       every box of a run and nothing else can reach it, which is why
       `every_cladding_reaches_the_city` skips it.
     - **The pick** (`material::wall_look`) is `roof_look`'s twin — same table, seed and
