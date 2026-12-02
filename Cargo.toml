@@ -129,9 +129,6 @@ bevy = { version = "0.20", default-features = false, features = [
     "bevy_camera_controller",
     "pan_camera",
     "default_font",
-    # serde-имплементы движковых типов (glam/serde под Vec2) — под бинарный
-    # снапшот MapData (src/map/osm/snapshot.rs)
-    "serialize",
     # выбранные в UI опции переживают перезапуск (src/prefs.rs)
     "bevy_settings",
     # первопартийные виджеты панелей (src/ui/theme.rs): кнопки, ползунки,
