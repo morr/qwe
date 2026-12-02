@@ -33,9 +33,10 @@ pub fn parse(json: &str, bounds: &GeoBounds, knobs: ParseKnobs) -> Result<MapDat
 
 /// [`parse`] уже десериализованного ответа. Отдельной дверью — ради витрины
 /// дорог: она читает выгрузку города один раз и режет из неё окна
-/// (`osm/crop.rs` игры), и гонять каждое окно обратно через JSON было бы
-/// круговой поездкой ни за чем. Карманов земли не сеет — их сеет
-/// `assemble_response` игры (`osm/assemble.rs`) уже по разобранной карте.
+/// ([`crate::crop`]), и гонять каждое окно обратно через JSON было бы
+/// круговой поездкой ни за чем. Карманов земли не сеет — их сеет доводка
+/// звонящего (`assemble::Finish`; у игры — карманы земли,
+/// `map/osm/assemble.rs` игры) уже по разобранной карте.
 pub fn parse_response(
     response: &OverpassResponse,
     bounds: &GeoBounds,
@@ -329,7 +330,7 @@ use self::tags::{
     tagged_lanes_backward, tagged_parking, tagged_pavement, tagged_sidewalks, tagged_turns,
     untagged_sidewalks, water_class, water_width,
 };
-// Словарь `highway` нужен и обрезке витрины (`osm::crop`): какие значения —
+// Словарь `highway` нужен и резаку окон витрины (`crop`): какие значения —
 // дорожки, решает он один.
 pub use self::tags::road_class;
 // Элементная и финишная половины разбора, разрезанные в соседние файлы:

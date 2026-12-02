@@ -4,10 +4,11 @@
 //! выгрузки Overpass: окно вокруг одного узла, вырезанное из **того же кеша
 //! города, что читает игра** (`assets/osm/<город>_…_vN.json`), в том же
 //! формате (`out geom`, все теги как есть). Режет его при запуске и на `F5`
-//! игровой `map::osm::crop`, разбирает игровой `parse`, рисуют игровые
-//! `mesh_*` — так что на одном перекрёстке виден весь путь «данные OSM →
-//! пиксели». Кеша нет — его качает игровой загрузчик
-//! (`download::city_extract`), тот же файл и тот же путь.
+//! резак крейта загрузки (`qwe_osm_loader::crop`), разбирает тот же крейт
+//! (`qwe_osm_loader::parse`, а до карты игры доводит `map::osm::assemble`),
+//! рисуют игровые `mesh_*` — так что на одном перекрёстке виден весь путь
+//! «данные OSM → пиксели». Кеша нет — его приносит загрузчик зеркал того же
+//! крейта (`qwe_osm_loader::download`), тем же путём, что игра.
 //!
 //! Срез поэтому **всегда равен игре**: поднялась `QUERY_VERSION`, пришли новые
 //! теги и узлы — они в срезе с первого запуска. Цена — срез не неизменен:
@@ -127,9 +128,9 @@ use std::time::Instant;
 use bevy::prelude::*;
 use qwe::city::City;
 use qwe::map::osm::assemble::finish;
-use qwe::map::osm::crop::{self, Cropper, GeoRect};
 use qwe_osm::model::ParseKnobs;
 use qwe_osm::model::distance_to_segment;
+use qwe_osm_loader::crop::{self, Cropper, GeoRect};
 use qwe_osm_loader::download::{extract as extract_city, fetch_from_mirrors};
 use qwe_osm_loader::overpass::{Element, GeoBounds, LatLon, OverpassResponse};
 use qwe_osm_loader::store::Store;
