@@ -280,8 +280,8 @@ fn build_sim_tab(
         "Max demons",
         &*style,
         SliderBinding {
-            get: |style| style.cap as f32,
-            set: |style, value| style.cap = value as usize,
+            get: |style| style.cap() as f32,
+            set: |style, value| style.set_cap(value as usize),
             range: (DEMON_CAP_MIN, DEMON_CAP_MAX, DEMON_CAP_STEP),
             text: |value| format!("{value:.0}"),
         },
@@ -292,8 +292,8 @@ fn build_sim_tab(
         "Spawn every",
         &*style,
         SliderBinding {
-            get: |style| style.interval,
-            set: |style, value| style.interval = value,
+            get: |style| style.interval(),
+            set: |style, value| style.set_interval(value),
             range: (
                 DEMON_SPAWN_INTERVAL_MIN,
                 DEMON_SPAWN_INTERVAL_MAX,
@@ -311,8 +311,8 @@ fn build_sim_tab(
         "Wave size",
         &*horde,
         SliderBinding {
-            get: |horde| horde.wave_size as f32,
-            set: |horde, value| horde.wave_size = value as usize,
+            get: |horde| horde.wave_size() as f32,
+            set: |horde, value| horde.set_wave_size(value as usize),
             range: (WAVE_SIZE_MIN, WAVE_SIZE_MAX, WAVE_SIZE_STEP),
             text: |value| format!("{value:.0}"),
         },
@@ -323,8 +323,8 @@ fn build_sim_tab(
         "Wave every",
         &*horde,
         SliderBinding {
-            get: |horde| horde.wave_every,
-            set: |horde, value| horde.wave_every = value,
+            get: |horde| horde.wave_every(),
+            set: |horde, value| horde.set_wave_every(value),
             range: (WAVE_EVERY_MIN, WAVE_EVERY_MAX, WAVE_EVERY_STEP),
             text: |value| format!("{value:.0} s"),
         },
@@ -335,8 +335,8 @@ fn build_sim_tab(
         "Wave length",
         &*horde,
         SliderBinding {
-            get: |horde| horde.wave_len as f32,
-            set: |horde, value| horde.wave_len = value as usize,
+            get: |horde| horde.wave_len() as f32,
+            set: |horde, value| horde.set_wave_len(value as usize),
             range: (WAVE_LEN_MIN, WAVE_LEN_MAX, WAVE_LEN_STEP),
             text: |value| format!("{value:.0}/tick"),
         },
@@ -349,8 +349,8 @@ fn build_sim_tab(
         "Speed",
         &*style,
         SliderBinding {
-            get: |style| style.speed,
-            set: |style, value| style.speed = value,
+            get: |style| style.speed(),
+            set: |style, value| style.set_speed(value),
             range: (
                 DEMON_SPEED_FACTOR_MIN,
                 DEMON_SPEED_FACTOR_MAX,
@@ -365,8 +365,8 @@ fn build_sim_tab(
         "Lunge boost",
         &*style,
         SliderBinding {
-            get: |style| style.lunge,
-            set: |style, value| style.lunge = value,
+            get: |style| style.lunge(),
+            set: |style, value| style.set_lunge(value),
             range: (
                 DEMON_LUNGE_BOOST_MIN,
                 DEMON_LUNGE_BOOST_MAX,
@@ -393,8 +393,8 @@ fn build_sim_tab(
         "Speed spread",
         &*human_style,
         SliderBinding {
-            get: |style| style.spread,
-            set: |style, value| style.spread = value,
+            get: |style| style.spread(),
+            set: |style, value| style.set_spread(value),
             range: (
                 HUMAN_SPEED_SPREAD_MIN,
                 HUMAN_SPEED_SPREAD_MAX,

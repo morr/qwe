@@ -509,7 +509,7 @@ fn a_slot_is_not_claimed_inside_the_inflated_mesh_contour() {
         .world()
         .get::<DestinationClaim>(pawn)
         .expect("слот обязан найтись: к западу от стены есть место");
-    let side = slot_side(2.0 * app.world().resource::<HumanStyle>().body_radius);
+    let side = slot_side(2.0 * app.world().resource::<HumanStyle>().body_radius());
     let target = slot_target(claim.0, side);
     assert_ne!(
         target, desired,

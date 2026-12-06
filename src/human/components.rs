@@ -1,6 +1,8 @@
 use bevy::prelude::*;
 use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 
+use crate::prefs::Scale;
+
 /// Полуширина разброса личной скорости — дефолт [`HumanStyle::spread`], системы
 /// читают ресурс, а не эту константу. ±15%: толпа перестаёт двигаться
 /// монолитом, но обгон остаётся медленным и строй распадается не мгновенно.
@@ -117,15 +119,19 @@ impl Default for PopulationSize {
 }
 
 /// Настройки людей, крутятся ползунками панели Human и сохраняются между
-/// запусками — тот же контракт, что у `DemonStyle`: это выбор пользователя, а
+/// запусками — тот же контракт, что и `DemonStyle`: это выбор пользователя, а
 /// не состояние мира, и рестарт он переживает.
+///
+/// Поля закрыты: читаются аксессорами, пишутся сеттерами, и оба проводят
+/// значение через шкалу ручки ([`Scale`](crate::prefs::Scale)) — файл
+/// настроек и запись по BRP пишут поле напрямую и могут принести что угодно.
 #[derive(Resource, Reflect, SettingsGroup, Clone, Copy, PartialEq, Debug)]
 #[reflect(Resource, SettingsGroup, Default)]
 #[settings_group(group = "human")]
 pub struct HumanStyle {
     /// Полуширина разброса личной скорости: множитель каждого человека лежит
     /// в 1 ± spread. На нуле вся толпа идёт с базовой скоростью.
-    pub spread: f32,
+    spread: f32,
     /// Радиус «тела», м — сколько личного пространства человек держит вокруг
     /// себя. Радиус демона не отдельная ручка: он всегда вдвое больше
     /// (`separation::demon_radius`), как и спрайт.
@@ -136,7 +142,7 @@ pub struct HumanStyle {
     /// когда расталкивание выключено, в том числе в детерминированном режиме.
     /// Пока величина лежала в настройках расталкивания, панель писала у него
     /// `off`, а ручка продолжала менять геометрию слотов.
-    pub body_radius: f32,
+    body_radius: f32,
 }
 
 impl Default for HumanStyle {
@@ -145,6 +151,38 @@ impl Default for HumanStyle {
             spread: HUMAN_SPEED_SPREAD,
             body_radius: HUMAN_BODY_RADIUS,
         }
+    }
+}
+
+impl HumanStyle {
+    const SPREAD_SCALE: Scale = Scale::new(
+        HUMAN_SPEED_SPREAD_MIN,
+        HUMAN_SPEED_SPREAD_MAX,
+        HUMAN_SPEED_SPREAD,
+    );
+    const BODY_RADIUS_SCALE: Scale = Scale::new(
+        HUMAN_BODY_RADIUS_MIN,
+        HUMAN_BODY_RADIUS_MAX,
+        HUMAN_BODY_RADIUS,
+    );
+
+    /// Полуширина разброса личной скорости: множитель каждого человека лежит
+    /// в `1 ± spread`.
+    pub fn spread(&self) -> f32 {
+        Self::SPREAD_SCALE.fit(self.spread)
+    }
+
+    pub fn set_spread(&mut self, spread: f32) {
+        self.spread = Self::SPREAD_SCALE.fit(spread);
+    }
+
+    /// Радиус «тела», м.
+    pub fn body_radius(&self) -> f32 {
+        Self::BODY_RADIUS_SCALE.fit(self.body_radius)
+    }
+
+    pub fn set_body_radius(&mut self, body_radius: f32) {
+        self.body_radius = Self::BODY_RADIUS_SCALE.fit(body_radius);
     }
 }
 

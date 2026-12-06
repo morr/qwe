@@ -581,7 +581,7 @@ pub fn assign_destination_slots(
     mut slots: Local<Vec<Option<(IVec2, IVec2)>>>,
 ) {
     claims.sync(
-        slot_side_with_slack(BodyScale::HUMAN.rest(style.body_radius), lab.slack),
+        slot_side_with_slack(BodyScale::HUMAN.rest(style.body_radius()), lab.slack),
         search.0,
     );
 

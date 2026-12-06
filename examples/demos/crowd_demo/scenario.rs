@@ -424,7 +424,7 @@ pub(crate) fn drive_routes(
     mut slots: Local<Vec<Option<(IVec2, IVec2)>>>,
 ) {
     claims.sync(
-        slot_side_with_slack(style.body_radius * 2.0, lab.slack),
+        slot_side_with_slack(style.body_radius() * 2.0, lab.slack),
         search.0,
     );
     let polymesh = pathfinder.mode().mesh();
@@ -535,7 +535,7 @@ pub(crate) fn regroup_to_slot(
     if lab.regroup <= 0.0 {
         return;
     }
-    let side = slot_side_with_slack(style.body_radius * 2.0, lab.slack);
+    let side = slot_side_with_slack(style.body_radius() * 2.0, lab.slack);
     let polymesh = pathfinder.mode().mesh();
     for (entity, mut movable, position, claim) in &mut pawns {
         let home = slot_target(claim.0, side);

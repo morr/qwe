@@ -234,7 +234,7 @@ pub fn separate_pawns(
     let started = std::time::Instant::now();
     let view = frame.with_margin(VIEW_MARGIN);
 
-    let human_radius = human_style.body_radius;
+    let human_radius = human_style.body_radius();
     let demon_radius = demon_radius(human_radius);
 
     // разыменование ОДИН раз: через `Local` каждое обращение к полю заимствует

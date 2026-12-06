@@ -96,7 +96,7 @@ pub(crate) fn panic_pass<F: QueryFilter>(
         let (mut movable, pace, pawn_id, mut wander_index) = movables
             .get_mut(entity)
             .expect("у гуляющего нет Movable/Pace/PawnId/WanderIndex");
-        movable.speed = pace.speed(HUMAN_FLEE_SPEED, style.spread);
+        movable.speed = pace.speed(HUMAN_FLEE_SPEED, style.spread());
         // период — из личного потока паникующего, и это не косметика:
         // `panicked` — хэш-множество, его порядок обхода зависит от битов
         // `Entity`, а те после рестарта другие. Общий генератор раздал бы
@@ -262,7 +262,7 @@ pub(crate) fn flee_pass<F: QueryFilter>(
 
     let away = match action {
         FleeAction::CalmDown => {
-            movable.speed = pace.speed(HUMAN_WALK_SPEED, style.spread);
+            movable.speed = pace.speed(HUMAN_WALK_SPEED, style.spread());
             // `to_idle` уносит и заявку бегства, если та ещё не уехала в
             // таск: пауза ниже 2–10 с, и перезаписать заявку новой целью
             // некому — а посчитанный по ней путь выбросит приёмка
@@ -783,7 +783,7 @@ mod tests {
         let speed_b = app.world().get::<Movable>(runner_b).expect("Movable").speed;
         let pace = Pace(1.0);
         let style = HumanStyle::default();
-        let expected_speed = pace.speed(HUMAN_FLEE_SPEED, style.spread);
+        let expected_speed = pace.speed(HUMAN_FLEE_SPEED, style.spread());
         assert!((speed_a - expected_speed).abs() < 1e-5);
         assert!((speed_b - expected_speed).abs() < 1e-5);
 

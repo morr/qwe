@@ -4,8 +4,9 @@
 //! Ресурс считается настраиваемым, если его правит UI-панель, хоткей или
 //! запись по BRP: город, дебаг-тумблеры, алгоритм поиска пути, размер
 //! навтайла, стили карты, режим стартовой позиции камеры. Про такой ресурс
-//! спрашивают ровно две вещи — «сохранить его выбор» и «его только что
-//! покрутили, пора пересобирать», — и обе живут здесь.
+//! спрашивают три вещи — «сохранить его выбор», «его только что покрутили,
+//! пора пересобирать» и «какие значения его ручка вправе принимать», — и все
+//! три живут здесь ([`Scale`] — про последнюю).
 //!
 //! Поверх первопартийного `bevy::settings` (см. upstream-пример
 //! `window/persisting_window_settings.rs`): сами ресурсы помечены
@@ -254,8 +255,8 @@ const TOML_INT_MAX: u64 = i64::MAX as u64;
 /// Поэтому команда сначала подрезает такие целые до потолка во всех группах
 /// ([`clamp_file_values`]) и только потом отдаёт файл библиотеке.
 ///
-/// Это не кламп на чтении у владельца (`DemonStyle::cap()`,
-/// `HordeStyle::wave_size()`): тот защищает математику потребителя от
+/// Это не подрезание по шкале ручки ([`Scale`], как в `DemonStyle::cap()` или
+/// `HordeStyle::wave_size()`): то защищает математику потребителя от
 /// мусора в диапазоне, который файл несёт спокойно, а здесь защищён сам файл.
 ///
 /// Каждое место, которое пишет файл, зовёт эту команду — система
@@ -448,6 +449,60 @@ fn visit_settings_groups(
     }
 }
 
+/// Шкала ручки: какие значения поле настройки вправе принимать и что из него
+/// читать, когда там лежит что-то другое.
+///
+/// У поля группы настроек три пишущие руки. Ползунок панели ограничен шкалой
+/// по построению, а файл настроек и запись по BRP кладут значение в поле
+/// напрямую, через отражение, — и приносят что угодно: старый `settings.toml`,
+/// `res set`. Крючка на эти две руки нет, между записью и любой уборкой
+/// остаётся кадр, в котором мусор читает тик. Поэтому шкала стоит на самом
+/// поле: владелец закрывает его и открывает аксессор и сеттер, оба проводят
+/// значение через [`Scale::fit`] — читателю (тику, спавнеру, панели) не
+/// приходится решать, защищаться ли ему.
+///
+/// Подстановка — про нечисловое: `clamp` на NaN даёт NaN, а нечисловое в
+/// дробное поле приходит из файла (TOML умеет `nan` и `inf`). Обычно это
+/// дефолт поля.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Scale {
+    min: f32,
+    max: f32,
+    fallback: f32,
+}
+
+impl Scale {
+    /// Шкала дробного поля: диапазон ползунка и подстановка на нечисловое.
+    pub const fn new(min: f32, max: f32, fallback: f32) -> Self {
+        Self { min, max, fallback }
+    }
+
+    /// Шкала целочисленного поля: диапазон ползунка. Подстановки нет — целое
+    /// всегда число.
+    pub const fn count(min: f32, max: f32) -> Self {
+        Self {
+            min,
+            max,
+            fallback: min,
+        }
+    }
+
+    /// Значение, подогнанное под шкалу: вышедшее за края подрезано,
+    /// нечисловое заменено подстановкой.
+    pub fn fit(self, value: f32) -> f32 {
+        if value.is_finite() {
+            value.clamp(self.min, self.max)
+        } else {
+            self.fallback
+        }
+    }
+
+    /// То же для целого поля.
+    pub fn fit_count(self, value: usize) -> usize {
+        value.clamp(self.min as usize, self.max as usize)
+    }
+}
+
 /// «Ручку покрутили»: ресурс изменён, и это не тот кадр, в котором он
 /// появился.
 ///
@@ -463,10 +518,21 @@ pub fn retuned<T: Resource>(res: Option<Res<T>>) -> bool {
 #[cfg(test)]
 mod tests {
     use bevy::ecs::system::Command;
+    use bevy::reflect::{TypeInfo, Typed};
 
     use super::*;
     use crate::city::City;
-    use crate::demon::HordeStyle;
+    use crate::demon::{
+        DEMON_CAP_MAX, DEMON_LUNGE_BOOST, DEMON_LUNGE_BOOST_MAX, DEMON_LUNGE_BOOST_MIN,
+        DEMON_SPAWN_INTERVAL, DEMON_SPAWN_INTERVAL_MAX, DEMON_SPAWN_INTERVAL_MIN,
+        DEMON_SPEED_FACTOR, DEMON_SPEED_FACTOR_MAX, DEMON_SPEED_FACTOR_MIN, DemonStyle, HordeStyle,
+        WAVE_EVERY_DEFAULT, WAVE_EVERY_MAX, WAVE_EVERY_MIN, WAVE_LEN_MAX, WAVE_LEN_MIN,
+        WAVE_SIZE_MAX,
+    };
+    use crate::human::{
+        HUMAN_BODY_RADIUS, HUMAN_BODY_RADIUS_MAX, HUMAN_BODY_RADIUS_MIN, HUMAN_SPEED_SPREAD,
+        HUMAN_SPEED_SPREAD_MAX, HUMAN_SPEED_SPREAD_MIN, HumanStyle,
+    };
     use crate::map::trees::{TreeShape, TreeStyle};
     use crate::rng::WorldSeed;
     use crate::testing::TempDir;
@@ -609,9 +675,10 @@ mod tests {
 
     fn plant_garbage(app: &mut App) {
         *app.world_mut().resource_mut::<WorldSeed>() = WorldSeed(u64::MAX);
+        // как их кладёт BRP: в поле, минуя сеттер
         let mut horde = app.world_mut().resource_mut::<HordeStyle>();
-        horde.wave_size = usize::MAX;
-        horde.wave_len = 1 << 63;
+        crate::testing::plant_raw(&mut *horde, "wave_size", usize::MAX);
+        crate::testing::plant_raw(&mut *horde, "wave_len", 1usize << 63);
     }
 
     /// Настоящая запись в файл. Без подрезки библиотека паникует на первом
@@ -625,8 +692,18 @@ mod tests {
 
         assert_eq!(app.world().resource::<WorldSeed>().0, TOML_INT_MAX);
         let horde = app.world().resource::<HordeStyle>();
-        assert_eq!(horde.wave_size, TOML_INT_MAX as usize);
-        assert_eq!(horde.wave_len, TOML_INT_MAX as usize);
+        // в полях — то, что файл несёт спокойно: потолок TOML, не шкала ручки
+        assert_eq!(
+            *crate::testing::raw::<_, usize>(horde, "wave_size"),
+            TOML_INT_MAX as usize
+        );
+        assert_eq!(
+            *crate::testing::raw::<_, usize>(horde, "wave_len"),
+            TOML_INT_MAX as usize
+        );
+        // а читатель видит шкалу: два подрезания с разными назначениями
+        assert_eq!(horde.wave_size(), WAVE_SIZE_MAX as usize);
+        assert_eq!(horde.wave_len(), WAVE_LEN_MAX as usize);
         let file = std::fs::read_to_string(temp.path().join("settings.toml"))
             .expect("файл настроек записан");
         for line in [
@@ -667,5 +744,372 @@ mod tests {
         );
         // второй записи находить нечего
         assert!(!clamp_file_overflow(&mut value));
+    }
+
+    /// Таблица механизма: мусорное значение → что читается из шкалы.
+    #[test]
+    fn a_scale_reads_garbage_inside_its_range() {
+        let scale = Scale::new(1.0, 10.0, 4.0);
+        for (garbage, expect) in [
+            (0.0, 1.0), // ниже низа
+            (1.0, 1.0), // край — честное значение
+            (5.0, 5.0),
+            (10.0, 10.0),
+            (11.0, 10.0), // выше верха
+            (f32::MAX, 10.0),
+            (f32::NAN, 4.0), // нечисловое — подстановка
+            (f32::INFINITY, 4.0),
+            (f32::NEG_INFINITY, 4.0),
+        ] {
+            assert_eq!(scale.fit(garbage), expect, "fit({garbage})");
+        }
+
+        let count = Scale::count(1.0, 200.0);
+        for (garbage, expect) in [(0usize, 1usize), (30, 30), (usize::MAX, 200)] {
+            assert_eq!(count.fit_count(garbage), expect, "fit_count({garbage})");
+        }
+    }
+
+    /// Одна строка таблицы: поле группы, мусор в нём и то, что после этого
+    /// читает аксессор.
+    struct GarbageRow<T, V> {
+        field: &'static str,
+        garbage: V,
+        expect: V,
+        read: fn(&T) -> V,
+        write: fn(&mut T, V),
+    }
+
+    fn row<T, V>(
+        field: &'static str,
+        garbage: V,
+        expect: V,
+        read: fn(&T) -> V,
+        write: fn(&mut T, V),
+    ) -> GarbageRow<T, V> {
+        GarbageRow {
+            field,
+            garbage,
+            expect,
+            read,
+            write,
+        }
+    }
+
+    /// Прогоняет таблицу обеими руками, какими поле получает значение: мусор
+    /// кладётся отражением — так его кладут BRP и файл настроек, минуя
+    /// сеттер, — и сеттером — так его кладут панель и код. Каждая строка
+    /// обязана читаться одинаково. Возвращает покрытые поля: пин полноты
+    /// сверяет их со списком полей группы.
+    fn check_garbage<T, V>(rows: &[GarbageRow<T, V>]) -> Vec<&'static str>
+    where
+        T: Reflect + Default,
+        V: Reflect + Copy + std::fmt::Debug + PartialEq,
+    {
+        rows.iter()
+            .map(|row| {
+                let mut by_reflection = T::default();
+                crate::testing::plant_raw(&mut by_reflection, row.field, row.garbage);
+                assert_eq!(
+                    (row.read)(&by_reflection),
+                    row.expect,
+                    "{}.{:?}: мусор {:?} через отражение читается не так",
+                    std::any::type_name::<T>(),
+                    row.field,
+                    row.garbage
+                );
+
+                let mut by_setter = T::default();
+                (row.write)(&mut by_setter, row.garbage);
+                // сеттер подрезает сам: в поле уже лежит значение внутри
+                // шкалы. Одного чтения мало — аксессор подрезал бы и мусор, и
+                // сеттер без шкалы прошёл бы проверку
+                assert_eq!(
+                    *crate::testing::raw::<T, V>(&by_setter, row.field),
+                    row.expect,
+                    "{}.{:?}: мусор {:?} через сеттер лёг в поле не так",
+                    std::any::type_name::<T>(),
+                    row.field,
+                    row.garbage
+                );
+                assert_eq!(
+                    (row.read)(&by_setter),
+                    row.expect,
+                    "{}.{:?}: мусор {:?} через сеттер читается не так",
+                    std::any::type_name::<T>(),
+                    row.field,
+                    row.garbage
+                );
+                row.field
+            })
+            .collect()
+    }
+
+    /// Имена полей группы — по отражению, тем же описанием типа, каким ходит
+    /// `bevy_settings`.
+    fn fields_of<T: Reflect + Typed>() -> Vec<&'static str> {
+        match T::type_info() {
+            TypeInfo::Struct(info) => info.field_names().to_vec(),
+            other => panic!(
+                "группа настроек — структура, а не {}",
+                other.type_path_table().short_path()
+            ),
+        }
+    }
+
+    /// Пин полноты: таблица мусора покрывает каждое поле группы.
+    fn assert_covers<T: Reflect + Typed>(mut covered: Vec<&'static str>) {
+        let mut declared = fields_of::<T>();
+        covered.sort_unstable();
+        covered.dedup();
+        declared.sort_unstable();
+        assert_eq!(
+            covered,
+            declared,
+            "у {} есть поля без строки в таблице мусора",
+            std::any::type_name::<T>()
+        );
+    }
+
+    /// Одна таблица на три группы стилей: мусор в любом поле — по любой руке —
+    /// читается аксессором внутри шкалы. Новое поле без строки таблицы
+    /// роняет пин полноты.
+    #[test]
+    fn garbage_in_a_style_field_reads_inside_its_scale() {
+        let mut demon = check_garbage::<DemonStyle, usize>(&[
+            row(
+                "cap",
+                usize::MAX,
+                DEMON_CAP_MAX as usize,
+                |s| s.cap(),
+                |s, v| s.set_cap(v),
+            ),
+            // ноль легитимен — спавн выключен
+            row("cap", 0, 0, |s| s.cap(), |s, v| s.set_cap(v)),
+        ]);
+        demon.extend(check_garbage::<DemonStyle, f32>(&[
+            row(
+                "interval",
+                -1.0,
+                DEMON_SPAWN_INTERVAL_MIN,
+                |s| s.interval(),
+                |s, v| s.set_interval(v),
+            ),
+            row(
+                "interval",
+                100.0,
+                DEMON_SPAWN_INTERVAL_MAX,
+                |s| s.interval(),
+                |s, v| s.set_interval(v),
+            ),
+            row(
+                "interval",
+                f32::NAN,
+                DEMON_SPAWN_INTERVAL,
+                |s| s.interval(),
+                |s, v| s.set_interval(v),
+            ),
+            row(
+                "speed",
+                0.0,
+                DEMON_SPEED_FACTOR_MIN,
+                |s| s.speed(),
+                |s, v| s.set_speed(v),
+            ),
+            row(
+                "speed",
+                1.0e30,
+                DEMON_SPEED_FACTOR_MAX,
+                |s| s.speed(),
+                |s, v| s.set_speed(v),
+            ),
+            row(
+                "speed",
+                f32::NAN,
+                DEMON_SPEED_FACTOR,
+                |s| s.speed(),
+                |s, v| s.set_speed(v),
+            ),
+            row(
+                "lunge",
+                -1.0,
+                DEMON_LUNGE_BOOST_MIN,
+                |s| s.lunge(),
+                |s, v| s.set_lunge(v),
+            ),
+            row(
+                "lunge",
+                5.0,
+                DEMON_LUNGE_BOOST_MAX,
+                |s| s.lunge(),
+                |s, v| s.set_lunge(v),
+            ),
+            row(
+                "lunge",
+                f32::INFINITY,
+                DEMON_LUNGE_BOOST,
+                |s| s.lunge(),
+                |s, v| s.set_lunge(v),
+            ),
+        ]));
+        assert_covers::<DemonStyle>(demon);
+
+        let mut horde = check_garbage::<HordeStyle, usize>(&[
+            row(
+                "wave_size",
+                usize::MAX,
+                WAVE_SIZE_MAX as usize,
+                |s| s.wave_size(),
+                |s, v| s.set_wave_size(v),
+            ),
+            // ноль легитимен — волны выключены
+            row(
+                "wave_size",
+                0,
+                0,
+                |s| s.wave_size(),
+                |s, v| s.set_wave_size(v),
+            ),
+            // ноль порции — иначе очередь выпуска не кончилась бы
+            row(
+                "wave_len",
+                0,
+                WAVE_LEN_MIN as usize,
+                |s| s.wave_len(),
+                |s, v| s.set_wave_len(v),
+            ),
+            row(
+                "wave_len",
+                usize::MAX,
+                WAVE_LEN_MAX as usize,
+                |s| s.wave_len(),
+                |s, v| s.set_wave_len(v),
+            ),
+        ]);
+        horde.extend(check_garbage::<HordeStyle, f32>(&[
+            // ноль секунд затишья — волна на каждом тике
+            row(
+                "wave_every",
+                0.0,
+                WAVE_EVERY_MIN,
+                |s| s.wave_every(),
+                |s, v| s.set_wave_every(v),
+            ),
+            row(
+                "wave_every",
+                10_000.0,
+                WAVE_EVERY_MAX,
+                |s| s.wave_every(),
+                |s, v| s.set_wave_every(v),
+            ),
+            row(
+                "wave_every",
+                f32::NAN,
+                WAVE_EVERY_DEFAULT,
+                |s| s.wave_every(),
+                |s, v| s.set_wave_every(v),
+            ),
+        ]));
+        assert_covers::<HordeStyle>(horde);
+
+        let human = check_garbage::<HumanStyle, f32>(&[
+            row(
+                "spread",
+                -0.5,
+                HUMAN_SPEED_SPREAD_MIN,
+                |s| s.spread(),
+                |s, v| s.set_spread(v),
+            ),
+            row(
+                "spread",
+                7.0,
+                HUMAN_SPEED_SPREAD_MAX,
+                |s| s.spread(),
+                |s, v| s.set_spread(v),
+            ),
+            row(
+                "spread",
+                f32::NAN,
+                HUMAN_SPEED_SPREAD,
+                |s| s.spread(),
+                |s, v| s.set_spread(v),
+            ),
+            // нулевой радиус схлопнул бы все дистанции покоя
+            row(
+                "body_radius",
+                0.0,
+                HUMAN_BODY_RADIUS_MIN,
+                |s| s.body_radius(),
+                |s, v| s.set_body_radius(v),
+            ),
+            row(
+                "body_radius",
+                99.0,
+                HUMAN_BODY_RADIUS_MAX,
+                |s| s.body_radius(),
+                |s, v| s.set_body_radius(v),
+            ),
+            row(
+                "body_radius",
+                f32::NAN,
+                HUMAN_BODY_RADIUS,
+                |s| s.body_radius(),
+                |s, v| s.set_body_radius(v),
+            ),
+        ]);
+        assert_covers::<HumanStyle>(human);
+    }
+
+    /// Вторая рука — файл: `SettingsPlugin` накладывает `settings.toml` на
+    /// группу через отражение, и мусор из файла оказывается в закрытом поле.
+    /// Читается оно внутри шкалы. В каждой таблице лежит и честное
+    /// недефолтное значение — контроль, что файл вообще лёг: иначе `nan`
+    /// читался бы дефолтом и без файла.
+    #[test]
+    fn a_garbage_settings_file_reads_inside_its_scale() {
+        let temp = TempDir::new("scale-file");
+        std::fs::write(
+            temp.path().join("settings.toml"),
+            [
+                "[demon]",
+                "speed = nan",
+                "interval = -5.0",
+                "cap = 9000000000000000",
+                "lunge = 0.5",
+                "[horde]",
+                "wave_every = inf",
+                "wave_len = 0",
+                "wave_size = 7",
+                "[human]",
+                "body_radius = -1.0",
+                "spread = 0.25",
+            ]
+            .join("\n"),
+        )
+        .expect("файл настроек с мусором");
+        let mut app = App::new();
+        app.register_pref::<DemonStyle>()
+            .register_pref::<HordeStyle>()
+            .register_pref::<HumanStyle>()
+            .add_plugins(SettingsPlugin::new(
+                temp.path().to_str().expect("путь в UTF-8"),
+            ));
+
+        let world = app.world();
+        let demon = world.resource::<DemonStyle>();
+        assert_eq!(demon.speed(), DEMON_SPEED_FACTOR);
+        assert_eq!(demon.interval(), DEMON_SPAWN_INTERVAL_MIN);
+        assert_eq!(demon.cap(), DEMON_CAP_MAX as usize);
+        assert_eq!(demon.lunge(), 0.5);
+
+        let horde = world.resource::<HordeStyle>();
+        // бесконечность — тоже нечисловое: читается подстановка, дефолт
+        assert_eq!(horde.wave_every(), WAVE_EVERY_DEFAULT);
+        assert_eq!(horde.wave_len(), WAVE_LEN_MIN as usize);
+        assert_eq!(horde.wave_size(), 7);
+
+        let human = world.resource::<HumanStyle>();
+        assert_eq!(human.body_radius(), HUMAN_BODY_RADIUS_MIN);
+        assert_eq!(human.spread(), 0.25);
     }
 }

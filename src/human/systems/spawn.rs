@@ -113,7 +113,7 @@ impl PopulationSpawn<'_> {
         pump_batch(
             commands,
             &self.navmesh.read(),
-            self.style.spread,
+            self.style.spread(),
             self.seed.0,
             &self.silhouettes,
             pending,

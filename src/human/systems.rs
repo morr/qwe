@@ -37,7 +37,7 @@ pub(crate) fn in_recoil_cone(direction: Vec2, ban: Vec2) -> bool {
 /// включённая позже ветка на первом прогоне увидит расхождение и догонит
 /// правку, ровно как пропущенная по старому ран-кондишену система.
 pub fn spread_changed(style: Res<HumanStyle>, mut applied: Local<Option<f32>>) -> bool {
-    let current = style.spread;
+    let current = style.spread();
     let changed = *applied != Some(current);
     *applied = Some(current);
     changed
@@ -59,6 +59,6 @@ pub fn sync_human_pace(
         } else {
             HUMAN_WALK_SPEED
         };
-        movable.speed = pace.speed(base, style.spread);
+        movable.speed = pace.speed(base, style.spread());
     }
 }

@@ -525,7 +525,7 @@ fn a_far_wanderer_panics_from_a_demon_in_the_cells() {
     );
     assert_eq!(
         app.world().get::<Movable>(pawn).unwrap().speed,
-        Pace(0.0).speed(HUMAN_FLEE_SPEED, HumanStyle::default().spread)
+        Pace(0.0).speed(HUMAN_FLEE_SPEED, HumanStyle::default().spread())
     );
 }
 
@@ -555,7 +555,7 @@ fn a_far_runner_calms_down_without_demons() {
     assert!(app.world().get::<FleeRepath>(pawn).is_none());
     assert_eq!(
         app.world().get::<Movable>(pawn).unwrap().speed,
-        Pace(0.0).speed(HUMAN_WALK_SPEED, HumanStyle::default().spread)
+        Pace(0.0).speed(HUMAN_WALK_SPEED, HumanStyle::default().spread())
     );
 }
 

@@ -1,6 +1,7 @@
 use bevy::prelude::*;
 use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 
+use crate::prefs::Scale;
 use crate::settings::{DEMON_CHASE_REPATH, DEMON_DEVOUR_PAUSE};
 
 /// Кап и интервал спавна — дефолты [`DemonStyle`], системы читают ресурс, а не
@@ -174,22 +175,27 @@ pub struct DemonCaughtHumanEvent {
 /// запусками. Отдельно от `DemonSpawner`: тот — состояние мира и сбрасывается
 /// на рестарте и смене города, а это — выбор пользователя, который рестарт
 /// переживает.
+///
+/// Поля закрыты: читаются аксессорами, пишутся сеттерами, и оба проводят
+/// значение через шкалу ручки ([`Scale`](crate::prefs::Scale)). Файл
+/// настроек и запись по BRP пишут поле напрямую и могут принести что угодно —
+/// читатель (спавнер, волна, панель) получает значение внутри шкалы.
 #[derive(Resource, Reflect, SettingsGroup, Clone, Copy, PartialEq, Debug)]
 #[reflect(Resource, SettingsGroup, Default)]
 #[settings_group(group = "demon")]
 pub struct DemonStyle {
     /// Потолок числа демонов; дойдя до него, спавнер молчит. Понижение уже
     /// вышедших демонов не убирает — оно видно только после рестарта.
-    pub cap: usize,
+    cap: usize,
     /// Секунды между демонами после стартового залпа.
-    pub interval: f32,
+    interval: f32,
     /// Множитель к `DEMON_SPEED`, 1.0…2.0. Пишется в `Movable::speed` при
     /// спавне, а уже вышедшим демонам его раздаёт `sync_demon_speed`.
-    pub speed: f32,
+    speed: f32,
     /// Надбавка к скорости на время броска (`DemonLungeTag`), 0.0…1.0.
     /// В `Movable::speed` не попадает: бросок двигает `SimPosition` сам,
     /// мимо `move_moving_entities`, и множитель нужен только там.
-    pub lunge: f32,
+    lunge: f32,
 }
 
 impl Default for DemonStyle {
@@ -204,23 +210,60 @@ impl Default for DemonStyle {
 }
 
 impl DemonStyle {
-    /// Период таймера спавнера, зажатый шкалой: старый файл настроек и запись
-    /// по BRP могут принести что угодно, а отрицательный или нечисловой
-    /// интервал паникует в `Duration::from_secs_f32` на первом тике спавнера.
-    pub fn interval(&self) -> f32 {
-        if self.interval.is_finite() {
-            self.interval
-                .clamp(DEMON_SPAWN_INTERVAL_MIN, DEMON_SPAWN_INTERVAL_MAX)
-        } else {
-            DEMON_SPAWN_INTERVAL
-        }
+    /// Ноль легитимен — спавн выключен.
+    const CAP_SCALE: Scale = Scale::count(DEMON_CAP_MIN, DEMON_CAP_MAX);
+    const INTERVAL_SCALE: Scale = Scale::new(
+        DEMON_SPAWN_INTERVAL_MIN,
+        DEMON_SPAWN_INTERVAL_MAX,
+        DEMON_SPAWN_INTERVAL,
+    );
+    const SPEED_SCALE: Scale = Scale::new(
+        DEMON_SPEED_FACTOR_MIN,
+        DEMON_SPEED_FACTOR_MAX,
+        DEMON_SPEED_FACTOR,
+    );
+    const LUNGE_SCALE: Scale = Scale::new(
+        DEMON_LUNGE_BOOST_MIN,
+        DEMON_LUNGE_BOOST_MAX,
+        DEMON_LUNGE_BOOST,
+    );
+
+    /// Потолок числа демонов. Сверху подрезан: неограниченный кап (запись по
+    /// BRP) заселяет мир до исчерпания ресурсов.
+    pub fn cap(&self) -> usize {
+        Self::CAP_SCALE.fit_count(self.cap)
     }
 
-    /// Потолок капа: запись по BRP может принести сколь угодно большой, и
-    /// спавнер заселил бы мир до исчерпания ресурсов. Ноль легитимен — спавн
-    /// выключен.
-    pub fn cap(&self) -> usize {
-        self.cap.min(DEMON_CAP_MAX as usize)
+    pub fn set_cap(&mut self, cap: usize) {
+        self.cap = Self::CAP_SCALE.fit_count(cap);
+    }
+
+    /// Период таймера спавнера, секунды. Отрицательный или нечисловой
+    /// паникует в `Duration::from_secs_f32` на первом тике спавнера.
+    pub fn interval(&self) -> f32 {
+        Self::INTERVAL_SCALE.fit(self.interval)
+    }
+
+    pub fn set_interval(&mut self, interval: f32) {
+        self.interval = Self::INTERVAL_SCALE.fit(interval);
+    }
+
+    /// Множитель к `DEMON_SPEED`.
+    pub fn speed(&self) -> f32 {
+        Self::SPEED_SCALE.fit(self.speed)
+    }
+
+    pub fn set_speed(&mut self, speed: f32) {
+        self.speed = Self::SPEED_SCALE.fit(speed);
+    }
+
+    /// Надбавка к скорости на время броска.
+    pub fn lunge(&self) -> f32 {
+        Self::LUNGE_SCALE.fit(self.lunge)
+    }
+
+    pub fn set_lunge(&mut self, lunge: f32) {
+        self.lunge = Self::LUNGE_SCALE.fit(lunge);
     }
 }
 
@@ -239,17 +282,19 @@ pub const WAVE_LEN_STEP: f32 = 1.0;
 /// Отдельно от [`DemonStyle`] по той же причине, что и все стили: это выбор
 /// пользователя, пережающий рестарт, тогда как `HordeSchedule` — состояние
 /// мира. `wave_size == 0` выключает волны вовсе — фон-only, сегодняшний мир.
+///
+/// Поля закрыты и читаются через шкалу ручки — как у [`DemonStyle`].
 #[derive(Resource, Reflect, SettingsGroup, Clone, Copy, PartialEq, Debug)]
 #[reflect(Resource, SettingsGroup, Default)]
 #[settings_group(group = "horde")]
 pub struct HordeStyle {
     /// Демонов в одной волне. Ноль — волн нет.
-    pub wave_size: usize,
+    wave_size: usize,
     /// Секунды затишья между волнами (с разбросом — см. `WAVE_LULL_JITTER`).
-    pub wave_every: f32,
+    wave_every: f32,
     /// Порция выпуска за тик: волна выходит не одним залпом команд, а
     /// разливается по `wave_len` демонов за тик.
-    pub wave_len: usize,
+    wave_len: usize,
 }
 
 /// Дефолтные числа — выбор фазы 4 плана ×10
@@ -271,26 +316,49 @@ impl Default for HordeStyle {
 }
 
 impl HordeStyle {
-    /// Демонов в волне, зажатые шкалой: запись по BRP и старый файл настроек
-    /// могут принести сколь угодно большое число, а волна разыгрывается
-    /// целиком и усекается до свободного места лишь после — значение за
-    /// пределами `isize` падает на `Vec::with_capacity`, меньшее держит
-    /// навмеш под чтением триллионами попыток разброса. Ноль легитимен —
-    /// волны выключены.
-    pub fn wave_size(&self) -> usize {
-        self.wave_size.min(WAVE_SIZE_MAX as usize)
+    /// Ноль легитимен — волны выключены.
+    const WAVE_SIZE_SCALE: Scale = Scale::count(WAVE_SIZE_MIN, WAVE_SIZE_MAX);
+    const WAVE_EVERY_SCALE: Scale = Scale::new(WAVE_EVERY_MIN, WAVE_EVERY_MAX, WAVE_EVERY_DEFAULT);
+    const WAVE_LEN_SCALE: Scale = Scale::count(WAVE_LEN_MIN, WAVE_LEN_MAX);
+
+    /// Группа из трёх значений — теми же сеттерами, что пишут ручки панели.
+    pub fn new(wave_size: usize, wave_every: f32, wave_len: usize) -> Self {
+        let mut style = Self::default();
+        style.set_wave_size(wave_size);
+        style.set_wave_every(wave_every);
+        style.set_wave_len(wave_len);
+        style
     }
 
-    /// Секунды затишья, зажатые шкалой: старый файл настроек и запись по BRP
-    /// могут принести что угодно, а отрицательный или нечисловой интервал
-    /// разрушил бы расписание (`as u64` от NaN/отрицательного — ноль тиков,
-    /// волна на каждом тике).
+    /// Демонов в волне. Ноль — волн нет. Сверху подрезан: волна
+    /// разыгрывается целиком и усекается до свободного места лишь после, а
+    /// значение за пределами `isize` падает на `Vec::with_capacity`, меньшее
+    /// держит навмеш под чтением триллионами попыток разброса.
+    pub fn wave_size(&self) -> usize {
+        Self::WAVE_SIZE_SCALE.fit_count(self.wave_size)
+    }
+
+    pub fn set_wave_size(&mut self, wave_size: usize) {
+        self.wave_size = Self::WAVE_SIZE_SCALE.fit_count(wave_size);
+    }
+
+    /// Секунды затишья между волнами. Отрицательное или нечисловое через
+    /// `as u64` даёт ноль тиков — волну на каждом тике.
     pub fn wave_every(&self) -> f32 {
-        if self.wave_every.is_finite() {
-            self.wave_every.clamp(WAVE_EVERY_MIN, WAVE_EVERY_MAX)
-        } else {
-            WAVE_EVERY_DEFAULT
-        }
+        Self::WAVE_EVERY_SCALE.fit(self.wave_every)
+    }
+
+    pub fn set_wave_every(&mut self, wave_every: f32) {
+        self.wave_every = Self::WAVE_EVERY_SCALE.fit(wave_every);
+    }
+
+    /// Порция выпуска за тик.
+    pub fn wave_len(&self) -> usize {
+        Self::WAVE_LEN_SCALE.fit_count(self.wave_len)
+    }
+
+    pub fn set_wave_len(&mut self, wave_len: usize) {
+        self.wave_len = Self::WAVE_LEN_SCALE.fit_count(wave_len);
     }
 }
 
@@ -324,106 +392,19 @@ impl Default for DemonSpawner {
 mod tests {
     use super::*;
 
-    /// Мусорные значения (BRP, старый settings.toml) не доходят до
-    /// `Duration::from_secs_f32` — он паникует на отрицательном и нечисловом.
+    /// Контроль к таблице мусора в `prefs`: честное значение — дефолт —
+    /// проходит через аксессоры без изменений.
     #[test]
-    fn interval_clamps_garbage_to_the_slider_scale() {
-        assert_eq!(DemonStyle::default().interval(), DEMON_SPAWN_INTERVAL);
-        assert_eq!(
-            DemonStyle {
-                interval: -1.0,
-                ..Default::default()
-            }
-            .interval(),
-            DEMON_SPAWN_INTERVAL_MIN
-        );
-        assert_eq!(
-            DemonStyle {
-                interval: 100.0,
-                ..Default::default()
-            }
-            .interval(),
-            DEMON_SPAWN_INTERVAL_MAX
-        );
-        assert_eq!(
-            DemonStyle {
-                interval: f32::NAN,
-                ..Default::default()
-            }
-            .interval(),
-            DEMON_SPAWN_INTERVAL
-        );
-    }
+    fn defaults_read_as_themselves() {
+        let demon = DemonStyle::default();
+        assert_eq!(demon.cap(), DEMON_CAP);
+        assert_eq!(demon.interval(), DEMON_SPAWN_INTERVAL);
+        assert_eq!(demon.speed(), DEMON_SPEED_FACTOR);
+        assert_eq!(demon.lunge(), DEMON_LUNGE_BOOST);
 
-    /// Кап по BRP может быть сколь угодно большим — спавнер не заселяет мир
-    /// до исчерпания ресурсов.
-    #[test]
-    fn cap_clamps_to_the_slider_ceiling() {
-        assert_eq!(DemonStyle::default().cap(), DEMON_CAP);
-        assert_eq!(
-            DemonStyle {
-                cap: usize::MAX,
-                ..Default::default()
-            }
-            .cap(),
-            DEMON_CAP_MAX as usize
-        );
-    }
-
-    /// Размер волны по BRP может быть мусорным: волна разыгрывается целиком
-    /// до усечения по капу, так что без клампа на чтении значение за
-    /// пределами `isize` — падение на `Vec::with_capacity`, а не «вышло
-    /// сколько влезло».
-    #[test]
-    fn wave_size_clamps_garbage_to_the_slider_scale() {
-        assert_eq!(HordeStyle::default().wave_size(), WAVE_SIZE_DEFAULT);
-        assert_eq!(
-            HordeStyle {
-                wave_size: 0,
-                ..Default::default()
-            }
-            .wave_size(),
-            0,
-            "ноль — волны выключены, кламп его не трогает"
-        );
-        assert_eq!(
-            HordeStyle {
-                wave_size: usize::MAX,
-                ..Default::default()
-            }
-            .wave_size(),
-            WAVE_SIZE_MAX as usize
-        );
-    }
-
-    /// Затишье по BRP может быть мусорным — NaN и отрицательное через
-    /// `as u64` дали бы ноль тиков, то есть волну на каждом тике.
-    #[test]
-    fn wave_every_clamps_garbage_to_the_slider_scale() {
-        assert_eq!(HordeStyle::default().wave_every(), WAVE_EVERY_DEFAULT);
-        assert_eq!(
-            HordeStyle {
-                wave_every: -1.0,
-                ..Default::default()
-            }
-            .wave_every(),
-            WAVE_EVERY_MIN
-        );
-        assert_eq!(
-            HordeStyle {
-                wave_every: 10_000.0,
-                ..Default::default()
-            }
-            .wave_every(),
-            WAVE_EVERY_MAX
-        );
-        assert_eq!(
-            HordeStyle {
-                wave_every: f32::NAN,
-                ..Default::default()
-            }
-            .wave_every(),
-            WAVE_EVERY_DEFAULT
-        );
+        let horde = HordeStyle::default();
+        assert_eq!(horde.wave_size(), WAVE_SIZE_DEFAULT);
+        assert_eq!(horde.wave_every(), WAVE_EVERY_DEFAULT);
+        assert_eq!(horde.wave_len(), WAVE_LEN_DEFAULT);
     }
 }

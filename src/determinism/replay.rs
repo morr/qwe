@@ -183,11 +183,7 @@ pub fn replay_app(
         // за окно (вторая на 64±16 тике), и пин отпечатка проверяет и выпуск,
         // и арифметику затишья. Первый выпуск — на первом же тике `Live`
         // (`HordeSchedule::default`, нулевой тик)
-        .insert_resource(crate::demon::HordeStyle {
-            wave_size: 12,
-            wave_every: 1.0,
-            wave_len: 4,
-        });
+        .insert_resource(crate::demon::HordeStyle::new(12, 1.0, 4));
     crate::navigation::use_flat_grid(app.world_mut());
 
     // navmesh — готовый: в игре его заливает поток загрузки

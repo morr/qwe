@@ -785,7 +785,7 @@ fn a_retarget_over_a_queued_request_moves_the_destination_claim() {
         2.0 * app
             .world()
             .resource::<crate::human::HumanStyle>()
-            .body_radius,
+            .body_radius(),
     );
     assert_eq!(
         app.world().get::<DestinationClaim>(pawn).expect("слот").0,
@@ -855,7 +855,7 @@ fn a_slot_shifted_target_is_not_staled_out_of_its_answer() {
         2.0 * app
             .world()
             .resource::<crate::human::HumanStyle>()
-            .body_radius,
+            .body_radius(),
     );
     let holder = app.world_mut().spawn_empty().id();
     let slot = {

@@ -397,7 +397,7 @@ pub(crate) fn apply_args(app: &mut App, args: Args) {
         }
     }
     if let Some(radius) = args.radius {
-        world.resource_mut::<HumanStyle>().body_radius = radius;
+        world.resource_mut::<HumanStyle>().set_body_radius(radius);
     }
     if let Some(search) = args.search {
         world.resource_mut::<SlotSearch>().0 = search;

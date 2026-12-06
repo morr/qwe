@@ -70,7 +70,7 @@ pub fn move_moving_entities(
     // дистанция покоя берётся с самой пешки (`BodyScale`): движение не знает
     // видов, поэтому тестовому ходоку не достаётся демонский допуск только
     // потому, что он не человек
-    let human_radius = human_style.body_radius;
+    let human_radius = human_style.body_radius();
     let pushes = pushes.reader(separation.hold, lab.experiments.slide);
     let dt = time.delta_secs();
 

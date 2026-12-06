@@ -520,8 +520,8 @@ pub(crate) fn spawn_left_column(
         panel,
         SliderRow {
             label: "Body radius",
-            value: style.body_radius,
-            value_text: format!("{:.2} m", style.body_radius),
+            value: style.body_radius(),
+            value_text: format!("{:.2} m", style.body_radius()),
             range: (RADIUS_MIN, RADIUS_MAX, RADIUS_STEP),
         },
         RadiusValueLabel,
@@ -536,7 +536,7 @@ pub(crate) fn spawn_left_column(
             // месте, хотя значение уже изменилось (и следующая протяжка
             // считается от старого)
             commands.entity(change.source).insert(SliderValue(stepped));
-            style.body_radius = stepped;
+            style.set_body_radius(stepped);
             for mut text in &mut label {
                 text.0 = format!("{stepped:.2} m");
             }

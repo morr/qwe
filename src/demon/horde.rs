@@ -167,10 +167,10 @@ pub fn play_waves(
 
     let birth = DemonBirth::new(&seed, &portal_pos, &demon_style, &silhouettes);
 
-    // выпуск идущей волны: порция за тик. `wave_len` 0 (BRP-мусор) ведёт себя
-    // как 1 — иначе очередь никогда не кончилась бы
+    // выпуск идущей волны: порция за тик; ноль (мусор от BRP или старого
+    // файла) шкала уже подняла до единицы — иначе очередь никогда не кончилась бы
     if !schedule.release.is_empty() {
-        let portion = style.wave_len.max(1).min(schedule.release.len());
+        let portion = style.wave_len().min(schedule.release.len());
         for position in schedule.release.drain(..portion) {
             spawn_demon(
                 &mut commands,
@@ -214,7 +214,9 @@ mod tests {
 
     use super::*;
     use crate::demon::systems::pick_wander_targets;
-    use crate::demon::{Demon, DemonWanderTag, WarpOrigin};
+    use crate::demon::{
+        Demon, DemonWanderTag, WAVE_EVERY_DEFAULT, WAVE_LEN_DEFAULT, WAVE_SIZE_DEFAULT, WarpOrigin,
+    };
     use crate::loading::{AppState, PlayPhase};
     use crate::navigation::Backend;
     use crate::portal::PortalPos;
@@ -317,6 +319,13 @@ mod tests {
         app
     }
 
+    /// Кап на входе в мир: стартовый залп плюс `room` свободного места.
+    fn cap_of_room(room: usize) -> DemonStyle {
+        let mut style = DemonStyle::default();
+        style.set_cap(DEMON_INITIAL_BURST + room);
+        style
+    }
+
     fn tick_through_a_moving_warmup(app: &mut App) {
         app.world_mut()
             .resource_mut::<NextState<AppState>>()
@@ -341,10 +350,7 @@ mod tests {
     /// выпуска снимает, недовыпущенная волна не доигрывается.
     #[test]
     fn zero_wave_size_silences_the_horde_and_drops_the_release() {
-        let app = &mut app(HordeStyle {
-            wave_size: 0,
-            ..Default::default()
-        });
+        let app = &mut app(HordeStyle::new(0, WAVE_EVERY_DEFAULT, WAVE_LEN_DEFAULT));
         tick_through_a_moving_warmup(app);
         app.world_mut().insert_resource(HordeSchedule {
             next_wave_tick: 0,
@@ -371,17 +377,10 @@ mod tests {
     /// ровно свободные, кап не переполняется ни на одного.
     #[test]
     fn a_wave_releases_only_the_free_room() {
-        let app = &mut app(HordeStyle {
-            wave_size: 500,
-            wave_every: 600.0,
-            wave_len: 200,
-        });
+        let app = &mut app(HordeStyle::new(500, 600.0, 200));
         tick_through_a_moving_warmup(app);
         // кап у входа в мир: залп 8 + свободного 4 — волна 500 выпускает 4
-        app.world_mut().insert_resource(crate::demon::DemonStyle {
-            cap: DEMON_INITIAL_BURST + 4,
-            ..Default::default()
-        });
+        app.world_mut().insert_resource(cap_of_room(4));
         go_live(app);
 
         assert_eq!(
@@ -396,23 +395,19 @@ mod tests {
         );
     }
 
-    /// Мусорный размер волны (BRP, старый файл настроек) не роняет мир:
-    /// волна разыгрывается целиком до усечения по капу, и `usize::MAX` без
-    /// клампа на чтении падал бы на `Vec::with_capacity` на первом же тике
-    /// `Live` (в этом дворе сохранения настроек нет). Считается шкала,
-    /// выходит — сколько влезло.
+    /// Мусорный размер волны (BRP, старый файл настроек) не роняет мир: волна
+    /// разыгрывается целиком до усечения по капу, и `usize::MAX` без шкалы на
+    /// чтении падал бы на `Vec::with_capacity` на первом же тике `Live` (в
+    /// этом дворе сохранения настроек нет). Считается шкала, выходит —
+    /// сколько влезло.
     #[test]
     fn a_garbage_wave_size_releases_only_the_free_room() {
-        let app = &mut app(HordeStyle {
-            wave_size: usize::MAX,
-            wave_every: 600.0,
-            wave_len: 200,
-        });
+        let mut horde = HordeStyle::new(WAVE_SIZE_DEFAULT, 600.0, 200);
+        // как его кладёт BRP или старый файл: в поле, минуя сеттер
+        crate::testing::plant_raw(&mut horde, "wave_size", usize::MAX);
+        let app = &mut app(horde);
         tick_through_a_moving_warmup(app);
-        app.world_mut().insert_resource(crate::demon::DemonStyle {
-            cap: DEMON_INITIAL_BURST + 4,
-            ..Default::default()
-        });
+        app.world_mut().insert_resource(cap_of_room(4));
         go_live(app);
 
         assert!(
@@ -433,11 +428,7 @@ mod tests {
     /// `a_wave_releases_around_the_portal`.
     #[test]
     fn every_demon_carries_the_portal_as_its_warp_origin() {
-        let app = &mut app(HordeStyle {
-            wave_size: 20,
-            wave_every: 600.0,
-            wave_len: 5,
-        });
+        let app = &mut app(HordeStyle::new(20, 600.0, 5));
         tick_through_a_moving_warmup(app);
         go_live(app);
 

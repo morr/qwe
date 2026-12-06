@@ -450,11 +450,8 @@ mod tests {
     fn every_spawned_demon_advances_the_counter_exactly_once() {
         let app = &mut app();
         tick_through_a_moving_warmup(app);
-        app.world_mut().insert_resource(HordeStyle {
-            wave_size: 20,
-            wave_every: 600.0,
-            wave_len: 5,
-        });
+        app.world_mut()
+            .insert_resource(HordeStyle::new(20, 600.0, 5));
         app.world_mut()
             .resource_mut::<NextState<PlayPhase>>()
             .set(PlayPhase::Live);
@@ -522,14 +519,10 @@ mod tests {
         // огоньёт ни разу): пин — о шве залпа, порции волны и фоновые демоны
         // легитимно выходят в соседних тиках
         app.insert_resource(Time::<Fixed>::from_seconds(0.1));
-        app.insert_resource(HordeStyle {
-            wave_size: 0,
-            ..Default::default()
-        });
-        app.insert_resource(DemonStyle {
-            interval: DEMON_SPAWN_INTERVAL_MAX,
-            ..Default::default()
-        });
+        app.insert_resource(HordeStyle::new(0, WAVE_EVERY_DEFAULT, WAVE_LEN_DEFAULT));
+        let mut style = DemonStyle::default();
+        style.set_interval(DEMON_SPAWN_INTERVAL_MAX);
+        app.insert_resource(style);
 
         app.world_mut()
             .resource_mut::<NextState<AppState>>()

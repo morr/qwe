@@ -259,7 +259,8 @@ pub(crate) fn measure_overlaps(
     let (Ok(camera), Ok(window)) = (camera.single(), window.single()) else {
         return;
     };
-    let cell = separation_cell(style.body_radius);
+    let radius = style.body_radius();
+    let cell = separation_cell(radius);
     let half_view = Vec2::new(window.width(), window.height()) / 2.0 * camera.scale.x;
     let min = camera.translation.truncate() - half_view;
     let max = camera.translation.truncate() + half_view;
@@ -280,7 +281,7 @@ pub(crate) fn measure_overlaps(
             .push(index);
     }
 
-    let min_distance = style.body_radius * 2.0;
+    let min_distance = radius * 2.0;
     let mut pairs = 0usize;
     let mut deep = 0usize;
     let mut through = 0usize;
@@ -303,7 +304,7 @@ pub(crate) fn measure_overlaps(
                     let overlap = min_distance - position.distance(positions[other]);
                     if overlap > OVERLAP_EPSILON {
                         pairs += 1;
-                        if overlap > style.body_radius {
+                        if overlap > radius {
                             deep += 1;
                         }
                         if overlap > min_distance - HUMAN_SIZE / 2.0 {
@@ -322,7 +323,7 @@ pub(crate) fn measure_overlaps(
 
     overlaps.pawns = positions.len();
     overlaps.total = total;
-    overlaps.radius = style.body_radius;
+    overlaps.radius = radius;
     overlaps.pairs = pairs;
     overlaps.deep = deep;
     overlaps.through = through;
@@ -642,7 +643,7 @@ pub(crate) fn finish_trial(
     // перекрытием там, куда её вытолкнуло, по счётчику `settled` неотличима от
     // толпы, разошедшейся по решётке, а на экране это две разные картинки.
     // Допуск — половина шага решётки: дальше начинается чужой слот
-    let side = slot_side_with_slack(style.body_radius * 2.0, lab.slack);
+    let side = slot_side_with_slack(style.body_radius() * 2.0, lab.slack);
     let on_slot_tolerance = side as f32 * navtile_size() / 2.0;
     let mut on_slot = 0u32;
     let mut net = 0.0f64;
@@ -661,7 +662,10 @@ pub(crate) fn finish_trial(
         if !moving
             && !route
             && let Some(claim) = claim
-            && position.get().distance(tile_center(slot_target(claim.0, side))) <= on_slot_tolerance
+            && position
+                .get()
+                .distance(tile_center(slot_target(claim.0, side)))
+                <= on_slot_tolerance
         {
             on_slot += 1;
         }

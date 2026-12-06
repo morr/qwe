@@ -45,7 +45,9 @@ fn the_body_radius_slider_leaves_the_crowd_alone() {
         movable.speed = -1.0; // часовой
     }
 
-    app.world_mut().resource_mut::<HumanStyle>().body_radius = HUMAN_BODY_RADIUS_MAX;
+    app.world_mut()
+        .resource_mut::<HumanStyle>()
+        .set_body_radius(HUMAN_BODY_RADIUS_MAX);
     app.update();
 
     // если система запустилась, -1.0 был бы перезаписан
@@ -60,7 +62,9 @@ fn the_body_radius_slider_leaves_the_crowd_alone() {
 fn moving_the_spread_slider_retunes_the_crowd() {
     let (mut app, entity) = pace_app();
     let new_spread = HUMAN_SPEED_SPREAD_MAX;
-    app.world_mut().resource_mut::<HumanStyle>().spread = new_spread;
+    app.world_mut()
+        .resource_mut::<HumanStyle>()
+        .set_spread(new_spread);
     app.update();
 
     let expected = Pace(1.0).speed(HUMAN_WALK_SPEED, new_spread);

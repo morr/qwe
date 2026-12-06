@@ -388,7 +388,7 @@ pub fn far_slice<const S: u8>(
     // срезным временем (репат, пауза)
     let dt = time.delta_secs() * FAR_SLICE_TICKS as f32;
     let dt_duration = time.delta().mul_f32(FAR_SLICE_TICKS as f32);
-    let rest = crate::movement::BodyScale::HUMAN.rest(style.body_radius);
+    let rest = crate::movement::BodyScale::HUMAN.rest(style.body_radius());
 
     for (
         entity,

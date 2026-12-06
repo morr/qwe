@@ -102,7 +102,7 @@ pub fn tick_spawner(
 /// разъехались бы молча: свежерождённый демон побежал бы с другой базой,
 /// чем вся стая.
 fn demon_speed(style: &DemonStyle) -> f32 {
-    DEMON_SPEED * style.speed
+    DEMON_SPEED * style.speed()
 }
 
 /// Всё, что демон получает при рождении помимо номера и угла. Четыре ресурса
@@ -225,7 +225,7 @@ pub fn spawn_demon(
 /// ползунка. `Local`-сравнение, а не `resource_changed`: тот же приём, что у
 /// человеческого `spread_changed` (`human/systems.rs`).
 pub fn demon_speed_changed(style: Res<DemonStyle>, mut applied: Local<Option<f32>>) -> bool {
-    let current = style.speed;
+    let current = style.speed();
     let changed = *applied != Some(current);
     *applied = Some(current);
     changed
@@ -331,7 +331,7 @@ pub fn draw_lunge_paths(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::demon::components::{DEMON_SPEED_FACTOR_MAX, DEMON_SPEED_FACTOR_MIN};
+    use crate::demon::components::DEMON_SPEED_FACTOR_MIN;
 
     /// Мир одного демона: гейту хватает ресурса, системе — `Movable`.
     fn speed_app() -> (App, Entity) {
@@ -364,7 +364,7 @@ mod tests {
             movable.speed = -1.0; // часовой
         }
 
-        app.world_mut().resource_mut::<DemonStyle>().cap = 12;
+        app.world_mut().resource_mut::<DemonStyle>().set_cap(12);
         app.update();
 
         // если система запустилась, -1.0 был бы перезаписан
@@ -378,8 +378,11 @@ mod tests {
     #[test]
     fn moving_the_speed_slider_retunes_the_pack() {
         let (mut app, entity) = speed_app();
-        let factor = DEMON_SPEED_FACTOR_MIN + DEMON_SPEED_FACTOR_MAX;
-        app.world_mut().resource_mut::<DemonStyle>().speed = factor;
+        // низ шкалы: отличается от дефолта (1.3) и лежит внутри диапазона
+        let factor = DEMON_SPEED_FACTOR_MIN;
+        app.world_mut()
+            .resource_mut::<DemonStyle>()
+            .set_speed(factor);
         app.update();
 
         let expected = DEMON_SPEED * factor;

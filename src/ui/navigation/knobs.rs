@@ -90,8 +90,8 @@ pub(super) fn spawn_knob_rows(
                 "Body radius",
                 values.human(),
                 SliderBinding::<HumanStyle> {
-                    get: |human| human.body_radius,
-                    set: |human, value| human.body_radius = value,
+                    get: |human| human.body_radius(),
+                    set: |human, value| human.set_body_radius(value),
                     range: (
                         HUMAN_BODY_RADIUS_MIN,
                         HUMAN_BODY_RADIUS_MAX,

@@ -154,6 +154,8 @@ pub fn chase(
             .iter()
             .map(|(_, _, _, chase_target, ..)| chase_target.0),
     );
+    // читается один раз за проход, а не на каждого преследователя
+    let lunge_bonus = style.lunge();
 
     for (
         entity,
@@ -176,7 +178,7 @@ pub fn chase(
             position: sim_position.get(),
             target,
             speed: movable.speed,
-            lunge_bonus: style.lunge,
+            lunge_bonus,
             delta_secs: time.delta_secs(),
             state: movable.state.clone(),
             has_path: !movable.path.is_empty(),
