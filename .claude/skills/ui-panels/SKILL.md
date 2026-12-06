@@ -324,7 +324,8 @@ panel** with four tabs (`ui/shell.rs`).
   child rather than the scene's `@caption` because it comes from runtime strings.
 - **Knob kit** (`ui/knob.rs`) — what panels actually call. A knob is a slider row bound
   to one field of one resource: `spawn_knob` with a `SliderBinding<R> { get, set,
-  range, text }`, and `app.add_knobs::<R>()` registers the sync systems
+  range, text }` — for a group with private fields (`prefs::Scale`, below) `get` and `set`
+  are that field's accessor and setter — and `app.add_knobs::<R>()` registers the sync systems
   **once per resource** — not per knob, per panel or per
   field; the drag observer is a different layer, `slider.rs::spawn_slider_row`
   attaches it to every row it spawns. Two binding shapes worth knowing: an integer knob casts in `get`/`set` and
@@ -463,6 +464,23 @@ panel** with four tabs (`ui/shell.rs`).
   `prefs::visit_settings_groups` — the same type → `ComponentId` → resource entity
   chain `bevy_settings` uses to lay the file over the world.
 
+  **A knob's range belongs to its field (`prefs::Scale`).** A settings group whose
+  consumers a garbage value can hurt closes its fields: a read is an accessor, a write a
+  setter, and both fit the value into the slider's range. It has to sit on the field, not
+  in one pass over the applied settings: the file and BRP write through reflection, where
+  no hook sits, so between such a write and any cleanup there is a frame in which the tick
+  reads the garbage. Reflection reaches a private field — derived code may — so both write
+  paths keep working, and a reader (the tick, the spawner, a panel row) never decides for
+  itself whether to defend. `DemonStyle`, `HordeStyle` and `HumanStyle` are on it, and
+  their rows' `get`/`set` are those accessors and setters — a drag writes through the same
+  range the tick reads. Other groups move onto it on the trigger "the next edit of that
+  group" (`docs/deepening-plan.md`, К5), never in one sweep, and a group inside an OSM
+  crate cannot import it at all. The pins live in `prefs.rs`'s tests: one table of
+  garbage → what is read, every row planted **twice** — by reflection (`testing::plant_raw`)
+  and by the setter — and every field of each group covered, or the pin fails on the
+  missing row; a second test lays a real `settings.toml` with `nan`, `inf` and
+  out-of-range numbers over the world.
+
   **`prefs::SavePrefs` is the one door to the library's save command.** No site queues
   `SaveSettingsSync` itself: `save_prefs`, `ResetSettings` and both camera saves
   (`track_camera_view`, `save_camera_view_on_exit`) all go through it, because it does
@@ -474,9 +492,8 @@ panel** with four tabs (`ui/shell.rs`).
   and the seed field is capped at `rng::MAX_SEED`). Folding the clamp into the command
   rather than a per-frame sanitizer system keeps the walk off the frames that save
   nothing and leaves no ordering edge to a saving system to get wrong.
-  This is **not** the read-side clamp of an owner (`DemonStyle::cap()`,
-  `HordeStyle::wave_size()`): that one guards the consumer's math inside the range the
-  file carries fine; this one guards the file. **The trap is the change mark**: `reflect_mut`
+  This is **not** the knob scale (below): that one guards the consumer's math inside the
+  range the file carries fine; this one guards the file. **The trap is the change mark**: `reflect_mut`
   hands back a `Mut`, and the first `&mut` through it marks the group changed — a walk
   taken that way would mark ~30 groups on every save, which rewrites the file every frame
   and rebuilds crowns, roads and buildings in a loop. The walk therefore runs through

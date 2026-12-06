@@ -451,13 +451,20 @@ the ladder consumes (`DEMON_AGGRO_RADIUS`, `DEMON_LUNGE_RANGE`, `KILL_DISTANCE`,
 more than one owner reads — both species declaring it (`WANDER_MAP_MARGIN`), or a knob the
 panel and the model share. A knob's own `_MIN`/`_MAX`/`_STEP` range is *not* such a
 constant: it bounds its resource's field — the panel only renders it — so it belongs beside
-that resource. `HumanStyle` and `DemonStyle` do not clamp on read; their ranges are the
-declaration of what the field may hold, not a guard on it. Don't relocate anything here to
-"comply" with the tuning-constants rule. (The fields whose *consumers* cannot survive a
-garbage value are the exception — `DemonStyle::interval` into `Duration::from_secs_f32`,
-`cap` against an unbounded spawn, `HordeStyle::wave_size` into `Vec::with_capacity` and
-`wave_every` into the tick arithmetic — they clamp in accessors, the `RoadShape` pattern.
-`speed`/`lunge` still read raw: a garbage value only looks wrong.)
+that resource. `HumanStyle`, `DemonStyle` and `HordeStyle` keep their fields private behind
+the **knob scale** (`prefs::Scale`; the mechanism is the ui-panels skill's): an accessor and
+a setter per field, both fitting the value into the slider's range, so no reader decides for
+itself whether a garbage value would hurt it. The file and BRP write the field through
+reflection, and every field here has a consumer that does not survive garbage —
+`DemonStyle::interval` into `Duration::from_secs_f32` (a negative or a NaN panics), an
+unbounded `cap` (it fills the world), `HordeStyle::wave_size` into `Vec::with_capacity`
+(beyond `isize` it dies there; merely huge, it holds the navmesh under trillions of scatter
+tries), `wave_every` into the tick arithmetic (NaN or negative through `as u64` — zero ticks,
+a wave every tick), a zero `wave_len` (the release queue never drains), a zero
+`HumanStyle::body_radius` (every rest distance collapses). `speed`/`lunge`/`spread` were the
+ones that only *looked* wrong with garbage — "the reader decides whether it matters" is the
+rule under which a NaN `speed` reached a demon. Don't relocate anything here to "comply"
+with the tuning-constants rule.
 
 **A chaser with no first path yet skips the repath tick and waits.** Repathing cancels the
 in-flight search, and whenever the pipeline answers slower than the victim changes tiles the

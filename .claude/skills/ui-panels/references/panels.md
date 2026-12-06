@@ -116,7 +116,10 @@ a bare `1.3` on the panel says nothing — and the three `HordeStyle` wave knobs
 world), **Wave every** (1…600 s, step 5) and **Wave length** (1…200/step 1, printed
 `30/tick` — the release portion per tick). **Human**:
 **Speed spread** (0…35%, step 5) — printed with a sign because it is a half-width, and
-a bare `15%` would read as "everyone 15% faster"; the sign is the ASCII `+/-`, not `±`
+a bare `15%` would read as "everyone 15% faster"; the sign is the ASCII `+/-`, not `±`.
+Every row of these three groups reads its group's accessor and writes its setter — the
+fields are private behind the knob scale (`prefs::Scale`, SKILL.md), so a slider drag and
+a tick read the same fitted value.
 (the SKILL.md printing law). Body radius and the crowd knobs stood in this tab until
 all six moved into the Nav tab's crowd groups — they are about movement.
 

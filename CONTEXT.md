@@ -1788,9 +1788,14 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   reset by **WorldStarted**. **SimClock** — virtual seconds of the current world, zeroed by
   the same observer; compare states by `SimTick`, not by it.
 - **Tunable resource** (`prefs.rs`) — a resource the user retunes from a panel, a hotkey or
-  a BRP write. Two things are asked of one: persistence (a `bevy::settings::SettingsGroup`
-  in `settings.toml`) and the run condition **`retuned::<T>`** (`changed && !added`)
-  gating whatever rebuilds on it. Persistence is one call at the resource's own plugin —
+  a BRP write. Three things are asked of one: persistence (a `bevy::settings::SettingsGroup`
+  in `settings.toml`), the run condition **`retuned::<T>`** (`changed && !added`)
+  gating whatever rebuilds on it, and — for a knob a garbage value can hurt — the
+  **knob scale** (**`Scale`**): the group's fields are private, read through accessors and
+  written through setters, and both fit the value into the slider's range, because the
+  file and BRP reach a field through reflection, where no hook sits, and a reader must
+  never decide for itself whether to defend against garbage.
+  Persistence is one call at the resource's own plugin —
   **`app.register_pref::<T>()`** (`init_resource` + `register_type` + `track_pref` at
   once; a forgotten member of the hand-written trio was a silent failure, and
   `tests/prefs.rs` pins the pairing, with the deliberate exceptions named there);
