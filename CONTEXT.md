@@ -1701,7 +1701,13 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   **or the drawn pieces** change; a
   hit carries the feature label and the z of the layer it draws in, top layer first; bare
   ground is **not** a hit —
-  an empty list reads `-`). **Kerb parking pockets answer too** — `parking pocket
+  an empty list reads `-`). **The panel's state is one object**
+  (`ui/inspector/state.rs` — hits, selection, the row window that follows it, pins
+  with their colours, the working copy of the checkbox): its systems only turn
+  events into the state's operations and draw what it answers, so the panel's
+  rules — a pin only with the checkbox on, the window follows the selection, a
+  map change erases the pins — are tested without an app (the `ui-panels` skill
+  carries the mechanism). **Kerb parking pockets answer too** — `parking pocket
   (auto, tagged)` by the `parking:<side>` tag, `(auto, inferred)` by the sparse rule: they exist
   only as drawn geometry, so the index rebuilds their polygons on the nodal axis
   (`roads::pockets::kerb_pocket_outlines`, the same lift as the parked cars) and stores

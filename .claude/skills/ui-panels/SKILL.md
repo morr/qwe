@@ -147,10 +147,29 @@ panel** with four tabs (`ui/shell.rs`).
   (`update_inspector_hits` and `update_camera_text` gate on
   `camera.rs::pointer_over_ui`): the camera line reads `-/-`, the hits
   clear, the highlight despawns. The list is **one node per hit** (`sync_hits_rows`; a
-  window of ≤ `INSPECTOR_MAX_LINES` rows that **follows the `]`/`[` selection** (`hits_window`
-  — minimal shifts, so the selected row stays visible however deep the cycle goes) + a
-  `+N more` tail counted past the window; empty — a bare `-`; no `ground` row —
-  bare ground is not a feature). **`]`/`[` cycle the selection** — `]` next, `[`
+  window of ≤ `INSPECTOR_MAX_LINES` rows that **follows the `]`/`[` selection** — the
+  window is the state's, moved by minimal shifts, so the selected row stays visible
+  however deep the cycle goes — + a `+N more` tail counted past the window; empty —
+  a bare `-`; no `ground` row — bare ground is not a feature). **The panel's state is
+  one object** (`ui/inspector/state.rs`): the hits and the selection, the row window
+  that follows it, the pins with their colours and the working copy of the checkbox.
+  The systems are thin adapters — an event becomes one of its operations (cursor came
+  or left, brackets, `\`, Backspace, a map change, the checkbox), a drawing starts with
+  one of its questions (rows with the tail, the shape to highlight and whose pin colour
+  it carries, the pins to show) — and three rules that used to be checks across six
+  systems live inside it: **a pin only with the checkbox on, the window follows the
+  selection, a map change erases the pins**; all are tested without an app
+  (`state.rs`). **An operation that changes nothing issues nothing**: the state keeps
+  a revision counter per part of the show, a system remembers the counter it drew at
+  and redraws only when it moves (the hover layer compares the small `highlight()` it
+  drew instead). The checkbox *setting* stays in `InspectorHighlight`; `apply_checkbox`
+  carries it into the state at the head of the chain, so keys and drawings of the same
+  frame see a new value. Two traps: the counter tracks the view **one way** — a changed
+  view always moves it (a table test: operation × arrangement), but pins changed under
+  a cleared checkbox move the shown-pins counter while the block stays hidden, and the
+  adapter derives the same visibility and writes nothing; and an adapter's remembered
+  counter starts as `None` — a fresh state's counter is `0`, and an adapter starting
+  at `0` would never draw its first `-`. **`]`/`[` cycle the selection** — `]` next, `[`
   previous, both wrapping (any hit recompute resets it
   to the top) — the **selected** hit's row carries a translucent-yellow
   `BackgroundColor` — the same element whose shape the **highlight checkbox** draws on
@@ -161,9 +180,9 @@ panel** with four tabs (`ui/shell.rs`).
   always starts on — it sits at the screen edge outside every sample viewport and cannot be
   clicked); the layer itself is `sync_inspector_highlight`, the `surface::swap_layers`
   pattern
-  at `Z_INSPECTOR_HIGHLIGHT` (`map/z.rs`), rebuilt only when the selection changes, the pins
-  change, the index is rebuilt or the gallery's
-  `InspectOrigin`/`InspectViewport` move). **The two highlight layers sit on different
+  at `Z_INSPECTOR_HIGHLIGHT` (`map/z.rs`), rebuilt only when what the state says to
+  highlight changes (the selection, its pin, the checkbox), the index is rebuilt or the
+  gallery's `InspectOrigin`/`InspectViewport` move). **The two highlight layers sit on different
   depths, and that is not a ladder nicety**: the hover layer at `Z_INSPECTOR_HIGHLIGHT`,
   the pinned layer (`inspector_pins`) one notch below at `Z_INSPECTOR_PINS`. Bevy sorts
   transparent items by z alone, ties in extraction order — and that order drifts from
@@ -171,12 +190,12 @@ panel** with four tabs (`ui/shell.rs`).
   pin flipped between "hover on top" and "pin on top" every few frames while the game
   ran and stood still on pause; a third layer meant to stack against either gets its
   own depth too, never a shared one. **`\` pins the selected hit** — and
-  pressed again on the same selection, un-pins it (`pin_inspector_selection`, a
-  toggle by `FeatureRef`; works only with the highlight checkbox on — pin is part
-  of the highlight, with the checkbox off the panel hides the pinned block too, the
-  key does nothing, and the pinned layers stay hidden while the pins themselves
-  survive in `InspectorPinned`). **Backspace clears all pins at once**
-  (`clear_inspector_pins`, also checkbox-gated — a reset is about the whole
+  pressed again on the same selection, un-pins it (a toggle by `FeatureRef`, done by
+  the state; works only with the highlight checkbox on — pin is part
+  of the highlight: with the checkbox off the key does nothing, and the panel hides
+  the pinned block and layers while the pins themselves
+  survive in the state and return with the next checkbox on). **Backspace clears all
+  pins at once** (checkbox-gated by the same rule — a reset is about the whole
   set, no selection needed). A pinned element keeps a highlight **after the
   cursor leaves**: every pin draws in its own colour from `PIN_COLORS`
   (translucent colours by pin position — orange first; yellow, the hover
@@ -218,7 +237,9 @@ panel** with four tabs (`ui/shell.rs`).
   redraws only on a pin/checkbox change, an index rebuild, a road-style change or a
   stripe-width shift.
   **A `WorldMap` change clears all pins** (city switch, the gallery's sample
-  crossing, a tree-set rebuild): the pinned `FeatureRef`s pointed into the old map.
+  crossing, a tree-set rebuild): the pinned `FeatureRef`s pointed into the old map —
+  the panel reports the change to the state at the head of its chain (`apply_map_change`),
+  before the keys run, so a leftover pin never meets a `\` pressed for the new map.
   **A highlight in a user screenshot is the
   user's pointer, not the subject of the question**: a shot with a translucent yellow
   shape on it means the feature was selected on purpose — identify it by its row in the
