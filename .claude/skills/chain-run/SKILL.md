@@ -57,7 +57,9 @@ this file, the steer wins.
    background task's command does not persist at all. Switch cwd with a separate
    short `cd <worktree> && pwd` call before background builds; write edit paths after
    the cd; the app launch line is `cd <worktree> && pwd && QWE_PERF_NOAPPNAP=1
-   caffeinate -i env BRP_PORT=15703 cargo run`.
+   caffeinate -i env BRP_PORT=15704 cargo run` — 15704 is the agent port of
+   `.claude/live-app.json`; 15703 is every qwe's render world since Bevy 0.20
+   (`live-app-project.md`, «Launch»).
 7. **Verify**: `tools/check.sh <changed .rs files>` as one background task **by
    absolute path** from the worktree (it takes no `.md` / `Cargo.toml` — rustfmt
    E0758; do not edit files while it runs). Per-CLAUDE.md perf verdict on every
