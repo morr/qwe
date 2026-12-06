@@ -13,6 +13,12 @@
 //!
 //! Моноширинный шрифт — как у телеметрии: колонки не пляшут, и OCR скрипта
 //! читает строку камеры.
+//!
+//! Состояние панели — находки, выбор, окно списка, пины и галочка подсветки —
+//! живёт отдельно от систем, в [`state`]: система лишь переводит событие в
+//! операцию состояния и рисует то, что оно отвечает.
+
+mod state;
 
 use bevy::camera_controller::pan_camera::PanCamera;
 use bevy::ecs::system::SystemParam;
@@ -34,8 +40,8 @@ use crate::camera::{cursor_world, drag_pan, key_pan, pointer_over_ui, zoom_to_cu
 use crate::dev::{VirtualCursor, cursor_position};
 use crate::map::WorldMap;
 use crate::map::inspect::{
-    FeatureRef, Hit, InspectIndex, InspectOrigin, InspectViewport, PinnedFill, feature_shape,
-    hit_line, mesh_feature, mesh_pins, pin_stripe, pinned_line,
+    InspectIndex, InspectOrigin, InspectViewport, PinnedFill, feature_shape, hit_line,
+    mesh_feature, mesh_pins, pin_stripe, pinned_line,
 };
 use crate::map::surface::{LayerMaterials, LayerMesh, MaterialSpec, swap_layers};
 use crate::map::z::{Z_INSPECTOR_HIGHLIGHT, Z_INSPECTOR_PINS};
@@ -43,8 +49,8 @@ use crate::map::{RoadStyle, TreeStyle};
 use crate::prefs::PrefsExt;
 use crate::ui::{GameUiRoot, UI_SCREEN_EDGE_PX_OFFSET, UiBuildSet, panel_background, ui_column};
 
-/// Больше строк находок панель не показывает: дальше хвост `+N more`.
-const INSPECTOR_MAX_LINES: usize = 12;
+use state::{Highlight, InspectorState, Part, pinned_color};
+
 /// Пересчитывать находки при сдвиге точки больше этого, м: сам запрос — одна
 /// ячейка сетки, но форматирование строк на каждый кадр незачем.
 const INSPECTOR_QUERY_STEP: f32 = 0.5;
@@ -90,25 +96,6 @@ struct InspectorHighlightCheckbox;
 #[derive(Component, Clone, Copy)]
 pub struct InspectorHighlightMarker;
 
-/// Находки под курсором и сама точка — то, что насчитало
-/// [`update_inspector_hits`]. Читатели — строки списка ([`sync_hits_rows`])
-/// и слой подсветки ([`sync_inspector_highlight`]): расчёт один, читателей
-/// двое. `point` в `INFINITY` — курсора нет или он вне окна просмотра
-/// витрины; следующая точка всегда дальше шага, так что список пересчитается,
-/// как только курсор вернётся. `selected` — какая находка выбрана (листают
-/// скобки: `]` вперёд, `[` назад — [`cycle_inspector_selection_next`] и
-/// [`cycle_inspector_selection_prev`]): жёлтым в списке и на карте стоит
-/// она, не обязательно верхняя; пересчёт находок сбрасывает выбор на верхнюю.
-/// Список показывает окно из [`INSPECTOR_MAX_LINES`] строк, едущее за
-/// выбором ([`hits_window`]), — выбранная строка видима и когда находок
-/// больше окна.
-#[derive(Resource, Default)]
-struct InspectorHitsState {
-    point: Vec2,
-    hits: Vec<Hit>,
-    selected: usize,
-}
-
 /// Галочка «highlight» панели инспектора: подсвечивать элемент под курсором
 /// на карте прозрачно-жёлтым. По умолчанию включена — и в игре, и в витрине:
 /// галочка стоит у края экрана, вне всяких viewport примеров витрины, где
@@ -132,51 +119,6 @@ impl Default for InspectorHighlight {
 const HIGHLIGHT_COLOR: Color = Color::srgba(1.0, 1.0, 0.0, 0.3);
 /// Фон выделенной строки списка — тот же жёлтый, чуть гуще слоя.
 const HIGHLIGHT_ROW_BG: Color = Color::srgba(1.0, 1.0, 0.0, 0.18);
-
-/// Запиненная находка: находка и её цвет. Цвет закрепляется за пином на всю
-/// его жизнь — снятие другого пина перекраски не трогает (см. [`free_color`]).
-struct PinnedHit {
-    hit: Hit,
-    color: usize,
-}
-
-/// Запиненные находки (клавиша `\`). Сессионные — в отличие от самой галочки
-/// подсветки, которая теперь сохраняется: пин — инструмент присеста.
-/// Стираются сменой `MapData` (см. [`sync_pinned_highlights`]) и Backspace.
-#[derive(Resource, Default)]
-struct InspectorPinned(Vec<PinnedHit>);
-
-/// Палитра пинов: каждый запиненный элемент красится своим цветом — слой
-/// на карте и фон его строки в панели одним цветом, — чтобы по скриншоту было
-/// видно, какой подсвеченный элемент какой строке принадлежит. Цвет
-/// закрепляется за пином на всю его жизнь: снятие пина не перекрашивает
-/// остальные, а освободившийся цвет достаётся следующему пину
-/// ([`free_color`]). Жёлтого в палитре нет: он у подсветки под курсором.
-/// Пинов больше палитры — цвета замыкаются по модулю, два пина могут
-/// совпасть.
-const PIN_COLORS: [Color; 6] = [
-    Color::srgba(1.0, 0.5, 0.0, 0.3),    // orange
-    Color::srgba(0.15, 0.85, 0.15, 0.3), // green
-    Color::srgba(0.1, 0.9, 1.0, 0.3),    // cyan
-    Color::srgba(0.25, 0.45, 1.0, 0.3),  // blue
-    Color::srgba(1.0, 0.15, 0.9, 0.3),   // magenta
-    Color::srgba(1.0, 0.12, 0.12, 0.3),  // red
-];
-
-/// Цвет пина по его закреплённому индексу.
-fn pinned_color(color_index: usize) -> Color {
-    PIN_COLORS[color_index % PIN_COLORS.len()]
-}
-
-/// Наименьший свободный цвет: снятый пин отдаёт свой цвет следующему,
-/// живые пины цветов не меняют.
-fn free_color(pinned: &[PinnedHit]) -> usize {
-    let mut color = 0;
-    while pinned.iter().any(|p| p.color == color) {
-        color += 1;
-    }
-    color
-}
 
 /// Фон строки пина в панели — цвет её слоя, гуще, как
 /// [`HIGHLIGHT_ROW_BG`] против [`HIGHLIGHT_COLOR`].
@@ -220,8 +162,7 @@ impl UiInspectorPlugin {
 impl Plugin for UiInspectorPlugin {
     fn build(&self, app: &mut App) {
         let standalone = self.standalone;
-        app.init_resource::<InspectorHitsState>()
-            .init_resource::<InspectorPinned>()
+        app.init_resource::<InspectorState>()
             .init_resource::<VirtualCursor>();
         // сохранение галочки — только в игре: в витрине `SettingsPlugin`'a нет
         // (примеры конфиг игры не трогают), `track_pref` там предупреждал бы
@@ -245,7 +186,8 @@ impl Plugin for UiInspectorPlugin {
         )
         .add_systems(
             Update,
-            // панель — один проход: хиты под курсором → клавиши выделения →
+            // панель — один проход: хиты под курсором → что состояние обязано
+            // услышать от мира (галочка, смена карты) → клавиши выделения →
             // синхронизация строк и подсветок. Клавиши читают то, что
             // посчитали хиты, синхронизации — то, что сделали клавиши; без
             // цепочки цикл по ]/[ и пины отрисовывались бы от хитов прошлого
@@ -261,6 +203,10 @@ impl Plugin for UiInspectorPlugin {
                     .after(zoom_to_cursor)
                     .after(drag_pan)
                     .after(key_pan),
+                // до клавиш и рисунка: `\` и Backspace слушают галочку, а
+                // пины, оставшиеся от прежней карты, не должны дожить до
+                // клавиши, работающей по новой
+                (apply_checkbox, apply_map_change),
                 (
                     // клавиши — как все хоткеи: пока курсор в текстовом поле
                     // (сид), Backspace правит поле, а не стирает пины
@@ -486,32 +432,19 @@ struct InspectorInputs<'w> {
     roads: Res<'w, RoadStyle>,
 }
 
-/// Курсора нет либо он вне окна просмотра: список пуст, точка — прочерк.
-/// Ветка бьётся на каждом кадре, пока курсор стоит над UI-панелью, поэтому
-/// повторный вызов — работа ноль: запись тех же значений через `ResMut`
-/// отметила бы ресурс изменённым, и строки списка пересоздавались бы кадром
-/// ниже без всякой перемены.
-fn clear_hits(state: &mut InspectorHitsState) {
-    if state.hits.is_empty() && !state.point.is_finite() {
-        return;
-    }
-    state.point = Vec2::INFINITY;
-    state.hits.clear();
-    state.selected = 0;
-}
-
-/// Список находок под курсором — из семантического индекса
-/// (`map/inspect.rs::InspectIndex`), сверху самый верхний слой. Пересчёт —
-/// при сдвиге точки больше [`INSPECTOR_QUERY_STEP`], при пересборке индекса
-/// (новая карта, новый пример витрины), при сдвиге витрины и при смене окна
-/// просмотра. Курсор вне окна просмотра (витрина, [`InspectViewport::Outside`])
-/// или над UI-панелью находок не даёт — мир под панелью не ищется, как и не
-/// панорамируется сквозь неё (`camera.rs::pointer_over_ui`); в витрине панель
-/// в это время спрятана ([`sync_inspector_visibility`]). Результат пишется в
-/// `InspectorHitsState`, откуда его берут строки списка ([`sync_hits_rows`]) и
-/// слой подсветки ([`sync_inspector_highlight`]).
+/// Находки под курсором — из семантического индекса
+/// (`map/inspect.rs::InspectIndex`), в состояние панели: сверху самый верхний
+/// слой. Пересчёт — при сдвиге точки больше [`INSPECTOR_QUERY_STEP`], при
+/// пересборке индекса (новая карта, новый пример витрины), при сдвиге витрины
+/// и при смене окна просмотра. Курсор вне окна просмотра (витрина,
+/// [`InspectViewport::Outside`]) или над UI-панелью находок не даёт — мир под
+/// панелью не ищется, как и не панорамируется сквозь неё
+/// (`camera.rs::pointer_over_ui`); в витрине панель в это время спрятана
+/// ([`sync_inspector_visibility`]). Читают состояние строки списка
+/// ([`sync_hits_rows`]) и слой подсветки ([`sync_inspector_highlight`]):
+/// расчёт один, читателей двое.
 fn update_inspector_hits(
-    mut state: ResMut<InspectorHitsState>,
+    mut state: ResMut<InspectorState>,
     camera: Single<(&Transform, &PanCamera), With<Camera2d>>,
     window: Single<&Window, With<PrimaryWindow>>,
     virtual_cursor: Res<VirtualCursor>,
@@ -535,13 +468,13 @@ fn update_inspector_hits(
         // прочерк вместо чисел: курсора нет (или он над панелью — это не
         // точка карты), следующая точка — всегда дальше шага (INFINITY), так
         // что список пересчитается на её возврат
-        clear_hits(&mut state);
+        state.cursor_gone();
         return;
     };
     let (transform, controller) = camera.into_inner();
     let point = cursor_world(&window, cursor, transform, controller.zoom_factor) - origin.0;
     if !viewport.contains(point) {
-        clear_hits(&mut state);
+        state.cursor_gone();
         return;
     }
     // ручки Sidewalks и Density тоже входы: их переворот меняет список без
@@ -551,16 +484,32 @@ fn update_inspector_hits(
         || viewport.is_changed()
         || roads.is_changed()
         || trees.is_changed();
-    if !inputs_fresh && state.point.distance(point) < INSPECTOR_QUERY_STEP {
+    if !inputs_fresh && state.point().distance(point) < INSPECTOR_QUERY_STEP {
         return;
     }
-    state.point = point;
-    state.selected = 0;
-    state.hits = if index.is_built() {
+    let hits = if index.is_built() {
         index.hits(map, trees.density, &roads, point)
     } else {
         Vec::new()
     };
+    state.hits_at(point, hits);
+}
+
+/// Галочка подсветки — ресурс настроек (клик по чекбоксу, BRP, сохранённое
+/// значение); рабочее значение несёт состояние. Перенос стоит в начале
+/// прохода панели, так что клавиши и рисунок того же кадра видят новое
+/// значение.
+fn apply_checkbox(highlight: Res<InspectorHighlight>, mut state: ResMut<InspectorState>) {
+    state.set_enabled(highlight.0);
+}
+
+/// Новая карта (`WorldMap` сменилась: другой город, витрина показала другой
+/// пример, пересобрался набор деревьев) — состояние стирает пины: их находки
+/// указывали в старую карту.
+fn apply_map_change(map: Option<Res<WorldMap>>, mut state: ResMut<InspectorState>) {
+    if map.as_ref().is_some_and(|map| map.is_changed()) {
+        state.map_changed();
+    }
 }
 
 /// Скобки листают выбор находок: `]` — вперёд, `[` — назад.
@@ -573,26 +522,16 @@ fn bracket_backward_pressed(keys: Res<ButtonInput<KeyCode>>) -> bool {
     keys.just_pressed(KeyCode::BracketLeft)
 }
 
-/// `]` листает выбор по находкам под курсором вперёд: верхняя → следующая → … →
-/// снова верхняя. Выбрана одна находка и для строки списка, и для слоя
-/// подсветки ([`sync_inspector_highlight`]) — жёлтым стоит то, что цикл
-/// выбрал, а не обязательно верхнее. Пересчёт находок (курсор ушёл дальше
-/// шага, список сменился) сбрасывает выбор, и цикл ведёт по новому списку.
-/// Назад, с тем же заворотом, листает [`cycle_inspector_selection_prev`].
-fn cycle_inspector_selection_next(mut state: ResMut<InspectorHitsState>) {
-    if state.hits.is_empty() {
-        return;
-    }
-    state.selected = (state.selected + 1) % state.hits.len();
+/// `]` — шаг выбора вперёд ([`InspectorState::select_next`]): верхняя →
+/// следующая → … → снова верхняя.
+fn cycle_inspector_selection_next(mut state: ResMut<InspectorState>) {
+    state.select_next();
 }
 
-/// `[` листает выбор назад — зеркально [`cycle_inspector_selection_next`]:
-/// верхняя → последняя.
-fn cycle_inspector_selection_prev(mut state: ResMut<InspectorHitsState>) {
-    if state.hits.is_empty() {
-        return;
-    }
-    state.selected = (state.selected + state.hits.len() - 1) % state.hits.len();
+/// `[` — шаг выбора назад ([`InspectorState::select_prev`]): верхняя →
+/// последняя.
+fn cycle_inspector_selection_prev(mut state: ResMut<InspectorState>) {
+    state.select_prev();
 }
 
 /// `\` — клавиша пина ([`pin_inspector_selection`]).
@@ -605,56 +544,30 @@ fn backspace_pressed(keys: Res<ButtonInput<KeyCode>>) -> bool {
     keys.just_pressed(KeyCode::Backspace)
 }
 
-/// `\` запинивает выбранную находку и снимает пин с неё же: тоггл по
-/// адресу элемента ([`FeatureRef`]) — один и тот же элемент в списке и в
-/// пинах совпадает. Работает только с включённой галочкой highlight:
-/// пин — часть подсветки, без неё панель пины не показывает и клавиша
-/// молчит. Пока пинов нет и элемент не выбран, нажатие ничего не делает.
-fn pin_inspector_selection(
-    enabled: Res<InspectorHighlight>,
-    state: Res<InspectorHitsState>,
-    mut pinned: ResMut<InspectorPinned>,
-) {
-    if !enabled.0 {
-        return;
-    }
-    let Some(hit) = state.hits.get(state.selected) else {
-        return;
-    };
-    if let Some(at) = pinned.0.iter().position(|c| c.hit.feature == hit.feature) {
-        pinned.0.remove(at);
-    } else {
-        let color = free_color(&pinned.0);
-        pinned.0.push(PinnedHit {
-            hit: hit.clone(),
-            color,
-        });
-    }
+/// `\` ставит пин на выбранную находку или снимает с неё же
+/// ([`InspectorState::toggle_pin`]).
+fn pin_inspector_selection(mut state: ResMut<InspectorState>) {
+    state.toggle_pin();
 }
 
-/// Backspace стирает все пины разом — сброс не про элемент, выбор не нужен.
-/// Тоже только с включённой галочкой highlight: без неё пины не видны, и
-/// сброс «невидимого» только удивил бы при включении.
-fn clear_inspector_pins(enabled: Res<InspectorHighlight>, mut pinned: ResMut<InspectorPinned>) {
-    if !enabled.0 || pinned.0.is_empty() {
-        return;
-    }
-    pinned.0.clear();
+/// Backspace стирает все пины ([`InspectorState::clear_pins`]).
+fn clear_inspector_pins(mut state: ResMut<InspectorState>) {
+    state.clear_pins();
 }
 
 /// Панель видна, только пока курсор внутри окна просмотра — гейт уже посчитан
-/// в `InspectorHitsState::point` (`INFINITY` — вне). Игра окон не знает
+/// в состоянии (`InspectorState::cursor_on_map`). Игра окон не знает
 /// ([`InspectViewport::Whole`]) — система молчит, панелью ведёт видимость
 /// колонки правого края (её `GameUiRoot` и `show_game_ui` в `ui/mod.rs`).
 fn sync_inspector_visibility(
     viewport: Res<InspectViewport>,
-    state: Res<InspectorHitsState>,
+    state: Res<InspectorState>,
     mut root: Single<&mut Visibility, With<InspectorRoot>>,
 ) {
     if matches!(*viewport, InspectViewport::Whole) {
         return;
     }
-    let shown = state.point.is_finite();
+    let shown = state.cursor_on_map();
     root.set_if_neq(if shown {
         Visibility::Inherited
     } else {
@@ -662,67 +575,44 @@ fn sync_inspector_visibility(
     });
 }
 
-/// Окно видимых строк списка: индекс первой видимой находки при не более
-/// чем [`INSPECTOR_MAX_LINES`] видимых. Едет за выбором минимальным сдвигом:
-/// пока выбранная внутри окна, окно стоит; выбор ушёл за нижний край — окно
-/// сдвигается так, чтобы выбранная стала последней строкой, за верхний —
-/// первой. Список короче окна — окно всегда в голове. Пересчёт находок
-/// сбрасывает выбор на верхнюю, и правило «выбор выше головы окна» возвращает
-/// окно туда же без отдельного сброса.
-fn hits_window(prev_start: usize, selected: usize, total: usize, max: usize) -> usize {
-    let mut start = prev_start.min(total.saturating_sub(max));
-    if selected < start {
-        start = selected;
-    }
-    if selected >= start + max {
-        start = selected + 1 - max;
-    }
-    start
-}
-
-/// Строки находок — построчно, окном до [`INSPECTOR_MAX_LINES`] узлов
-/// ([`hits_window`], едет за выбором, чтобы выбранная всегда была видна) и
-/// хвост `+N more` от конца окна; выбранная строка (листают скобки `]`/`[`)
-/// несёт жёлтый фон — тот элемент, чью форму рисует слой подсветки. Пусто
-/// (курсора нет, карта не разобрана) — прочерк. Строки пересоздаются на
-/// каждую смену `InspectorHitsState`: их ≤13, спавн узлов дешевле сравнения
-/// содержимого.
+/// Строки находок — то, что отвечает состояние ([`InspectorState::rows`]):
+/// окно видимых строк (оно едет за выбором, чтобы выбранная всегда была
+/// видна) и хвост `+N more` от конца окна; выбранная строка (листают скобки
+/// `]`/`[`) несёт жёлтый фон — тот элемент, чью форму рисует слой подсветки.
+/// Пусто (курсора нет, карта не разобрана) — прочерк. Перерисовка — когда
+/// ушёл счётчик списка: строки пересоздаются на каждую его смену, их ≤13,
+/// спавн узлов дешевле сравнения содержимого.
 fn sync_hits_rows(
     mut commands: Commands,
-    state: Res<InspectorHitsState>,
-    mut window: Local<usize>,
+    state: Res<InspectorState>,
+    mut drawn: Local<Option<u64>>,
     list: Single<Entity, With<InspectorHitsList>>,
     rows: Query<Entity, With<InspectorHitRow>>,
 ) {
-    if !state.is_changed() {
+    let revision = state.revision(Part::List);
+    if *drawn == Some(revision) {
         return;
     }
-    *window = hits_window(
-        *window,
-        state.selected,
-        state.hits.len(),
-        INSPECTOR_MAX_LINES,
-    );
+    *drawn = Some(revision);
     for row in rows.iter() {
         commands.entity(row).despawn();
     }
     let list = list.into_inner();
-    if state.hits.is_empty() {
+    let shown = state.rows();
+    if shown.hits.is_empty() {
         spawn_hit_row(&mut commands, list, "-".to_string(), false);
         return;
     }
-    let end = (*window + INSPECTOR_MAX_LINES).min(state.hits.len());
-    for (ordinal, hit) in state.hits[*window..end].iter().enumerate() {
-        let highlighted = *window + ordinal == state.selected;
-        spawn_hit_row(&mut commands, list, hit_line(hit), highlighted);
-    }
-    if end < state.hits.len() {
+    for (ordinal, hit) in shown.hits.iter().enumerate() {
         spawn_hit_row(
             &mut commands,
             list,
-            format!("+{} more", state.hits.len() - end),
-            false,
+            hit_line(hit),
+            ordinal == shown.selected,
         );
+    }
+    if shown.more > 0 {
+        spawn_hit_row(&mut commands, list, format!("+{} more", shown.more), false);
     }
 }
 
@@ -757,18 +647,21 @@ fn spawn_hit_row(commands: &mut Commands, parent: Entity, text: String, highligh
 /// курсором и не станет «выбранной строкой» его отчёта.
 fn sync_pinned_rows(
     mut commands: Commands,
-    pinned: Res<InspectorPinned>,
+    state: Res<InspectorState>,
+    mut drawn: Local<Option<u64>>,
     list: Single<Entity, With<InspectorPinnedList>>,
     rows: Query<Entity, With<InspectorPinnedRow>>,
 ) {
-    if !pinned.is_changed() {
+    let revision = state.revision(Part::Pins);
+    if *drawn == Some(revision) {
         return;
     }
+    *drawn = Some(revision);
     for row in rows.iter() {
         commands.entity(row).despawn();
     }
     let list = list.into_inner();
-    if pinned.0.is_empty() {
+    if state.pins().is_empty() {
         return;
     }
     let rule = commands
@@ -783,7 +676,7 @@ fn sync_pinned_rows(
         ))
         .id();
     commands.entity(list).add_child(rule);
-    for entry in pinned.0.iter() {
+    for entry in state.pins() {
         let row = commands
             .spawn((
                 Node {
@@ -805,17 +698,20 @@ fn sync_pinned_rows(
     }
 }
 
-/// Блок пинов виден, только когда есть что показывать и стоит галочка
-/// highlight: пин — часть подсветки, без неё панель и клавиша молчат.
+/// Блок пинов виден, только когда состояние отвечает, что пины показывают
+/// (`InspectorState::shown_pins`): галочка стоит и есть что показывать — пин
+/// — часть подсветки, без неё панель и клавиша молчат.
 fn sync_pinned_visibility(
-    enabled: Res<InspectorHighlight>,
-    pinned: Res<InspectorPinned>,
+    state: Res<InspectorState>,
+    mut drawn: Local<Option<u64>>,
     mut node: Single<&mut Node, With<InspectorPinnedList>>,
 ) {
-    if !pinned.is_changed() && !enabled.is_changed() {
+    let revision = state.revision(Part::ShownPins);
+    if *drawn == Some(revision) {
         return;
     }
-    let shown = enabled.0 && !pinned.0.is_empty();
+    *drawn = Some(revision);
+    let shown = state.shown_pins().is_some_and(|pins| !pins.is_empty());
     let display = if shown { Display::Flex } else { Display::None };
     if node.display != display {
         node.display = display;
@@ -878,26 +774,25 @@ struct HighlightLayer<'w, 's> {
 /// команды здесь законен, как и у оверлеев: убираются только свои меченые
 /// сущности.
 ///
-/// Находки приходят готовые из `InspectorHitsState` — расчёт один на панель.
-/// Рисуется **выбранная** находка (листают скобки `]`/`[`), не обязательно
-/// верхняя. Пересборка — при смене выбора, при смене самих пинов (снятие
-/// пина возвращает жёлтую заливку), при пересборке индекса (перекройка дорог
-/// меняет формы кусков) и когда зум сдвинул ширину полос штриховки
-/// (`drawn` хранит её вместе с выбором): пока курсор ходит по одному зданию,
-/// слой не трогается. Смена сдвига или окна просмотра (`InspectOrigin`,
-/// `InspectViewport` — витрина показала другой пример или увела курсор) —
-/// тоже пересборка: слой стоит в мире на «карта + сдвиг», и на новом сдвиге
-/// старый стоит не там; в окно другого примера слой не должен вылезти и
-/// потому режется им ([`InspectViewport::clip`]), даже если сам объект больше
-/// окна.
+/// Находки приходят готовые из состояния панели — расчёт один на панель, и
+/// оно же говорит, что подсвечивать ([`InspectorState::highlight`]):
+/// **выбранную** находку (листают скобки `]`/`[`), не обязательно верхнюю, а
+/// если она запинена — с цветом её пина. Пересборка — при смене того, что
+/// состояние отвечает (выбор, пин выбранной, галочка), при пересборке индекса
+/// (перекройка дорог меняет формы кусков) и когда зум сдвинул ширину полос
+/// штриховки (`drawn` хранит её вместе с подсветкой): пока курсор ходит по
+/// одному зданию, слой не трогается. Смена сдвига или окна просмотра
+/// (`InspectOrigin`, `InspectViewport` — витрина показала другой пример или
+/// увела курсор) — тоже пересборка: слой стоит в мире на «карта + сдвиг», и на
+/// новом сдвиге старый стоит не там; в окно другого примера слой не должен
+/// вылезти и потому режется им ([`InspectViewport::clip`]), даже если сам
+/// объект больше окна.
 fn sync_inspector_highlight(
-    enabled: Res<InspectorHighlight>,
-    state: Res<InspectorHitsState>,
-    pinned: Res<InspectorPinned>,
+    state: Res<InspectorState>,
     map: Option<Res<WorldMap>>,
     roads: Res<RoadStyle>,
     layer: HighlightLayer,
-    mut drawn: Local<(Option<FeatureRef>, f32)>,
+    mut drawn: Local<(Option<Highlight>, f32)>,
 ) {
     let HighlightLayer {
         mut commands,
@@ -910,36 +805,25 @@ fn sync_inspector_highlight(
         overlay,
         pinned_overlay: _,
     } = layer;
-    // типовой кадр: галочка выключена и слоя нет — работы ноль
-    if !enabled.0 && drawn.0.is_none() {
+    let highlight = state.highlight();
+    // типовой кадр: галочка снята (или ничего не выбрано) и слоя нет — работы ноль
+    if highlight.is_none() && drawn.0.is_none() {
         return;
     }
-    let selected = if enabled.0 {
-        state.hits.get(state.selected).map(|hit| hit.feature)
-    } else {
-        None
-    };
-    // выбор запинен — его закреплённый цвет (None — не запинен)
-    let pinned_color_index = selected.and_then(|feature| {
-        pinned
-            .0
-            .iter()
-            .find_map(|pinned| (pinned.hit.feature == feature).then_some(pinned.color))
-    });
     let stripe = pin_stripe(camera.zoom_factor);
-    if *drawn == (selected, stripe)
+    // слой стоит, пока не изменилось ничего из того, чем он рисуется
+    if *drawn == (highlight, stripe)
         && !origin.is_changed()
         && !viewport.is_changed()
         && !index.is_changed()
-        && !pinned.is_changed()
     {
         return;
     }
-    *drawn = (selected, stripe);
-    let layer = selected.and_then(|feature| {
+    *drawn = (highlight, stripe);
+    let layer = highlight.and_then(|highlight| {
         let map = map.as_ref()?;
-        let shapes = feature_shape(&index, map, &roads, feature)?;
-        let mut builder = match pinned_color_index {
+        let shapes = feature_shape(&index, map, &roads, highlight.feature)?;
+        let mut builder = match highlight.pin {
             // запинен: штриховка «жёлтый + цвет пина» на всей форме
             Some(color_index) => mesh_pins(
                 &[
@@ -986,17 +870,15 @@ fn sync_inspector_highlight(
 /// пары, полосы одной толщины на глаз ([`pin_stripe`] от зума). Слой, в
 /// отличие от подсветки под курсором, курсора не слушает: пересчёт находок и
 /// уход мыши его не трогают — он перерисовывается только при смене самого
-/// набора пинов, при пересборке индекса (перекройка дорог меняет формы), при
-/// смене галочки и когда зум сдвинул ширину полосы (см. `last_stripe`).
-/// Смена `MapData` (новый город, витрина переключила пример, пересборка
-/// набора деревьев) стирает пины: индексы находок указывали в чужую карту.
+/// набора пинов и галочки (их несёт состояние), при пересборке индекса
+/// (перекройка дорог меняет формы) и когда зум сдвинул ширину полосы (см.
+/// `last_stripe`). Пины смена карты стирает — [`apply_map_change`].
 fn sync_pinned_highlights(
-    enabled: Res<InspectorHighlight>,
-    mut pinned: ResMut<InspectorPinned>,
+    state: Res<InspectorState>,
     map: Option<Res<WorldMap>>,
     roads: Res<RoadStyle>,
     layer: HighlightLayer,
-    mut drawn: Local<usize>,
+    mut drawn: Local<(usize, Option<u64>)>,
     mut last_stripe: Local<f32>,
 ) {
     let HighlightLayer {
@@ -1010,58 +892,46 @@ fn sync_pinned_highlights(
         overlay: _,
         pinned_overlay,
     } = layer;
-    // чужая карта — чужие индексы находок: пины стираются
-    if map.as_ref().is_some_and(|map| map.is_changed()) {
-        pinned.0.clear();
-    }
+    let revision = state.revision(Part::ShownPins);
     let stripe = pin_stripe(camera.zoom_factor);
     // зум уехал на заметную долю — полосы другой толщины, меш перестроить
     let stripe_shifted = (*last_stripe - stripe).abs() > stripe * 0.02;
     // типовой кадр: галочка выключена и слоёв нет — работы ноль
-    if !enabled.0 && *drawn == 0 {
+    if state.shown_pins().is_none() && drawn.0 == 0 {
         return;
     }
     // слой стоит, пока не изменилось ничего из того, чем он рисуется
-    if enabled.0
-        && !enabled.is_changed()
-        && !pinned.is_changed()
-        && !index.is_changed()
-        && !roads.is_changed()
-        && !stripe_shifted
-    {
+    if drawn.1 == Some(revision) && !index.is_changed() && !roads.is_changed() && !stripe_shifted {
         return;
     }
+    drawn.1 = Some(revision);
     *last_stripe = stripe;
     // галочку сняли — слои спрятать; сами пины остаются
-    let layer = enabled
-        .0
-        .then(|| {
-            let map = map.as_ref()?;
-            let fills: Vec<PinnedFill> = pinned
-                .0
-                .iter()
-                .filter_map(|entry| {
-                    feature_shape(&index, map, &roads, entry.hit.feature).map(|shapes| PinnedFill {
-                        shapes,
-                        color: pinned_color(entry.color).to_linear(),
-                    })
+    let layer = state.shown_pins().and_then(|pins| {
+        let map = map.as_ref()?;
+        let fills: Vec<PinnedFill> = pins
+            .iter()
+            .filter_map(|entry| {
+                feature_shape(&index, map, &roads, entry.hit.feature).map(|shapes| PinnedFill {
+                    shapes,
+                    color: pinned_color(entry.color).to_linear(),
                 })
-                .collect();
-            let mut builder = mesh_pins(&fills, stripe, stripe * 0.25);
-            if let Some(window) = viewport.clip() {
-                builder.clip_to_rect(window.min, window.max);
-            }
-            Some(
-                LayerMesh::new(
-                    builder,
-                    Z_INSPECTOR_PINS,
-                    "inspector_pins",
-                    MaterialSpec::Blend,
-                )
-                .offset(origin.0),
+            })
+            .collect();
+        let mut builder = mesh_pins(&fills, stripe, stripe * 0.25);
+        if let Some(window) = viewport.clip() {
+            builder.clip_to_rect(window.min, window.max);
+        }
+        Some(
+            LayerMesh::new(
+                builder,
+                Z_INSPECTOR_PINS,
+                "inspector_pins",
+                MaterialSpec::Blend,
             )
-        })
-        .flatten();
+            .offset(origin.0),
+        )
+    });
     let pinned_layer = layer.is_some();
     swap_layers(
         &mut commands,
@@ -1071,66 +941,12 @@ fn sync_pinned_highlights(
         (InspectorHighlightMarker, InspectorPinnedMarker),
         &pinned_overlay,
     );
-    *drawn = usize::from(pinned_layer);
+    drawn.0 = usize::from(pinned_layer);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::map::inspect::HitSource;
-
-    fn pinned_hits(colors: &[usize]) -> Vec<PinnedHit> {
-        colors
-            .iter()
-            .map(|&color| PinnedHit {
-                hit: Hit {
-                    z: 0.0,
-                    label: String::new(),
-                    src: HitSource::Osm,
-                    id: None,
-                    feature: FeatureRef::Tree(0),
-                },
-                color,
-            })
-            .collect()
-    }
-
-    #[test]
-    fn a_freed_color_goes_to_the_next_pin_and_survivors_keep_theirs() {
-        // цвета 0,1,2 заняты — следующий пин берёт 3
-        assert_eq!(free_color(&pinned_hits(&[0, 1, 2])), 3);
-        // сняли пин с цветом 1 — следующий берёт именно его,
-        // а цвета выживших (0 и 2) не трогаются
-        assert_eq!(free_color(&pinned_hits(&[0, 2])), 1);
-        // вся палитра занята — цвет уходит за её пределы и замкнётся по модулю
-        assert_eq!(free_color(&pinned_hits(&[0, 1, 2, 3, 4, 5])), 6);
-    }
-
-    #[test]
-    fn the_hits_window_follows_the_selection() {
-        let total = 20;
-        let mut start = 0;
-        // первые 12 шагов окно стоит на голове списка
-        for selected in 0..INSPECTOR_MAX_LINES {
-            start = hits_window(start, selected, total, INSPECTOR_MAX_LINES);
-            assert_eq!(start, 0);
-        }
-        // за головой окна едет на строку за шагом, выбранная — последней строкой
-        start = hits_window(start, 12, total, INSPECTOR_MAX_LINES);
-        assert_eq!(start, 1);
-        start = hits_window(start, 15, total, INSPECTOR_MAX_LINES);
-        assert_eq!(start, 4);
-        // назад окно едет, только когда выбор уходит за его голову
-        start = hits_window(start, 12, total, INSPECTOR_MAX_LINES);
-        assert_eq!(start, 4);
-        start = hits_window(start, 3, total, INSPECTOR_MAX_LINES);
-        assert_eq!(start, 3);
-        start = hits_window(start, 0, total, INSPECTOR_MAX_LINES);
-        assert_eq!(start, 0);
-        // список короче окна — окно всегда в голове, как бы ни съехал prev_start
-        assert_eq!(hits_window(4, 2, 5, INSPECTOR_MAX_LINES), 0);
-        assert_eq!(hits_window(15, 2, 5, INSPECTOR_MAX_LINES), 0);
-    }
 
     /// Точный пин строки камеры: её читает `tools/shot_coords` (регексы
     /// CAMERA/CURSOR), зум с тремя знаками — его линейка перевода пикселей в
