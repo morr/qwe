@@ -20,6 +20,7 @@ use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat, TextureUsages};
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 
+use crate::flags;
 use crate::grid::world_to_tile;
 use crate::loading::AppState;
 use crate::map::WorldMap;
@@ -398,13 +399,8 @@ fn on_probe_layers(
 /// окно, открытое руками, всё-таки запускалось. Игре и витрине `roads` он
 /// нужен поровну.
 pub fn brp_port() -> Option<u16> {
-    let requested = std::env::var("BRP_PORT").ok();
-    let port = match &requested {
-        Some(value) => value
-            .parse()
-            .unwrap_or_else(|_| panic!("BRP_PORT is not a port number: {value:?}")),
-        None => bevy::remote::http::DEFAULT_PORT,
-    };
+    let requested = flags::BRP_PORT.get().copied();
+    let port = requested.unwrap_or(bevy::remote::http::DEFAULT_PORT);
     match std::net::TcpListener::bind(("127.0.0.1", port)) {
         // Сокет закрывается сразу, bind'ит его уже сам RemoteHttpPlugin
         Ok(_) => Some(port),
@@ -426,7 +422,7 @@ pub fn brp_port() -> Option<u16> {
 /// и `frame_time` в логе диагностики становится измеримым. Без переменной —
 /// обычный `AutoVsync`.
 pub fn perf_present_mode() -> bevy::window::PresentMode {
-    if std::env::var_os("QWE_PERF_NOVSYNC").is_some() {
+    if flags::NO_VSYNC.is_set() {
         bevy::window::PresentMode::AutoNoVsync
     } else {
         bevy::window::PresentMode::AutoVsync
@@ -436,16 +432,10 @@ pub fn perf_present_mode() -> bevy::window::PresentMode {
 /// `QWE_PERF_WINDOW=WxH` — логический размер окна при запуске (замер цены
 /// разрешения). Без переменной — 1920 × 1080.
 pub fn perf_window_resolution() -> bevy::window::WindowResolution {
-    let Ok(spec) = std::env::var("QWE_PERF_WINDOW") else {
+    let Some(size) = flags::WINDOW.get() else {
         return (1920, 1080).into();
     };
-    let size = spec
-        .split_once('x')
-        .and_then(|(w, h)| Some((w.parse::<u32>().ok()?, h.parse::<u32>().ok()?)));
-    let Some(size) = size else {
-        panic!("QWE_PERF_WINDOW is not WxH: {spec:?}");
-    };
-    size.into()
+    (size.width, size.height).into()
 }
 
 /// `QWE_PERF_GPU_CUT=1` — GPU-разрез кадра ([`crate::gpu_cut`]): wgpu
@@ -453,7 +443,7 @@ pub fn perf_window_resolution() -> bevy::window::WindowResolution {
 /// Требует фичи устройства, поэтому втыкается и в настройки рендера:
 /// [`render_plugin`]. Без переменной — стандартный `RenderPlugin`.
 pub fn gpu_cut() -> bool {
-    std::env::var_os("QWE_PERF_GPU_CUT").is_some()
+    flags::GPU_CUT.is_set()
 }
 
 /// Настройки `RenderPlugin` под [`gpu_cut`]: без переменной — дефолт,
@@ -487,7 +477,7 @@ pub fn render_plugin() -> bevy::render::RenderPlugin {
 /// не все случаи. Токен держит активность до конца процесса — сознательно
 /// утекает вместе с ним. Без переменной ничего не меняется.
 pub fn no_app_nap() {
-    if std::env::var_os("QWE_PERF_NOAPPNAP").is_none() {
+    if !flags::NO_APP_NAP.is_set() {
         return;
     }
     #[cfg(target_os = "macos")]
@@ -528,30 +518,22 @@ pub fn no_app_nap() {
 ///   секунду и `gpu spike:` пофреймово выше `QWE_PERF_GPU_SPIKES=<ms>`;
 ///   фичи устройства втыкает [`render_plugin`].
 ///
-/// Без переменных ничего не меняется.
+/// Все читаются через таблицу флагов запуска ([`crate::flags`]): окружение
+/// приложение читает один раз при старте, и значение, которое не читается,
+/// валит запуск, а не выключает замер молча. Без переменных ничего не меняется.
 fn add_perf_toggles(app: &mut App) {
-    if let Ok(n) = std::env::var("QWE_PERF_POP") {
-        let n: usize = n
-            .parse()
-            .unwrap_or_else(|_| panic!("QWE_PERF_POP is not a number: {n:?}"));
+    if let Some(&n) = flags::POP.get() {
         app.insert_resource(crate::human::PopulationSize(n));
     }
-    if std::env::var_os("QWE_PERF_RENDER_DIAG").is_some() {
+    if flags::RENDER_DIAG.is_set() {
         app.add_plugins(bevy::render::diagnostic::RenderDiagnosticsPlugin);
     }
     if gpu_cut() {
-        let spike = std::env::var("QWE_PERF_GPU_SPIKES").ok().map(|ms| {
-            ms.parse::<f32>()
-                .unwrap_or_else(|_| panic!("QWE_PERF_GPU_SPIKES is not a number: {ms:?}"))
-        });
         app.add_plugins(crate::gpu_cut::GpuCutPlugin {
-            spike_threshold: spike,
+            spike_threshold: flags::GPU_SPIKES.get().copied(),
         });
     }
-    if let Ok(ms) = std::env::var("QWE_PERF_FRAME_SPIKES") {
-        let ms: f32 = ms
-            .parse()
-            .unwrap_or_else(|_| panic!("QWE_PERF_FRAME_SPIKES is not a number: {ms:?}"));
+    if let Some(&ms) = flags::FRAME_SPIKES.get() {
         app.insert_resource(FrameSpikeThreshold(ms));
         app.add_systems(Last, log_frame_spikes.run_if(in_state(AppState::Playing)));
     }

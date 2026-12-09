@@ -13,6 +13,8 @@
 use bevy::picking::Pickable;
 use bevy::prelude::*;
 
+use crate::flags;
+
 use super::{UI_SCREEN_EDGE_PX_OFFSET, UI_TEXT_SHADOW};
 
 /// Стоит, только когда окно запустил агент: в игре — по `BRP_PORT` (ставит
@@ -60,7 +62,7 @@ pub struct AgentBadgePlugin;
 
 impl Plugin for AgentBadgePlugin {
     fn build(&self, app: &mut App) {
-        if std::env::var_os("CLAUDECODE").is_some() || std::env::var_os("BRP_PORT").is_some() {
+        if flags::CLAUDE_CODE.is_set() || flags::BRP_PORT.is_set() {
             app.insert_resource(AgentBrpSession);
         }
         app.add_plugins(UiBrpBadgePlugin);

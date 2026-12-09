@@ -3,12 +3,16 @@ use bevy::prelude::*;
 use bevy::remote::{RemotePlugin, http::RemoteHttpPlugin};
 
 use qwe::{
-    camera, census, city, demon, determinism, dev, diagnostics, frame_phases, human, loading, map,
-    movement, navigation, portal, post, prefs, restart, rng, silhouette, sim_time, spatial,
-    telemetry, ui,
+    camera, census, city, demon, determinism, dev, diagnostics, flags, frame_phases, human,
+    loading, map, movement, navigation, portal, post, prefs, restart, rng, silhouette, sim_time,
+    spatial, telemetry, ui,
 };
 
 fn main() {
+    // всё окружение читается до первого плагина: значение флага, которое не
+    // читается, валит запуск здесь — с именем флага и самим значением, — а не
+    // там, где флаг впервые понадобится (сторону чанка читает фоновая нить)
+    flags::read_all();
     dev::no_app_nap();
     let port = dev::brp_port();
     let mut app = App::new();
@@ -115,7 +119,7 @@ fn main() {
 
     // Порт в окружении задаёт только агент, себе отдельный от пользовательского
     // (см. `.claude/live-app-project.md`) — такой запуск помечен в углу экрана
-    if std::env::var_os("BRP_PORT").is_some() {
+    if flags::BRP_PORT.is_set() {
         app.insert_resource(ui::AgentBrpSession);
     }
 
