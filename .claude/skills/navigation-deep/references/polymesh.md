@@ -194,7 +194,8 @@ over shared **edges** — two polygons pinched at a single vertex are not neighb
 polyanya's `successors` either, and a vertex fill would promise a passage the search cannot
 find). A chunk cut in two by a river is therefore two nodes, and the graph never joins them:
 an edge is only ever built between components of two *neighbouring* chunks, out of the seam
-pairs `stitch_chunks` produced, so nothing inside a chunk is connected by fiat. That is also
+chain `stitch_chunks` walks — the paired vertices and the two seam ends (see below) — so
+nothing inside a chunk is connected by fiat. That is also
 what makes the graph the **reachability answer**: with more than one layer polyanya skips
 its island check (`vendor/polyanya/src/lib.rs`, `if self.layers.len() == 1`, marked `TODO`;
 the polled search in `async_helpers.rs` carries the same gate), so on a chunked mesh
@@ -291,6 +292,21 @@ that edge gets a permanent `PathfindingError`. Ring adjacency is exactly what
 `successors` looks for and `verify_seams` checks, and on a healthy seam it is the same
 test: polygons are convex after `merge_polygons`, so the vertices they carry on the seam
 line are consecutive in the ring.
+
+**The chain the edge loop walks runs corner to corner** (№91). Before, the loop read
+`pairs.windows(2)` alone, and the two end stretches of every seam — chunk node → first paired
+vertex, last paired vertex → next node — never got an edge, although both ends of each are
+stitched (the node by the separate grid-node pass, the pair by the seam itself) and
+`successors` crosses them like any inner edge. A region whose only seam frontage was such a
+stretch — it sits in a chunk's corner — was a level-1 component of its own: 471 of the 481
+pockets of the №90 census. Now the loop walks `[corner pair, pairs…, corner pair]`: an end
+enters only when **both** layers hold a vertex on that node (a node under an obstacle has
+none), and the same ring-adjacency test is asked on both sides, so a stretch broken by an
+unpaired vertex still gives nothing. A debug build refuses a graph edge its window cannot
+cross (`verify_crossings`: both vertices of the window must hold a common polygon of the
+neighbour layer after the stitch — the predicate `successors` uses). A false edge does not
+merely keep a pocket shut: A* would prefer it to a longer honest route, and the funnel would
+answer `NoPathInCorridor` where the search used to succeed.
 
 **`mesh.bake()` sits between the layers and the stitch.** After `merge_polygons`, which
 starts by un-baking and runs per chunk inside `chunk_layer` — and, the load-bearing half,
@@ -391,21 +407,22 @@ pocket's **door** (the nearest tile seated in another component) by querying it 
 `2 × radius` that a tile centre still clears); closed even at radius 0 ⇒ **fill rules**
 (the grid sees a door the mesh never had).
 
-**The seam class is the corner stretch of a chunk seam, and it is nearly the whole
-census** (radius 0.2, the 13 cached cities, №90): 481 pockets — **471 seam**, 4 inflation
-(1 990 tile centres, three quarters of them one Belgorod yard behind a 0.30–0.40 m
-passage), 6 fill-rule pockets (257 tile centres). Every one of the 471 seam doors lies
-within one subdivision step (20 m) of a **chunk node**, free on both sides, with every seam
-vertex paired and no stitch dropped. The stretch **between the last paired vertex and the
-chunk corner** (and its mirror, corner → first pair) never gets a level-1 edge:
-`stitch_chunks` keeps the seam ends out of `pairs`, so `pairs.windows(2)` cannot see that
-stretch, and the separate pass over the grid nodes stitches the corner vertex alone
-without touching `touching`. A region whose only seam frontage is that stretch — it sits
-in a chunk's corner — is a component of its own in the chunked mesh and plain free space
-in the flat one. The Paris garden of №77's lattice ((1301, 1301), 298 tile centres) is
-one: its door is 6.4 m from the node (1266.7, 1315.4), and across that seam sits another
-pocket. The fix belongs in `stitch_chunks` — close the windows with the corner pairs — not
-in the inflation or the tolerances.
+**The seam class was the corner stretch of a chunk seam, and it is closed** (radius 0.2, the
+13 cached cities). №90's census before the fix: 481 pockets — **471 seam**, 4 inflation
+(1 990 tile centres, three quarters of them one Belgorod yard behind a 0.30–0.40 m passage),
+6 fill-rule pockets (257 tile centres); every one of the 471 seam doors lay within one
+subdivision step (20 m) of a **chunk node**, free on both sides, with every seam vertex
+paired and no stitch dropped — the Paris garden of №77's lattice ((1301, 1301), 298 tile
+centres; door 6.4 m from the node (1266.7, 1315.4)) among them. The cause was the missing
+ends in the graph's seam chain (above); №91 closed it in `stitch_chunks` — not in the
+inflation or the tolerances. After: **10 pockets, 0 seam** — the same 4 inflation (Belgorod
+1 / 1 490, Moscow-East 2 / 489, Paris 1 / 11 tile centres) and the same 6 fill-rule ones
+(Rostov 1 / 58, Moscow-East 1 / 15, Paris 2 / 85, Berlin 2 / 99); Tula's mesh is one
+component where it had 34 holding tile centres, and the stitch line of Tula counts 1 620
+graph edges where it counted 1 462. A pocket still `seam` with a door within 20 m of a
+chunk node would be a residue of another kind (an unpaired vertex inside an end stretch, a
+per-chunk clip or simplify that disagrees with the flat build) — its own analysis, not a
+tolerance.
 
 **What the class costs live** (Tula, 200k, demon cap 3500, ×30 asked, default start view,
 radius 0.2; the counters are cumulative over the run): the young world has none — the
@@ -421,7 +438,11 @@ demons whose target tile sits in a pocket — picked by grid passability, refuse
 mesh, re-requested from the rim. 12 497 distinct start → goal pairs, and the top six —
 three goal tiles inside Tula's pockets 24, 10 and 35, two start tiles each — hold
 116 000 of them, 15–22 thousand apiece: the repath loop the plan's step (в) is about, in
-its wander face as much as its chase one.
+its wander face as much as its chase one. After №91, same scenario, 10.7M answers:
+`ComponentsApart` **0** and `NoPathInCorridor` 0 — every miss together is 1 519 (0.014 % of
+answers: `StartOffMesh` 1 221, `GoalOffMesh` 298), all of it in the young world; between
+2.8M and 10.7M answers not one search failed. The loop lost its fuel: a demon whose target
+sits in a former corner pocket now gets its path.
 
 Coasting and the demon lunge's `line_of_sight` stay **grid** tests: they are cheap
 guards against walking into a wall, not path searches.

@@ -133,9 +133,11 @@ deterministic receiver — both left the panel frozen on its last value).
 Pinned by `movement/tests.rs`, one test per receiver. `failed_apart` is the part of
 `failed` whose verdict is `ComponentsApart`: the search names its miss where it returns
 (`PathfindingResult::missed`, `PolymeshMiss` — `references/polymesh.md`, "Miss verdict"),
-the tally only counts it. That is the share a geometry fix can remove; the rest of
-`failed` is a target under an inflated contour, which the next target heals. The speed
-panel still shows the pair only.
+the tally only counts it. That was the share a geometry fix could remove: its seam half — a
+pocket in a chunk's corner — is closed since №91 (`references/polymesh.md`, the seam chain
+with its ends), and what is left of `failed_apart` is the residue of the census (10 pockets
+left of the 481 before); the rest of `failed` is a target under an inflated contour, which
+the next target heals. The speed panel still shows the pair only.
 
 `Backend::walkable()`
 returns the passability view `Walkable` (read lock taken once per system run — lazily

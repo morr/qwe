@@ -1160,10 +1160,14 @@ Summary; the mechanism and the measurements — **navigation-deep skill** (polym
   does a task older than `PATHFINDING_TASK_HANG_SECS`.
 - **Chunk graph** (`polymesh/stitch.rs::stitch_chunks`, `ChunkGraph`) — the level-1 graph of
   the chunked poly navmesh: a **node is a connected component of one chunk**, an edge joins
-  components of two *neighbouring* chunks that share a seam **segment**. `find_path_polymesh`
-  A*s over it and hands polyanya the corridor of chunks. It is also **the reachability
-  answer** — polyanya's island check is off whenever there is more than one layer, so
-  `astar → None` means "unreachable"; on a flat mesh the baked islands answer instead.
+  components of two *neighbouring* chunks that share a seam **segment** — any segment of the
+  seam chain, **its two ends included**: the stretch from a chunk node to the first paired
+  seam vertex is stitched at both ends (the node by the grid-node pass), so it carries an
+  edge like any inner stretch, and a component is never cut off merely because its whole
+  seam frontage lies in a chunk's corner. `find_path_polymesh` A*s over it and hands polyanya
+  the corridor of chunks. It is also **the reachability answer** — polyanya's island check is
+  off whenever there is more than one layer, so `astar → None` means "unreachable"; on a flat
+  mesh the baked islands answer instead.
 - **Polygonal routing** (`find_path_polymesh`) — paths are **world-space polylines**
   (`VecDeque<Vec2>`, start point included); **the goal stays a tile** (identity for
   stale-answer filtering and arrival). A missed goal is `PathfindingError`, not a fallback —
@@ -1176,7 +1180,8 @@ Summary; the mechanism and the measurements — **navigation-deep skill** (polym
   `StartOffMesh` / `GoalOffMesh` (an end sits deeper than the seating tolerance), `ComponentsApart`
   (both ends seated, in different **components of the mesh**), `NoPathInCorridor`. It rides
   `PathfindingResult::missed` into `AnswerTally`, whose third counter `pathfinding/failed_apart`
-  is the part of `X % failed` that a geometry fix can remove — the other misses a new target
+  is the share `ComponentsApart` takes of `X % failed` — its seam part is closed (№91), what
+  remains is the census's residue; the other misses a new target
   heals. **Seat** (`PolymeshBuild::seat`) — where a point seats on the mesh within the circular
   tolerance and which component of the mesh holds it; `seat.position == point` is the exact
   "on the mesh". A **pocket** is a component of the mesh other than the portal's that grid-free
