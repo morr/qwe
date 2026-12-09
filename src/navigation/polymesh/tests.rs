@@ -177,6 +177,75 @@ fn a_miss_names_the_end_that_failed_or_the_components_apart() {
     assert!(mesh.seat(inside).is_none());
 }
 
+/// Карман в углу чанка: область, чей единственный выход на шов — отрезок от
+/// узла сетки до первой спаренной вершины (дверь в 15 м от узла, ближе шага
+/// подразбиения в 20 м). Оба конца отрезка сшиты — узел отдельным проходом по
+/// узлам сетки, пару — сам шов, — так что поиск проходит его как любой
+/// внутренний. Но до №91 граф чанков ребра на нём не строил: область
+/// оставалась своей компонентой, запрос из неё отказывал `ComponentsApart`,
+/// а на плоском меше это обычное свободное место. Перепись №90: 471 из 481
+/// карманов — такие.
+///
+/// Геометрия: Г-образная стена прижимает к узлу сетки (углу чанка) дворик
+/// 15×15 м; с запада и юга его ограждает сам шов, по ту сторону — открытое
+/// место соседних чанков. Сторона чанка — производственная, как у мира:
+/// мельче на этой карте не бывает (`MAX_CHUNKS` поднимает её до 18×13), а
+/// длина концевого отрезка задана шагом подразбиения, не стороной чанка.
+#[test]
+fn a_pocket_in_a_chunk_corner_opens_through_the_seam_ends() {
+    use super::seams::node_world;
+
+    let grid = chunk_grid(MAP_SIZE, Some(CHUNK_METERS));
+    let chunk_size = MAP_SIZE / grid.as_vec2();
+    let node = node_world(UVec2::new(5, 5), chunk_size);
+    let (x0, y0) = (node.x, node.y);
+    let input = PolymeshInput {
+        buildings: vec![],
+        water: vec![],
+        water_lines: vec![],
+        walls: vec![
+            fixture::wall(
+                vec![
+                    Vec2::new(x0 - 100.0, y0 + 18.0),
+                    Vec2::new(x0 + 18.0, y0 + 18.0),
+                ],
+                6.0,
+            ),
+            fixture::wall(
+                vec![
+                    Vec2::new(x0 + 18.0, y0 + 18.0),
+                    Vec2::new(x0 + 18.0, y0 - 100.0),
+                ],
+                6.0,
+            ),
+        ],
+        fences: vec![],
+        roads: vec![],
+    };
+    let mesh = build_polymesh(&input, 0.2, None, Some(CHUNK_METERS)).expect("not cancelled");
+    let inside = Vec2::new(x0 + 5.0, y0 + 5.0);
+    let outside = Vec2::new(x0 - 60.0, y0 - 30.0);
+
+    let result = search_polymesh(&mesh, inside, outside);
+    assert!(
+        result.is_ok(),
+        "the corner pocket must be reachable through the seam ends, got {result:?}"
+    );
+    let path = result.expect("reachable");
+    assert_eq!(path.first(), Some(&inside));
+    assert!(
+        path.last().expect("non-empty").distance(outside) < 0.5,
+        "{path:?}"
+    );
+
+    let here = mesh.seat(inside).expect("the pocket is on the mesh");
+    let there = mesh.seat(outside).expect("open ground is on the mesh");
+    assert_eq!(
+        here.component, there.component,
+        "one component of the mesh must hold both ends"
+    );
+}
+
 /// Один дом посреди пустой карты — вокруг него только свободная земля.
 fn lone_building_input() -> PolymeshInput {
     let building = fixture::building(

@@ -166,6 +166,27 @@ struct Unstitched {
     first: Option<(Vec2, usize)>,
 }
 
+/// Пара вершин на конце шва — узле сетки чанков: наша и соседская. `None`,
+/// если хоть у одного слоя в этом узле вершины нет (узел под препятствием):
+/// конца нет, и замыкать им цепочку не на чем. Поиск тот же, что у отдельного
+/// прохода по узлам (`same_point`), — только по спискам вершин самого шва:
+/// угол чанка — вершина внешнего контура, в `get_vertices_on_segment` он есть.
+fn corner_pair(
+    mesh: &polyanya::Mesh,
+    chunk: usize,
+    neighbour: usize,
+    here: &[usize],
+    there: &[usize],
+    corner: Vec2,
+) -> Option<(usize, usize)> {
+    let at_corner = |layer: usize, list: &[usize]| {
+        list.iter()
+            .copied()
+            .find(|&vertex| same_point(mesh.layers[layer].vertices[vertex].coords, corner))
+    };
+    Some((at_corner(chunk, here)?, at_corner(neighbour, there)?))
+}
+
 /// Разбор непарных вершин одного шва: какие стежки придётся отменить.
 ///
 /// Опасна не всякая непарная вершина, а лежащая **строго внутри отрезка,
@@ -182,40 +203,27 @@ struct Unstitched {
 /// отрезки при этом тоже теряют стежок, поэтому проверка и сделана точной —
 /// на Туле она не срабатывает ни разу ни на одном из девяти радиусов слайдера,
 /// хотя непарных вершин там от нуля до девяти на карту.
-#[allow(clippy::too_many_arguments)]
 fn unstitchable(
     mesh: &polyanya::Mesh,
     chunk: usize,
     neighbour: usize,
-    here: &[usize],
-    there: &[usize],
+    ends: &[Option<(usize, usize)>; 2],
     pairs: &[(usize, usize)],
-    corners: &[Vec2; 2],
     lonely: &[(Vec2, usize)],
 ) -> Unstitched {
-    let at_corner = |layer: usize, list: &[usize], corner: Vec2| -> Option<usize> {
-        list.iter()
-            .copied()
-            .find(|&vertex| same_point(mesh.layers[layer].vertices[vertex].coords, corner))
-    };
-    let corner_pair = |corner: Vec2| -> Option<(usize, usize)> {
-        Some((
-            at_corner(chunk, here, corner)?,
-            at_corner(neighbour, there, corner)?,
-        ))
-    };
     // цепочка вдоль шва: сшитые пары плюс его концы. Концы сшивает отдельный
     // проход по узлам сетки чанков, но отрезок от конца до первой пары — такое
-    // же настоящее ребро, и лишняя вершина рвёт его так же
+    // же настоящее ребро, и лишняя вершина рвёт его так же. Ту же цепочку —
+    // уже без номеров пар — обходит и сбор рёбер графа в `stitch_chunks`
     let mut chain: Vec<((usize, usize), Option<usize>)> = Vec::with_capacity(pairs.len() + 2);
-    chain.extend(corner_pair(corners[0]).map(|pair| (pair, None)));
+    chain.extend(ends[0].map(|pair| (pair, None)));
     chain.extend(
         pairs
             .iter()
             .enumerate()
             .map(|(index, &pair)| (pair, Some(index))),
     );
-    chain.extend(corner_pair(corners[1]).map(|pair| (pair, None)));
+    chain.extend(ends[1].map(|pair| (pair, None)));
 
     let mut dropped = Vec::new();
     let mut dangerous = 0;
@@ -341,6 +349,10 @@ pub(super) fn stitch_chunks(
     // одного окна `windows(2)` со смежностью в кольце (см. ниже)
     let mut touching: std::collections::HashSet<(u32, u32)> = std::collections::HashSet::new();
     let mut stitches: Vec<((u8, u8), Vec<(usize, usize)>)> = Vec::new();
+    // окна швов, давшие ребро графа: в отладочной сборке после сшивки
+    // проверяется, что поиск проходит каждое (`verify_crossings`)
+    #[cfg(debug_assertions)]
+    let mut crossings: Vec<(usize, usize, usize, usize)> = Vec::new();
     let mut seam_vertices = 0;
     let mut weak_seams = 0;
     let mut blind_vertices = 0;
@@ -381,6 +393,9 @@ pub(super) fn stitch_chunks(
                 // четырёх слоёв. Попарный обход «правый сосед и верхний» их
                 // связывает несимметрично, поэтому здесь они пропускаются, а
                 // сшиваются отдельным проходом всеми парами сразу (см. ниже).
+                // В `pairs` они по-прежнему не входят, зато входят в цепочку
+                // шва для графа: отрезок от узла до первой пары сшит с обоих
+                // концов — узел тем самым проходом, пару — сам шов
                 let corners = [start, end];
                 let on_corner =
                     |world: Vec2| corners.iter().any(|&corner| same_point(corner, world));
@@ -417,9 +432,14 @@ pub(super) fn stitch_chunks(
                         lonely.push((world, chunk));
                     }
                 }
-                let unstitched = unstitchable(
-                    mesh, chunk, neighbour, &here, &there, &pairs, &corners, &lonely,
-                );
+                // концы цепочки: пара вершин на узле сетки — наша и соседская.
+                // Нет вершины хоть у одного слоя (узел под препятствием) —
+                // конца нет, и окна на этом краю шов не образует
+                let ends = [
+                    corner_pair(mesh, chunk, neighbour, &here, &there, start),
+                    corner_pair(mesh, chunk, neighbour, &here, &there, end),
+                ];
+                let unstitched = unstitchable(mesh, chunk, neighbour, &ends, &pairs, &lonely);
                 split_edges += unstitched.dangerous;
                 blind_vertices += lonely.len() - unstitched.dangerous;
                 #[cfg(debug_assertions)]
@@ -456,7 +476,22 @@ pub(super) fn stitch_chunks(
                 // `verify_seams`. На здоровом шве это то же самое: полигоны
                 // выпуклы после `merge_polygons`, и вершины на прямой шва
                 // стоят в кольце подряд.
-                for window in pairs.windows(2) {
+                //
+                // Цепочка — с концами: отрезок от узла сетки до первой пары
+                // сшит с обеих сторон (узел — отдельным проходом по узлам,
+                // первую пару — сам шов), и `successors` проходит его как
+                // любой внутренний. Без концов в цепочке область, чей
+                // единственный выход на шов — такой отрезок (она сидит в углу
+                // чанка), оставалась отдельной компонентой графа: 471 из 481
+                // карманов переписи №90. Конец входит в цепочку, только если
+                // вершина на узле есть у обоих слоёв, а смежность в кольце
+                // спрашивается по-прежнему с обеих сторон — ребра через
+                // несшитый отрезок цепочка не даст
+                let mut chain: Vec<(usize, usize)> = Vec::with_capacity(pairs.len() + 2);
+                chain.extend(ends[0]);
+                chain.extend(pairs.iter().copied());
+                chain.extend(ends[1]);
+                for window in chain.windows(2) {
                     let [(here_from, there_from), (here_to, there_to)] = window else {
                         continue;
                     };
@@ -472,6 +507,8 @@ pub(super) fn stitch_chunks(
                     ) else {
                         continue;
                     };
+                    #[cfg(debug_assertions)]
+                    crossings.push((chunk, neighbour, *here_from, *here_to));
                     touching.insert((
                         node_of[chunk][from as usize],
                         node_of[neighbour][to as usize],
@@ -601,6 +638,8 @@ pub(super) fn stitch_chunks(
         mesh.apply_neighbor_order(reordered);
     }
     #[cfg(debug_assertions)]
+    verify_crossings(mesh, &crossings);
+    #[cfg(debug_assertions)]
     verify_seams(mesh);
 
     ChunkGraph {
@@ -675,6 +714,40 @@ fn panic_on_split_seam(first_split: Option<(Vec2, usize, usize)>, split_edges: u
          chunks, what each side has within 2 m of it, and where obstacle contours cross \
          that seam line."
     );
+}
+
+/// Проверка графа, только в отладочной сборке: **ребро графа обязано иметь
+/// переход, которым идёт `successors`** — обе вершины окна шва держат один
+/// общий полигон соседнего слоя. Ровно это ищет и сам поиск (`instance.rs`,
+/// `other_side`); не найдя, он отбраковывает ребро как cul-de-sac — коридор
+/// построен, а цели в нём не достичь, `NoPathInCorridor`. И не только карман
+/// останется закрыт: A* предпочтёт такое ребро честному длинному маршруту, и
+/// поиск, раньше уходивший в обход, откажет.
+///
+/// Проверка нужна потому, что концы окон сшивает не сам шов, а отдельный
+/// проход по узлам сетки: окно «узел → первая пара» держится сразу на двух
+/// проходах, и, разошедшись, они обещали бы маршрут, которого воронка не
+/// найдёт. В релизе не существует.
+#[cfg(debug_assertions)]
+fn verify_crossings(mesh: &polyanya::Mesh, crossings: &[(usize, usize, usize, usize)]) {
+    use super::layer_of;
+
+    for &(chunk, neighbour, from, to) in crossings {
+        let layer = &mesh.layers[chunk];
+        let crossed = layer.vertices[from].polygons.iter().any(|packed| {
+            *packed != u32::MAX
+                && layer_of(*packed) == neighbour
+                && layer.vertices[to].polygons.contains(packed)
+        });
+        assert!(
+            crossed,
+            "polymesh graph edge without a crossing: seam window {:?}-{:?} of chunk {chunk} into \
+             {neighbour} gave a level-1 edge, but its two vertices hold no common polygon of \
+             layer {neighbour} after stitching — the seam chain and the grid-node pass disagree \
+             (corner_pair / the node pass in stitch_chunks); do NOT delete this assert",
+            layer.vertices[from].coords, layer.vertices[to].coords,
+        );
+    }
 }
 
 /// Проверка сшивки, только в отладочной сборке: **каждый шов обязан быть
@@ -792,5 +865,93 @@ mod tests {
             origin,
             Vec2::new(SEAM_EPSILON * SEAM_EPSILON, 0.0)
         ));
+    }
+
+    /// Два слоя, один шов — и готовый граф: как в мире, только вручную.
+    /// Левый чанк — два свободных прямоугольника с препятствием между, правый
+    /// свободен только напротив верхнего. Шов x = 100: у левого на нём четыре
+    /// вершины — узлы (100, 0) и (100, 100) плюс (100, 40) и (100, 60); у
+    /// правого — вершина (100, 60) и узел (100, 100).
+    ///
+    /// Первая половина — пин: окно «узел → пара» — настоящий отрезок шва, обе
+    /// его вершины сшиты (узел — проходом по узлам сетки, пару — сам шов), и
+    /// без концов в цепочке верхний прямоугольник левого не связан с правым
+    /// вовсе. На таких окнах сидят карманы в углах чанков (№90: 471 из 481).
+    ///
+    /// Вторая — сторож: у нижнего прямоугольника левого по ту сторону шва
+    /// препятствие, вершины на узле (100, 0) у правого слоя нет, конца нет, и
+    /// окно «нет общего полигона по обеим сторонам» ребра не даёт.
+    #[test]
+    fn seam_ends_close_the_graph_chain_only_where_both_layers_hold_the_node() {
+        let left_points = [
+            Vec2::new(0.0, 0.0),
+            Vec2::new(100.0, 0.0),
+            Vec2::new(100.0, 40.0),
+            Vec2::new(0.0, 40.0),
+            Vec2::new(0.0, 60.0),
+            Vec2::new(100.0, 60.0),
+            Vec2::new(100.0, 100.0),
+            Vec2::new(0.0, 100.0),
+        ];
+        let right_points = [
+            Vec2::new(100.0, 60.0),
+            Vec2::new(200.0, 60.0),
+            Vec2::new(200.0, 100.0),
+            Vec2::new(100.0, 100.0),
+        ];
+        // каждой вершине — её собственные полигоны плюс свободный слот, как у
+        // слоя из построения
+        let layer = |points: &[Vec2], rings: &[&[u32]]| {
+            let vertices = points
+                .iter()
+                .enumerate()
+                .map(|(index, &point)| {
+                    let mut own: Vec<u32> = rings
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, ring)| ring.contains(&(index as u32)))
+                        .map(|(polygon, _)| polygon as u32)
+                        .collect();
+                    own.push(u32::MAX);
+                    polyanya::Vertex::new(point, own)
+                })
+                .collect();
+            let polygons = rings
+                .iter()
+                .map(|ring| polyanya::Polygon::new(ring.to_vec(), false))
+                .collect();
+            polyanya::Layer::new(vertices, polygons).expect("layer")
+        };
+        let left = layer(&left_points, &[&[0, 1, 2, 3], &[4, 5, 6, 7]]);
+        let right = layer(&right_points, &[&[0, 1, 2, 3]]);
+        let components = vec![components_of(&left), components_of(&right)];
+        let mut mesh = polyanya::Mesh {
+            layers: vec![left, right],
+            ..Default::default()
+        };
+
+        let graph = stitch_chunks(
+            &mut mesh,
+            UVec2::new(2, 1),
+            Vec2::new(100.0, 100.0),
+            &components,
+        );
+
+        // узлы: 0 — нижний прямоугольник левого, 1 — верхний, 2 — правого
+        assert_eq!(graph.nodes.len(), 3);
+        assert_eq!(graph.node_of, vec![vec![0, 1], vec![2]]);
+        let neighbours =
+            |node: usize| -> Vec<u32> { graph.edges[node].iter().map(|&(next, _)| next).collect() };
+        assert!(
+            graph.edges[0].is_empty(),
+            "a stretch whose far side is an obstacle gives no edge"
+        );
+        assert_eq!(
+            neighbours(1),
+            vec![2],
+            "the window node → pair must be a graph edge"
+        );
+        assert_eq!(neighbours(2), vec![1]);
+        assert_eq!(graph.region, vec![0, 1, 1]);
     }
 }
