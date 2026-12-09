@@ -9,6 +9,7 @@
 use bevy::app::RunFixedMainLoopSystems;
 use bevy::prelude::*;
 
+use crate::flags;
 use crate::loading::{PlayPhase, WorldStarted};
 use crate::tick_stage::TickStage;
 
@@ -403,13 +404,12 @@ impl Plugin for SimTimePlugin {
             .init_resource::<SimLoad>()
             .init_resource::<TickDebt>()
             .init_resource::<TickSegments>()
-            // порог тик-спайка читается из окружения один раз при сборке;
+            // порог тик-спайка читается из окружения один раз при сборке —
+            // той же строкой таблицы флагов, что и кадровый детектор, так что
+            // неразборчивый порог валит запуск, а не выключает замер молча;
             // дальше он ресурс — виден и правится по BRP на живом прогоне
             .insert_resource(TickSpikeThreshold(
-                std::env::var("QWE_PERF_FRAME_SPIKES")
-                    .ok()
-                    .and_then(|ms| ms.parse().ok())
-                    .unwrap_or(0.0),
+                flags::FRAME_SPIKES.get().copied().unwrap_or(0.0),
             ))
             .register_type::<TickSpikeThreshold>()
             .add_systems(

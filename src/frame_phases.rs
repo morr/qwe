@@ -32,6 +32,7 @@
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
+use crate::flags;
 use bevy::app::RunFixedMainLoopSystems;
 use bevy::prelude::*;
 use bevy::render::mesh::RenderMesh;
@@ -97,12 +98,9 @@ pub struct FramePhasesPlugin;
 
 impl Plugin for FramePhasesPlugin {
     fn build(&self, app: &mut App) {
-        let Ok(ms) = std::env::var("QWE_PERF_PHASE_SPIKES") else {
+        let Some(&ms) = flags::PHASE_SPIKES.get() else {
             return;
         };
-        let ms: f32 = ms
-            .parse()
-            .unwrap_or_else(|_| panic!("QWE_PERF_PHASE_SPIKES is not a number: {ms:?}"));
         app.insert_resource(PhaseThreshold(ms))
             .init_resource::<MainStamps>()
             .add_systems(First, main_frame_head)
