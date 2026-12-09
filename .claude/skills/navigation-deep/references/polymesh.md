@@ -444,6 +444,24 @@ answers: `StartOffMesh` 1 221, `GoalOffMesh` 298), all of it in the young world;
 2.8M and 10.7M answers not one search failed. The loop lost its fuel: a demon whose target
 sits in a former corner pocket now gets its path.
 
+That reading was one run's luck. The №92 probe — the same two receivers, the tally split
+by who asked (`DemonChaseTag`, any other demon, `HumanFleeTag`, a calm human; live mode,
+200k, cap 3500, speed 30, one fresh launch per city) — found the loop alive after №91 on
+the other miss classes, and the census pockets its smaller part. Per run, failures of
+chasing demons as `GoalOffMesh` / `ComponentsApart`: Tula, a second run, 25 596 failures on
+3.2M answers (0.80 %; 13 878 / 0; three stuck demons in the empty world — two chasers of
+one victim and a wanderer — where №91's run had had 1 519); Belgorod 334 391 (10.4 %;
+242 649 / 82 872); Moscow East 273 067 (8.8 %; 260 040 / 11 064); Paris 3 294 201 on 4.8M
+(68.6 %; 3 262 368 / 12 680). Once the kills stop, the misses are 97–99 % **chasing**
+demons in the three pocket cities (the wandering face 0.4–2.4 % of the failures) and
+55–67 % in Tula: 45 of 66, 60 of 109 and 642 of 676 chasing demons stood still
+re-requesting, 20–35 failures a second each at ~60 fps — one per two frames: the frame
+rate, not the throttle, sets the rate in live mode. At Belgorod's inflation pocket stood
+12 of its 60; at Moscow's, two; at Paris's, none. The victims sampled over BRP (eleven of
+eleven, four cities) are `HumanFleeTag` + `FarTag` humans standing `Idle` 8–36 m from
+their chasers: far-tier fleers holed up where the mesh has nothing under the goal tile.
+The pockets were never the loop's main fuel — a victim the mesh cannot seat is.
+
 Coasting and the demon lunge's `line_of_sight` stay **grid** tests: they are cheap
 guards against walking into a wall, not path searches.
 
