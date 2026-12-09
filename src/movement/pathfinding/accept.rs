@@ -10,11 +10,11 @@ use bevy::prelude::*;
 use crate::movement::components::MovableState;
 use crate::movement::position::{PawnEdit, PawnGrids};
 use crate::movement::systems::rescue_from_impassable;
-use crate::navigation::{Backend, PathfindingResult, Walkable};
+use crate::navigation::{Backend, PathfindingResult, PolymeshMiss, Walkable};
 use crate::settings::REPATH_TRIM_LIMIT;
 
-/// Счётчики приёмки за один прогон системы: замер длительности поиска и пара
-/// «ответов / отказов».
+/// Счётчики приёмки за один прогон системы: замер длительности поиска и тройка
+/// «ответов / отказов / из них концы в разных компонентах меша».
 ///
 /// Пишутся в [`Drop`], а не в конце системы, и это единственная причина, по
 /// которой тип существует. Инвариант панели — **оба счётчика каждый прогон, в
@@ -30,6 +30,9 @@ pub(super) struct AnswerTally<'a, 'w, 's> {
     diagnostics: &'a mut bevy::diagnostic::Diagnostics<'w, 's>,
     answered: u32,
     failed: u32,
+    /// Отказы «оба конца на меше, но в разных компонентах связности» — класс,
+    /// который чинится геометрией меша, а не выбором цели.
+    apart: u32,
 }
 
 impl<'a, 'w, 's> AnswerTally<'a, 'w, 's> {
@@ -38,6 +41,7 @@ impl<'a, 'w, 's> AnswerTally<'a, 'w, 's> {
             diagnostics,
             answered: 0,
             failed: 0,
+            apart: 0,
         }
     }
 
@@ -50,18 +54,23 @@ impl<'a, 'w, 's> AnswerTally<'a, 'w, 's> {
             });
         self.answered += 1;
         self.failed += u32::from(result.path.is_none());
+        self.apart += u32::from(result.missed == Some(PolymeshMiss::ComponentsApart));
     }
 }
 
 impl Drop for AnswerTally<'_, '_, '_> {
     fn drop(&mut self) {
-        let (answered, failed) = (self.answered, self.failed);
+        let (answered, failed, apart) = (self.answered, self.failed, self.apart);
         self.diagnostics
             .add_measurement(&crate::diagnostics::PATHFINDING_ANSWERED, || {
                 answered as f64
             });
         self.diagnostics
             .add_measurement(&crate::diagnostics::PATHFINDING_FAILED, || failed as f64);
+        self.diagnostics
+            .add_measurement(&crate::diagnostics::PATHFINDING_FAILED_APART, || {
+                apart as f64
+            });
     }
 }
 

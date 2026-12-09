@@ -7,8 +7,8 @@ use bevy::prelude::*;
 
 use super::{
     Navmesh, PathfindingAlgorithm, PathfindingResult, PolymeshBuild, find_passable_tile_near,
-    find_path, find_path_northstar, find_path_polymesh, line_of_sight, nearest_passable_tile,
-    nearest_tile_where,
+    find_path, find_path_northstar, line_of_sight, nearest_passable_tile, nearest_tile_where,
+    search_polymesh,
 };
 use crate::settings::RESCUE_SEARCH_TILES;
 
@@ -121,7 +121,7 @@ impl Backend {
         start_tile: IVec2,
         end_tile: IVec2,
     ) -> PathfindingResult {
-        let (path, duration) = match &self.mesh {
+        let (path, missed, duration) = match &self.mesh {
             Some(mesh) => {
                 // цель осталась тайловой (её выбрало поведение по
                 // проходимости сетки) — на меше это её центр. Перевод берётся
@@ -130,8 +130,11 @@ impl Backend {
                 // ровно на перевод и снимается до замера.
                 let end_world = self.grid().tile_center(end_tile);
                 let started_at = std::time::Instant::now();
-                let path = find_path_polymesh(mesh, start_world, end_world);
-                (path, started_at.elapsed())
+                let answer = search_polymesh(mesh, start_world, end_world);
+                let duration = started_at.elapsed();
+                // причина отказа едет с ответом: приёмка считает её в диагностике
+                let missed = answer.as_ref().err().copied();
+                (answer.ok(), missed, duration)
             }
             None => {
                 let (tiles, started_at) = self.grid_path(start_tile, end_tile);
@@ -147,13 +150,14 @@ impl Backend {
                         .map(|tile| navmesh.tile_center(tile))
                         .collect::<Vec<Vec2>>()
                 });
-                (path, duration)
+                (path, None, duration)
             }
         };
         PathfindingResult {
             end_tile,
             path,
             duration,
+            missed,
         }
     }
 

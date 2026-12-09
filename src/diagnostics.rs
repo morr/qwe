@@ -40,6 +40,17 @@ pub const PATHFINDING_DURATION_MS: DiagnosticPath =
 pub const PATHFINDING_ANSWERED: DiagnosticPath = DiagnosticPath::const_new("pathfinding/answered");
 pub const PATHFINDING_FAILED: DiagnosticPath = DiagnosticPath::const_new("pathfinding/failed");
 
+/// Сколько отказов — того класса, что чинится геометрией, а не поведением:
+/// оба конца запроса сели на полигональный меш, а лежат в разных компонентах
+/// связности — проход, который сетка держит и меш нет
+/// (`PolymeshMiss::ComponentsApart`). Прочие отказы — конец целиком под
+/// раздутым контуром — поведение лечит само, новой целью.
+///
+/// Третья история тех же прогонов, что и две выше: пишется тем же `Drop`,
+/// нулями в том числе.
+pub const PATHFINDING_FAILED_APART: DiagnosticPath =
+    DiagnosticPath::const_new("pathfinding/failed_apart");
+
 /// Длительность систем симуляции, мс на один тик `FixedUpdate`. На высоких
 /// скоростях тиков в секунду становится в разы больше (64 × time_scale), и
 /// главный поток упирается именно в эту сумму — без разреза по системам
@@ -161,6 +172,7 @@ impl Plugin for GameDiagnosticsPlugin {
         .register_diagnostic(Diagnostic::new(PATHFINDING_DURATION_MS).with_suffix(" ms"))
         .register_diagnostic(Diagnostic::new(PATHFINDING_ANSWERED).with_suffix(" answers"))
         .register_diagnostic(Diagnostic::new(PATHFINDING_FAILED).with_suffix(" failures"))
+        .register_diagnostic(Diagnostic::new(PATHFINDING_FAILED_APART).with_suffix(" apart"))
         .register_diagnostic(Diagnostic::new(SIM_TICK_MS).with_suffix(" ms"))
         .register_diagnostic(Diagnostic::new(SIM_WAIT_MS).with_suffix(" ms"))
         .register_diagnostic(Diagnostic::new(SIM_WAIT_PEAK_MS).with_suffix(" ms"))

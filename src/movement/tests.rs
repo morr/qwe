@@ -14,7 +14,7 @@ use super::pathfinding::{listen_for_pathfinding_tasks, stamp_pathfinding_request
 use super::position::{PreviousSimPosition, SimPosition};
 use super::systems::rescue_trapped_entities;
 use crate::grid::{tile_center, world_to_tile};
-use crate::navigation::{ArcNavmesh, Backend, Navmesh, PathfindingResult};
+use crate::navigation::{ArcNavmesh, Backend, Navmesh, PathfindingResult, PolymeshMiss};
 use crate::settings::RESCUE_SEARCH_TILES;
 
 /// Квартал непроходимых тайлов `[min, max]` (включительно) на пустой сетке.
@@ -242,16 +242,31 @@ fn request_for(app: &mut App, pawn: Entity, start_tile: IVec2, end_tile: IVec2) 
 
 // --- спасение по провалу поиска ---
 
+/// Ответ поиска: путь, цель и причина отказа; длительность приёмке
+/// безразлична.
+fn result(
+    end_tile: IVec2,
+    path: Option<Vec<Vec2>>,
+    missed: Option<PolymeshMiss>,
+) -> PathfindingResult {
+    PathfindingResult {
+        path,
+        end_tile,
+        duration: Duration::ZERO,
+        missed,
+    }
+}
+
 /// Готовый ответ поиска для сущности: `None` — поиск не нашёл пути.
 fn answer(app: &mut App, pawn: Entity, end_tile: IVec2, path: Option<Vec<Vec2>>) {
+    answer_result(app, pawn, result(end_tile, path, None));
+}
+
+/// Готовый ответ поиска для сущности — целиком, с названной причиной отказа.
+fn answer_result(app: &mut App, pawn: Entity, result: PathfindingResult) {
+    let end_tile = result.end_tile;
     AsyncComputeTaskPool::get_or_init(TaskPool::default);
-    let task = AsyncComputeTaskPool::get().spawn(async move {
-        PathfindingResult {
-            path,
-            end_tile,
-            duration: Duration::ZERO,
-        }
-    });
+    let task = AsyncComputeTaskPool::get().spawn(async move { result });
     let mut entity = app.world_mut().entity_mut(pawn);
     entity.get_mut::<Movable>().expect("Movable").state = MovableState::Pathfinding(end_tile);
     entity.insert(PathfindingTask::new(task));
@@ -383,7 +398,10 @@ fn app_with_pathfinding_diagnostics() -> App {
     let mut app = app_with(ArcNavmesh(Arc::new(RwLock::new(Navmesh::default()))));
     app.init_resource::<bevy::diagnostic::DiagnosticsStore>()
         .register_diagnostic(Diagnostic::new(crate::diagnostics::PATHFINDING_ANSWERED))
-        .register_diagnostic(Diagnostic::new(crate::diagnostics::PATHFINDING_FAILED));
+        .register_diagnostic(Diagnostic::new(crate::diagnostics::PATHFINDING_FAILED))
+        .register_diagnostic(Diagnostic::new(
+            crate::diagnostics::PATHFINDING_FAILED_APART,
+        ));
     app
 }
 
@@ -395,22 +413,40 @@ fn average(app: &App, path: &bevy::diagnostic::DiagnosticPath) -> Option<f64> {
         .average()
 }
 
-/// Обе истории написаны и равны нулю — то есть прогон, которому нечего было
-/// снимать, всё равно отчитался.
-fn assert_reported_zeros(app: &App) {
-    assert_eq!(
-        average(app, &crate::diagnostics::PATHFINDING_ANSWERED),
-        Some(0.0),
-        "ответов не было — но счётчик обязан быть записан нулём"
-    );
-    assert_eq!(
-        average(app, &crate::diagnostics::PATHFINDING_FAILED),
-        Some(0.0),
-        "отказов не было — но счётчик обязан быть записан нулём"
-    );
+/// Сумма истории — сколько снято за всё время. Ответы двух задач могут приехать
+/// в одном прогоне приёмника или в двух разных, и средняя по прогонам от этого
+/// зависит, а сумма — нет.
+fn total(app: &App, path: &bevy::diagnostic::DiagnosticPath) -> Option<f64> {
+    let diagnostic = app
+        .world()
+        .resource::<bevy::diagnostic::DiagnosticsStore>()
+        .get(path)
+        .expect("диагностика зарегистрирована");
+    let mut values = diagnostic.values();
+    let first = *values.next()?;
+    Some(first + values.sum::<f64>())
 }
 
-/// Инвариант панели: приёмник пишет ОБА счётчика на каждом прогоне, в том
+/// Все три истории написаны и равны нулю — то есть прогон, которому нечего было
+/// снимать, всё равно отчитался.
+fn assert_reported_zeros(app: &App) {
+    for (path, what) in [
+        (&crate::diagnostics::PATHFINDING_ANSWERED, "ответов"),
+        (&crate::diagnostics::PATHFINDING_FAILED, "отказов"),
+        (
+            &crate::diagnostics::PATHFINDING_FAILED_APART,
+            "отказов с концами в разных компонентах",
+        ),
+    ] {
+        assert_eq!(
+            average(app, path),
+            Some(0.0),
+            "{what} не было — но счётчик обязан быть записан нулём"
+        );
+    }
+}
+
+/// Инвариант панели: приёмник пишет ВСЕ счётчики на каждом прогоне, в том
 /// числе нулями, когда снимать нечего.
 ///
 /// Доля отказов считается как отношение средних по двум историям, и прогон,
@@ -439,6 +475,45 @@ fn the_deterministic_receiver_reports_zeros_on_a_tick_with_nothing_due() {
     app.update();
 
     assert_reported_zeros(app);
+}
+
+/// Отказ «оба конца на меше, но в разных компонентах» считается отдельно от
+/// прочих отказов: этот класс чинится геометрией меша, а не выбором цели, и
+/// его доля обязана быть видна своим числом.
+#[test]
+fn only_a_miss_apart_is_counted_as_apart() {
+    let app = &mut app_with_pathfinding_diagnostics();
+    app.add_systems(Update, listen_for_pathfinding_tasks);
+    let far = IVec2::new(200, 200);
+    let apart = spawn_pawn(app, tile_center(IVec2::new(50, 50)));
+    answer_result(
+        app,
+        apart,
+        result(far, None, Some(PolymeshMiss::ComponentsApart)),
+    );
+    let walled = spawn_pawn(app, tile_center(IVec2::new(52, 50)));
+    answer_result(
+        app,
+        walled,
+        result(far, None, Some(PolymeshMiss::GoalOffMesh)),
+    );
+
+    run_until_answered(app, apart);
+    run_until_answered(app, walled);
+
+    assert_eq!(
+        total(app, &crate::diagnostics::PATHFINDING_ANSWERED),
+        Some(2.0)
+    );
+    assert_eq!(
+        total(app, &crate::diagnostics::PATHFINDING_FAILED),
+        Some(2.0)
+    );
+    assert_eq!(
+        total(app, &crate::diagnostics::PATHFINDING_FAILED_APART),
+        Some(1.0),
+        "посчитан ровно отказ с концами в разных компонентах"
+    );
 }
 
 // --- детерминированный диспетчер ---

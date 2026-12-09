@@ -19,8 +19,9 @@ pub use self::northstar::{
 };
 pub use self::polymesh::{
     POLYMESH_AGENT_RADIUS_MAX, POLYMESH_AGENT_RADIUS_MIN, POLYMESH_AGENT_RADIUS_STEP, PolyNavmesh,
-    PolymeshBuild, PolymeshDebug, SEAM_EPSILON, SEAM_QUANTUM, build_polymesh_for,
-    build_polymesh_from_map, find_path_polymesh, poll_polymesh_build, sync_polymesh_build,
+    PolymeshBuild, PolymeshDebug, PolymeshMiss, SEAM_EPSILON, SEAM_QUANTUM, Seat,
+    build_polymesh_for, build_polymesh_from_map, find_path_polymesh, poll_polymesh_build,
+    search_polymesh, sync_polymesh_build,
 };
 use crate::grid::NavtileBase;
 use crate::loading::{AppState, PlayPhase, WorldInitSet};
@@ -38,6 +39,10 @@ pub struct PathfindingResult {
     pub end_tile: IVec2,
     /// Длительность самого поиска (без ожидания RwLock) — для диагностики.
     pub duration: std::time::Duration,
+    /// Почему пути нет, когда его нет. Называет только полигональный меш:
+    /// сеточные бэкенды после прунинга не отказываются — всё проходимое
+    /// достижимо.
+    pub missed: Option<PolymeshMiss>,
 }
 
 /// Проходимый тайл в точке или среди 8 соседей — иначе `None`. Просеивание

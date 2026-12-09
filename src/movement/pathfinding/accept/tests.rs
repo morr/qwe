@@ -35,6 +35,7 @@ fn result(end_tile: IVec2, path: Option<Vec<Vec2>>) -> PathfindingResult {
         path,
         end_tile,
         duration: Duration::ZERO,
+        missed: None,
     }
 }
 
