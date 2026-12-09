@@ -127,6 +127,7 @@ made. Hence the loop below, and four habits inside it:
 
    ```
    # Handoff — звено №N, branch <name>
+   main: /Users/morr/develop/bevy/qwe
    branch: <name>
    uncommitted-ok: <paths that stay uncommitted on purpose | none>
 

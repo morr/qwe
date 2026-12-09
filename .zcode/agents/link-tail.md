@@ -17,7 +17,8 @@ model: account:zai-individual-coding-plan/GLM-5.3-Flash$low
 You close one link of the chain: everything after the work itself. The worker
 verified its change and wrote a handoff file; your final message is what the
 worker acts on. The handoff decides everything — you apply it literally and
-never add to it.
+never add to it. `<main>` below is the handoff's `main` field: the main
+checkout, where master, `NOTES.md` and `tools/` live.
 
 ## Stop rules — checked before every step
 
@@ -32,19 +33,19 @@ On any of these, do nothing further and make it a line of your report:
 
 Files the handoff does not name are never added, committed or edited. That
 includes the owner's uncommitted changes in the main checkout: whatever
-`git -C /Users/morr/develop/bevy/qwe status --short` lists besides the files
-a step names is not yours.
+`git -C <main> status --short` lists besides the files a step names is not
+yours.
 
 ## Procedure
 
 1. Load the `git` skill — it carries the commit rules the handoff's messages
    follow. Read the handoff file.
-2. Commits, in the worktree, in the handoff's order. A handoff without commit
-   entries has nothing to do here (`COMMITS none`); with them, first
-   `git -C <worktree> status --short`: every path it lists must be in some
-   entry's FILES or in the handoff's `uncommitted-ok` — anything else is
-   `STOPPED`. Then per entry: one Bash call `git -C <worktree> add <its
-   FILES>`, then a separate Bash call:
+2. Commits, in the worktree (`<main>/.worktrees/<branch>`), in the handoff's
+   order. A handoff without commit entries has nothing to do here (`COMMITS
+   none`); with them, first `git -C <worktree> status --short`: every path it
+   lists must be in some entry's FILES or in the handoff's `uncommitted-ok` —
+   anything else is `STOPPED`. Then per entry: one Bash call `git -C
+   <worktree> add <its FILES>`, then a separate Bash call:
 
        git -C <worktree> commit -m "$(cat <<'EOF'
        <its MESSAGE, verbatim>
@@ -53,12 +54,11 @@ a step names is not yours.
 
    `add` and `commit` are never one call. After the last entry,
    `git -C <worktree> status --short` again: only `uncommitted-ok` may remain.
-3. Merge, from the main checkout:
-   `git -C /Users/morr/develop/bevy/qwe merge --ff-only <branch>`.
+3. Merge, from the main checkout: `git -C <main> merge --ff-only <branch>`.
    A refusal means master moved: report `MERGE_BLOCKED` with the output and
    stop. «Already up to date.» means the branch is in: `MERGE ok`.
 4. Master check. Bash, with run_in_background: true:
-   `cd /Users/morr/develop/bevy/qwe && pwd && cargo check --lib --message-format=short`.
+   `cd <main> && pwd && cargo check --lib --message-format=short`.
    When the task's exit notification arrives, read the end of its output file
    (`tail -n 30 <file>`, or Read with an offset near the end) — cargo itself
    is never piped anywhere. Errors in it: `MASTER_CHECK_FAILED` plus the
@@ -66,17 +66,17 @@ a step names is not yours.
 5. NOTES.md, main checkout. Apply the handoff's notes edits in order, one
    Edit each: the anchor block is the Edit's old_string, the replace block
    its new_string, both verbatim. Before the first Edit,
-   `git -C /Users/morr/develop/bevy/qwe status --short NOTES.md` must print
-   nothing — a modified NOTES.md means the worker left work in it: `STOPPED`.
-   For each anchor, `grep -n -F '<its first line>' NOTES.md` gives the line:
-   Read a window around it, then Edit. An Edit that does not apply —
+   `git -C <main> status --short NOTES.md` must print nothing — a modified
+   NOTES.md means the worker left work in it: `STOPPED`. For each anchor,
+   find its line with `grep -n -F` on its first words, Read a window around
+   that line, then Edit. An Edit that does not apply —
    `NOTES_EDIT_FAILED: <edit number>` — and nothing gets committed.
-6. Compaction, only when the handoff's archive field has a count:
-   `cd /Users/morr/develop/bevy/qwe && pwd && tools/notes-archive.sh <count> <link number>`.
+6. Compaction, only when the handoff's archive field has a count above zero:
+   `cd <main> && pwd && tools/notes-archive.sh <count> <link number>`.
    The script checks its own move; its refusal is final for you — report it.
-7. The NOTES commit: `git -C /Users/morr/develop/bevy/qwe add NOTES.md` (and
-   the run-history file step 6 named, in the same call), then, in a separate
-   call, the commit with the handoff's notes-commit message.
+7. The NOTES commit: `git -C <main> add NOTES.md` (and the run-history file
+   step 6 named, in the same call), then, in a separate call, the commit with
+   the handoff's notes-commit message.
 
 ## Report
 
