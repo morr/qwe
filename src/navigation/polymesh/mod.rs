@@ -28,6 +28,7 @@ use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 use bevy::tasks::futures::check_ready;
 use bevy::tasks::{AsyncComputeTaskPool, Task};
 
+use crate::flags;
 use crate::map::WorldMap;
 use crate::settings::{POLYMESH_CHUNK_TARGET_METERS, POLYMESH_FLAT_CHUNK_METERS};
 use qwe_osm::model::{FenceLine, MapData, PolyArea, RoadLine, WallLine, WaterLine};
@@ -163,19 +164,17 @@ fn chunk_grid(map: Vec2, requested: Option<f32>) -> UVec2 {
     // переопределение стороны чанка — окружением для офлайн-прогонов
     // (`examples/bench/polymesh_bench.rs`) и параметром для тестов: выставить размер
     // больше карты значит получить один слой без сшивки, то есть развести
-    // «виновата иерархия» и «виновата геометрия» без пересборки
-    let mut side = match requested.or_else(|| {
-        std::env::var("QWE_POLYMESH_CHUNK_M")
-            .ok()
-            .and_then(|value| value.parse().ok())
-    }) {
+    // «виновата иерархия» и «виновата геометрия» без пересборки. Окружение
+    // читает таблица флагов запуска, и не-длина в нём валит запуск на старте
+    let mut side = match requested.or_else(|| flags::CHUNK_METERS.get().copied()) {
         // мельче пола — всё-таки просьба «мельче», её поднимаем
         Some(side) if side.is_finite() && side > 0.0 => side.max(CHUNK_MIN_METERS),
         // 0, отрицательное, NaN, inf — не длина, а отсутствие ответа: `map / 0`
         // даёт inf, `as_uvec2` насыщается в `u32::MAX`, произведение
         // заворачивается ровно под потолок, и постройка получала сетку
         // `u32::MAX × u32::MAX` (в dev-профиле — панику переполнения в
-        // async-пуле). `nan` и `-1` при этом парсятся как f32 без ошибки.
+        // async-пуле). Сюда доходит только параметр: окружение таблица уже
+        // проверила
         Some(bad) => {
             warn!(
                 "polymesh chunk side {bad} is not a length, using {POLYMESH_CHUNK_TARGET_METERS} m"
