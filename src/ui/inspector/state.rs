@@ -20,10 +20,18 @@
 //! ([`InspectorState::revision`]) стоят, и система, нарисовавшая прежнее, не
 //! перерисовывает. Класс cb14bcd3: повторный сброс находок в каждом кадре
 //! отмечал ресурс изменённым, и строка списка возрождалась 60 раз в секунду.
+//!
+//! Когда пересчитывать — сравнение набора входов целиком ([`Inputs`]): всё, чем
+//! рисуются список и оба слоя подсветки, одним значением. Состояние помнит
+//! последний набор, находки — тот, на котором посчитаны, слой — тот, на
+//! котором нарисован; набор тот же и точка не ушла — пересчёта нет. Перечней
+//! «какие ресурсы проверить» по системам больше нет: вход, забытый в одном из
+//! них, был пропавшей пересборкой (класс 57552628).
 
 use bevy::prelude::*;
 
-use crate::map::inspect::{FeatureRef, Hit};
+use crate::map::inspect::{FeatureRef, Hit, InspectViewport};
+use crate::map::{RoadStyle, TreeStyle};
 
 /// Больше строк находок панель не показывает: дальше хвост `+N more`.
 pub(super) const INSPECTOR_MAX_LINES: usize = 12;
@@ -50,6 +58,11 @@ pub(super) struct InspectorState {
     /// система панели из ресурса настроек (`InspectorHighlight`), самого
     /// ресурса состояние не знает.
     enabled: bool,
+    /// Последний набор входов, о котором состояние слышало.
+    inputs: Inputs,
+    /// Набор входов, на котором посчитаны находки: разошёлся с `inputs` —
+    /// находки устарели при неподвижном курсоре.
+    hits_inputs: Inputs,
     revision: Revision,
 }
 
@@ -57,6 +70,11 @@ impl Default for InspectorState {
     fn default() -> Self {
         Self {
             point: Vec2::INFINITY,
+            inputs: Inputs {
+                tree_density: TreeStyle::default().density,
+                ..Inputs::default()
+            },
+            hits_inputs: Inputs::default(),
             hits: Vec::new(),
             selected: 0,
             window: 0,
@@ -69,10 +87,24 @@ impl Default for InspectorState {
 }
 
 impl InspectorState {
-    /// Точка, в которой посчитаны находки, — `INFINITY`, если курсора на
-    /// карте нет.
-    pub fn point(&self) -> Vec2 {
-        self.point
+    /// Последний набор входов — то, на что смотрят слои: нарисовали с одним
+    /// набором, а состояние уже знает другой — слой устарел.
+    pub fn inputs(&self) -> Inputs {
+        self.inputs
+    }
+
+    /// Мир приносит очередной набор входов. Само по себе ничего не меняет:
+    /// устаревшее выясняют [`InspectorState::hits_stale`] и слои, сравнив с
+    /// тем, на чём работали.
+    pub fn note_inputs(&mut self, inputs: Inputs) {
+        self.inputs = inputs;
+    }
+
+    /// Находки пора пересчитать: набор входов уехал с того, на котором они
+    /// посчитаны (пересобрался индекс, сдвинулось окно витрины, перевёрнулись
+    /// ручки), или курсор ушёл от точки дальше шага запроса.
+    pub fn hits_stale(&self, point: Vec2) -> bool {
+        self.hits_inputs != self.inputs || self.point.distance(point) >= super::INSPECTOR_QUERY_STEP
     }
 
     /// Курсор ушёл с карты — вне окна просмотра или над панелью: список
@@ -92,6 +124,7 @@ impl InspectorState {
     /// случилось: курсор сдвинулся на шаг, а под ним то же самое.
     pub fn hits_at(&mut self, point: Vec2, hits: Vec<Hit>) {
         self.point = point;
+        self.hits_inputs = self.inputs;
         if self.selected == 0 && self.hits == hits {
             return;
         }
@@ -291,6 +324,31 @@ pub(super) struct Rows<'a> {
     pub selected: usize,
     /// Находок за окном — хвост `+N more`.
     pub more: usize,
+}
+
+/// Набор входов панели — всё, чем рисуются находки и оба слоя подсветки:
+/// каким индексом отвечает карта, где он лежит и какое окно вырезает, с каким
+/// стилем дорог и с какой плотностью деревьев отвечают находки. Одно значение:
+/// читатели сравнивают его с тем, на котором работали, целиком.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) struct Inputs {
+    /// Какое поколение семантического индекса отвечает: индекс — не значение
+    /// (его не сравнить), адаптер считает его пересборки. Сам индекс в набор
+    /// не входит — он общий у карты, панель только спрашивает.
+    pub index: u64,
+    /// Сдвиг карты витрины ([`crate::map::inspect::InspectOrigin`]): слой
+    /// стоит в мире на «карта + сдвиг».
+    pub origin: Vec2,
+    /// Окно просмотра курсора ([`InspectViewport`]): витрина режет им и
+    /// находки, и слой.
+    pub viewport: InspectViewport,
+    /// Стиль дорог: от него зависят и ответ индекса (полосы тротуаров), и
+    /// форма находки.
+    pub roads: RoadStyle,
+    /// Плотность деревьев (`TreeStyle::density`) — единственное, что индекс
+    /// читает у набора деревьев: ранг дерева в наборе и есть порог его
+    /// появления. Форма дерева от неё не зависит.
+    pub tree_density: f32,
 }
 
 /// Что рисует слой подсветки под курсором: форма выбранной находки и — если
@@ -524,7 +582,6 @@ mod tests {
         assert!(state.highlight().is_some());
 
         state.cursor_gone();
-        assert_eq!(state.point(), Vec2::INFINITY);
         assert!(!state.cursor_on_map());
         assert!(state.rows().hits.is_empty());
         assert_eq!(state.highlight(), None);
@@ -847,5 +904,78 @@ mod tests {
         under_cursor(state, 0, 20);
         state.toggle_pin();
         state.set_enabled(false);
+    }
+
+    /// Поля набора входов — по имени: таблица «любой вход изменился» перебирает
+    /// этот список, а помощник ниже отказывается знать поле, которого в нём нет.
+    const INPUT_FIELDS: [&str; 5] = ["index", "origin", "viewport", "roads", "tree_density"];
+
+    /// Тот же набор, с одним изменённым полем.
+    fn tweaked(inputs: Inputs, field: &str) -> Inputs {
+        let mut next = inputs;
+        match field {
+            "index" => next.index += 1,
+            "origin" => next.origin = Vec2::new(300., 0.),
+            "viewport" => {
+                next.viewport = InspectViewport::Inside(Rect::from_corners(
+                    Vec2::new(-10., -10.),
+                    Vec2::new(10., 10.),
+                ))
+            }
+            "roads" => next.roads.sidewalks = !next.roads.sidewalks,
+            "tree_density" => next.tree_density += 0.25,
+            other => panic!("no row for input `{other}`"),
+        }
+        assert_ne!(next, inputs, "row `{field}` changes nothing");
+        next
+    }
+
+    /// Класс 57552628: любой вход изменился — пересчёт. Каждое поле набора
+    /// само по себе делает находки устаревшими (перечень «что проверить» жил в
+    /// трёх системах, и вход, забытый в одной из них, был пропавшей пересборкой
+    /// слоя), а нарисовавшее с прежним набором видит в состоянии другой.
+    #[test]
+    fn any_changed_input_makes_the_hits_stale() {
+        for field in INPUT_FIELDS {
+            let mut state = InspectorState::default();
+            let inputs = state.inputs();
+            under_cursor(&mut state, 0, 3);
+            assert!(!state.hits_stale(POINT), "{field}: fresh at the start");
+
+            state.note_inputs(tweaked(inputs, field));
+            assert!(state.hits_stale(POINT), "{field}: hits must go stale");
+            assert_ne!(
+                state.inputs(),
+                inputs,
+                "{field}: a layer drawn on the old set must redraw"
+            );
+
+            under_cursor(&mut state, 0, 3);
+            assert!(!state.hits_stale(POINT), "{field}: fresh after a recount");
+        }
+    }
+
+    /// Тот же набор входов — пересчёта нет, пока курсор не ушёл от точки на
+    /// шаг запроса: сообщение о том же наборе ничего не устаревляет, а сдвиг
+    /// меньше шага оставляет находки в силе.
+    #[test]
+    fn the_same_inputs_leave_the_hits_fresh_until_the_cursor_steps_away() {
+        let mut state = InspectorState::default();
+        state.note_inputs(state.inputs());
+        // курсора не было — первая точка всегда пересчёт
+        assert!(state.hits_stale(POINT));
+        under_cursor(&mut state, 0, 3);
+
+        let half = Vec2::splat(super::super::INSPECTOR_QUERY_STEP * 0.5);
+        state.note_inputs(state.inputs());
+        assert!(!state.hits_stale(POINT));
+        assert!(!state.hits_stale(POINT + half));
+        assert!(state.hits_stale(POINT + half + half));
+
+        // набор уехал, пока курсора не было, — на возврат пересчёт и так есть
+        let inputs = state.inputs();
+        state.cursor_gone();
+        state.note_inputs(tweaked(inputs, "index"));
+        assert!(state.hits_stale(POINT));
     }
 }

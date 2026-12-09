@@ -49,7 +49,7 @@ use crate::map::{RoadStyle, TreeStyle};
 use crate::prefs::PrefsExt;
 use crate::ui::{GameUiRoot, UI_SCREEN_EDGE_PX_OFFSET, UiBuildSet, panel_background, ui_column};
 
-use state::{Highlight, InspectorState, Part, pinned_color};
+use state::{Highlight, Inputs, InspectorState, Part, pinned_color};
 
 /// Пересчитывать находки при сдвиге точки больше этого, м: сам запрос — одна
 /// ячейка сетки, но форматирование строк на каждый кадр незачем.
@@ -195,6 +195,9 @@ impl Plugin for UiInspectorPlugin {
             // в этом же кадре пишут zoom_to_cursor/drag_pan/key_pan, —
             // поэтому их рёбра после пан-систем
             (
+                // голова прохода: набор входов, с которым сравнивают и находки,
+                // и слои
+                note_inputs,
                 update_camera_text
                     .after(zoom_to_cursor)
                     .after(drag_pan)
@@ -434,13 +437,15 @@ struct InspectorInputs<'w> {
 
 /// Находки под курсором — из семантического индекса
 /// (`map/inspect.rs::InspectIndex`), в состояние панели: сверху самый верхний
-/// слой. Пересчёт — при сдвиге точки больше [`INSPECTOR_QUERY_STEP`], при
-/// пересборке индекса (новая карта, новый пример витрины), при сдвиге витрины
-/// и при смене окна просмотра. Курсор вне окна просмотра (витрина,
+/// слой. Пересчёт — при сдвиге точки больше [`INSPECTOR_QUERY_STEP`] и при
+/// любом изменении набора входов ([`Inputs`]: пересборка индекса, сдвиг витрины,
+/// окно просмотра, ручки Sidewalks и Density). Курсор вне окна просмотра (витрина,
 /// [`InspectViewport::Outside`]) или над UI-панелью находок не даёт — мир под
 /// панелью не ищется, как и не панорамируется сквозь неё
 /// (`camera.rs::pointer_over_ui`); в витрине панель в это время спрятана
-/// ([`sync_inspector_visibility`]). Читают состояние строки списка
+/// ([`sync_inspector_visibility`]). Когда пересчитывать — решает состояние
+/// ([`InspectorState::hits_stale`]): набор входов ([`note_inputs`]) уехал
+/// или курсор ушёл от точки. Читают состояние строки списка
 /// ([`sync_hits_rows`]) и слой подсветки ([`sync_inspector_highlight`]):
 /// расчёт один, читателей двое.
 fn update_inspector_hits(
@@ -457,8 +462,7 @@ fn update_inspector_hits(
         index,
         origin,
         viewport,
-        trees,
-        roads,
+        ..
     } = inputs;
     let Some(map) = map.as_deref() else {
         return;
@@ -477,22 +481,46 @@ fn update_inspector_hits(
         state.cursor_gone();
         return;
     }
-    // ручки Sidewalks и Density тоже входы: их переворот меняет список без
-    // движения курсора и без пересборки индекса
-    let inputs_fresh = index.is_changed()
-        || origin.is_changed()
-        || viewport.is_changed()
-        || roads.is_changed()
-        || trees.is_changed();
-    if !inputs_fresh && state.point().distance(point) < INSPECTOR_QUERY_STEP {
+    // пересчёт — по набору входов целиком (пересобрался индекс, сдвинулось
+    // окно витрины, перевернулись ручки Sidewalks и Density) либо по уходу
+    // курсора от точки дальше шага; решает состояние
+    if !state.hits_stale(point) {
         return;
     }
     let hits = if index.is_built() {
-        index.hits(map, trees.density, &roads, point)
+        index.hits(map, inputs.trees.density, &inputs.roads, point)
     } else {
         Vec::new()
     };
     state.hits_at(point, hits);
+}
+
+/// Набор входов панели — в состояние, в голове прохода: находки и слои этого
+/// кадра сравнивают с ним то, на чём работали. Единственное место панели,
+/// где читается change detection ресурсов. Индекс значением не сравнить —
+/// адаптер считает его пересборки (`Local` живёт, пока жив мир; при смене
+/// города состояние и так свежее).
+fn note_inputs(
+    inputs: InspectorInputs,
+    mut index_generation: Local<u64>,
+    mut state: ResMut<InspectorState>,
+) {
+    *index_generation += u64::from(inputs.index.is_changed());
+    let InspectorInputs {
+        index: _,
+        map: _,
+        origin,
+        viewport,
+        trees,
+        roads,
+    } = inputs;
+    state.note_inputs(Inputs {
+        index: *index_generation,
+        origin: origin.0,
+        viewport: *viewport,
+        roads: *roads,
+        tree_density: trees.density,
+    });
 }
 
 /// Галочка подсветки — ресурс настроек (клик по чекбоксу, BRP, сохранённое
@@ -778,21 +806,19 @@ struct HighlightLayer<'w, 's> {
 /// оно же говорит, что подсвечивать ([`InspectorState::highlight`]):
 /// **выбранную** находку (листают скобки `]`/`[`), не обязательно верхнюю, а
 /// если она запинена — с цветом её пина. Пересборка — при смене того, что
-/// состояние отвечает (выбор, пин выбранной, галочка), при пересборке индекса
-/// (перекройка дорог меняет формы кусков) и когда зум сдвинул ширину полос
-/// штриховки (`drawn` хранит её вместе с подсветкой): пока курсор ходит по
-/// одному зданию, слой не трогается. Смена сдвига или окна просмотра
-/// (`InspectOrigin`, `InspectViewport` — витрина показала другой пример или
-/// увела курсор) — тоже пересборка: слой стоит в мире на «карта + сдвиг», и на
-/// новом сдвиге старый стоит не там; в окно другого примера слой не должен
-/// вылезти и потому режется им ([`InspectViewport::clip`]), даже если сам
-/// объект больше окна.
+/// состояние отвечает (выбор, пин выбранной, галочка), при любом изменении
+/// набора входов ([`Inputs`] — пересборка индекса меняет формы кусков, сдвиг и
+/// окно витрины двигают и режут слой: он стоит в мире на «карта + сдвиг», и
+/// на новом сдвиге старый стоит не там, в окно другого примера вылезать нельзя
+/// ([`InspectViewport::clip`]), даже если сам объект больше окна) и когда зум
+/// сдвинул ширину полос штриховки (`drawn` хранит её вместе с подсветкой и
+/// набором входов): пока курсор ходит по одному зданию, слой не трогается.
 fn sync_inspector_highlight(
     state: Res<InspectorState>,
     map: Option<Res<WorldMap>>,
     roads: Res<RoadStyle>,
     layer: HighlightLayer,
-    mut drawn: Local<(Option<Highlight>, f32)>,
+    mut drawn: Local<(Option<Highlight>, f32, Inputs)>,
 ) {
     let HighlightLayer {
         mut commands,
@@ -811,15 +837,10 @@ fn sync_inspector_highlight(
         return;
     }
     let stripe = pin_stripe(camera.zoom_factor);
-    // слой стоит, пока не изменилось ничего из того, чем он рисуется
-    if *drawn == (highlight, stripe)
-        && !origin.is_changed()
-        && !viewport.is_changed()
-        && !index.is_changed()
-    {
+    if *drawn == (highlight, stripe, state.inputs()) {
         return;
     }
-    *drawn = (highlight, stripe);
+    *drawn = (highlight, stripe, state.inputs());
     let layer = highlight.and_then(|highlight| {
         let map = map.as_ref()?;
         let shapes = feature_shape(&index, map, &roads, highlight.feature)?;
@@ -870,15 +891,16 @@ fn sync_inspector_highlight(
 /// пары, полосы одной толщины на глаз ([`pin_stripe`] от зума). Слой, в
 /// отличие от подсветки под курсором, курсора не слушает: пересчёт находок и
 /// уход мыши его не трогают — он перерисовывается только при смене самого
-/// набора пинов и галочки (их несёт состояние), при пересборке индекса
-/// (перекройка дорог меняет формы) и когда зум сдвинул ширину полосы (см.
-/// `last_stripe`). Пины смена карты стирает — [`apply_map_change`].
+/// набора пинов и галочки (их несёт состояние), при любом изменении набора
+/// входов ([`Inputs`] — перекройка дорог меняет формы) и когда зум сдвинул
+/// ширину полосы (см. `last_stripe`). Пины смена карты стирает —
+/// [`apply_map_change`].
 fn sync_pinned_highlights(
     state: Res<InspectorState>,
     map: Option<Res<WorldMap>>,
     roads: Res<RoadStyle>,
     layer: HighlightLayer,
-    mut drawn: Local<(usize, Option<u64>)>,
+    mut drawn: Local<(usize, Option<u64>, Inputs)>,
     mut last_stripe: Local<f32>,
 ) {
     let HighlightLayer {
@@ -900,11 +922,13 @@ fn sync_pinned_highlights(
     if state.shown_pins().is_none() && drawn.0 == 0 {
         return;
     }
-    // слой стоит, пока не изменилось ничего из того, чем он рисуется
-    if drawn.1 == Some(revision) && !index.is_changed() && !roads.is_changed() && !stripe_shifted {
+    // слой стоит, пока те же пины при том же наборе входов и полосы той же
+    // толщины
+    if drawn.1 == Some(revision) && drawn.2 == state.inputs() && !stripe_shifted {
         return;
     }
     drawn.1 = Some(revision);
+    drawn.2 = state.inputs();
     *last_stripe = stripe;
     // галочку сняли — слои спрятать; сами пины остаются
     let layer = state.shown_pins().and_then(|pins| {
