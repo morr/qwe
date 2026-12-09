@@ -101,7 +101,8 @@ panel** with four tabs (`ui/shell.rs`).
   node below — `ComputedNode::size` is in *physical* px, so multiply by
   `inverse_scale_factor` or the offset doubles on a retina screen. The game marks an
   agent run by `BRP_PORT` (`main.rs`); a demo has no port, so its `AgentBadgePlugin`
-  also takes `CLAUDECODE`, which Claude Code sets on every process of its session.
+  also takes `CLAUDECODE`, which Claude Code sets on every process of its session —
+  both are rows of the launch flag table (`src/flags.rs`, below).
 - **Telemetry** (`ui/speed.rs`) — top-right, the **first child of the right-edge
   column** (`ui_right_column`, spawned in `UiBuildSet::Shell`; the column carries the
   `GameUiRoot` and `Pickable::IGNORE`, its `row_gap` is the telemetry–inspector gap):
@@ -557,6 +558,21 @@ panel** with four tabs (`ui/shell.rs`).
   spawned to despawn yet. Every `rebuild_*`, the city reload and the
   determinism restart request use it; do not hand-roll
   `resource_changed::<T>.and_then(not(resource_added::<T>))` again.
+- **Launch flags** (`src/flags.rs`) — the one door to the environment the app reads at
+  launch: a static table with no Bevy in it, because some flags have to act before
+  `DefaultPlugins` is built. A new flag is a row: a `Flag<T>` whose `Kind` says how the
+  text reads — `COUNT`, `MILLISECONDS`, `METERS`, `PORT`, `SIZE`; the numbers are finite
+  only, because `nan` and `inf` parse as `f32` and a threshold made of them never fires —
+  or a `Switch`, which takes any value (`=1`, `=true`, empty alike). The row goes into
+  `ALL`, and the flags section of `.claude/live-app-project.md` is held equal to the
+  table by a test, both ways. The environment is read once: `flags::read_all()` is the
+  first line of `main.rs`, and a stand without `main` (a gallery, a replay yard) reads a
+  row at its first use. **One refusal policy** — a value that does not read as what its
+  flag needs fails the launch with the flag's name and the value. Three used to coexist
+  (a panic, a warning with the default, and a silent `0` that switched the tick-spike
+  reporter off), and the two readers of `QWE_PERF_FRAME_SPIKES` disagreed with each
+  other. Not launch flags, and not in the table: the test harness's `QWE_DIAG_*` in the
+  roads test support and the galleries' own `ROADS_*`.
 - **dev.rs** — `TakeScreenshotEvent` (BRP-triggerable) → `screenshot.png`
   (gitignored) or the event's own `path` (`brp shot <file>` hands over an
   absolute one); **`OffscreenShotEvent`** → a second camera rendering into an offscreen

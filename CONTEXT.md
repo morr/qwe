@@ -32,7 +32,7 @@ read on demand, and reading the file whole is a phase change, not the default lo
 - **Determinism** — the seed, the RNG streams, identity, the frozen replay.
 - **Simulation** — the two decision ladders, wander/flee/chase/devour, the portal.
 - **Look** — how pawns are drawn: silhouettes, LODs, the vortex.
-- **UI & debug** — panels, HUD, camera, the speed regulator.
+- **UI & debug** — panels, HUD, camera, the speed regulator, launch flags.
 - **Naming conventions** · **Cross-references** — the closing lists.
 
 ## Project shape
@@ -1846,6 +1846,18 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   verge's tile/lawn/yard, scraps, junction corners — with their layer z — the answer to
   "what *is* this" beside the layers' "which mesh draws it". Works in the roads gallery
   too (it inserts `WorldMap` and the probe's input resources itself).
+- **Launch flags** (`src/flags.rs`) — the environment variables the app reads at launch
+  (`BRP_PORT`, `QWE_PERF_*`, `QWE_POLYMESH_CHUNK_M`, `CLAUDECODE`) as one static table with
+  no Bevy in it: some flags must act before `DefaultPlugins` is built, so a resource will
+  not do. A row is a `Flag<T>` — its `Kind` says how the text reads — or a `Switch`; the
+  environment is read **once**, `flags::read_all()` being the first line of `main.rs`, and
+  a stand without `main` reads a row at its first use. **One refusal policy:** a value that
+  does not read as what its flag needs fails the launch naming the flag and the value
+  (`QWE_PERF_POP is not a whole number: "2O"`); an absent flag reads as `None` and the
+  feature runs as without it. The refusal belongs at launch: `QWE_POLYMESH_CHUNK_M` is
+  read on a background thread, where a panic would drown. The reader-facing list — the
+  flags section of `.claude/live-app-project.md` — is held equal to the table by a test,
+  both ways.
 - **BRP** — `RemoteHttpPlugin` on port 15702; drive it via the `live-app` skill's `brp`
   script only.
 

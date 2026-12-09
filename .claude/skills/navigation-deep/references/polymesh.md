@@ -166,11 +166,15 @@ numbers (Tula, 500 queries, radius 0.2, `examples/polymesh_bench`): **build 0.31
 5.72 s** flat — each chunk triangulates from its own small edge set — and **5.66 ms
 mean / 43 ms worst vs 6.18 / 104**, same misses. `QWE_POLYMESH_CHUNK_M` set larger than
 the map returns the flat single layer, which is how "hierarchy's fault" is told apart
-from "geometry's fault". A value that is not a length (`0`, negative, `nan`, `inf` — all
-of them parse as `f32`) is refused with a warning and falls back to `POLYMESH_CHUNK_TARGET_METERS`,
-and a positive one is raised to `CHUNK_MIN_METERS` = 1 m: `map / 0` saturates `as_uvec2`
-to `u32::MAX`, the `u32` product wraps back under the cap, and the build used to be handed
-a `u32::MAX × u32::MAX` grid (a multiply-overflow panic inside the async task in dev).
+from "geometry's fault". The flag is a row of the launch flag table (`src/flags.rs`;
+`ui-panels`, "Launch flags"): a value that is not a length (`0`, negative, `nan`, `inf` —
+all of them parse as `f32`) fails the launch with the flag's name and the value, at
+startup rather than inside the background build. A positive one is raised to
+`CHUNK_MIN_METERS` = 1 m. `chunk_grid`'s own parameter keeps the fallback to
+`POLYMESH_CHUNK_TARGET_METERS` for a degenerate value (tests pass one), because `map / 0`
+saturates `as_uvec2` to `u32::MAX`, the `u32` product wraps back under the cap, and the
+build used to be handed a `u32::MAX × u32::MAX` grid (a multiply-overflow panic inside
+the async task in dev).
 
 **Where the numbers live.** The world-scale ones are in `settings.rs` with the
 `POLYMESH_` prefix — `POLYMESH_SEARCH_DELTA`/`_STEPS`, `POLYMESH_MAP_EDGE_MARGIN`,

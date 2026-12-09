@@ -85,7 +85,10 @@ time, so the filter does not change with the frame rate. `SimTick` zeroes on
   `Update`'s snapshot — a frame behind the burst; enough for a log line) and the
   `DiagnosticsStore` dissect over `diagnostics::SPIKE_PARTS` — the one registry that also
   feeds diagnostic registration. The threshold is a **resource** (`TickSpikeThreshold`,
-  read from `QWE_PERF_FRAME_SPIKES` at plugin build, BRP-writable on a live run), and
+  read at plugin build from the launch flag `QWE_PERF_FRAME_SPIKES` — the same table row
+  the frame detector reads (`ui-panels`, "Launch flags"), so a typo fails the launch
+  instead of leaving this reporter off while the frame detector's threshold refused to
+  start; BRP-writable on a live run), and
   **zero means off** — the zero check is load-bearing: a bare `per_tick > 0.0`
   comparison is true for every ticked frame, and the OnceLock it replaced did exactly
   that, logging a spike line every frame without the env var.

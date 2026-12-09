@@ -80,7 +80,7 @@ case "$rel" in
   src/sim_time.rs|src/sim_time/*) add sim-speed ;;
 esac
 case "$rel" in
-  src/ui/*|src/camera.rs|src/post.rs|src/prefs.rs|src/dev.rs|examples/demos/*) add ui-panels ;;
+  src/ui/*|src/camera.rs|src/post.rs|src/prefs.rs|src/dev.rs|src/flags.rs|examples/demos/*) add ui-panels ;;
 esac
 
 [ -z "$required" ] && exit 0
