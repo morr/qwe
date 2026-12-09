@@ -66,7 +66,7 @@ mod stitch;
 // тем же набором имён, что и до разрезания, а `use super::*` в `tests.rs`
 // продолжает доставать `build_polymesh` и соседей.
 use self::build::build_polymesh;
-pub use self::path::find_path_polymesh;
+pub use self::path::{PolymeshMiss, find_path_polymesh, search_polymesh};
 // Пороги шва — наружу ради аудита (`examples/audit/polymesh_seam_audit.rs`):
 // он проверяет ровно ту сшивку, что делает сборка, и своей копией проверял бы
 // не её.
@@ -221,6 +221,11 @@ struct ChunkGraph {
     nodes: Vec<GraphNode>,
     /// Смежность: узел → (сосед, вес).
     edges: Vec<Vec<(u32, f32)>>,
+    /// Компонента связности каждого узла — по рёбрам, через весь меш. Узел —
+    /// компонента **одного чанка**; поиск отказывает с `ComponentsApart`, когда
+    /// его концы сели в узлы из разных строк этого списка, и перепись карманов
+    /// (`examples/audit/polymesh_pocket_audit`) считает карманы по нему.
+    region: Vec<u32>,
     /// Сколько вершин удалось спарить на швах — для лога и диагностики.
     seam_vertices: usize,
 }
@@ -545,28 +550,61 @@ impl PolymeshBuild {
     /// и кольцевой перебор тайлов с запросом в BVH на каждый был бы за неё
     /// на три порядка дороже одного снапа.
     pub fn nearest_free_point(&self, point: Vec2) -> Option<Vec2> {
+        self.seat(point).map(|seat| seat.position)
+    }
+
+    /// Где для точки свободное место меша и какая компонента связности его
+    /// держит — тем же круговым допуском (0.75 м), что сажает на меш концы
+    /// запроса. `None` — свободного места в допуске нет: точка не «чуть внутри
+    /// раздутого контура», а глубоко в препятствии.
+    ///
+    /// Перепись карманов «сетка соединяет, меш нет» стоит на этом
+    /// (`examples/audit/polymesh_pocket_audit`): цель запроса — центр тайла,
+    /// и её посадка сюда ровно то, что увидит живой поиск.
+    pub fn seat(&self, point: Vec2) -> Option<Seat> {
+        let (coords, node) = self.seat_here(point)?;
+        Some(Seat {
+            position: coords.position(),
+            component: self.graph.region[node as usize],
+        })
+    }
+
+    /// Первые два шага любой посадки: круговой допуск, без хода к напарнику
+    /// запроса.
+    fn seat_here(&self, point: Vec2) -> Option<(polyanya::Coords, u32)> {
+        // Слой подсказывается явно (`Coords::on_layer`): без подсказки
+        // локализация линейно перебирает все слои, а с ней идёт сразу в BVH
+        // нужного. Если в своём чанке точка не села — вторая попытка без
+        // подсказки: у самой кромки свободное место может оказаться уже за швом.
         let chunk = self.chunk_at(point);
-        self.mesh
+        let coords = self
+            .mesh
             .get_closest_point(polyanya::Coords::on_layer(point, chunk as u8))
-            .or_else(|| self.mesh.get_closest_point(point))
-            .map(|coords| coords.position())
+            .or_else(|| self.mesh.get_closest_point(point))?;
+        Some((coords, self.node_at(coords)?))
+    }
+
+    /// Узел графа — компонента чанка — для точки, уже посаженной на меш.
+    fn node_at(&self, coords: polyanya::Coords) -> Option<u32> {
+        let layer = coords.layer()? as usize;
+        let polygon = polygon_of(coords.polygon());
+        let component = *self.components.get(layer)?.of_polygon.get(polygon)?;
+        self.graph
+            .node_of
+            .get(layer)?
+            .get(component as usize)
+            .copied()
     }
 
     /// Точка на меше и её узел графа. Слой подсказывается явно
     /// (`Coords::on_layer`): без подсказки локализация линейно перебирает все
-    /// слои, а с ней идёт сразу в BVH нужного. Если в своём чанке точка не
-    /// села — вторая попытка без подсказки: у самой кромки свободное место
-    /// может оказаться уже за швом.
+    /// слои, а с ней идёт сразу в BVH нужного.
     ///
     /// Возвращаются **координаты посадки**, а не запрошенная точка: воронка
     /// считает от них, поэтому и полилиния обязана их содержать
     /// (см. [`find_path_polymesh`]).
     fn locate(&self, point: Vec2, towards: Vec2) -> Option<(polyanya::Coords, u32)> {
-        let chunk = self.chunk_at(point);
-        let coords = self
-            .mesh
-            .get_closest_point(polyanya::Coords::on_layer(point, chunk as u8))
-            .or_else(|| self.mesh.get_closest_point(point))
+        self.seat_here(point).or_else(|| {
             // круговой допуск (0.75 м) не достал — идём от точки по прямой к
             // напарнику запроса шагами по `SEARCH_DELTA`: цель у стены здания
             // оказывается внутри раздутого контура, и ближайшее свободное место
@@ -574,13 +612,24 @@ impl PolymeshBuild {
             // проходкой не проверяется — для старта это значит «шагнуть к цели
             // сквозь то, что между нами», и держится только тем, что дальше
             // посадка входит в путь своей точкой
-            .or_else(|| self.mesh.get_closest_point_towards(point, towards))?;
-        let layer = coords.layer()? as usize;
-        let polygon = polygon_of(coords.polygon());
-        let component = *self.components.get(layer)?.of_polygon.get(polygon)?;
-        let node = *self.graph.node_of.get(layer)?.get(component as usize)?;
-        Some((coords, node))
+            let coords = self.mesh.get_closest_point_towards(point, towards)?;
+            Some((coords, self.node_at(coords)?))
+        })
     }
+}
+
+/// Свободное место меша, на которое садится точка, и компонента связности, в
+/// которой оно лежит ([`PolymeshBuild::seat`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Seat {
+    /// Само место. Совпадение с запрошенной точкой — точный ответ «точка на
+    /// меше»: первый шаг посадки проверяет её без кольца проб, в отличие от
+    /// [`PolymeshBuild::contains`].
+    pub position: Vec2,
+    /// Номер компоненты связности меша. Разные номера у двух концов запроса —
+    /// отказ [`PolymeshMiss::ComponentsApart`]; одинаковые — граф обещает
+    /// маршрут.
+    pub component: u32,
 }
 
 #[cfg(test)]

@@ -29,10 +29,42 @@ use super::{PolymeshBuild, layer_of, polygon_of};
 ///
 /// `None` — конец не сажается на меш либо цель в другой компоненте связности.
 /// Достижимость отвечает именно граф: у polyanya проверка островов отключена,
-/// как только слоёв больше одного.
+/// как только слоёв больше одного. Какой из отказов случился, называет
+/// [`search_polymesh`].
 pub fn find_path_polymesh(build: &PolymeshBuild, from: Vec2, to: Vec2) -> Option<Vec<Vec2>> {
-    let (start, start_node) = build.locate(from, to)?;
-    let (goal, goal_node) = build.locate(to, from)?;
+    search_polymesh(build, from, to).ok()
+}
+
+/// Почему полигональный поиск отказал. Отказ — не одно событие, и лечатся
+/// варианты по-разному: конец вне меша — это цель, выбранная по сеточной
+/// проходимости и накрытая раздутым контуром (её заменит поведение), а концы в
+/// разных компонентах — проход, который сетка держит, а меш нет (чинить надо
+/// геометрию). Счётчик отказов диспетчера
+/// ([`PATHFINDING_FAILED_APART`](crate::diagnostics::PATHFINDING_FAILED_APART))
+/// стоит ровно на этом разборе.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PolymeshMiss {
+    /// Старт не садится на меш даже шагом к цели: пешка глубже допуска посадки
+    /// внутри препятствия.
+    StartOffMesh,
+    /// Цель не садится на меш: тайл, проходимый по сетке, накрыт раздутым
+    /// контуром глубже допуска.
+    GoalOffMesh,
+    /// Оба конца на меше, а граф чанков маршрута не нашёл: концы лежат в разных
+    /// компонентах связности меша.
+    ComponentsApart,
+    /// Граф провёл маршрут и коридор открыт, а воронка пути в нём не нашла.
+    NoPathInCorridor,
+}
+
+/// [`find_path_polymesh`] с названной причиной отказа.
+pub fn search_polymesh(
+    build: &PolymeshBuild,
+    from: Vec2,
+    to: Vec2,
+) -> Result<Vec<Vec2>, PolymeshMiss> {
+    let (start, start_node) = build.locate(from, to).ok_or(PolymeshMiss::StartOffMesh)?;
+    let (goal, goal_node) = build.locate(to, from).ok_or(PolymeshMiss::GoalOffMesh)?;
 
     let blocked = if start_node == goal_node {
         // один и тот же кусок одного чанка — верхний уровень не нужен
@@ -50,7 +82,8 @@ pub fn find_path_polymesh(build: &PolymeshBuild, from: Vec2, to: Vec2) -> Option
             },
             |&node| (build.graph.nodes[node as usize].center.distance(target) * COST_SCALE) as u32,
             |&node| node == goal_node,
-        )?;
+        )
+        .ok_or(PolymeshMiss::ComponentsApart)?;
         let chunks: Vec<u8> = route
             .into_iter()
             .map(|node| build.graph.nodes[node as usize].chunk)
@@ -58,7 +91,7 @@ pub fn find_path_polymesh(build: &PolymeshBuild, from: Vec2, to: Vec2) -> Option
         build.blocked_outside(build.corridor(&chunks).into_iter())
     };
 
-    let path = bounded_path(build, start, goal, blocked)?;
+    let path = bounded_path(build, start, goal, blocked).ok_or(PolymeshMiss::NoPathInCorridor)?;
     // полилиния строится от посадки: сглаживание обязано якориться на точке,
     // про которую `segment_clear` может сказать правду
     let snapped = start.position();
@@ -69,7 +102,7 @@ pub fn find_path_polymesh(build: &PolymeshBuild, from: Vec2, to: Vec2) -> Option
     if snapped.distance_squared(from) > WALK_EPSILON * WALK_EPSILON {
         points.insert(0, from);
     }
-    Some(points)
+    Ok(points)
 }
 
 /// Протяжка верёвки по готовой ломаной: точка выбрасывается, если прямая мимо

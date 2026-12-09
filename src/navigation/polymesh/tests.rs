@@ -122,6 +122,61 @@ fn a_route_crosses_chunks_through_the_only_gap_in_a_wall() {
     );
 }
 
+/// Отказ обязан назвать себя: на меш не садится старт или цель — либо оба
+/// сели, но в разные компоненты. Счётчик отказов диспетчера и перепись карманов
+/// (`examples/audit/polymesh_pocket_audit`) читают ровно это, и перепутанные
+/// ветки стоили бы неверного разбора.
+#[test]
+fn a_miss_names_the_end_that_failed_or_the_components_apart() {
+    let walled = PolymeshInput {
+        buildings: vec![],
+        water: vec![],
+        water_lines: vec![],
+        walls: vec![WallLine {
+            points: vec![Vec2::new(2000.0, 0.0), Vec2::new(2000.0, MAP_SIZE.y)],
+            width: 6.0,
+            osm_id: None,
+        }],
+        fences: vec![],
+        roads: vec![],
+    };
+    let mesh = build_polymesh(&walled, 0.2, None, Some(CHUNK_METERS)).expect("not cancelled");
+    let west = Vec2::new(500.0, 1000.0);
+    let east = Vec2::new(3500.0, 1000.0);
+    // середина стены: до свободного места больше трёх метров — дальше допуска
+    // посадки (0.75 м) и кругом, и шагом к напарнику
+    let inside = Vec2::new(2000.0, 1000.0);
+
+    assert_eq!(
+        search_polymesh(&mesh, west, east),
+        Err(PolymeshMiss::ComponentsApart),
+        "a wall without a gap must sever the map"
+    );
+    assert_eq!(
+        search_polymesh(&mesh, west, inside),
+        Err(PolymeshMiss::GoalOffMesh)
+    );
+    assert_eq!(
+        search_polymesh(&mesh, inside, west),
+        Err(PolymeshMiss::StartOffMesh)
+    );
+    // запрос «сюда же» — не отказ: посадка и цель сели в одну точку, и
+    // полилиния состоит из неё дважды — как всякий путь, она начинается
+    // с посадки, которую приёмник отбрасывает
+    assert_eq!(search_polymesh(&mesh, west, west), Ok(vec![west, west]));
+
+    // посадка: точка на меше сидит сама и называет свою компоненту; три метра
+    // в стене не садятся вовсе
+    let here = mesh.seat(west).expect("open ground is on the mesh");
+    let there = mesh.seat(east).expect("open ground is on the mesh");
+    assert_eq!(here.position, west);
+    assert_ne!(
+        here.component, there.component,
+        "the two banks are different components of the mesh"
+    );
+    assert!(mesh.seat(inside).is_none());
+}
+
 /// Один дом посреди пустой карты — вокруг него только свободная земля.
 fn lone_building_input() -> PolymeshInput {
     let building = fixture::building(

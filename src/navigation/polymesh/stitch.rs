@@ -606,9 +606,37 @@ pub(super) fn stitch_chunks(
     ChunkGraph {
         node_of,
         nodes,
+        region: graph_regions(&edges),
         edges,
         seam_vertices,
     }
+}
+
+/// Компоненты связности графа целиком: номер компоненты для каждого узла.
+///
+/// Узел графа — компонента **одного чанка**, а связность через швы — это
+/// рёбра. «В одной компоненте меша» значит «в одной строке этого списка»:
+/// поиск отказывает как раз там, где его концы сели в разные.
+fn graph_regions(edges: &[Vec<(u32, f32)>]) -> Vec<u32> {
+    let mut region = vec![u32::MAX; edges.len()];
+    let mut components = 0u32;
+    for root in 0..edges.len() {
+        if region[root] != u32::MAX {
+            continue;
+        }
+        region[root] = components;
+        let mut stack = vec![root as u32];
+        while let Some(node) = stack.pop() {
+            for &(neighbour, _) in &edges[node as usize] {
+                if region[neighbour as usize] == u32::MAX {
+                    region[neighbour as usize] = components;
+                    stack.push(neighbour);
+                }
+            }
+        }
+        components += 1;
+    }
+    region
 }
 
 /// Разбитый шов: постройка спаслась, не сшив отрезок, но геометрия сломана — в
