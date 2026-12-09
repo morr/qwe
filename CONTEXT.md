@@ -1707,7 +1707,10 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   events into the state's operations and draw what it answers, so the panel's
   rules — a pin only with the checkbox on, the window follows the selection, a
   map change erases the pins — are tested without an app (the `ui-panels` skill
-  carries the mechanism). **Kerb parking pockets answer too** — `parking pocket
+  carries the mechanism). **When to recompute is a comparison of the whole input
+  set** — the same state remembers the last set (the index generation, the gallery
+  shift and viewport, the road style, the tree density): the hits remember the set
+  they were computed on, a highlight layer the set it was drawn on. **Kerb parking pockets answer too** — `parking pocket
   (auto, tagged)` by the `parking:<side>` tag, `(auto, inferred)` by the sparse rule: they exist
   only as drawn geometry, so the index rebuilds their polygons on the nodal axis
   (`roads::pockets::kerb_pocket_outlines`, the same lift as the parked cars) and stores

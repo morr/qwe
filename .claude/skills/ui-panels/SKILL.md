@@ -119,7 +119,7 @@ panel** with four tabs (`ui/shell.rs`).
   at the screen edge itself and is visible from the first frame. Two FiraMono lines:
   the **camera line** `zoom/x/y cx/cy` and the **hits list** — what the map draws
   under the cursor, recomputed when the point moves over `INSPECTOR_QUERY_STEP`
-  or the semantic index is rebuilt. Each hit prints `z  label`; the label dictionary
+  or the input set changes (below) Each hit prints `z  label`; the label dictionary
   (**its owner is `map/inspect/labels.rs`** — `hit_line`/`pinned_line`; this panel only
   prints what they return; `osm-map` points here): data features speak for
   themselves (`road residential 8.0 m, sidewalks`), a band the road drew itself carries
@@ -169,7 +169,17 @@ panel** with four tabs (`ui/shell.rs`).
   a cleared checkbox move the shown-pins counter while the block stays hidden, and the
   adapter derives the same visibility and writes nothing; and an adapter's remembered
   counter starts as `None` — a fresh state's counter is `0`, and an adapter starting
-  at `0` would never draw its first `-`. **`]`/`[` cycle the selection** — `]` next, `[`
+  at `0` would never draw its first `-`. **When to recompute is one comparison**: the
+  world's inputs — the index generation, the gallery shift, the viewport, the road
+  style, the tree density — are one value (`Inputs`), handed to the state at the head
+  of the chain (`note_inputs`, the panel's only reader of change detection); the hits
+  remember the set they were computed on, a layer the set it was drawn on, and a
+  reader whose set is still the state's does nothing. There is no per-system list of
+  resources to check — the three lists this replaced had already drifted apart (the
+  hover layer did not list the road style its sidewalk-band shape reads). The price
+  of "the whole set": a tree-density change redraws both layers once, though no
+  shape depends on it — one-off per change, not per frame.
+  **`]`/`[` cycle the selection** — `]` next, `[`
   previous, both wrapping (any hit recompute resets it
   to the top) — the **selected** hit's row carries a translucent-yellow
   `BackgroundColor` — the same element whose shape the **highlight checkbox** draws on
@@ -181,8 +191,8 @@ panel** with four tabs (`ui/shell.rs`).
   clicked); the layer itself is `sync_inspector_highlight`, the `surface::swap_layers`
   pattern
   at `Z_INSPECTOR_HIGHLIGHT` (`map/z.rs`), rebuilt only when what the state says to
-  highlight changes (the selection, its pin, the checkbox), the index is rebuilt or the
-  gallery's `InspectOrigin`/`InspectViewport` move). **The two highlight layers sit on different
+  highlight changes (the selection, its pin, the checkbox) or the input set changes
+  (below) — the stripe width included). **The two highlight layers sit on different
   depths, and that is not a ladder nicety**: the hover layer at `Z_INSPECTOR_HIGHLIGHT`,
   the pinned layer (`inspector_pins`) one notch below at `Z_INSPECTOR_PINS`. Bevy sorts
   transparent items by z alone, ties in extraction order — and that order drifts from
@@ -234,7 +244,7 @@ panel** with four tabs (`ui/shell.rs`).
   legibility. Phase is anchored to the map origin; a sliver under 1 m² is a
   solid first colour of its set.
   The translucent layer therefore never doubles over itself, and `sync_pinned_highlights`
-  redraws only on a pin/checkbox change, an index rebuild, a road-style change or a
+  redraws only on a pin/checkbox change, an input-set change (below) or a
   stripe-width shift.
   **A `WorldMap` change clears all pins** (city switch, the gallery's sample
   crossing, a tree-set rebuild): the pinned `FeatureRef`s pointed into the old map —
