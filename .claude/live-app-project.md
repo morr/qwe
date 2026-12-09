@@ -95,11 +95,29 @@ $b msg WindowCloseRequested "{\"window\":$w}"
 $b raise; $b msg KeyboardInput "{\"key_code\":\"Escape\",\"logical_key\":\"Escape\",\"state\":\"Pressed\",\"text\":null,\"repeat\":false,\"window\":$w}"
 ```
 
-### Perf toggles — environment, read once at launch (`dev.rs`)
+### Launch flags — environment, read once at launch (`src/flags.rs`)
+
+The app reads its launch flags from the environment through one table, `src/flags.rs`:
+every variable the game reads at launch is a row of it — the readers in `dev.rs`,
+`main.rs`, `sim_time.rs`, `frame_phases.rs`, `ui/brp.rs` and the polymesh all go through
+the table — and a test holds this list equal to the table: a flag missing here fails it,
+and so does a name here that is not a row. **One refusal policy:** a value that does not
+read as what its flag needs — `QWE_PERF_POP=2O000`, `QWE_PERF_FRAME_SPIKES=nan`,
+`QWE_POLYMESH_CHUNK_M=0` — fails the launch with the flag's name and the value itself
+(`QWE_PERF_POP is not a whole number: "2O000"`), before any plugin is built. An absent
+flag is not a refusal: the feature runs as without it. A switch takes any value — `=1`,
+`=true`, empty alike.
 
 For a frame-time measurement launch with any of these in front of `cargo run`; without
 them the app is unchanged:
 
+- `BRP_PORT=<port>` — the remote protocol port (Launch, above): the agent's launch line
+  sets it, so its instance does not fight the user's window for the default one. The same
+  flag marks the window as agent-launched — the red badge in the corner. A port that is
+  not a number, or a set port that is busy, fails the launch;
+- `CLAUDECODE` — nobody types this one: Claude Code sets it on every process of its
+  session, and a demo gallery (`examples/demos/*`, `ui::AgentBadgePlugin`) recognises an
+  agent's run by it, since a demo has no port;
 - `QWE_PERF_NOVSYNC=1` — `AutoNoVsync` (`dev.rs::perf_present_mode`). **Measured broken on
   this macOS (25.5, M1 Max, Metal, Bevy 0.20.1): wgpu has no uncapped present on Metal, so
   AutoNoVsync falls back to Fifo and `frame_time` stays pinned at ~16.7 ms — live or paused,
@@ -137,7 +155,17 @@ them the app is unchanged:
   command flushes, sync points) and `tick spike segments` (the wall time of the chain
   slices between the boundary probes `head` and one per stage, named by
   `TickStage::probe_name` (`guard/tick/answers/spawner/demon_grid/demon_behavior/
-  human_behavior/move/separation/dispatch`)).
+  human_behavior/move/separation/dispatch`));
+- `QWE_PERF_GPU_CUT=1` — the GPU frame cut (`gpu_cut.rs`): wgpu timestamp queries at the
+  boundaries of the Core2d segments, a `gpu cut:` line once a second (the mean of the
+  segments, with the zoom for matching). Asks the device for `TIMESTAMP_QUERY`, so it
+  goes into the render plugin settings too (`dev.rs::render_plugin`);
+- `QWE_PERF_GPU_SPIKES=<ms>` — with the cut on: a frame above the threshold logs a
+  per-frame `gpu spike:` line;
+- `QWE_POLYMESH_CHUNK_M=<m>` — the polymesh chunk side for offline runs
+  (`polymesh::chunk_grid`); larger than the map gives the flat single layer, which is how
+  "the hierarchy's fault" is told from "the geometry's fault". Without the flag —
+  `POLYMESH_CHUNK_TARGET_METERS` (400 m); a positive side below 1 m is raised to 1 m.
 
 Diagnostics that always exist (perf-journal 15): the per-system tick cut
 `sim/{acquire,spawner,horde,panic,flee,far,escape,chase,souls,move,separation}_ms`
