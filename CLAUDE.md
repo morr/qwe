@@ -60,7 +60,7 @@ candidate for deletion.
 | `human/*`, `demon/*`, `silhouette/*`, `portal.rs`, `movement/wander.rs`, `slices.rs`, `spatial.rs`, `telemetry.rs`, `tests/spatial.rs` | `species-behavior` |
 | `loading.rs`, `restart.rs`, `city.rs`, `map/osm/load_thread.rs` | `world-lifecycle` |
 | `sim_time.rs` + `sim_time/regulator.rs` (the regulator's constants stay at the top of `sim_time.rs`) | `sim-speed` |
-| `ui/*`, `camera.rs`, `post.rs`, `prefs.rs`, `dev.rs` | `ui-panels` |
+| `ui/*`, `camera.rs`, `post.rs`, `prefs.rs`, `dev.rs`, `flags.rs` | `ui-panels` |
 | `examples/demos/*` — a gallery also takes the skill of what it draws (`*_gallery` and `roads` → `osm-map`, `blood_gallery` → `species-behavior`, `crowd_demo` → `navigation-deep`) | `ui-panels` |
 | `examples/{audit,bench}/*` — by subject: `polymesh_*`, `navmesh_probe`, `pathfinding_bench`, `polymesh_bench`, `dispatch_bench` → `navigation-deep`; `map_meshing`, `pocket_probe`, `fence_prune_audit` → `osm-map` | — |
 
