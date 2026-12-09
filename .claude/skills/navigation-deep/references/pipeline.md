@@ -121,8 +121,8 @@ body lives in `movement/pathfinding/accept.rs` with `AnswerTally`, unit-tested a
 value), so what
 is genuinely per-mode shrinks to *how the answer is obtained* — `check_ready` with the
 hang watchdog in the live path, `block_on` charged to `SimLoad` in the deterministic
-one — plus the traversal order. The `answered`/`failed` pair is written by
-`AnswerTally`'s **`Drop`**, not at the end of the system: "both counters every run,
+one — plus the traversal order. The `answered`/`failed`/`failed_apart` trio is written by
+`AnswerTally`'s **`Drop`**, not at the end of the system: "every counter on every run,
 including zeros" is what makes the panel's ratio-of-means valid — a percentage computed
 per frame and then averaged would count frames instead of answers (a lone late failure
 makes its frame read 100 %) and would freeze on its last value the moment answers stop;
@@ -130,7 +130,12 @@ the denominator is on screen for the same reason: 100 % of 0.7 answers a frame i
 trickle of hopeless repaths, not a dead navmesh. Discipline lost it twice (measurements
 only on frames with answers, then an `if due.is_empty() { return; }` in the
 deterministic receiver — both left the panel frozen on its last value).
-Pinned by `movement/tests.rs`, one test per receiver.
+Pinned by `movement/tests.rs`, one test per receiver. `failed_apart` is the part of
+`failed` whose verdict is `ComponentsApart`: the search names its miss where it returns
+(`PathfindingResult::missed`, `PolymeshMiss` — `references/polymesh.md`, "Miss verdict"),
+the tally only counts it. That is the share a geometry fix can remove; the rest of
+`failed` is a target under an inflated contour, which the next target heals. The speed
+panel still shows the pair only.
 
 `Backend::walkable()`
 returns the passability view `Walkable` (read lock taken once per system run — lazily

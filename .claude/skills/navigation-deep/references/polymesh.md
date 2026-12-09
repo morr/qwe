@@ -370,6 +370,59 @@ own position is off-mesh fails *every* repath and stands still, so the number is
 watching. How that percentage is computed — the dispatcher's `AnswerTally`
 (`references/pipeline.md`).
 
+**A miss names itself** (`search_polymesh` → `Result<Vec<Vec2>, PolymeshMiss>`;
+`find_path_polymesh` is its `.ok()`): `StartOffMesh` / `GoalOffMesh` — an end deeper than
+the seating ladder; `ComponentsApart` — both ends seated, in different components of the
+level-1 graph; `NoPathInCorridor` — the graph promised a route and the funnel found none
+in the open corridor. The verdict rides `PathfindingResult::missed` into `AnswerTally`,
+whose `pathfinding/failed_apart` counter holds the third class: the share of `X % failed`
+that a geometry fix can remove. The rest of `failed` is an end under an inflated contour,
+which the next target heals.
+
+**A pocket is where `ComponentsApart` comes from** — a component of the mesh other than
+the portal's that grid-free tile centres seat into (`PolymeshBuild::seat`: the seat within
+the circular tolerance and the component holding it; `seat.position == point` is the exact
+"on the mesh"). The grid reaches a pocket — targets are sifted by tile passability — and
+the mesh does not, so every request across the pocket's rim fails.
+`examples/audit/polymesh_pocket_audit` censuses the pockets per city and attributes each
+pocket's **door** (the nearest tile seated in another component) by querying it on the
+**flat** mesh down a radius ladder: open on the flat mesh at the live radius ⇒ **seam**
+(the hierarchy's fault); open only at a smaller radius ⇒ **inflation** (a passage under
+`2 × radius` that a tile centre still clears); closed even at radius 0 ⇒ **fill rules**
+(the grid sees a door the mesh never had).
+
+**The seam class is the corner stretch of a chunk seam, and it is nearly the whole
+census** (radius 0.2, the 13 cached cities, №90): 481 pockets — **471 seam**, 4 inflation
+(1 990 tile centres, three quarters of them one Belgorod yard behind a 0.30–0.40 m
+passage), 6 fill-rule pockets (257 tile centres). Every one of the 471 seam doors lies
+within one subdivision step (20 m) of a **chunk node**, free on both sides, with every seam
+vertex paired and no stitch dropped. The stretch **between the last paired vertex and the
+chunk corner** (and its mirror, corner → first pair) never gets a level-1 edge:
+`stitch_chunks` keeps the seam ends out of `pairs`, so `pairs.windows(2)` cannot see that
+stretch, and the separate pass over the grid nodes stitches the corner vertex alone
+without touching `touching`. A region whose only seam frontage is that stretch — it sits
+in a chunk's corner — is a component of its own in the chunked mesh and plain free space
+in the flat one. The Paris garden of №77's lattice ((1301, 1301), 298 tile centres) is
+one: its door is 6.4 m from the node (1266.7, 1315.4), and across that seam sits another
+pocket. The fix belongs in `stitch_chunks` — close the windows with the corner pairs — not
+in the inflation or the tolerances.
+
+**What the class costs live** (Tula, 200k, demon cap 3500, ×30 asked, default start view,
+radius 0.2; the counters are cumulative over the run): the young world has none — the
+first 200k–300k answers fail by `StartOffMesh` only. The class arrives with the storm and
+stays. A 1.2M-answer run (≈950 sim-s, the kills still mounting) ended at 3.8 % of answers,
+93 % of failures (45 409 of 48 954); a 10.9M-answer run of the same scenario settled, once
+the kills had stopped, at **~2.4 % of every answer, two thirds of every failure** (284 845
+of 442 818; `GoalOffMesh` 1.2 % of answers, `StartOffMesh` 0.25 %, `NoPathInCorridor` 0
+throughout) — the number №65 saw as "1.7–3.1 % failed", and the reason a short probe reads
+zero. That world emptied by answer ~3M (184 331 humans killed, 15 624 escaped), and in the
+demon-only world after it the class kept its rate: the late misses are **wandering**
+demons whose target tile sits in a pocket — picked by grid passability, refused by the
+mesh, re-requested from the rim. 12 497 distinct start → goal pairs, and the top six —
+three goal tiles inside Tula's pockets 24, 10 and 35, two start tiles each — hold
+116 000 of them, 15–22 thousand apiece: the repath loop the plan's step (в) is about, in
+its wander face as much as its chase one.
+
 Coasting and the demon lunge's `line_of_sight` stay **grid** tests: they are cheap
 guards against walking into a wall, not path searches.
 

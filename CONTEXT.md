@@ -1172,6 +1172,17 @@ Summary; the mechanism and the measurements — **navigation-deep skill** (polym
   (0.6 m). **A start that had to be snapped stays in the polyline as its own second point**,
   so every segment after that snap hop is one the funnel or `smoothed` vouched for. Coasting
   and lunge `line_of_sight` stay grid tests.
+- **Miss verdict** (`PolymeshMiss`, `search_polymesh`) — why a polygonal search answered `None`:
+  `StartOffMesh` / `GoalOffMesh` (an end sits deeper than the seating tolerance), `ComponentsApart`
+  (both ends seated, in different **components of the mesh**), `NoPathInCorridor`. It rides
+  `PathfindingResult::missed` into `AnswerTally`, whose third counter `pathfinding/failed_apart`
+  is the part of `X % failed` that a geometry fix can remove — the other misses a new target
+  heals. **Seat** (`PolymeshBuild::seat`) — where a point seats on the mesh within the circular
+  tolerance and which component of the mesh holds it; `seat.position == point` is the exact
+  "on the mesh". A **pocket** is a component of the mesh other than the portal's that grid-free
+  tile centres seat into — the source of every `ComponentsApart`;
+  `examples/audit/polymesh_pocket_audit` censuses them and attributes each pocket's door to the
+  **seam**, the **agent-radius inflation** or the **fill rules** (flat mesh × radius ladder).
 - **tiny_city / parity tests** (`map/world_fixtures.rs`, `navigation/parity_tests.rs`) — the
   shared `MapData` fixture from which **both fills** are built and must agree probe by probe:
   the executable form of "one rule for both fills". Run after touching either fill; **new
