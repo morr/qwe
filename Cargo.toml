@@ -118,6 +118,10 @@ path = "examples/audit/polymesh_empty_layer_repro.rs"
 name = "polymesh_start_area"
 path = "examples/audit/polymesh_start_area.rs"
 
+[[example]]
+name = "polymesh_pocket_audit"
+path = "examples/audit/polymesh_pocket_audit.rs"
+
 [dependencies]
 bevy = { version = "0.20", default-features = false, features = [
     # instead of default ["2d", "3d", "ui", "audio"]: no 3d stack, no audio
