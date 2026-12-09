@@ -25,7 +25,10 @@ Procedure:
 2. Launch on your own port, in the background:
    `BRP_PORT=15704 cargo run 2>&1` (15703 is the default agent port — the
    parent session may hold it; a busy port panics on launch, take the next one
-   and prefix every brp call with it).
+   and prefix every brp call with it). When the checklist names a worktree,
+   the code under test is that worktree's, not the main checkout's: `cd` does
+   not persist between your Bash calls, so prefix every command — the launch,
+   the brp calls, the log reads — with `cd <worktree> && `.
 3. `b=.claude/skills/live-app/scripts/brp; BRP_PORT=<port> $b smoke <task output file>`
    — that blocks until the world is live, prints panic counts, core entity
    counts, and takes a screenshot plus its downscaled `screenshot.small.png`.
