@@ -65,18 +65,25 @@ yours.
    lines; stop.
 5. NOTES.md, main checkout. Apply the handoff's notes edits in order, one
    Edit each: the anchor block is the Edit's old_string, the replace block
-   its new_string, both verbatim. Before the first Edit,
+   its new_string, both verbatim — the lines `<<<` and `>>>` only delimit a
+   block and are never part of it. Before the first Edit,
    `git -C <main> status --short NOTES.md` must print nothing — a modified
    NOTES.md means the worker left work in it: `STOPPED`. For each anchor,
    find its line with `grep -n -F` on its first words, Read a window around
-   that line, then Edit. An Edit that does not apply —
-   `NOTES_EDIT_FAILED: <edit number>` — and nothing gets committed.
+   that line, then Edit. An Edit that does not apply is retried once, without
+   the marker lines; a second failure is `NOTES_EDIT_FAILED: <edit number>`,
+   and nothing gets committed.
 6. Compaction, only when the handoff's archive field has a count above zero:
    `cd <main> && pwd && tools/notes-archive.sh <count> <link number>`.
    The script checks its own move; its refusal is final for you — report it.
-7. The NOTES commit: `git -C <main> add NOTES.md` (and the run-history file
-   step 6 named, in the same call), then, in a separate call, the commit with
-   the handoff's notes-commit message.
+7. The NOTES commit, like step 2: one Bash call
+   `git -C <main> add NOTES.md <the run-history file step 6 named>` (just
+   `NOTES.md` when step 6 did not run), then a separate Bash call:
+
+       git -C <main> commit -m "$(cat <<'EOF'
+       <the handoff's notes-commit message, verbatim>
+       EOF
+       )"
 
 ## Report
 
