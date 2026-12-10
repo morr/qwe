@@ -1,6 +1,6 @@
 ---
 name: chain-run
-description: Use when a session is a link of qwe's continuous self-spawning chain of improvement runs — the prompt says «непрерывный прогон», «звено №N», «обзор №N», «прогон №N» — or when asked to start, resume or restart that chain («продолжи цепочку», «запусти следующий прогон», «цепочка умерла»). Carries the link protocol (read NOTES, worktree, recon agent, check.sh, tail agent, spawn + liveness-check the next link), what a link costs and the chain's standing traps — cwd drift, App Nap, non-alternating A/B.
+description: Use when a session is a link of qwe's continuous self-spawning chain of improvement runs — the prompt says «непрерывный прогон», «звено №N», «обзор №N», «прогон №N» — or when asked to start, resume or restart that chain («продолжи цепочку», «запусти следующий прогон», «цепочка умерла»). Carries the link protocol (read NOTES, worktree, recon agent, check.sh, tail agent, spawn + liveness-check the next link), what a link costs and the chain's standing traps — cwd drift, App Nap, non-alternating A/B, a link asleep on a running app.
 ---
 
 # The continuous run chain — link protocol
@@ -78,16 +78,23 @@ made. Hence the loop below, and four habits inside it:
    after your **first edit**, run `git status --short` — it catches edits that
    landed in the main checkout (bitten in №5/№14).
 6. **Recon and plan — the `recon` agent** (`.zcode/agents/recon.md`: the chain's own
-   model, in a context that dies with its report). Call `Agent` with
+   model, in a context that dies with its report, on a budget — 18 reading requests,
+   a plan of at most 450 lines; unbudgeted in №91–№93 it cost 11–16M tokens per
+   link, a quarter of №91 and №92). Call `Agent` with
    `subagent_type: recon`; its prompt carries the item's text from
    «След сессии», the worktree path, the plan file's path
    (`/tmp/qwe-chain-<branch>-plan.md`) and the constraints the directives put on the
    item; it reads the code and comes back with a plan of `path:line` anchors and the
    exact lines around them. Its completion arrives as a notification — wait for it,
-   no polling; the gated skills of the areas the item touches load meanwhile. Then
-   read the plan against the directives (they win) and work from it: `grep -n` the
-   anchor → Read a ~30-line window → Edit. An anchor that does not hold is looked up
-   at that spot, not by reading the file again. A report that opens with
+   no polling; the gated skills of the areas the item touches load meanwhile. What
+   you do while it runs must not depend on the plan: a «before» measurement, a
+   release build. Do not read the plan file before the report — until then the agent
+   may still be rewriting it (in №92 the worker started on a draft, and the plan's
+   later versions chased it). Then read the plan against the directives (they win)
+   and work from it: `grep -n` the anchor → Read a ~30-line window → Edit. An anchor
+   that does not hold is looked up at that spot, not by reading the file again. A
+   `NOT READ:` line in Open questions names a spot the agent left for you: read that
+   window before you rely on it. A report that opens with
    `NEEDS_OWNER` means the item needs the owner's word: the question goes to NOTES
    and `docs/deepening-plan.md`, and the link takes the next item. Without the agent
    — its type missing from your list, or an error (its pin names the individual
@@ -101,6 +108,14 @@ made. Hence the loop below, and four habits inside it:
    caffeinate -i env BRP_PORT=15704 cargo run` — 15704 is the agent port of
    `.claude/live-app.json`; 15703 is every qwe's render world since Bevy 0.20
    (`live-app-project.md`, «Launch»).
+   **A turn ends only on something that will wake it.** After a background
+   launch the next call is the blocking wait — `$b ready $f <seconds to wait>`
+   as a foreground call with a timeout of several minutes — never the end of
+   the turn: a running app does not finish, so its notification never comes
+   (№93 ended its turn «waiting for the app» and the chain stood still for
+   seventeen hours). The same question before every other end of a turn: what
+   will wake this session — a background task's completion, a subagent's
+   report? If nothing will, the turn is not finished.
 8. **Work and verify**: `tools/check.sh <changed .rs files>` as one background task **by
    absolute path** from the worktree (it takes no `.md` / `Cargo.toml` — rustfmt
    E0758; do not edit files while it runs). Per-CLAUDE.md perf verdict on every
@@ -178,6 +193,11 @@ made. Hence the loop below, and four habits inside it:
    when the worktree is kept for the next links (an A/B pair or a measurement
    base) — the child link deletes every parent worktree that is not marked kept.
    New numbers and a new angle go into the permanent sections as further edits.
+   Commits are named by subject, never by hash: the agent creates the hashes
+   after the section is written, and the closing that followed its report in
+   №91 and №92 — the hash addendum first of all — took 19 and 9 requests at a
+   324–361K context. The agent's report line is not copied into NOTES — the
+   next links read git, not the closing.
    Each ANCHOR is copied from the file and unique in it; the agent applies it
    verbatim and stops at the first that does not hold. Its stop codes are yours to
    finish. After `MERGE_BLOCKED` (master moved): rebase, run `tools/check.sh`
@@ -190,9 +210,12 @@ made. Hence the loop below, and four habits inside it:
    (`qwe-chain-link-session`) is your own edit, made in the same request as the
    handoff: what is durable there is your call.
 10. **Spawn the next link** per the contract below, and only end the session after
-    the child is confirmed alive. One subagent at a time; no parallel compiles
-    beside the app. №91–№93 are the trial of this shape: what misfired in steps 6
-    and 9 goes into the section's «Остатки и уроки», with the step number.
+    the child is confirmed alive — unless the owner's word holds the chain (a steer
+    in «След сессии», or a message to this link): then the link closes without
+    spawning, records the hold in «След сессии» and ends with its report. One
+    subagent at a time; no parallel compiles beside the app. What misfired in
+    steps 6 and 9 goes into the section's «Остатки и уроки», with the step
+    number — that is where this protocol gets its corrections.
 
 ## The spawn contract
 
@@ -296,6 +319,16 @@ available, on whichever plan the owner picks; the contract inherits it) and
 the machine slept overnight. The first link after a restart also sweeps the leftover
 worktrees/branches of the dead tail (step 3 rules: kept ones are marked in their
 NOTES sections, unmerged branches survive `git branch -d` by design).
+
+Before spawning over a silent link, check which silence it is. A link that
+ended its turn while it waited for a running app is asleep, not dead: its
+session says `completed`, a `qwe` process launched from its worktree is still
+alive on 15704, its worktree is dirty, and nothing will ever wake it (№93
+stood like that for seventeen hours). `brp procs`, the worktree's
+`git status --short` and the session's last parts tell an asleep link from a
+dead one. Do not spawn over it: one message resumes the link with its context
+intact — that the app is ready (or was stopped) and to continue by the
+protocol. The owner's word decides whether to resume it or to replace it.
 
 A link can also die between its handoff and its spawn, leaving a worktree whose
 work is not in master. `/tmp/qwe-chain-<branch>-handoff.md` is the link's own
