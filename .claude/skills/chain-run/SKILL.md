@@ -124,7 +124,11 @@ made. Hence the loop below, and four habits inside it:
    optimization gets its perf-journal entry: `docs/perf-journal/NN-<slug>.md` + the
    README line + the `qwe-perf-journal` artifact (`get_artifact` → edit →
    `update_artifact` with `expectedRev`). Remove the TEMP probe instrumentation
-   before committing (`grep TEMP` over the diff). The final live check — launch,
+   before committing (`grep TEMP` over the diff) — and first save a probe the next
+   links measure with again: its patch, its readers and the raw lines of its run go
+   into `<main>/.chain-run/<instrument>/` (the main checkout, gitignored), because
+   /tmp dies with a reboot. The link's NOTES section names the path; `git apply
+   --check` against master confirms the patch still applies. The final live check — launch,
    confirm the counters and markers, shut down — goes to the `smoke-test` agent
    with a checklist that names the worktree: it runs on a cheap model, and the
    app's output stays out of this context. Measurement runs you iterate on
