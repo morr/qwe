@@ -36,9 +36,9 @@ pipeline's own constants, which `movement/` reads.
   world throttled by measurements taken about the old one. Starting too high is safe:
   the regulator steps down instantly and `guard_frame_budget` caps the frame
   structurally. Pinned by `a_new_run_inherits_no_clock_and_no_regulator_memory`.
-  `pipeline` is the pathfinding-pipeline ceiling, the one
-  regulator value with memory (see below); `affordable` is what the regulator computed
-  the machine can carry (already `min`-ed with `pipeline`);
+  `pipeline` is the pipeline ceiling — in a live run the ceiling on «tick + peak
+  separation per tick» (see below), the one regulator value with memory; `affordable`
+  is what the regulator computed the machine can carry (already `min`-ed with `pipeline`);
 `effective` is its command, what reaches `Time<Virtual>`; `actual` is measured —
 virtual seconds per real second, averaged over `ACTUAL_SPEED_WINDOW` — *real* time, so
 long frames weigh what they cost. `actual` is the only honest one: Bevy
@@ -53,14 +53,17 @@ time, so the filter does not change with the frame rate. `SimTick` zeroes on
   went backwards is skipped.
   **The split is the point.** `tick_ms` is CPU work — a property of the world, not of
   the speed, since speed changes how many steps a frame runs and not what a step costs.
-  `wait_ms` is per-frame time inside the fixed loop that is not per-tick work — chiefly
-  the main thread standing in `block_on` waiting for the pathfinding pool
-  (`apply_pathfinding_results`, reports it through
-  `SimLoad::add_frame_cost`; the port's **second caller** is the once-a-frame
-  `separation`, `movement/separation/mod.rs`) — and that
+  `wait_ms` is per-frame time inside the fixed loop that is not per-tick work, reported
+  through `SimLoad::add_frame_cost` — and the caller depends on the branch. In the
+  deterministic branch it is chiefly the main thread standing in `block_on` waiting for
+  the pathfinding pool (`apply_pathfinding_results`), and that
   one depends on the speed directly: the answer's deadline is measured in **ticks**
   (`PATHFINDING_RETIRE_TICKS`), so faster ticks give the pool less real time for the
-  same work. Blending the two into one number closes the regulator on a quantity it
+  same work. In a live run the only caller is the once-a-frame `separation`
+  (`movement/separation/mod.rs`): `sim/wait_ms` there is separation's cost per frame
+  spread over ticks (perf journal 75: 0.05 ms a frame in the 200k storm), and
+  `pipeline == affordable` is its normal state, not a sign of the pathfinding pool.
+  Blending the two into one number closes the regulator on a quantity it
   controls itself — measured live as tick cost swinging 2.9…7.6 ms with a 2–4 s period
   and the speed following it 1.3…3.4×. `wait_peak_ms` is the **peak-hold** companion of
   `wait_ms`: it jumps to any raw sample at once and decays toward the mean over

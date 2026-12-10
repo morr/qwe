@@ -217,9 +217,11 @@ $b speed 15
 # {"actual": 7.41, "affordable": 8.4, "effective": 8.39, "requested": 15.0}
 ```
 
-Five numbers, all meaningful: `requested` is the ask, `pipeline` is the pathfinding
-ceiling (integral, sized to the **peak** wait), `affordable` is what the governor computed
-the machine can carry (already min-ed with `pipeline`), `effective` is its command,
+Five numbers, all meaningful: `requested` is the ask, `pipeline` is the ceiling on
+«tick + peak wait per tick» (integral, sized to the **peak** wait; in a live run the wait
+is separation — the pathfinding pool blocks only in the deterministic branch), `affordable`
+is what the governor computed the machine can carry (already min-ed with `pipeline`),
+`effective` is its command,
 `actual` is measured virtual-over-real. **Budget simulated time by `actual`**: 20 s of
 wall clock at `actual=7` is ~140 s of simulation, not 300. `brp time` shows the
 `Time<Virtual>` side of the same thing.
