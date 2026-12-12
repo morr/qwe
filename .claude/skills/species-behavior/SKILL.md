@@ -398,9 +398,10 @@ not as a tidy-up.
 ### Acquisition and give-up
 
 **Enter when the nearest human within `DEMON_AGGRO_RADIUS` still has a free claim
-slot** — `acquire_targets` walks the *human* grid (`nearest_in_range_where` with the
-`ChaseClaims::is_full` filter), so a victim that already has its two chasers is skipped, not
-queued behind them. A demon takes aggro on the first tick it exists, the initial burst
+slot and carries no `ChaseBan`** — `acquire_targets` walks the *human* grid
+(`nearest_in_range_where` with the `ChaseClaims::is_full` filter and the ban check), so a
+victim that already has its two chasers — or was just given up as unreachable — is skipped,
+not queued behind them. A demon takes aggro on the first tick it exists, the initial burst
 included.
 
 **The first chase path is requested on the tick the demon takes aggro** — `acquire_pass`
@@ -415,7 +416,8 @@ still waits for that answer, and turns on the tick it lands.
 **Give up past ×1.5 that radius** — `RADIUS_HYSTERESIS`, the same enter/exit pattern as the
 human's calm-down. It is the **first rung of `decide`** after the dead-target check: checked
 before the kill, the lunge and the repath gate, so a demon dragged out of the ring leaves on
-that same tick, and `GaveUp` is the one exit that frees its claim slot.
+that same tick, and the two give-up exits — `GaveUp` and `Unreachable` ("A failed search
+waits for the throttle") — are the ones that free a claim slot.
 
 The two species' radii are not symmetric, and the ordering is worth holding: the human's
 panic radius is longer than the demon's acquisition radius, so the demon almost always
@@ -425,9 +427,9 @@ starts its chase on an already-fleeing target.
 
 **Max 2 chasers per target**, counted by `ChaseClaims` (`demon/claims.rs`) — a value rebuilt
 each tick from the `ChaseTarget`s of the demons in the query; **there is no standing claim
-between ticks**. Only **GaveUp** releases a slot, because after `Kill` and `LostTarget` the
-victim is gone and nobody will claim it anyway; a **switch** moves one slot instead, with
-`ChaseClaims::transfer`.
+between ticks**. Only the two give-up exits, **`GaveUp`** and **`Unreachable`**, release a
+slot, because after `Kill` and `LostTarget` the victim is gone and nobody will claim it
+anyway; a **switch** moves one slot instead, with `ChaseClaims::transfer`.
 
 ### Repath and the switch rung
 
@@ -442,6 +444,8 @@ target — **a rung of the ladder, not a tail after it**: the search is a lazy s
   margin, since near-equidistant victims would trade the demon back and forth every repath
   tick.
 - Both cases require **`line_of_sight`** to the candidate, checked on the search winner only.
+- A candidate under a `ChaseBan` is not offered in either case — the same presence check
+  acquisition uses.
 
 **These three live in `demon/decide.rs`, not `settings.rs`, on purpose.**
 `MAX_CHASERS_PER_TARGET`, `SWITCH_DISTANCE_FACTOR`, `CLOSER_SWITCH_FACTOR` are rules of the
@@ -480,11 +484,74 @@ throttle period of walking instead of being repathed away the tick after it land
 **lunge** the freeze delays
 nothing — the lunge's `to_idle` empties the path and an answer arriving meanwhile is dropped
 (`accept_answer` accepts only in `Pathfinding`), so on the tick the lunge is cancelled the
-demon is `Idle`, `needs_first_path` holds, and the repath/switch rung fires whatever the
-timer says. What survives is the throttle's *phase*: that repath advances the frozen
+demon is `Idle` with a clean `ChaseMisses`, and the repath/switch rung fires whatever the
+timer says — the one bypass the repath gate keeps. What survives is the throttle's *phase*:
+that repath advances the frozen
 remainder rather than a fresh period, so the **next** repath — and with it the next chance
 to switch victim — may come one tick later instead of `DEMON_CHASE_REPATH` later. The
 throttle is a floor between *timer-driven* repaths, not between repaths.
+
+### A failed search waits for the throttle; a target that keeps missing ends the chase
+
+**A failed search is not a lost path.** The repath gate has exactly one bypass: a demon that
+is `Idle` with `ChaseMisses == 0` — a path dropped with no search having failed, i.e. a
+cancelled lunge — asks on that same tick. `PathfindingError` waits for `DEMON_CHASE_REPATH`
+like every timer-driven repath. Until 2026-12-11 `needs_path()` bypassed the gate for both
+states, and a demon at a victim the mesh cannot seat filed a request **every tick** —
+20–35 failures a second per demon until the end of the world (№92: 68.6 % of all answers in
+Paris, 642 of 676 chasing demons standing still in the empty world). The pin that encoded
+the loop, `a_lost_path_repaths_without_waiting_for_the_timer`, went with it.
+
+**`ChaseMisses` counts the retries, and `Unreachable` ends the chase at
+`GIVE_UP_AFTER_RETRIES` (2)** — a rung of `decide` after the lunge and before the repath
+gate, taken only when there is nothing left to walk (`!has_path`): a demon still on a stale
+path keeps walking and retrying on the throttle, because a target on the move may come back
+onto the mesh. `chase` increments the count on a `Repath` issued from `PathfindingError`,
+and also when `request_wander_path` could not file at all — a target no grid sift seats;
+otherwise that demon re-asks every tick and leaves no trace in the search tallies. A
+`Switch` zeroes the count: the misses belonged to the previous victim.
+
+**The count is cleared by walking, not by filing.** `chase` zeroes `ChaseMisses` when it
+finds the demon `Moving` with a path underfoot. Clearing it on the request instead would let
+the count outlive the attempt that succeeded, and the next empty path — the cancelled lunge
+of a demon standing *at* its victim — would read as `Unreachable`
+(`a_walked_path_clears_the_miss_count`).
+
+**The memory is a mark on the victim, not a cooldown on the demon** —
+`ChaseBan { until, at }`, inserted by `chase` on the `Unreachable` exit: `until = SimTick +
+CHASE_BAN_TICKS` (15 s at the 64 Hz step), `at` the victim's position on that tick.
+Acquisition is pure distance: without a memory the same demon takes the same victim within
+four ticks and the surrender reads as twitching in place. The mark sits on the victim
+because the unreachability is a property of the victim's spot, not of the demon: with a
+per-demon cooldown every newcomer would try, pause and leave at the same yard entrance in
+turn. Both filters read it as a presence check (`Query<(), With<ChaseBan>>` + `contains`):
+acquisition (`acquire_pass`) and the switch search in `chase`.
+
+**A `ChaseBan` is about the victim's *spot*.** It is in force until its tick and only
+while the victim stays within `CHASE_BAN_RADIUS` (2 m, one navtile) of `at`. The far-tier
+fleers that fuel the loop stand `Idle` (№92: eleven of eleven sampled), so for them the
+mark holds its full term; a victim that moves on — walks out of the yard, or is lifted onto
+the mesh and runs when the camera promotes it — is fair game within a tick or two of moving.
+Either way the lift is two compares per mark per tick, and no mesh query is made. **Don't
+replace the spot rule with `Walkable::allows` per mark per tick**: `PolymeshBuild::contains`
+is a BVH point query with a retry, marks run to thousands in a storm, and at 30× the pass
+runs 1 900 times a second — by a rough count, not a measurement, of the order of a
+millisecond per tick at two thousand marks, on a tick that is 3.9 ms in the storm. The
+price of the spot rule: a victim that became reachable
+*without moving* — the miss was the demon's own (`StartOffMesh`), or the two sit in different
+mesh components (`ComponentsApart`, 0.4–3 % of the chase misses after №91) — stays off
+limits until the term ends. Marking it is still right: acquisition is pure distance, and
+without the mark the same demon takes it back next tick and twitches.
+
+**`lift_chase_bans` keeps presence meaning "in force", and runs before acquisition** —
+`TickStage::DemonBehavior`, `BothModes`, `.before(pick_wander_targets)`; the explicit edge
+is what gives the sync point, so a lifted mark is gone for the acquisition of the same tick.
+That is why both filters can be a plain presence check.
+
+**`back_to_wander` needs no `Movable` here.** `Unreachable` fires only in a `needs_path`
+state, where `NeedsWanderTarget` already stands, so the wander picker raises the demon on
+the next tick; the hysteresis `GaveUp` still leaves an in-flight search alone (below, under
+"What each exit from a chase strips").
 
 ### Lunge, kill, devour
 
@@ -504,7 +571,7 @@ end would leave the demon trembling around the corpse for the whole devour pause
 the spark is `CONTEXT.md`'s **Soul** entry.
 
 **What each exit from a chase strips is one list plus one exception.** The list is
-`ChaseComponents` (`demon/components.rs`) — the four chase components, removed whole by
+`ChaseComponents` (`demon/components.rs`) — the five chase components, removed whole by
 both exits. The kill observer removes `PathfindingTask` / `PathfindingRequest` on top,
 because an answer landing in Devour would `to_moving` the demon off the corpse; it may,
 because it calls `Movable::to_idle` first. `back_to_wander` touches no `Movable`, so it

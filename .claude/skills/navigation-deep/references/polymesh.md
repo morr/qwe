@@ -462,6 +462,18 @@ eleven, four cities) are `HumanFleeTag` + `FarTag` humans standing `Idle` 8–36
 their chasers: far-tier fleers holed up where the mesh has nothing under the goal tile.
 The pockets were never the loop's main fuel — a victim the mesh cannot seat is.
 
+**The chase face of that loop is closed by rule (2026-12-11, decision 44 in
+`docs/decisions.md`).** A chasing demon no longer re-requests on every tick after a miss:
+the retry waits for `DEMON_CHASE_REPATH`, the second retry without a path ends the chase
+(`ChaseAction::Unreachable`), and the victim carries a `ChaseBan` that acquisition and the
+switch rung skip — until its tick, or until it moves more than `CHASE_BAN_RADIUS` off the
+spot it was given up at (`lift_chase_bans`). The rule and its traps: species-behavior, "A failed search waits for
+the throttle". What it does **not** touch is the wandering face — a demon whose own start
+is off the mesh (`StartOffMesh`) keeps re-picking wander targets — and the human mirror
+(`human/decide.rs`: a fleeing human with a lost path re-asks past its throttle; measured
+empty in №92, 2–408 failures a run). A miss here still costs what it cost: the change is
+in how often the demon asks again.
+
 Coasting and the demon lunge's `line_of_sight` stay **grid** tests: they are cheap
 guards against walking into a wall, not path searches.
 

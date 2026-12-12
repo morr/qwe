@@ -1499,7 +1499,8 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   `DEMON_WANDER_RANGE` 40–120 m;
   no `WanderPause` analogue and no stored `WanderHeading` — the next target is picked the
   same frame the demon goes idle) → **Chase** (nearest human within `DEMON_AGGRO_RADIUS`
-  45 m with a free claim slot; give-up at ×1.5 radius hysteresis, 67.5 m) → **Devour** →
+  45 m with a free claim slot and no `ChaseBan`; give-up at ×1.5 radius hysteresis,
+  67.5 m, and give-up on an unreachable target, **Unreachable**) → **Devour** →
   Wander. **Acquisition runs in quarters in the live mode** (plan ×10 Phase 6): a demon
   carries a **`DemonSlice<S>`** marker (`PawnId % 4`, set at spawn by the same slice
   mechanism as the far tier — `src/slices.rs`) and takes aggro on
@@ -1508,10 +1509,19 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   slices). **Chase claims** —
   **max 2 chasers per target**
   (`ChaseClaims`, `demon/claims.rs`), a value rebuilt each tick; there is no standing claim
-  between ticks, only **GaveUp** releases a slot, and a switch *transfers* one. Repath
+  between ticks, only the two give-up exits, **GaveUp** and **Unreachable**, release a slot,
+  and a switch *transfers* one. Repath
   throttle 0.4 s (`DEMON_CHASE_REPATH`; the first path to the victim is requested on the
-  tick the demon takes aggro), and on that tick the demon may **switch** target — **a rung of the ladder,
-  not a tail after it**. **Lunge** — inside `DEMON_LUNGE_RANGE` (6 m) *and* with
+  tick the demon takes aggro; a failed search waits for the same throttle — the gate's one
+  bypass is a path lost with no search having failed, a cancelled lunge), and on that tick
+  the demon may **switch** target — **a rung of the ladder,
+  not a tail after it**. **Unreachable** — two retries after a failed search
+  (`ChaseMisses`, cleared by walking a path) with nothing left to walk end the chase:
+  the demon wanders off, and the victim carries a **`ChaseBan`** until tick +
+  `CHASE_BAN_TICKS` (15 s) — lifted earlier once it moves more than `CHASE_BAN_RADIUS`
+  (2 m) from the spot it was given up at (`lift_chase_bans`, before acquisition); a banned
+  human is neither acquired nor offered
+  as a switch. **Lunge** — inside `DEMON_LUNGE_RANGE` (6 m) *and* with
   `line_of_sight`, the demon drops its path and steps `SimPosition` straight at the target;
   without it a chase never converts. Kill at `KILL_DISTANCE` triggers
   `DemonCaughtHumanEvent`. **Devour** — pause 1.5–2 s with a sine pulse ×1 → ×1.5; the pause
