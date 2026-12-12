@@ -5,10 +5,12 @@ use rand::RngExt;
 
 use crate::demon::claims::ChaseClaims;
 use crate::demon::components::{
-    ChaseComponents, ChaseRepath, ChaseTarget, Demon, DemonCaughtHumanEvent, DemonChaseTag,
-    DemonDevourTag, DemonLungeTag, DemonSlice, DemonStyle, DemonWanderTag, DevourUntil,
+    CHASE_BAN_RADIUS, CHASE_BAN_TICKS, ChaseBan, ChaseComponents, ChaseMisses, ChaseRepath,
+    ChaseTarget, Demon, DemonCaughtHumanEvent, DemonChaseTag, DemonDevourTag, DemonLungeTag,
+    DemonSlice, DemonStyle, DemonWanderTag, DevourUntil,
 };
 use crate::demon::decide::{ChaseAction, ChaseSense, Victim, decide};
+use crate::determinism::SimTick;
 use crate::diagnostics::{SIM_ACQUIRE_MS, SIM_CHASE_MS, SimMeasure};
 use crate::grid::world_to_tile;
 use crate::human::Human;
@@ -25,7 +27,8 @@ use crate::spatial::SpatialGrid;
 use crate::telemetry::Telemetry;
 
 /// Wander → Chase: ближайший человек в радиусе агро, у которого ещё нет
-/// `MAX_CHASERS_PER_TARGET` преследователей. Демон берёт агро с первого же
+/// `MAX_CHASERS_PER_TARGET` преследователей и на котором не стоит метка
+/// «добыча недостижима» ([`ChaseBan`]). Демон берёт агро с первого же
 /// тика после выхода из портала.
 ///
 /// Целиком — режим детерминизма: реплей не знает про живые срезы. В живом
@@ -38,10 +41,18 @@ pub fn acquire_targets(
     humans: Res<SpatialGrid<Human>>,
     positions: Query<(&SimPosition, Option<&crate::rng::PawnId>), With<Human>>,
     chasing: Query<&ChaseTarget, With<Demon>>,
+    bans: Query<(), With<ChaseBan>>,
     query: Query<(Entity, &SimPosition), (With<Demon>, With<DemonWanderTag>)>,
 ) {
     let _measure = SimMeasure::new(&mut diagnostics, &SIM_ACQUIRE_MS);
-    acquire_pass(&mut commands, &humans, &positions, &chasing, query.iter());
+    acquire_pass(
+        &mut commands,
+        &humans,
+        &positions,
+        &chasing,
+        &bans,
+        query.iter(),
+    );
 }
 
 /// Одна четверть acquisition: те же правила на демонах своего среза
@@ -58,10 +69,18 @@ pub fn acquire_slice<const S: u8>(
     humans: Res<SpatialGrid<Human>>,
     positions: Query<(&SimPosition, Option<&crate::rng::PawnId>), With<Human>>,
     chasing: Query<&ChaseTarget, With<Demon>>,
+    bans: Query<(), With<ChaseBan>>,
     query: Query<(Entity, &SimPosition), (With<Demon>, With<DemonWanderTag>, With<DemonSlice<S>>)>,
 ) {
     let _measure = SimMeasure::new(&mut diagnostics, &SIM_ACQUIRE_MS);
-    acquire_pass(&mut commands, &humans, &positions, &chasing, query.iter());
+    acquire_pass(
+        &mut commands,
+        &humans,
+        &positions,
+        &chasing,
+        &bans,
+        query.iter(),
+    );
 }
 
 /// Общий проход поиска жертв: по выборке блуждающих демонов найти каждому
@@ -71,6 +90,7 @@ fn acquire_pass<'a>(
     humans: &SpatialGrid<Human>,
     positions: &Query<(&SimPosition, Option<&crate::rng::PawnId>), With<Human>>,
     chasing: &Query<&ChaseTarget, With<Demon>>,
+    bans: &Query<(), With<ChaseBan>>,
     wanderers: impl Iterator<Item = (Entity, &'a SimPosition)>,
 ) {
     let mut claims = ChaseClaims::of(chasing.iter().map(|chase_target| chase_target.0));
@@ -81,7 +101,8 @@ fn acquire_pass<'a>(
             DEMON_AGGRO_RADIUS,
             |candidate| crate::spatial::pawn_position(positions, candidate),
             |candidate| crate::spatial::pawn_order(positions, candidate),
-            |candidate| !claims.is_full(candidate),
+            // помеченной жертвы нет для охоты, что и занятой
+            |candidate| !claims.is_full(candidate) && !bans.contains(candidate),
         ) else {
             continue;
         };
@@ -100,8 +121,31 @@ fn acquire_pass<'a>(
             DemonChaseTag,
             ChaseTarget(human),
             repath,
+            ChaseMisses::default(),
         ));
         debug!("demon {entity} Wander => Chase {human}");
+    }
+}
+
+/// Снимает метки «добыча недостижима», которые перестали быть правдой: вышел
+/// срок, либо человек ушёл от места, где его признали недостижимым, — там
+/// путь к нему мог появиться. Идёт до захвата: пока метка висит, она в силе,
+/// и фильтрам захвата довольно одного её наличия.
+///
+/// О метке — два сравнения и никаких запросов к мешу: метка о месте жертвы, а
+/// не о состоянии меша под ней.
+pub(crate) fn lift_chase_bans(
+    mut commands: Commands,
+    tick: Res<SimTick>,
+    banned: Query<(Entity, Option<&SimPosition>, &ChaseBan)>,
+) {
+    let radius_squared = CHASE_BAN_RADIUS * CHASE_BAN_RADIUS;
+    for (entity, position, ban) in &banned {
+        let moved_on = position
+            .is_some_and(|position| position.get().distance_squared(ban.at) > radius_squared);
+        if tick.0 >= ban.until || moved_on {
+            commands.entity(entity).remove::<ChaseBan>();
+        }
     }
 }
 
@@ -123,9 +167,11 @@ pub fn chase(
     mut commands: Commands,
     mut diagnostics: bevy::diagnostic::Diagnostics,
     time: Res<Time>,
+    tick: Res<SimTick>,
     style: Res<DemonStyle>,
     backend: Res<Backend>,
     mut grids: PawnGrids,
+    bans: Query<(), With<ChaseBan>>,
     mut query: Query<
         (
             Entity,
@@ -133,6 +179,7 @@ pub fn chase(
             &mut PreviousSimPosition,
             &mut ChaseTarget,
             &mut ChaseRepath,
+            &mut ChaseMisses,
             &mut Movable,
             Has<DemonLungeTag>,
             Has<PathfindingTask>,
@@ -163,6 +210,7 @@ pub fn chase(
         mut previous,
         mut chase_target,
         mut repath,
+        mut misses,
         mut movable,
         lunging,
         has_task,
@@ -174,6 +222,16 @@ pub fn chase(
             .ok()
             .map(|(position, _)| position.get())
             .filter(|_| !killed_this_tick.contains(&chase_target.0));
+        let has_path = !movable.path.is_empty();
+        // идёт по пути — значит, к цели пробиться можно, и счёт отказов больше
+        // не в счёт. Обнуляет именно ходьба, а не подача заявки: иначе счёт
+        // пережил бы удавшуюся попытку и сработал на первом же пустом пути —
+        // например, после отменённого броска
+        if has_path && matches!(movable.state, MovableState::Moving(_)) {
+            misses.0 = 0;
+        }
+        // поиск к этой цели уже отказывал: следующая заявка — повтор
+        let failed = matches!(movable.state, MovableState::PathfindingError(_));
         let sense = ChaseSense {
             position: sim_position.get(),
             target,
@@ -181,7 +239,7 @@ pub fn chase(
             lunge_bonus,
             delta_secs: time.delta_secs(),
             state: movable.state.clone(),
-            has_path: !movable.path.is_empty(),
+            has_path,
             walked: movable.last_direction != Vec2::ZERO,
             search_in_flight: has_task || has_request,
             // спрашиваем таймер, а не крутим его: тикать он обязан только на
@@ -189,6 +247,7 @@ pub fn chase(
             // первого пути его замораживают
             repath_due: repath.0.remaining() <= time.delta(),
             shared_target: claims.is_full(chase_target.0),
+            misses: misses.0,
         };
         let action = decide(
             &sense,
@@ -211,6 +270,8 @@ pub fn chase(
                             candidate != chase_target.0
                                 && !killed_this_tick.contains(&candidate)
                                 && claims.has_room_for(candidate, rule.max_chasers)
+                                // недостижимую жертву не предлагают в замену
+                                && !bans.contains(candidate)
                         },
                     )
                     .filter(|&(_, position)| walkable.line_of_sight(sim_position.get(), position))
@@ -231,8 +292,20 @@ pub fn chase(
         let target_pos = match action {
             // выходы из погони отличались только тем, освобождает ли выход
             // место в очереди на жертву, — а это теперь спрошено выше
-            ChaseAction::LostTarget | ChaseAction::GaveUp => {
+            ChaseAction::LostTarget | ChaseAction::GaveUp | ChaseAction::Unreachable => {
                 back_to_wander(&mut commands, entity);
+                // память о недостижимой добыче живёт на ней самой и помнит
+                // место: захват — чистая дистанция, и без метки демон взял бы
+                // ту же жертву не позже четвёртого тика, а с ней — дрожал на месте
+                if matches!(action, ChaseAction::Unreachable)
+                    && let Some(at) = target
+                {
+                    commands.entity(chase_target.0).insert(ChaseBan {
+                        until: tick.0.saturating_add(CHASE_BAN_TICKS),
+                        at,
+                    });
+                    debug!("demon {entity} gives up {} as unreachable", chase_target.0);
+                }
                 continue;
             }
             ChaseAction::Kill => {
@@ -279,6 +352,11 @@ pub fn chase(
             }
             ChaseAction::Repath { target } => {
                 repath.0.tick(time.delta());
+                // заявка после отказа поиска — ещё один повтор; счёт удачной
+                // попытки обнуляет ходьба по пути (в начале прохода)
+                if failed {
+                    misses.0 = misses.0.saturating_add(1);
+                }
                 target
             }
             ChaseAction::Switch { to } => {
@@ -292,6 +370,8 @@ pub fn chase(
                     chase_target.0, to.entity
                 );
                 chase_target.0 = to.entity;
+                // отказы относились к прежней цели
+                misses.0 = 0;
                 to.position
             }
         };
@@ -309,14 +389,22 @@ pub fn chase(
         // шаг независимо от того, кто выбрал цель. Возврат (фактически
         // выбранный тайл) здесь не нужен: курса у демона нет, его ведёт цель
         // погони, а не память о направлении.
-        request_wander_path(
+        //
+        // Не удалось подать — попытка неудачна наравне с отказом поиска:
+        // цель не просеивается даже по сетке, и без счёта такой демон
+        // переспрашивал бы каждый тик, не оставив следа в счётчиках поиска.
+        if request_wander_path(
             &mut commands,
             &walkable,
             entity,
             &mut movable,
             sim_position.get(),
             target_pos,
-        );
+        )
+        .is_none()
+        {
+            misses.0 = misses.0.saturating_add(1);
+        }
     }
 }
 
@@ -328,6 +416,10 @@ pub fn chase(
 /// новую цель. Снятая здесь заявка оставила бы его в
 /// `MovableState::Pathfinding` без заявки и без метки — то есть навсегда
 /// (`pick_wander_targets` пускает в выбор цели только тег `NeedsWanderTarget`).
+///
+/// Сдача по недостижимости (`Unreachable`) приходит только стоя — в
+/// `PathfindingError` либо в `Idle`, где эта метка уже стоит: блуждание
+/// поднимет демона следующим тиком.
 fn back_to_wander(commands: &mut Commands, entity: Entity) {
     commands
         .entity(entity)
@@ -439,15 +531,18 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
+    use crate::demon::decide::GIVE_UP_AFTER_RETRIES;
     use crate::navigation::ArcNavmesh;
 
     /// Мир погони: общий двор плюс то, что нужно именно демонам — сетка людей,
-    /// за которыми гонятся, и их стиль.
+    /// за которыми гонятся, их стиль и счётчик тиков (метка недостижимости
+    /// считает срок тиками).
     fn app() -> App {
         let mut app = crate::sim_yard::behavior_yard();
         app.init_resource::<SpatialGrid<Human>>()
             .init_resource::<SpatialGrid<Demon>>()
             .init_resource::<DemonStyle>()
+            .init_resource::<SimTick>()
             .add_systems(Update, chase);
         app
     }
@@ -476,6 +571,7 @@ mod tests {
                 DemonChaseTag,
                 ChaseTarget(target),
                 ChaseRepath::default(),
+                ChaseMisses::default(),
                 movable,
                 SimPosition::new(position),
                 PreviousSimPosition::new(position),
@@ -487,6 +583,20 @@ mod tests {
             .id()
     }
 
+    /// Ответ поиска пришёл отказом — то же, что делает приёмник ответов
+    /// (`Movable::to_pathfinding_error`): заявка израсходована, отказавшая
+    /// цель запомнена в состоянии, выбирать новую можно сразу.
+    fn fail_search(app: &mut App, demon: Entity, goal: IVec2) {
+        app.world_mut()
+            .get_mut::<Movable>(demon)
+            .expect("Movable")
+            .state = MovableState::PathfindingError(goal);
+        app.world_mut()
+            .entity_mut(demon)
+            .remove::<PathfindingRequest>()
+            .insert(crate::movement::NeedsWanderTarget);
+    }
+
     /// Заткнуть тайл и всех восьмерых соседей — ровно ту окрестность, в
     /// которой ищет `Walkable::sift_target`.
     fn block_3x3(app: &mut App, tile: IVec2) {
@@ -496,6 +606,14 @@ mod tests {
                 navmesh.set_passable(tile.x + dx, tile.y + dy, false);
             }
         }
+    }
+
+    /// Метка на жертве, стоящей в `at`: в силе до тика `until`, пока она не
+    /// уйдёт от места.
+    fn ban_victim(app: &mut App, victim: Entity, at: Vec2, until: u64) {
+        app.world_mut()
+            .entity_mut(victim)
+            .insert(ChaseBan { until, at });
     }
 
     /// Такт с дельтой больше периода `ChaseRepath` — перепрокладке пора.
@@ -671,6 +789,131 @@ mod tests {
         );
     }
 
+    /// Петля «отказ поиска → заявка в тот же тик» кончается сдачей. Первый
+    /// поиск и оба повтора по таймеру отказали — демон возвращается в
+    /// блуждание, а жертву помечает: захват — чистая дистанция, и без метки он
+    /// взял бы её снова на следующем тике.
+    #[test]
+    fn a_demon_whose_search_keeps_failing_gives_up_and_bans_the_victim() {
+        let app = &mut app();
+        app.insert_resource(SimTick(1000));
+        let human = app
+            .world_mut()
+            .spawn((Human, SimPosition::new(Vec2::new(30.0, 10.0))))
+            .id();
+        let demon = spawn_chaser(app, human, IVec2::new(5, 5), true);
+        let goal = world_to_tile(Vec2::new(30.0, 10.0));
+
+        for attempt in 0..=GIVE_UP_AFTER_RETRIES {
+            run_repath_tick(app);
+            assert!(
+                app.world().get::<PathfindingRequest>(demon).is_some(),
+                "попытка {attempt}: заявка обязана уйти"
+            );
+            assert!(
+                app.world().get::<DemonChaseTag>(demon).is_some(),
+                "попытка {attempt}: сдаваться рано"
+            );
+            fail_search(app, demon, goal);
+        }
+        assert!(
+            app.world().get::<ChaseBan>(human).is_none(),
+            "метка ставится только со сдачей"
+        );
+
+        run_repath_tick(app);
+
+        assert!(app.world().get::<DemonWanderTag>(demon).is_some());
+        assert!(app.world().get::<DemonChaseTag>(demon).is_none());
+        let ban = app.world().get::<ChaseBan>(human).expect("жертва помечена");
+        assert_eq!(ban.until, 1000 + CHASE_BAN_TICKS);
+        assert_eq!(ban.at, Vec2::new(30.0, 10.0), "метка помнит место жертвы");
+    }
+
+    /// Между повторами после отказа — тот же таймер, что у всякой
+    /// перепрокладки: в промежуточных тиках демон стоит и не переспрашивает.
+    #[test]
+    fn a_failed_search_is_retried_only_on_the_repath_tick() {
+        let app = &mut app();
+        app.insert_resource(SimTick(0));
+        let human = app
+            .world_mut()
+            .spawn((Human, SimPosition::new(Vec2::new(30.0, 10.0))))
+            .id();
+        let demon = spawn_chaser(app, human, IVec2::new(5, 5), true);
+        fail_search(app, demon, world_to_tile(Vec2::new(30.0, 10.0)));
+
+        tick_by(app, Duration::from_micros(100));
+
+        assert!(
+            app.world().get::<PathfindingRequest>(demon).is_none(),
+            "такт не настал — заявки быть не должно"
+        );
+        assert_eq!(
+            app.world().get::<ChaseMisses>(demon).map(|misses| misses.0),
+            Some(0)
+        );
+
+        run_repath_tick(app);
+
+        assert!(app.world().get::<PathfindingRequest>(demon).is_some());
+        assert_eq!(
+            app.world().get::<ChaseMisses>(demon).map(|misses| misses.0),
+            Some(1)
+        );
+    }
+
+    /// Удачный путь обнуляет счёт отказов. Иначе счёт пережил бы удавшуюся
+    /// попытку и сработал на первом же пустом пути — например, после
+    /// отменённого броска, где демон и так стоит вплотную к добыче.
+    #[test]
+    fn a_walked_path_clears_the_miss_count() {
+        let app = &mut app();
+        app.insert_resource(SimTick(0));
+        let human = app
+            .world_mut()
+            .spawn((Human, SimPosition::new(Vec2::new(30.0, 10.0))))
+            .id();
+        let demon = spawn_chaser(app, human, IVec2::new(5, 5), true);
+        app.world_mut()
+            .get_mut::<ChaseMisses>(demon)
+            .expect("ChaseMisses")
+            .0 = GIVE_UP_AFTER_RETRIES;
+        {
+            let mut movable = app.world_mut().get_mut::<Movable>(demon).expect("Movable");
+            movable.state = MovableState::Moving(IVec2::new(5, 5));
+            movable.path = [Vec2::new(11.0, 10.0)].into_iter().collect();
+        }
+
+        // тик ходьбы по пути
+        tick_by(app, Duration::from_micros(100));
+        assert_eq!(
+            app.world().get::<ChaseMisses>(demon).map(|misses| misses.0),
+            Some(0)
+        );
+
+        // бросок отменён: путь пуст, поиска в полёте нет
+        app.world_mut()
+            .entity_mut(demon)
+            .remove::<PathfindingRequest>();
+        {
+            let mut movable = app.world_mut().get_mut::<Movable>(demon).expect("Movable");
+            movable.state = MovableState::Idle;
+            movable.path.clear();
+        }
+
+        tick_by(app, Duration::from_micros(100));
+
+        assert!(
+            app.world().get::<DemonChaseTag>(demon).is_some(),
+            "потерянный путь — не сдача"
+        );
+        assert!(
+            app.world().get::<PathfindingRequest>(demon).is_some(),
+            "заявка уходит, не дожидаясь такта"
+        );
+    }
+
     fn spawn_human(app: &mut App, position: Vec2) -> Entity {
         let human = app
             .world_mut()
@@ -683,10 +926,13 @@ mod tests {
     }
 
     /// Двор захвата: к погоне добавлен сам захват — та же `acquire_pass`,
-    /// которой работают и детерминированный проход, и живые четверти.
+    /// которой работают и детерминированный проход, и живые четверти, — и
+    /// снятие меток перед ним, отдельным ребром, как в расписании плагина:
+    /// ребро даёт точку синхронизации, снятая метка видна захвату того же тика.
     fn acquire_app() -> App {
         let mut app = app();
         app.add_systems(Update, (acquire_slice::<0>, chase).chain());
+        app.add_systems(Update, lift_chase_bans.before(acquire_slice::<0>));
         app
     }
 
@@ -744,6 +990,85 @@ mod tests {
             .get::<PathfindingRequest>(demon)
             .expect("первый путь к жертве подаётся в тик захвата");
         assert_eq!(request.end_tile, world_to_tile(victim_at));
+    }
+
+    /// Помеченной жертвы не берут в погоню: блуждающий демон проходит мимо
+    /// недостижимой — она ближе — к другой.
+    #[test]
+    fn a_banned_victim_is_left_alone_by_the_acquisition() {
+        let app = &mut acquire_app();
+        app.insert_resource(SimTick(0));
+        let hidden_at = Vec2::new(20.0, 10.0);
+        let hidden = spawn_human(app, hidden_at);
+        ban_victim(app, hidden, hidden_at, CHASE_BAN_TICKS);
+        let free = spawn_human(app, Vec2::new(40.0, 10.0));
+        let demon = spawn_walker(app, Vec2::new(10.0, 10.0));
+
+        tick_by(app, Duration::from_micros(100));
+
+        assert_eq!(
+            app.world().get::<ChaseTarget>(demon).map(|target| target.0),
+            Some(free)
+        );
+    }
+
+    /// Метка кончается сроком: вышел — жертва снова добыча.
+    #[test]
+    fn a_ban_expires_and_the_victim_is_hunted_again() {
+        let app = &mut acquire_app();
+        app.insert_resource(SimTick(CHASE_BAN_TICKS - 1));
+        let hidden_at = Vec2::new(20.0, 10.0);
+        let hidden = spawn_human(app, hidden_at);
+        ban_victim(app, hidden, hidden_at, CHASE_BAN_TICKS);
+        let demon = spawn_walker(app, Vec2::new(10.0, 10.0));
+
+        tick_by(app, Duration::from_micros(100));
+        assert!(
+            app.world().get::<ChaseTarget>(demon).is_none(),
+            "срок не вышел"
+        );
+
+        *app.world_mut().resource_mut::<SimTick>() = SimTick(CHASE_BAN_TICKS);
+        tick_by(app, Duration::from_micros(100));
+
+        assert!(app.world().get::<ChaseBan>(hidden).is_none());
+        assert_eq!(
+            app.world().get::<ChaseTarget>(demon).map(|target| target.0),
+            Some(hidden)
+        );
+    }
+
+    /// Метка — о месте жертвы. Пока она топчется в пределах радиуса, метка
+    /// держится; ушла дальше — путь к ней мог появиться, и демон, прошедший
+    /// мимо, не должен игнорировать её ещё пятнадцать секунд.
+    #[test]
+    fn a_ban_lifts_once_the_victim_moves_off_the_spot() {
+        let app = &mut acquire_app();
+        app.insert_resource(SimTick(0));
+        let hidden_at = Vec2::new(20.0, 10.0);
+        let hidden = spawn_human(app, hidden_at);
+        ban_victim(app, hidden, hidden_at, CHASE_BAN_TICKS);
+        let demon = spawn_walker(app, Vec2::new(10.0, 10.0));
+        let shift = |app: &mut App, by: f32| {
+            *app.world_mut()
+                .get_mut::<SimPosition>(hidden)
+                .expect("SimPosition") = SimPosition::new(hidden_at + Vec2::X * by);
+        };
+
+        // ёрзает на месте — метка в силе
+        shift(app, CHASE_BAN_RADIUS - 1.0);
+        tick_by(app, Duration::from_micros(100));
+        assert!(app.world().get::<ChaseTarget>(demon).is_none());
+
+        // вышла из двора
+        shift(app, CHASE_BAN_RADIUS + 1.0);
+        tick_by(app, Duration::from_micros(100));
+
+        assert!(app.world().get::<ChaseBan>(hidden).is_none());
+        assert_eq!(
+            app.world().get::<ChaseTarget>(demon).map(|target| target.0),
+            Some(hidden)
+        );
     }
 
     /// Тот же дефект с другого входа: демон захвачен, пока его первый
@@ -840,6 +1165,26 @@ mod tests {
         );
     }
 
+    /// Недостижимую жертву не предлагают и в замену: она ближе ×0.7 текущей
+    /// цели, но с меткой — и демон перепрокладывает путь к прежней.
+    #[test]
+    fn a_banned_victim_is_not_offered_as_a_switch() {
+        let app = &mut app();
+        app.insert_resource(SimTick(0));
+        let current = spawn_human(app, Vec2::new(40.0, 10.0));
+        let hidden_at = Vec2::new(20.0, 10.0);
+        let hidden = spawn_human(app, hidden_at);
+        ban_victim(app, hidden, hidden_at, CHASE_BAN_TICKS);
+        let demon = spawn_chaser_at(app, Vec2::ZERO, current, IVec2::new(5, 5), true);
+
+        run_repath_tick(app);
+
+        assert_eq!(
+            app.world().get::<ChaseTarget>(demon).map(|target| target.0),
+            Some(current)
+        );
+    }
+
     /// Выход из погони без убийства снимает набор погони — и **только** его.
     ///
     /// Заявка поиска остаётся в полёте намеренно: `back_to_wander` не трогает
@@ -864,6 +1209,7 @@ mod tests {
             app.world().get::<DemonChaseTag>(demon).is_some(),
             app.world().get::<ChaseTarget>(demon).is_some(),
             app.world().get::<ChaseRepath>(demon).is_some(),
+            app.world().get::<ChaseMisses>(demon).is_some(),
             app.world().get::<DemonLungeTag>(demon).is_some(),
         ] {
             assert!(!absent, "набор погони обязан сняться целиком");

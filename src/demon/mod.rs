@@ -13,18 +13,19 @@ pub(crate) use self::behavior::{
     acquire_slice, acquire_targets, chase, devour, on_demon_caught_human, pulse_devouring,
 };
 pub use self::components::{
-    ACQUIRE_SLICE_TICKS, ChaseRepath, ChaseTarget, DEMON_CAP, DEMON_CAP_MAX, DEMON_CAP_MIN,
-    DEMON_CAP_STEP, DEMON_LUNGE_BOOST, DEMON_LUNGE_BOOST_MAX, DEMON_LUNGE_BOOST_MIN,
-    DEMON_LUNGE_BOOST_STEP, DEMON_SPAWN_INTERVAL, DEMON_SPAWN_INTERVAL_MAX,
-    DEMON_SPAWN_INTERVAL_MIN, DEMON_SPAWN_INTERVAL_STEP, DEMON_SPEED_FACTOR,
-    DEMON_SPEED_FACTOR_MAX, DEMON_SPEED_FACTOR_MIN, DEMON_SPEED_FACTOR_STEP, Demon,
-    DemonCaughtHumanEvent, DemonChaseTag, DemonDevourTag, DemonLungeTag, DemonSpawner, DemonStyle,
-    DemonWanderTag, DevourUntil, HordeStyle, WAVE_EVERY_DEFAULT, WAVE_EVERY_MAX, WAVE_EVERY_MIN,
-    WAVE_EVERY_STEP, WAVE_LEN_DEFAULT, WAVE_LEN_MAX, WAVE_LEN_MIN, WAVE_LEN_STEP,
+    ACQUIRE_SLICE_TICKS, CHASE_BAN_RADIUS, CHASE_BAN_TICKS, ChaseBan, ChaseMisses, ChaseRepath,
+    ChaseTarget, DEMON_CAP, DEMON_CAP_MAX, DEMON_CAP_MIN, DEMON_CAP_STEP, DEMON_LUNGE_BOOST,
+    DEMON_LUNGE_BOOST_MAX, DEMON_LUNGE_BOOST_MIN, DEMON_LUNGE_BOOST_STEP, DEMON_SPAWN_INTERVAL,
+    DEMON_SPAWN_INTERVAL_MAX, DEMON_SPAWN_INTERVAL_MIN, DEMON_SPAWN_INTERVAL_STEP,
+    DEMON_SPEED_FACTOR, DEMON_SPEED_FACTOR_MAX, DEMON_SPEED_FACTOR_MIN, DEMON_SPEED_FACTOR_STEP,
+    Demon, DemonCaughtHumanEvent, DemonChaseTag, DemonDevourTag, DemonLungeTag, DemonSpawner,
+    DemonStyle, DemonWanderTag, DevourUntil, HordeStyle, WAVE_EVERY_DEFAULT, WAVE_EVERY_MAX,
+    WAVE_EVERY_MIN, WAVE_EVERY_STEP, WAVE_LEN_DEFAULT, WAVE_LEN_MAX, WAVE_LEN_MIN, WAVE_LEN_STEP,
     WAVE_SIZE_DEFAULT, WAVE_SIZE_MAX, WAVE_SIZE_MIN, WAVE_SIZE_STEP, WarpOrigin,
 };
 // `acquire_slice`/`insert_slice`/`SLICES` — для пина механизма срезов
 // (crate); SLICES существует только под тестами
+use self::behavior::lift_chase_bans;
 #[cfg(test)]
 pub(crate) use self::components::{SLICES, insert_slice};
 use self::horde::play_waves;
@@ -58,6 +59,8 @@ impl Plugin for DemonPlugin {
             .register_type::<DemonLungeTag>()
             .register_type::<ChaseTarget>()
             .register_type::<ChaseRepath>()
+            .register_type::<ChaseMisses>()
+            .register_type::<ChaseBan>()
             .register_type::<DevourUntil>()
             .register_type::<DemonSpawner>()
             .register_type::<WarpOrigin>()
@@ -106,6 +109,13 @@ impl Plugin for DemonPlugin {
             .add_systems(
                 FixedUpdate,
                 (
+                    // снятие меток «добыча недостижима» — до выбора цели
+                    // блуждания и до захвата: пока метка висит, она в силе.
+                    // Явное ребро даёт точку синхронизации: снятые метки
+                    // видны захвату того же тика
+                    lift_chase_bans
+                        .in_set(SimPipeline::BothModes)
+                        .before(pick_wander_targets),
                     // ползунок скорости — на тике по той же причине, что и
                     // разброс людей: `Movable::speed` входит в состояние
                     // прогона, и правка, применённая в кадре, легла бы между

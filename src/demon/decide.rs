@@ -40,6 +40,11 @@ const SWITCH_DISTANCE_FACTOR: f32 = 1.5;
 /// равноудалённые жертвы перекидывают демона каждый такт перепрокладки, а
 /// каждое переключение стоит нового запроса пути.
 const CLOSER_SWITCH_FACTOR: f32 = 0.7;
+/// Сколько раз перепрокладывать путь после отказа поиска, прежде чем цель
+/// признать недостижимой. Два повтора по таймеру — это секунда-полтора у
+/// забора: попытка видна наблюдателю как попытка, а не как разворот на подходе;
+/// третья подряд неудача уже ничего не выясняет.
+pub const GIVE_UP_AFTER_RETRIES: u8 = 2;
 
 /// Всё, из чего складывается решение погони на одном тике.
 #[derive(Clone, Debug)]
@@ -69,6 +74,9 @@ pub struct ChaseSense {
     /// Цель делим с другим демоном — преследователей у неё уже
     /// [`MAX_CHASERS_PER_TARGET`].
     pub shared_target: bool,
+    /// Сколько перепрокладок к этой цели подряд не дали пути
+    /// (`ChaseMisses`).
+    pub misses: u8,
 }
 
 /// Условия поиска замены цели: кандидат годится, если он не дальше `radius`
@@ -111,6 +119,10 @@ pub enum ChaseAction {
     /// Первого пути ещё нет, поиск в полёте: ждём ответа, не трогая ни
     /// заявку, ни таймер перепрокладки.
     WaitForPath,
+    /// Добыча недостижима: перепрокладки по счёту кончились отказом поиска, а
+    /// пути под ногами нет. Блуждание, место в очереди освобождается, на жертву
+    /// ставится `ChaseBan` — иначе захват взял бы её снова.
+    Unreachable,
     /// Идём по тому, что есть: такт перепрокладки не настал.
     Hold,
     /// Такт перепрокладки: путь к текущей цели (`target` — её позиция).
@@ -141,7 +153,7 @@ impl ChaseAction {
     /// исчерпывающий, так что новый выход из погони не пройдёт мимо вопроса.
     pub fn releases_claim(&self) -> bool {
         match self {
-            Self::GaveUp => true,
+            Self::GaveUp | Self::Unreachable => true,
             Self::Kill | Self::LostTarget => false,
             // смена жертвы место не освобождает, а перевозит: обе половины
             // делает `ChaseClaims::transfer` одним вызовом
@@ -210,10 +222,24 @@ pub fn decide(
         return ChaseAction::WaitForPath;
     }
 
-    // перепрокладка пути к цели — по таймеру, не каждый тик; потерянный путь
-    // ждать такта не обязан
-    let needs_first_path = sense.state.needs_path();
-    if !sense.repath_due && !needs_first_path {
+    // Добыча недостижима: перепрокладок по счёту не осталось, а идти не по чему.
+    // Пока под ногами ещё есть путь — пусть устаревший, — демон доходит по
+    // нему и повторяет по таймеру: цель на ходу может вернуться на сетку, и
+    // разворачиваться на подходе рано. Стоящий без пути после N отказов уже
+    // ничего не добьётся — при отказе «цель вне меша» каждый новый ответ тот же.
+    if sense.misses >= GIVE_UP_AFTER_RETRIES && !sense.has_path && sense.state.needs_path() {
+        return ChaseAction::Unreachable;
+    }
+
+    // перепрокладка пути к цели — по таймеру, не каждый тик. Ждать такта не
+    // обязан только путь, потерянный без единого отказа поиска: демон без
+    // пути и без поиска в полёте — это отмена броска (цель выскочила из
+    // дальности или из видимости), и стоять ему положено один тик, а не до
+    // конца периода. Отказ поиска (`PathfindingError`) — не «путь потерян», а
+    // «путь не нашёлся»: без таймера он рождал заявку каждый тик, и демон у
+    // недостижимой жертвы подавал по 20–35 заявок в секунду до конца мира.
+    let lost_without_a_miss = matches!(sense.state, MovableState::Idle) && sense.misses == 0;
+    if !sense.repath_due && !lost_without_a_miss {
         return ChaseAction::Hold;
     }
 
@@ -263,6 +289,7 @@ mod tests {
             search_in_flight: false,
             repath_due: false,
             shared_target: false,
+            misses: 0,
         }
     }
 
@@ -386,23 +413,86 @@ mod tests {
         ));
     }
 
+    /// Бросок отменён: демон без пути и без поиска в полёте, но ни один поиск
+    /// ещё не отказывал — заявка уходит в тот же тик, какой бы остаток ни
+    /// остался у таймера.
     #[test]
-    fn a_lost_path_repaths_without_waiting_for_the_timer() {
+    fn a_path_lost_without_a_failed_search_repaths_without_waiting_for_the_timer() {
+        let mut sense = sense(20.0);
+        sense.state = MovableState::Idle;
+        sense.has_path = false;
+        assert!(
+            matches!(
+                decide(&sense, || false, |_| None),
+                ChaseAction::Repath { .. }
+            ),
+            "после отменённого броска ждать нечего"
+        );
+    }
+
+    /// Отказ поиска — не потерянный путь, а «путь не нашёлся»: перепрокладка
+    /// ждёт тот же таймер, что и обычная. Без ожидания отказ у недостижимой
+    /// жертвы рождал заявку каждый тик.
+    #[test]
+    fn a_failed_search_waits_for_the_repath_timer() {
+        let mut failed = sense(20.0);
+        failed.state = MovableState::PathfindingError(IVec2::ZERO);
+        failed.has_path = false;
+        assert_eq!(
+            decide(&failed, || false, |_| None),
+            ChaseAction::Hold,
+            "такт не настал"
+        );
+        failed.repath_due = true;
+        assert!(matches!(
+            decide(&failed, || false, |_| None),
+            ChaseAction::Repath { .. }
+        ));
+    }
+
+    /// Цель, к которой перепрокладки кончаются отказом, перестаёт быть целью:
+    /// повторов по счёту не осталось — демон сдаётся, не дожидаясь такта.
+    #[test]
+    fn a_target_the_search_keeps_missing_ends_the_chase() {
+        // отказ поиска мог застать демона и стоящим (`PathfindingError`), и
+        // уже дошедшим по устаревшему пути до его конца (`Idle`)
         for state in [
-            MovableState::Idle,
             MovableState::PathfindingError(IVec2::ZERO),
+            MovableState::Idle,
         ] {
             let mut sense = sense(20.0);
             sense.state = state.clone();
             sense.has_path = false;
-            assert!(
-                matches!(
-                    decide(&sense, || false, |_| None),
-                    ChaseAction::Repath { .. }
-                ),
-                "{state:?} — путь потерян, ждать такта нечего"
+            sense.misses = GIVE_UP_AFTER_RETRIES;
+            assert_eq!(
+                decide(&sense, || false, |_| None),
+                ChaseAction::Unreachable,
+                "{state:?}"
             );
         }
+
+        // последний разрешённый повтор ещё подаётся — на такте
+        let mut last = sense(20.0);
+        last.state = MovableState::PathfindingError(IVec2::ZERO);
+        last.has_path = false;
+        last.misses = GIVE_UP_AFTER_RETRIES - 1;
+        assert_eq!(decide(&last, || false, |_| None), ChaseAction::Hold);
+        last.repath_due = true;
+        assert!(matches!(
+            decide(&last, || false, |_| None),
+            ChaseAction::Repath { .. }
+        ));
+    }
+
+    /// Пока под ногами есть путь — пусть устаревший, — демон доходит по нему:
+    /// цель на ходу может вернуться на сетку, и разворачиваться на подходе рано.
+    #[test]
+    fn a_demon_still_walking_does_not_give_up_on_a_missed_target() {
+        let mut sense = sense(20.0);
+        sense.state = MovableState::PathfindingError(IVec2::ZERO);
+        sense.has_path = true;
+        sense.misses = GIVE_UP_AFTER_RETRIES;
+        assert_eq!(decide(&sense, || false, |_| None), ChaseAction::Hold);
     }
 
     /// Правило поиска — то, с чем лестница зовёт замену; ловим его прямо из
@@ -499,6 +589,7 @@ mod tests {
     #[test]
     fn only_giving_up_frees_the_slot_on_the_victim() {
         assert!(ChaseAction::GaveUp.releases_claim());
+        assert!(ChaseAction::Unreachable.releases_claim());
         assert!(!ChaseAction::LostTarget.releases_claim());
         assert!(!ChaseAction::Kill.releases_claim());
     }
