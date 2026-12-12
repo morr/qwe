@@ -253,6 +253,108 @@ fn an_unreachable_target_is_a_pathfinding_error() {
     assert!(world.get::<NeedsWanderTarget>(entity).is_some());
 }
 
+// --- отказ старта ---
+
+/// Меш-снимок на маленьком городе — та же пара заливок, что у паритет-тестов:
+/// сетка и меш над одной картой, агент 0,2 м, как в игре по умолчанию.
+fn mesh_city() -> (Backend, crate::map::world_fixtures::TinyCity) {
+    let mut city = crate::map::world_fixtures::tiny_city();
+    let navmesh = Arc::new(RwLock::new(Navmesh::default()));
+    {
+        let mut navmesh = navmesh.write().unwrap();
+        navmesh.fill_from_mapdata(&city.map);
+        navmesh.open_gates_and_prune(&mut city.map, city.portal, |_, _| {});
+    }
+    let mesh = crate::navigation::build_polymesh_from_map(&city.map, 0.2)
+        .expect("постройка не отменялась");
+    (Backend::with_mesh(navmesh, mesh), city)
+}
+
+/// Ответ-отказ с названной причиной.
+fn miss(end_tile: IVec2, missed: crate::navigation::PolymeshMiss) -> PathfindingResult {
+    PathfindingResult {
+        path: None,
+        end_tile,
+        duration: Duration::ZERO,
+        missed: Some(missed),
+    }
+}
+
+/// Поиск не смог посадить на меш сам старт — пешка переезжает туда, откуда
+/// поиск стартовать сможет: на центр проходимого тайла, точно лежащий на
+/// меше. Стоять на месте она не может: с её места не начнётся ни один поиск.
+#[test]
+fn a_pawn_the_search_cannot_start_from_is_moved_to_where_it_can() {
+    let (backend, city) = mesh_city();
+    // середина реки: до обоих берегов дальше допуска посадки
+    let stuck = city.river_water;
+    let goal = crate::grid::world_to_tile(city.south_bank);
+    assert_eq!(
+        backend
+            .search(stuck, crate::grid::world_to_tile(stuck), goal)
+            .missed,
+        Some(crate::navigation::PolymeshMiss::StartOffMesh),
+        "реквизит: с этого места поиск и правда отказывает на старте"
+    );
+    let (mut world, entity) = pawn_world(stuck, pathfinding_pawn(goal, &[stuck]));
+
+    let (movable, sim_position, previous) = accept(
+        &mut world,
+        entity,
+        &backend,
+        miss(goal, crate::navigation::PolymeshMiss::StartOffMesh),
+        false,
+    );
+
+    let landed = sim_position.get();
+    assert_ne!(
+        landed, stuck,
+        "пешка не оставлена там, где поиск не стартует"
+    );
+    assert_eq!(previous.get(), landed, "оба конца интерполяции поправлены");
+    assert!(
+        backend.walkable().seats_on_mesh(landed),
+        "новое место садится на меш: {landed:?}"
+    );
+    let tile = crate::grid::world_to_tile(landed);
+    assert!(
+        backend.search(landed, tile, goal).path.is_some(),
+        "с нового места поиск идёт"
+    );
+    assert_eq!(movable.state, MovableState::Idle);
+    assert!(world.get::<NeedsWanderTarget>(entity).is_some());
+}
+
+/// Отказ старта при пешке, уже стоящей на меше (успела уйти туда с момента
+/// подачи заявки) — не застрявшая: её не трогают, ответ остаётся отказом
+/// цели.
+#[test]
+fn a_start_miss_at_a_pawn_already_on_the_mesh_changes_nothing() {
+    let (backend, city) = mesh_city();
+    let on_mesh = city.portal;
+    assert!(
+        backend.walkable().seats_on_mesh(on_mesh),
+        "реквизит: открытое место на меше"
+    );
+    let goal = crate::grid::world_to_tile(on_mesh + Vec2::new(20.0, 0.0));
+    let (mut world, entity) = pawn_world(on_mesh, pathfinding_pawn(goal, &[on_mesh]));
+
+    let (movable, sim_position, _) = accept(
+        &mut world,
+        entity,
+        &backend,
+        miss(goal, crate::navigation::PolymeshMiss::StartOffMesh),
+        false,
+    );
+
+    assert_eq!(
+        movable.state,
+        MovableState::PathfindingError(goal),
+        "не застрявшая — обычный отказ цели"
+    );
+    assert_eq!(sim_position.get(), on_mesh, "пешка не тронута");
+}
+
 // --- приход ---
 
 /// Ответ из одной точки — пешка уже на месте: путь снимается ДО простоя, и

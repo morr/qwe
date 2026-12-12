@@ -124,11 +124,54 @@ pub(super) fn rescue_from_impassable(
     let Some(free) = walkable.nearest_free_point(pawn.sim_position.get()) else {
         return false;
     };
-    // спасение — телепорт: оба конца интерполяции на новой точке, сетка вида
-    // узнаёт новое место (`insert`) от двери
+    relocate(pawn, grids, free);
+    true
+}
+
+/// Спасение пешки, чей старт не садится на меш
+/// (`PolymeshMiss::StartOffMesh`), — на точку, откуда поиск стартовать
+/// сможет. Выходит за [`rescue_from_impassable`] ровно одним: место пешки
+/// может быть признано свободным (`allows`) и всё равно не садиться на меш
+/// ([`Walkable::seats_on_mesh`]) — это два разных теста.
+///
+/// На таком месте пешка до 2026-12-12 стояла вечно: поиск отказывал на старте,
+/// спасение её не видело, поведение выбирало новую цель — и снова, по одной
+/// заявке на каждый ответ. Туда её могло поставить и само спасение: кольцо
+/// [`Walkable::nearest_free_point`] сажает на ближайший центр тайла,
+/// проходящий `allows`, — а с такого центра поиск может не стартовать.
+/// Белгород, №92 после правила сдачи: один демон подал ~450 отказов на каждые
+/// 100 тыс. ответов, полпрогона с одного тайла.
+///
+/// `true` — переехала. `false` — в пределах кольца нет ни одной точки, точно
+/// лежащей на меше; вызывающий оставляет пешку в покое, как и раньше.
+pub(super) fn rescue_unseatable(
+    walkable: &Walkable,
+    pawn: &mut PawnEdit<'_, '_, '_>,
+    grids: &mut PawnGrids,
+) -> bool {
+    let from = pawn.sim_position.get();
+    let Some(free) = walkable.nearest_seatable_point(from) else {
+        return false;
+    };
+    // `allows` здесь считается только ради строки журнала: это BVH-запрос, а
+    // решению он не нужен — пешку признал застрявшей сам поиск
+    debug!(
+        entity = %pawn.entity,
+        ?from,
+        ?free,
+        allowed = walkable.allows(from),
+        "pawn could not be seated on the mesh; moved to the nearest seatable tile"
+    );
+    relocate(pawn, grids, free);
+    true
+}
+
+/// Спасение — телепорт: оба конца интерполяции на новой точке, сетка вида
+/// узнаёт новое место (`insert`) от двери. Старый путь сбрасывается — он ведёт
+/// из места, где сущности больше нет.
+fn relocate(pawn: &mut PawnEdit<'_, '_, '_>, grids: &mut PawnGrids, free: Vec2) {
     pawn.teleport(grids, free);
     pawn.movable.to_idle(pawn.entity, pawn.commands, false);
-    true
 }
 
 /// Полный скан населения — на каждой готовой постройке полигонального меша:

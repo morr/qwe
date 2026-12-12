@@ -9,7 +9,7 @@ use bevy::prelude::*;
 
 use crate::movement::components::MovableState;
 use crate::movement::position::{PawnEdit, PawnGrids};
-use crate::movement::systems::rescue_from_impassable;
+use crate::movement::systems::{rescue_from_impassable, rescue_unseatable};
 use crate::navigation::{Backend, PathfindingResult, PolymeshMiss, Walkable};
 use crate::settings::REPATH_TRIM_LIMIT;
 
@@ -112,8 +112,25 @@ pub(super) fn accept_answer<'backend>(
 
     let Some(path) = result.path else {
         let walkable = walkable.get_or_insert_with(|| backend.walkable());
+        // Старт не садится на меш — пешка застряла по определению: с её места
+        // не начнётся ни один поиск. `allows` при этом может считать место
+        // свободным, и тогда обычное спасение его не видит — выручает
+        // посадка, тем же допуском, что у самого поиска. Пешка успела уйти
+        // на меш с момента подачи заявки — не застряла, и трогать её не за что
+        let unseatable = result.missed == Some(PolymeshMiss::StartOffMesh)
+            && !walkable.seats_on_mesh(pawn.sim_position.get());
+        if unseatable && rescue_unseatable(walkable, &mut pawn, grids) {
+            return;
+        }
         if rescue_from_impassable(walkable, &mut pawn, grids) {
             return;
+        }
+        if unseatable {
+            debug!(
+                entity = %pawn.entity,
+                at = ?pawn.sim_position.get(),
+                "pawn cannot be seated on the mesh and no seatable tile is near"
+            );
         }
         // не застрял — цель просто недостижима; новую выберет поведение
         pawn.movable

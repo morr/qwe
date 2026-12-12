@@ -285,6 +285,47 @@ impl Walkable<'_> {
                 .map(|tile| self.navmesh.tile_center(tile))
             })
     }
+
+    /// Садится ли точка на меш тем же круговым допуском, каким поиск сажает
+    /// старт запроса (первый шаг `PolymeshBuild::locate`). Без меша — всегда
+    /// `true`: сеточный поиск старт не проверяет вовсе.
+    ///
+    /// С [`Self::allows`](Self::allows) это два разных теста, и они
+    /// расходятся: `allows` терпит квадрат из восьми проб вокруг точки,
+    /// посадка ищет саму точку, затем кольца вокруг неё — и требует, чтобы
+    /// компонента посадки была известна графу. Центр проходимого тайла может
+    /// проходить `allows` и не садиться: пешка на нём считается стоящей на
+    /// свободном, а поиск с него отказывает на старте.
+    pub fn seats_on_mesh(&self, point: Vec2) -> bool {
+        self.mesh.is_none_or(|mesh| mesh.seat(point).is_some())
+    }
+
+    /// Ближайшая точка, из которой поиск **сможет** стартовать: центр
+    /// проходимого тайла, лежащий на меше точно, без кольца проб. Кольцо то же
+    /// и с тем же пределом, что у [`Self::nearest_free_point`], — но
+    /// признаком годности служит не `allows`, а посадка, потому что искать
+    /// приходится как раз там, где `allows` ошибается.
+    pub fn nearest_seatable_point(&self, point: Vec2) -> Option<Vec2> {
+        let mesh = self.mesh?;
+        nearest_tile_where(
+            self.navmesh.to_tile(point),
+            RESCUE_SEARCH_TILES,
+            |candidate| {
+                let centre = self.navmesh.tile_center(candidate);
+                self.sits_on_mesh(mesh, centre).then_some(())
+            },
+        )
+        .map(|tile| self.navmesh.tile_center(tile))
+    }
+
+    /// Центр проходимого тайла, лежащий на меше ровно: посадка возвращает ту
+    /// же точку. Допуск — машинный: слой хранит координаты со своим сдвигом, и
+    /// обратное сложение не обязано попасть в те же биты.
+    fn sits_on_mesh(&self, mesh: &PolymeshBuild, point: Vec2) -> bool {
+        let tile = self.navmesh.to_tile(point);
+        self.navmesh.is_passable(tile.x, tile.y)
+            && matches!(mesh.seat(point), Some(seat) if seat.position.distance_squared(point) < f32::EPSILON)
+    }
 }
 
 #[cfg(test)]
