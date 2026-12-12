@@ -339,6 +339,75 @@ fn a_fleeing_pawn_rescued_on_promote_moves_in_the_grid_and_on_screen() {
     );
 }
 
+/// Дальняя пешка, стоящая в непроходимом тайле, поднимается своим же срезом —
+/// не дожидаясь promote: с её тайла не бывает прямой видимости, и без подъёма
+/// она стоит насмерть, а демон у стены рядом не может ни добить, ни
+/// броситься. Стоящая на проходимом не трогается — проверка не должна
+/// перетаскивать всех стоящих дальних.
+#[test]
+fn a_far_pawn_standing_in_impassable_ground_is_lifted_by_its_slice() {
+    let mut app = lod_yard(0.2);
+    let centre = crate::settings::MAP_SIZE / 2.0;
+    // непроходимое — 3×3 тайла вокруг точки; пешка в центре, свободные
+    // соседи только за кольцом
+    let stuck = {
+        let navmesh = app.world().resource::<crate::navigation::ArcNavmesh>();
+        let tile = navmesh.0.read().unwrap().to_tile(centre);
+        for x in tile.x - 1..=tile.x + 1 {
+            for y in tile.y - 1..=tile.y + 1 {
+                navmesh.0.write().unwrap().set_passable(x, y, false);
+            }
+        }
+        crate::grid::tile_center(tile)
+    };
+    let pawn = spawn_pawn(&mut app, 2, stuck, false, true);
+    // бегущая: демон рядом, первая перепрокладка уже должна была случиться
+    spawn_demon(&mut app, stuck + Vec2::X * 20.0);
+    let mut repath = FleeRepath::default();
+    repath.0.almost_finish();
+    app.world_mut()
+        .entity_mut(pawn)
+        .remove::<HumanWanderTag>()
+        .insert((HumanFleeTag, repath));
+    app.world_mut()
+        .resource_mut::<SpatialGrid<Human>>()
+        .insert(pawn, stuck);
+    // соседка на проходимом, того же среза: её срез трогать не должен
+    let spared_at = stuck + Vec2::X * 10.0;
+    let spared = spawn_pawn(&mut app, 10, spared_at, false, true);
+
+    app.world_mut()
+        .run_system_once(far_slice::<2>)
+        .expect("срез");
+
+    let position = app.world().get::<SimPosition>(pawn).unwrap().get();
+    let navmesh = app.world().resource::<crate::navigation::ArcNavmesh>();
+    let lifted_to = navmesh.0.read().unwrap().to_tile(position);
+    assert_ne!(position, stuck, "пешка не поднята из непроходимого");
+    assert!(
+        navmesh
+            .0
+            .read()
+            .unwrap()
+            .is_passable(lifted_to.x, lifted_to.y),
+        "новое место проходимо: {position:?}"
+    );
+    assert_eq!(
+        app.world().get::<PreviousSimPosition>(pawn).unwrap().get(),
+        position,
+        "оба конца интерполяции — в точке подъёма"
+    );
+    let grid = app.world().resource::<SpatialGrid<Human>>();
+    let mut found = Vec::new();
+    grid.for_each_in_rect(position, position, |entity| found.push(entity));
+    assert_eq!(found, vec![pawn], "сетка знает новое место");
+    assert_eq!(
+        app.world().get::<SimPosition>(spared).unwrap().get(),
+        spared_at,
+        "стоящая на проходимом не тронута"
+    );
+}
+
 /// Demote посреди бегства снимает срочность — заявки у дальних нет, и
 /// маркер «обслуживать вне очереди» обязан уйти вместе с ней.
 #[test]
