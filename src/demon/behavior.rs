@@ -393,17 +393,30 @@ pub fn chase(
         // Не удалось подать — попытка неудачна наравне с отказом поиска:
         // цель не просеивается даже по сетке, и без счёта такой демон
         // переспрашивал бы каждый тик, не оставив следа в счётчиках поиска.
-        if request_wander_path(
+        //
+        // Стоя без пути получить собственный тайл — неудачная попытка по той
+        // же причине: тайловый путь ближе уже не подведёт (поиск ответит
+        // «уже на месте»), а броска нет — значит жертва вне сетки, стоит в
+        // непроходимом тайле у самой стены. Отказом поиска такой случай не
+        // считается, и до 2026-12-12 демон перепрокладывал к цели каждые
+        // 0,4 с до конца мира, не оставив следа ни в счётчике, ни в отказах.
+        // Идущего по пути это не касается: его цель ещё меняется. Повтор после
+        // отказа поиска посчитан выше, в самой перепрокладке, — здесь считают
+        // только заявку, поданную без отказа
+        let stood_still = !has_path && !failed;
+        match request_wander_path(
             &mut commands,
             &walkable,
             entity,
             &mut movable,
             sim_position.get(),
             target_pos,
-        )
-        .is_none()
-        {
-            misses.0 = misses.0.saturating_add(1);
+        ) {
+            Some(goal) if stood_still && goal == world_to_tile(sim_position.get()) => {
+                misses.0 = misses.0.saturating_add(1);
+            }
+            None => misses.0 = misses.0.saturating_add(1),
+            Some(_) => {}
         }
     }
 }
@@ -860,6 +873,103 @@ mod tests {
         assert_eq!(
             app.world().get::<ChaseMisses>(demon).map(|misses| misses.0),
             Some(1)
+        );
+    }
+
+    /// Ответ поиска «уже на месте» — путь из одной точки: приёмник ответов
+    /// снимает путь и ставит пешку в простой (`accept_answer`), счёт промахов
+    /// оставляя при ней.
+    fn answer_already_there(app: &mut App, demon: Entity) {
+        {
+            let mut movable = app.world_mut().get_mut::<Movable>(demon).expect("Movable");
+            movable.state = MovableState::Idle;
+            movable.path.clear();
+        }
+        app.world_mut()
+            .entity_mut(demon)
+            .remove::<PathfindingRequest>()
+            .insert(crate::movement::NeedsWanderTarget);
+    }
+
+    /// Мир «демон у стены, жертва за ней»: демон в `(5, 5)`, жертва — в
+    /// непроходимом `(6, 5)`, и единственный проходимый сосед её тайла — тот,
+    /// на котором стоит демон. Возвращает позицию жертвы.
+    fn wall_off_the_victim(app: &mut App) -> Vec2 {
+        block_3x3(app, IVec2::new(6, 5));
+        app.world()
+            .resource::<ArcNavmesh>()
+            .write()
+            .set_passable(5, 5, true);
+        crate::grid::tile_center(IVec2::new(6, 5))
+    }
+
+    /// Жертва вне сетки — в непроходимом тайле у самой стены: тайловый путь
+    /// отвечает «уже на месте», а броска нет (нет прямой видимости). До
+    /// 2026-12-12 такой ответ не считался промахом, и демон перепрокладывал
+    /// каждые 0,4 с до конца мира. Теперь стоячий повтор — промах наравне с
+    /// отказом поиска: два повтора, и демон сдаётся с меткой на жертве.
+    #[test]
+    fn a_demon_standing_at_an_off_grid_victim_gives_up_and_bans_it() {
+        let app = &mut app();
+        app.insert_resource(SimTick(1000));
+        let victim_at = wall_off_the_victim(app);
+        let human = app
+            .world_mut()
+            .spawn((Human, SimPosition::new(victim_at)))
+            .id();
+        let demon = spawn_chaser(app, human, IVec2::new(5, 5), true);
+        answer_already_there(app, demon);
+
+        for attempt in 1..=GIVE_UP_AFTER_RETRIES {
+            run_repath_tick(app);
+            assert_eq!(
+                app.world().get::<ChaseMisses>(demon).map(|misses| misses.0),
+                Some(attempt),
+                "стоячий повтор №{attempt} — промах"
+            );
+            assert!(
+                app.world().get::<DemonChaseTag>(demon).is_some(),
+                "сдаваться рано"
+            );
+            answer_already_there(app, demon);
+        }
+
+        run_repath_tick(app);
+
+        assert!(app.world().get::<DemonWanderTag>(demon).is_some());
+        assert!(app.world().get::<DemonChaseTag>(demon).is_none());
+        let ban = app.world().get::<ChaseBan>(human).expect("жертва помечена");
+        assert_eq!(ban.until, 1000 + CHASE_BAN_TICKS);
+        assert_eq!(ban.at, victim_at, "метка помнит место жертвы");
+    }
+
+    /// Идущего по пути цель под ногами промахом не считается: его путь ещё
+    /// ведёт, а цель — меняется.
+    #[test]
+    fn a_walking_chaser_is_not_counted_for_a_goal_underfoot() {
+        let app = &mut app();
+        app.insert_resource(SimTick(0));
+        let victim_at = wall_off_the_victim(app);
+        let human = app
+            .world_mut()
+            .spawn((Human, SimPosition::new(victim_at)))
+            .id();
+        let demon = spawn_chaser(app, human, IVec2::new(5, 5), true);
+        {
+            let mut movable = app.world_mut().get_mut::<Movable>(demon).expect("Movable");
+            movable.state = MovableState::Moving(IVec2::new(5, 5));
+            movable.path = [Vec2::new(10.5, 10.0)].into_iter().collect();
+        }
+
+        run_repath_tick(app);
+
+        assert!(
+            app.world().get::<PathfindingRequest>(demon).is_some(),
+            "перепрокладка ушла"
+        );
+        assert_eq!(
+            app.world().get::<ChaseMisses>(demon).map(|misses| misses.0),
+            Some(0)
         );
     }
 
