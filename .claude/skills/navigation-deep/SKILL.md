@@ -268,6 +268,30 @@ inserts the resource instead.
   The same `allows` re-checks the mesh snap of the
   step above (`.filter(|&snapped| self.allows(snapped))`), so the mesh answer can never
   land a pawn on a blocked grid tile — a failed re-check falls through to the ring search.
+  **`allows` and the search's seating of a start are two different tests, and a pawn can
+  fall between them.** `contains` locates the point or one of eight probes on a 0.25 m
+  square; the seating the search gives a start (`PolymeshBuild::locate` → `seat`) looks
+  for the point itself, then on rings at 0.25 / 0.5 / 0.75 m, and wants the polygon's
+  component known to the graph. A tile centre can pass `allows` and not seat — and
+  `nearest_free_point`'s ring search uses `allows` for its landing, so the plain rescue
+  could stand a pawn on exactly such a centre: from there every search answers
+  `StartOffMesh`, `allows` no longer calls the pawn stuck, and a wanderer re-rolls a target
+  with every answer for the rest of the world (measured in Belgorod after the surrender
+  rule, №92: one demon filed ~450 failing requests per 100k answers from one spot for
+  half a run). **The search's own verdict outranks `allows`**:
+  `accept_answer` treats a `StartOffMesh` answer as a stuck pawn whenever the pawn's
+  current position does not seat (`Walkable::seats_on_mesh`) and hands it to
+  `rescue_unseatable`, which moves it to the nearest tile centre that is grid-passable
+  and lies on the mesh *exactly* (`Walkable::nearest_seatable_point` — the same
+  `RESCUE_SEARCH_TILES` ring, exact seating instead of `allows` as the predicate), a point
+  the search seats at step zero with no snap hop. A pawn that reached the mesh after its
+  request was filed is left alone; no such centre within the ring — the pawn stays put and
+  the answer remains a `PathfindingError` (a `debug!` line per answer). Measured after the
+  rule, same city and age: wanderer start misses 7 505 → 25 per run (Paris: 7 419 → 62),
+  241 seat rescues (Paris: 588), every one cured in place — median 2.2 m, the farthest
+  7.4 m and 23.8 m — and only 0 and 2 of them on a spot `allows` calls free.
+  Pinned by `accept::tests::a_pawn_the_search_cannot_start_from_is_moved_to_where_it_can`
+  and `a_start_miss_at_a_pawn_already_on_the_mesh_changes_nothing`.
   `rescue_trapped_entities` is the same check as a full pass, and it runs in exactly one
   place: **every completed mesh build** (`polymesh_rebuilt` watches
   `PolyNavmesh::generation` — `resource_changed` would also fire when a build merely

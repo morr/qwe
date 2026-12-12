@@ -1151,6 +1151,11 @@ Summary; the mechanism and the measurements — **navigation-deep skill** (polym
   the nearest passable one. **Trigger is a failed search**, not a clock; what counts as free
   is the *active backend*. A full pass runs only after every completed polymesh build, and
   it runs **ahead of that frame's target picking and dispatch** (`movement/mod.rs`).
+  **A `StartOffMesh` answer at a pawn that still does not seat is a stuck pawn whatever
+  `allows` says** (`movement::rescue_unseatable`): `allows` and the search's seating of a
+  start are different tests, and a tile centre can pass the first and fail the second — so
+  the pawn moves to the nearest grid-passable tile centre lying on the mesh *exactly*
+  (`Walkable::nearest_seatable_point`), a point every search starts from without a snap.
 - **find_passable_tile_near** — target tile or its 8 neighbors only; callers tolerate `None`.
 - **Poly navmesh** (`navigation/polymesh/`) — a polygonal polyanya mesh from the same vector
   sources the grid rasterizes, ring **holes subtracted** as the grid subtracts them; **the
@@ -1181,8 +1186,9 @@ Summary; the mechanism and the measurements — **navigation-deep skill** (polym
   (both ends seated, in different **components of the mesh**), `NoPathInCorridor`. It rides
   `PathfindingResult::missed` into `AnswerTally`, whose third counter `pathfinding/failed_apart`
   is the share `ComponentsApart` takes of `X % failed` — its seam part is closed (№91), what
-  remains is the census's residue; the other misses a new target
-  heals. **Seat** (`PolymeshBuild::seat`) — where a point seats on the mesh within the circular
+  remains is the census's residue; the other misses a new target heals — except a
+  `StartOffMesh` at a pawn that still does not seat: that one is a stuck pawn, and *Rescue*
+  lifts it. **Seat** (`PolymeshBuild::seat`) — where a point seats on the mesh within the circular
   tolerance and which component of the mesh holds it; `seat.position == point` is the exact
   "on the mesh". A **pocket** is a component of the mesh other than the portal's that grid-free
   tile centres seat into — the source of every `ComponentsApart`;
@@ -1451,7 +1457,10 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   occupancy, the same ladder application as the near tier (`flee_pass` — one mechanism,
   same rolls by construction: period, step, calm-down pause — a pawn's personality does
   not depend on its tier), walking by a straight line
-  (`line_of_sight` → path `[target]`, no request; no direct line → re-roll next slice),
+  (`line_of_sight` → path `[target]`, no request; no direct line → re-roll next slice;
+  **a far pawn standing on an impassable tile is lifted on its own slice** — no line of
+  sight ever passes from the tile it stands on — by the promote re-check's landing rule,
+  `nearest_free_point`),
   the step is `step_along_path` with `dt = 8 ticks`, escape at the border is checked on the
   slice into the same telemetry. The per-pawn passes drop far pawns by filter —
   `interpolate_movable_transforms`, `move_moving_entities`, `pick_wander_targets`, `panic`,
@@ -1515,8 +1524,10 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   tick the demon takes aggro; a failed search waits for the same throttle — the gate's one
   bypass is a path lost with no search having failed, a cancelled lunge), and on that tick
   the demon may **switch** target — **a rung of the ladder,
-  not a tail after it**. **Unreachable** — two retries after a failed search
-  (`ChaseMisses`, cleared by walking a path) with nothing left to walk end the chase:
+  not a tail after it**. **Unreachable** — two retries (`ChaseMisses`, cleared by walking a
+  path: a failed search, or a repath filed from a standstill to the demon's own tile — the
+  victim stands off the grid behind a wall, the tile path answers "already there" and there
+  is no line of sight for a lunge) with nothing left to walk end the chase:
   the demon wanders off, and the victim carries a **`ChaseBan`** until tick +
   `CHASE_BAN_TICKS` (15 s) — lifted earlier once it moves more than `CHASE_BAN_RADIUS`
   (2 m) from the spot it was given up at (`lift_chase_bans`, before acquisition); a banned

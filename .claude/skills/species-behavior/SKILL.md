@@ -67,10 +67,11 @@ own, and plan Phase 6 switched it over — pinned by the content-equivalence tes
   teleport (`teleport`, a rescue or a LOD tier change — `insert`, both ends collapsed)
   and push (`push`, separation and the lunge; the past survives only for a pawn that
   stepped this tick). The near step (`move_moving_entities`), the far slice step
-  (`far_slice`) and the separation push take the same door. Of the four rescue sites the
-  full scan on a polymesh rebuild and the two on the answer path teleport through the
-  door; the fourth — a far fleer lifted out of impassable ground on promote
-  (`assign_lod_tiers`) — cannot write during its rect walk, because the walk holds the
+  (`far_slice`) and the separation push take the same door. Of the rescue sites the full
+  scan on a polymesh rebuild, the answer path (`movement/pathfinding/accept.rs`) and the
+  far slice's lift out of impassable ground teleport through the door in place; the one on
+  promote — a far fleer lifted there (`assign_lod_tiers`) — cannot write during its rect
+  walk, because the walk holds the
   grid shared, so the door collects the teleports (`DeferredRelocations`) and the system
   flushes them right after (pinned by
   `a_fleeing_pawn_rescued_on_promote_moves_in_the_grid_and_on_screen`). The lunge,
@@ -323,7 +324,13 @@ toggle `FarTag` is never inserted — pinned by
   (`human/behavior.rs`), so the same stream rolls in the same order by construction,
   not by two kept-in-sync copies (repath period, flee step, calm-down pause — timers
   tick slice-time `dt = 8 ticks`); the step is `step_along_path` with
-  `dt = 8 ticks` and no separation modifiers; escape at the border is the shared
+  `dt = 8 ticks` and no separation modifiers; **a far pawn standing on a grid-impassable
+  tile is lifted on its own slice** — the gate is `needs_target` plus `coast_allows` (a
+  grid index, no mesh query; the far tier walks by grid lines and owes nothing to the
+  mesh), the landing is `nearest_free_point`, the promote re-check's rule — because no
+  line of sight ever passes from the tile such a pawn stands on, and without the lift it
+  stands there for good while demons gather at the wall beside it; escape at the border
+  is the shared
   `escape_at_border` checked on the slice into the same telemetry. The per-pawn
   passes drop far pawns by
   `Without<FarTag>`: `interpolate_movable_transforms`, `move_moving_entities`,
@@ -510,6 +517,21 @@ onto the mesh. `chase` increments the count on a `Repath` issued from `Pathfindi
 and also when `request_wander_path` could not file at all — a target no grid sift seats;
 otherwise that demon re-asks every tick and leaves no trace in the search tallies. A
 `Switch` zeroes the count: the misses belonged to the previous victim.
+
+**A repath filed from a standstill to the demon's own tile is a miss too.** The sifted
+goal comes back as the tile underfoot when the only passable tile near the victim is the
+one the demon stands on: the victim is off the grid, inside the impassable tile behind a
+wall. The tile path then answers "already there" and the lunge has no line of sight (it
+is sampled to the victim's own tile), so the demon is stuck for good — and the answer is
+a *successful* search, invisible to `ChaseMisses` and to every failure counter. Until
+2026-12-12 such a demon re-requested every `DEMON_CHASE_REPATH` until the end of the
+world (№92, Belgorod after the surrender rule: 38 of 70 chasers stood so). Now
+`chase` counts that request like a failed retry, only for a demon with no path underfoot
+(`stood_still`: a walker's target is still changing) and never twice for one request —
+the `Repath` arm has already counted the one filed from `PathfindingError`. Two standing
+replies later the demon surrenders and bans the victim like any other unreachable one.
+Pinned by `a_demon_standing_at_an_off_grid_victim_gives_up_and_bans_it` and
+`a_walking_chaser_is_not_counted_for_a_goal_underfoot`.
 
 **The count is cleared by walking, not by filing.** `chase` zeroes `ChaseMisses` when it
 finds the demon `Moving` with a path underfoot. Clearing it on the request instead would let
