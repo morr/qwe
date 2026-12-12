@@ -4,12 +4,13 @@ use bevy::ecs::system::RunSystemOnce;
 
 use super::*;
 use crate::grid::world_to_tile;
-use crate::human::behavior::{FLEE_REPATH_PERIOD, flee as near_flee, panic as near_panic};
-use crate::human::components::HumanFirstWanderTag;
+use crate::human::behavior::{FLEE_REPATH_PERIOD, flee as near_flee, panic};
+use crate::human::components::{HumanFirstWanderTag, HumanWanderTag};
 use crate::human::decide::{FLEE_STEP, flee_target};
 use crate::movement::PathfindingRequest;
 use crate::rng::decision_stream;
 use crate::settings::{HUMAN_FLEE_SPEED, HUMAN_WALK_SPEED, HUMAN_WANDER_PAUSE};
+use crate::spatial::SpatialGrid;
 
 /// Кадр двора: центр карты, зум внутрь города, полкадра 300 м. Пешки
 /// дальше ~360 м (300 · VIEW_MARGIN) — вне кадра с запасом.
@@ -580,7 +581,7 @@ fn a_far_wanderer_panics_from_a_demon_in_the_cells() {
         .insert(pawn, center);
     spawn_demon(&mut app, center - Vec2::X * 20.0);
 
-    app.world_mut().run_system_once(far_onset).expect("сбор");
+    app.world_mut().run_system_once(panic).expect("сбор");
 
     assert!(
         app.world().get::<HumanFleeTag>(pawn).is_some(),
@@ -724,10 +725,10 @@ fn the_same_pawn_rolls_the_same_dice_in_both_tiers() {
     spawn_demon(&mut far, demon_at);
 
     near.world_mut()
-        .run_system_once(near_panic)
+        .run_system_once(panic)
         .expect("ближний сбор");
     far.world_mut()
-        .run_system_once(far_onset)
+        .run_system_once(panic)
         .expect("дальний сбор");
 
     let period_oracle =
@@ -922,7 +923,7 @@ fn a_pawn_switching_tiers_mid_flee_keeps_its_dice() {
     spawn_demon(&mut switched, demon_at);
     switched
         .world_mut()
-        .run_system_once(near_panic)
+        .run_system_once(panic)
         .expect("ближний сбор");
     switched
         .world_mut()
@@ -940,7 +941,7 @@ fn a_pawn_switching_tiers_mid_flee_keeps_its_dice() {
     spawn_demon(&mut plain, demon_at);
     plain
         .world_mut()
-        .run_system_once(far_onset)
+        .run_system_once(panic)
         .expect("дальний сбор");
 
     let tick = Duration::from_secs_f32(1.0 / 64.0);

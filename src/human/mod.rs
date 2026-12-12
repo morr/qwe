@@ -33,9 +33,9 @@ use self::look::{on_calm_tint, on_panic_tint};
 pub use self::lod::{FAR_SLICE_TICKS, FarTag, LodDwell, far_slice};
 // `insert_slice`/`SLICES` — для пина механизма срезов (crate); SLICES
 // существует только под тестами
+use self::lod::assign_lod_tiers;
 #[cfg(test)]
 pub(crate) use self::lod::{SLICES, insert_slice};
-use self::lod::{assign_lod_tiers, far_onset};
 use self::soul::rise_souls;
 pub use self::soul::{SoulMote, release_soul};
 // `pick_wander_targets` наружу — им пользуется демо-сцена расталкивания
@@ -192,32 +192,22 @@ impl Plugin for HumanPlugin {
                     .chain()
                     .in_set(TickStage::HumanBehavior),
             )
-            // Дальний конвейер (onset + срезы) — отдельно от ближних, но с
-            // полным порядком: расписание этого проекта не оставляет
-            // конфликтующих систем без порядка («кто первый» у исполнителя —
-            // скрытое состояние; пин в tests ниже). Срезы — одним вызовом
-            // механизма (`src/slices.rs`: гейты, порядок копий и список
-            // там); единственный sync-пойнт — после `far_onset` (обычный
-            // `chain` наружной пары): срез обязан видеть вставленный этим
-            // тиком `FleeRepath` и убегает тем же тиком, зеркально паре
-            // `panic` → `flee` ближних. `.after(escape)` — порядок против
-            // ближней цепочки, sync-пойнта не ставит: множества пешек
-            // непересекающиеся. Только `SimPipeline::Live`: под тумблером
-            // детерминизма дальних не существует вовсе — реплей идёт полным
-            // AI (план ×10, решение владельца).
+            // Срезы дальних — отдельно от ближней цепочки, но с полным
+            // порядком: расписание этого проекта не оставляет конфликтующих
+            // систем без порядка («кто первый» у исполнителя — скрытое
+            // состояние; пин в tests ниже). Срезы — одним вызовом механизма
+            // (`src/slices.rs`: гейты, порядок копий и список там). Начало
+            // паники дальних делает общий клеточный проход `panic` ближней
+            // цепочки, и его команды применяются на sync-пойнтах этой цепочки:
+            // срез видит вставленный тем же тиком `FleeRepath` и убегает тем же
+            // тиком, зеркально паре `panic` → `flee` ближних. `.after(escape)`
+            // — порядок против ближней цепочки, sync-пойнта не ставит. Только
+            // `SimPipeline::Live`: под тумблером детерминизма дальних не
+            // существует вовсе — реплей идёт полным AI (план ×10, решение
+            // владельца).
             .add_systems(
                 FixedUpdate,
-                (
-                    // onset паники дальних — инвертированный сбор (демоны ×
-                    // соседи), зеркально `panic`; только `Live` — см. lod.rs
-                    far_onset,
-                    crate::slices::slice_gated!(
-                        far_slice,
-                        FAR_SLICE_TICKS,
-                        [0, 1, 2, 3, 4, 5, 6, 7]
-                    ),
-                )
-                    .chain()
+                crate::slices::slice_gated!(far_slice, FAR_SLICE_TICKS, [0, 1, 2, 3, 4, 5, 6, 7])
                     .after(escape)
                     .in_set(TickStage::HumanBehavior)
                     .in_set(SimPipeline::Live),

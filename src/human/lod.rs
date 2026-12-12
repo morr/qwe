@@ -22,13 +22,11 @@ use rand::RngExt;
 
 use crate::camera::Viewport;
 use crate::demon::Demon;
-use crate::diagnostics::{SIM_FAR_MS, SIM_PANIC_MS, SimMeasure};
-use crate::human::behavior::{
-    FleeingPawn, accept_wander_target, escape_at_border, flee_pass, panic_pass,
-};
+use crate::diagnostics::{SIM_FAR_MS, SimMeasure};
+use crate::human::behavior::{FleeingPawn, accept_wander_target, escape_at_border, flee_pass};
 use crate::human::components::{
-    CorpseTag, FleeRepath, Human, HumanFirstWanderTag, HumanFleeTag, HumanStyle, HumanWanderTag,
-    Pace, PanicRecoil, WanderHeading, WanderPause,
+    FleeRepath, Human, HumanFirstWanderTag, HumanFleeTag, HumanStyle, Pace, PanicRecoil,
+    WanderHeading, WanderPause,
 };
 use crate::human::systems::in_recoil_cone;
 use crate::map::z::unit_z;
@@ -40,15 +38,15 @@ use crate::movement::{
 use crate::navigation::Backend;
 use crate::rng::{PawnId, RngDomain, Species, WanderIndex, WorldSeed};
 use crate::settings::{HUMAN_WANDER_RANGE, WANDER_CONE};
-use crate::spatial::SpatialGrid;
 use crate::telemetry::Telemetry;
 
 #[cfg(test)]
 mod tests;
 
 /// Дальняя пешка: дешёвое поведение срезами, спрайт скрыт, из поштучных
-/// проходов (интерполяция, выбор целей, паника, бегство, шаг) выпадает — всё
-/// это делает [`far_slice`] на её срезе.
+/// проходов (интерполяция, выбор целей, бегство, шаг) выпадает — всё это делает
+/// [`far_slice`] на её срезе; начало паники ей приносит общий клеточный проход
+/// `behavior::panic` вместе с ближними.
 ///
 /// Архетипный маркер, а не значение: каждый поштучный проход отсекает его
 /// фильтром `Without<FarTag>`, и под тумблером детерминизма (где дальних не
@@ -480,8 +478,8 @@ pub fn far_slice<const S: u8>(
             // onset паники дальних — НЕ здесь: прямой опрос сетки демонов
             // каждой мирной пешкой среза стоил бы 25k × O(1) на тик — 4.5 мс
             // на 200k по живому замеру звена №47. Панику дальним приносит
-            // инвертированный сбор [`far_onset`]: демоны × соседи, как у
-            // ближнего `panic`
+            // общий клеточный проход `behavior::panic` — тем же тиком, что
+            // и ближним
             if needs_target {
                 pause.0.tick(dt_duration);
                 if pause.0.is_finished() {
@@ -580,44 +578,6 @@ pub fn far_slice<const S: u8>(
             escape_at_border(&mut commands, &mut telemetry, entity, sim_position.get());
         }
     }
-}
-
-/// Onset паники дальних — общий [`panic_pass`], зеркально ближнему `panic`;
-/// не каждая мирная пешка опрашивает сетку демонов (25k × O(1) на тик —
-/// 4.5 мс на 200k, живой замер звена №47), а каждый демон собирает соседей
-/// по сетке людей. Здесь остаётся свой состав: дальние мирные (`With<FarTag>`
-/// против ближнего `Without<FarTag>`) и без срочности — `urgent = false`
-/// (заявки у дальних нет и не будет).
-#[allow(clippy::too_many_arguments)]
-pub fn far_onset(
-    mut commands: Commands,
-    mut diagnostics: bevy::diagnostic::Diagnostics,
-    humans: Res<SpatialGrid<Human>>,
-    style: Res<HumanStyle>,
-    demons: Query<&SimPosition, With<Demon>>,
-    wanderers: Query<
-        &SimPosition,
-        (
-            With<Human>,
-            With<HumanWanderTag>,
-            With<FarTag>,
-            Without<CorpseTag>,
-        ),
-    >,
-    seed: Res<WorldSeed>,
-    mut movables: Query<(&mut Movable, &Pace, &PawnId, &mut WanderIndex)>,
-) {
-    let _measure = SimMeasure::new(&mut diagnostics, &SIM_PANIC_MS);
-    panic_pass(
-        &mut commands,
-        &humans,
-        &demons,
-        &wanderers,
-        &mut movables,
-        &style,
-        &seed,
-        false,
-    );
 }
 
 /// Путь-прямая: цель видима с текущей точки — путь из неё одной, состояние

@@ -1,28 +1,30 @@
 //! Стейт-машина человека: Wander / Flee, спасение за краем карты.
 //!
 //! Применение лестницы написано один раз — [`panic_pass`], [`flee_pass`],
-//! [`accept_wander_target`] и [`escape_at_border`] — и зовётся двумя ярусами:
-//! ближние системы здесь, дальние в `human/lod.rs`. Ярусы различаются только
-//! темпом (каждый тик против среза с `dt × K`), маршрутом (заявка на поиск
-//! против пути-прямой) и срочностью (`UrgentPath` у ближнего); броски потока
-//! решений у обоих одинаковые по построению — пин
+//! [`accept_wander_target`] и [`escape_at_border`]. Сбор паники ([`panic_pass`])
+//! — один клеточный проход сразу на оба яруса; остальные звенья зовутся двумя
+//! ярусами: ближние системы здесь, дальние в `human/lod.rs`. Ярусы различаются
+//! только темпом (каждый тик против среза с `dt × K`), маршрутом (заявка на
+//! поиск против пути-прямой) и срочностью (`UrgentPath` у ближнего); броски
+//! потока решений у обоих одинаковые по построению — пин
 //! `the_same_pawn_rolls_the_same_dice_in_both_tiers` (`human/lod/tests.rs`).
 
 use std::time::Duration;
 
-use bevy::ecs::query::QueryFilter;
+use bevy::ecs::query::{Has, Or, QueryFilter};
 use bevy::prelude::*;
 use rand::RngExt;
 
 use crate::demon::{ChaseTarget, Demon};
 use crate::diagnostics::{SIM_ESCAPE_MS, SIM_FLEE_MS, SIM_PANIC_MS, SimMeasure};
 use crate::human::components::{
-    FleeRepath, Human, HumanFirstWanderTag, HumanFleeTag, HumanStyle, HumanWanderTag, Pace,
-    PanicRecoil, WanderHeading, WanderPause,
+    CorpseTag, FleeRepath, Human, HumanFirstWanderTag, HumanFleeTag, HumanStyle, HumanWanderTag,
+    Pace, PanicRecoil, WanderHeading, WanderPause,
 };
 use crate::human::decide::{
     FLEE_STEP, FleeAction, FleeSense, Threat, ThreatProbe, decide, escaped, flee_target,
 };
+use crate::human::lod::FarTag;
 use crate::human::systems::roll_wander_pause;
 use crate::movement::{Movable, SimPosition, UrgentPath, heading_towards, request_wander_path};
 use crate::navigation::Backend;
@@ -30,7 +32,7 @@ use crate::rng::{PawnId, RngDomain, SimRng, WanderIndex, WorldSeed};
 use crate::settings::{
     HUMAN_FLEE_SPEED, HUMAN_PANIC_RADIUS, HUMAN_WALK_SPEED, HUMAN_WANDER_PAUSE, RADIUS_HYSTERESIS,
 };
-use crate::spatial::SpatialGrid;
+use crate::spatial::{CELL_SIZE, SpatialGrid, cell_count, cell_index, cells_around};
 use crate::telemetry::Telemetry;
 
 /// Период перепрокладки пути у бегущего — единственный его источник: бросок
@@ -41,52 +43,179 @@ use crate::telemetry::Telemetry;
 /// «личность» паникующего одинакова в них по построению.
 pub(crate) const FLEE_REPATH_PERIOD: std::ops::Range<f32> = 0.7..1.2;
 
-/// Сбор паники и запись перехода Wander → Flee — один механизм на оба яруса
-/// (ближний [`panic`] и дальний `far_onset` в `human/lod.rs`).
+/// Мирные обоих ярусов — объединение составов ближнего и дальнего сбора:
+/// ближний без `FarTag`, дальний с `FarTag` и без `CorpseTag`.
+pub(crate) type PanicWanderers = (
+    With<Human>,
+    With<HumanWanderTag>,
+    Or<(Without<FarTag>, (With<FarTag>, Without<CorpseTag>))>,
+);
+
+/// Буферы клеточного сбора: живут в `Local` системы, после первого тика не
+/// аллоцируют.
+#[derive(Default)]
+pub(crate) struct PanicScratch {
+    /// Метка «ячейка людей уже в списке этого тика»: `cell_stamp[i] == generation`.
+    generation: u32,
+    cell_stamp: Vec<u32>,
+    /// Число демонов в ячейке; заполнено только для ячеек из `demon_cells`
+    demon_count: Vec<u32>,
+    /// Конец отрезка ячейки в `demon_positions` после рассыпки; отрезок —
+    /// `[cursor − count, cursor)`
+    demon_cursor: Vec<u32>,
+    /// Ячейки с демонами этого тика
+    demon_cells: Vec<usize>,
+    /// Помеченные ячейки людей этого тика
+    cells: Vec<usize>,
+    /// Позиции демонов, подряд по ячейкам
+    demon_positions: Vec<Vec2>,
+    /// Демоны 3 × 3 ячеек вокруг обходимой клетки людей
+    near: Vec<Vec2>,
+    /// Запаниковавшие: `(сущность, дальний)`; порядок — порядок обхода клеток
+    panicked: Vec<(Entity, bool)>,
+}
+
+/// Сбор паники — один клеточный проход на оба яруса — и запись перехода
+/// Wander → Flee; запускает его [`panic`], дальнему ярусу своя система не
+/// нужна.
 ///
-/// Цикл инвертирован: не «каждый из ~20 000 гуляющих опрашивает сетку
-/// демонов», а «каждый из ~100 демонов собирает соседей по сетке людей».
-/// Стоимость пропорциональна толпе возле демонов, а не населению карты —
-/// и не меняется, сколько бы людей мирно ни гуляло на другом краю города.
-/// Дедуп между демонами: человека в двух радиусах паникуем один раз.
+/// Не «каждый демон обходит клетки людей вокруг себя» — это девять визитов
+/// клетки на демона за проход, и два прохода за тик: 0,45 мс на 3500 демонов
+/// в мире, где людей почти не осталось (запись 75 журнала
+/// производительности), плюс по одному опросу на каждую пару «демон × человек
+/// в его клетках». Наоборот: демоны раскладываются по ячейкам той же сетки
+/// один раз, каждая клетка людей вокруг занятой демонами помечается один
+/// раз за тик, и каждая помеченная клетка обходится один раз — человек лежит
+/// в одной клетке, значит и спрашивается один раз. Ячейка равна радиусу
+/// паники, поэтому охват — те же кольца, что у
+/// [`SpatialGrid::for_each_in_cells_around`]: демон в радиусе стоит в
+/// собственной или соседней клетке человека, и состав выходит ровно тот,
+/// что давал обход по демонам. Источник демонов тот же запрос — сетку демонов
+/// проход не читает.
+///
+/// Мирный за радиусом (круг занимает лишь треть охвата 3 × 3) меряется против
+/// всех демонов 3 × 3 вокруг своей клетки: столько же проверок, сколько
+/// старый проход делал на него, но по одному разу, а не на каждого
+/// накрывающего демона. Демоны 3 × 3 собираются лениво — у первого мирного
+/// клетки: вокруг демонов толпа бегущих, и каждый должен стоить один
+/// `Query::get`.
 ///
 /// Запись перехода: скорость бегства, период перепрокладки из личного потока
-/// паникующего, таймер «первый путь — сразу», перестановка тегов. `urgent`
-/// — единственное различие ярусов: ближний вставляет срочность вместе с
-/// паникой (убегающего диспетчер обязан взять и за кадром, иначе паника вне
-/// экрана встанет), дальнему она не положена — заявки у него нет и не будет,
-/// а срочность без заявки — маркер, который никто не прочтёт.
+/// паникующего, таймер «первый путь — сразу», перестановка тегов. Ярус
+/// читается по `FarTag` и решает только срочность: ближний вставляет её
+/// вместе с паникой (убегающего диспетчер обязан взять и за кадром, иначе
+/// паника вне экрана встанет), дальнему она не положена — заявки у него нет
+/// и не будет, а срочность без заявки — маркер, который никто не прочтёт.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn panic_pass<F: QueryFilter>(
+pub(crate) fn panic_pass(
     commands: &mut Commands,
     humans: &SpatialGrid<Human>,
     demons: &Query<'_, '_, &SimPosition, With<Demon>>,
-    wanderers: &Query<'_, '_, &SimPosition, F>,
+    wanderers: &Query<'_, '_, (&SimPosition, Has<FarTag>), PanicWanderers>,
     movables: &mut Query<'_, '_, (&mut Movable, &Pace, &PawnId, &mut WanderIndex)>,
     style: &HumanStyle,
     seed: &WorldSeed,
-    urgent: bool,
+    scratch: &mut PanicScratch,
 ) {
-    let mut panicked: bevy::platform::collections::HashSet<Entity> =
-        bevy::platform::collections::HashSet::default();
-    for demon_position in demons {
-        humans.for_each_in_cells_around(demon_position.get(), HUMAN_PANIC_RADIUS, |human| {
-            if panicked.contains(&human) {
-                return;
-            }
-            // уже бегущие и только что убитые отсеиваются самим запросом
-            let Ok(human_position) = wanderers.get(human) else {
-                return;
-            };
-            if human_position.get().distance_squared(demon_position.get())
-                <= HUMAN_PANIC_RADIUS * HUMAN_PANIC_RADIUS
-            {
-                panicked.insert(human);
+    let span = (HUMAN_PANIC_RADIUS / CELL_SIZE).ceil() as i32;
+    // отдельные ссылки на поля: циклы ниже читают одни и пишут другие
+    let PanicScratch {
+        generation,
+        cell_stamp,
+        demon_count,
+        demon_cursor,
+        demon_cells,
+        demon_positions,
+        cells,
+        near,
+        panicked,
+    } = scratch;
+    for &index in demon_cells.iter() {
+        demon_count[index] = 0;
+    }
+    demon_cells.clear();
+    cells.clear();
+    near.clear();
+    panicked.clear();
+    *generation = generation.wrapping_add(1);
+    if *generation == 0 {
+        cell_stamp.fill(0);
+        *generation = 1;
+    }
+    if cell_stamp.len() != cell_count() {
+        cell_stamp.resize(cell_count(), 0);
+        demon_count.resize(cell_count(), 0);
+        demon_cursor.resize(cell_count(), 0);
+        *generation = 1;
+    }
+
+    // ── 1. демоны по ячейкам: счёт → отступы → рассыпка ──
+    for position in demons.iter() {
+        let index = cell_index(position.get());
+        if demon_count[index] == 0 {
+            demon_cells.push(index);
+        }
+        demon_count[index] += 1;
+    }
+    let mut offset = 0usize;
+    for &index in demon_cells.iter() {
+        demon_cursor[index] = offset as u32;
+        offset += demon_count[index] as usize;
+    }
+    demon_positions.resize(offset, Vec2::ZERO);
+    for position in demons.iter() {
+        let index = cell_index(position.get());
+        demon_positions[demon_cursor[index] as usize] = position.get();
+        demon_cursor[index] += 1;
+    }
+
+    // ── 2. ячейки людей вокруг занятых демонами — по одному разу ──
+    for &index in demon_cells.iter() {
+        cells_around(index, span, |cell| {
+            if cell_stamp[cell] != *generation {
+                cell_stamp[cell] = *generation;
+                cells.push(cell);
             }
         });
     }
 
-    for &entity in &panicked {
+    // ── 3. обход: каждая клетка людей один раз, каждый человек один раз ──
+    let radius_squared = HUMAN_PANIC_RADIUS * HUMAN_PANIC_RADIUS;
+    for &cell in cells.iter() {
+        let entities = humans.cell(cell);
+        if entities.is_empty() {
+            continue;
+        }
+        near.clear();
+        let mut gathered = false;
+        for &human in entities {
+            // уже бегущие и только что убитые отсеиваются самим запросом
+            let Ok((position, far)) = wanderers.get(human) else {
+                continue;
+            };
+            if !gathered {
+                // демоны, которым доступна хоть какая-то точка этой клетки
+                cells_around(cell, span, |neighbour| {
+                    let count = demon_count[neighbour];
+                    if count > 0 {
+                        let end = demon_cursor[neighbour] as usize;
+                        near.extend_from_slice(&demon_positions[end - count as usize..end]);
+                    }
+                });
+                gathered = true;
+            }
+            let at = position.get();
+            if near
+                .iter()
+                .any(|demon| demon.distance_squared(at) <= radius_squared)
+            {
+                panicked.push((human, far));
+            }
+        }
+    }
+
+    // ── 4. запись перехода ──
+    for &(entity, far) in panicked.iter() {
         // промах запроса здесь невозможен: сущность пришла из `wanderers`, а
         // `HumanWanderTag` ставится ровно в двух местах — при спавне
         // (`systems.rs::spawn_population`) и при успокоении (`flee_pass`), и
@@ -98,9 +227,9 @@ pub(crate) fn panic_pass<F: QueryFilter>(
             .expect("у гуляющего нет Movable/Pace/PawnId/WanderIndex");
         movable.speed = pace.speed(HUMAN_FLEE_SPEED, style.spread());
         // период — из личного потока паникующего, и это не косметика:
-        // `panicked` — хэш-множество, его порядок обхода зависит от битов
-        // `Entity`, а те после рестарта другие. Общий генератор раздал бы
-        // тем же людям другие периоды при том же seed.
+        // список запаниковавших идёт в порядке обхода клеток, а тот зависит
+        // от того, кто где стоял, и от прогона к прогону разный. Общий
+        // генератор раздал бы тем же людям другие периоды при том же seed.
         let period = wander_index
             .next(seed.0, RngDomain::Human, pawn_id.0)
             .random_range(FLEE_REPATH_PERIOD);
@@ -119,18 +248,16 @@ pub(crate) fn panic_pass<F: QueryFilter>(
         repath.0.almost_finish();
         let mut record = commands.entity(entity);
         record.remove::<HumanWanderTag>();
-        if urgent {
+        if !far {
             record.insert(UrgentPath);
         }
         record.insert((HumanFleeTag, repath));
     }
 }
 
-/// Wander → Flee у ближних: демон в радиусе паники. Сбор и запись перехода —
-/// общий [`panic_pass`]; здесь остаётся своё: состав сборщиков (дальние,
-/// `Without<FarTag>`, в сбор не попадают — в волне у портала сбор паники ограничен
-/// ближним набором, дальние замечают демонов на своём срезе в `human/lod.rs`)
-/// и срочность заявки.
+/// Wander → Flee: демон в радиусе паники. Сбор и запись перехода — общий
+/// [`panic_pass`], один проход на оба яруса: дальние в нём узнаются по
+/// `FarTag`, срочность заявки ставится только ближним.
 #[allow(clippy::too_many_arguments)]
 pub fn panic(
     mut commands: Commands,
@@ -138,16 +265,10 @@ pub fn panic(
     humans: Res<SpatialGrid<Human>>,
     style: Res<HumanStyle>,
     demons: Query<&SimPosition, With<Demon>>,
-    wanderers: Query<
-        &SimPosition,
-        (
-            With<Human>,
-            With<HumanWanderTag>,
-            Without<crate::human::lod::FarTag>,
-        ),
-    >,
+    wanderers: Query<(&SimPosition, Has<FarTag>), PanicWanderers>,
     seed: Res<WorldSeed>,
     mut movables: Query<(&mut Movable, &Pace, &PawnId, &mut WanderIndex)>,
+    mut scratch: Local<PanicScratch>,
 ) {
     let _measure = SimMeasure::new(&mut diagnostics, &SIM_PANIC_MS);
     panic_pass(
@@ -158,7 +279,7 @@ pub fn panic(
         &mut movables,
         &style,
         &seed,
-        true,
+        &mut scratch,
     );
 }
 
@@ -807,6 +928,82 @@ mod tests {
         assert!(
             (period_a - period_b).abs() > 1e-3,
             "период не из потока решений пешки"
+        );
+    }
+
+    /// Клеточный сбор берёт ровно тех, что и полный перебор «мирный × демон»:
+    /// граница радиуса включительна, диагональная клетка накрыта, двое демонов в
+    /// одной клетке не теряют и не удваивают, «в охвате, но за радиусом» не взят,
+    /// бегущий не тронут, ярус решает только срочность.
+    #[test]
+    fn panic_takes_the_same_wanderers_as_a_brute_force_walk() {
+        use bevy::ecs::system::RunSystemOnce;
+
+        let app = &mut panic_yard();
+        let demons = [
+            Vec2::new(100.0, 100.0),
+            Vec2::new(105.0, 103.0),
+            Vec2::new(119.0, 119.0),
+            Vec2::new(2.0, 2.0),
+        ];
+        demons.iter().for_each(|&at| {
+            spawn_demon_entity(app, at);
+        });
+        // (точка, дальний ли)
+        let spots = [
+            (Vec2::new(62.0, 2.0), false),   // ровно 60 м от демона у края
+            (Vec2::new(62.5, 2.0), false),   // 60,5 м — за радиусом
+            (Vec2::new(175.0, 125.0), true), // диагональная клетка, 56 м
+            (Vec2::new(170.0, 60.0), false), // в охвате 3 × 3, за радиусом
+            (Vec2::new(112.0, 100.0), true), // двое демонов в одной клетке
+            (Vec2::new(112.0, 100.0), false),
+            (Vec2::new(3000.0, 3000.0), true), // далеко от всех
+            (Vec2::new(3000.0, 3000.0), false),
+        ];
+        let placed: Vec<_> = spots
+            .iter()
+            .map(|&(at, far)| {
+                let pawn = spawn_wanderer(app, at, 7);
+                if far {
+                    app.world_mut().entity_mut(pawn).insert(FarTag);
+                }
+                (pawn, far, at)
+            })
+            .collect();
+        let fleer = spawn_runner(app, Vec2::new(110.0, 100.0), Vec2::Y);
+        // период бегущего — отличим от любого розыгрыша сбора (0.7–1.2 с)
+        app.world_mut()
+            .entity_mut(fleer)
+            .get_mut::<FleeRepath>()
+            .expect("FleeRepath у бегущего")
+            .0
+            .set_duration(Duration::from_secs(7));
+        app.world_mut()
+            .resource_mut::<SpatialGrid<Human>>()
+            .insert(fleer, Vec2::new(110.0, 100.0));
+
+        app.world_mut().run_system_once(panic).expect("паника");
+
+        for (pawn, far, at) in &placed {
+            let expected = demons.iter().any(|demon| {
+                demon.distance_squared(*at) <= HUMAN_PANIC_RADIUS * HUMAN_PANIC_RADIUS
+            });
+            assert_eq!(
+                app.world().get::<HumanFleeTag>(*pawn).is_some(),
+                expected,
+                "человек в {at}"
+            );
+            assert_eq!(
+                app.world().get::<UrgentPath>(*pawn).is_some(),
+                expected && !far,
+                "срочность в {at}"
+            );
+        }
+        // бегущего сбор не трогает: ни тега, ни переписанного периода
+        assert!(app.world().get::<HumanWanderTag>(fleer).is_none());
+        assert_eq!(
+            app.world().get::<FleeRepath>(fleer).unwrap().0.duration(),
+            Duration::from_secs(7)
         );
     }
 

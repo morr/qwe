@@ -36,8 +36,8 @@ const GRID_WIDTH: i32 = (MAP_SIZE.x / CELL_SIZE) as i32 + 1;
 const GRID_HEIGHT: i32 = (MAP_SIZE.y / CELL_SIZE) as i32 + 1;
 
 /// Ячейка сетки по мировой позиции; выходы за карту прижимаются к краю.
-/// Наружу не выставлена намеренно: единственное, ради чего её спрашивали со
-/// стороны, — «пересечена ли граница», и это теперь [`SpatialGrid::moved`].
+/// Наружу не выставлена: со стороны её спрашивают только плоским индексом
+/// ([`cell_index`]); «пересечена ли граница» — [`SpatialGrid::moved`].
 fn cell_of(pos: Vec2) -> IVec2 {
     IVec2::new(
         ((pos.x / CELL_SIZE) as i32).clamp(0, GRID_WIDTH - 1),
@@ -249,6 +249,37 @@ impl<T: Send + Sync + 'static> SpatialGrid<T> {
             best_order = None;
         });
         best
+    }
+
+    /// Сущности одной ячейки по её плоскому индексу ([`cell_index`]).
+    pub fn cell(&self, index: usize) -> &[Entity] {
+        &self.cells[index]
+    }
+}
+
+/// Плоский индекс ячейки, в которую сетка кладёт `pos`, — тот же, по
+/// которому она сама раскладывает сущности.
+pub fn cell_index(pos: Vec2) -> usize {
+    flat_index(cell_of(pos))
+}
+
+/// Число ячеек сетки — размер буферов тех, кто раскладывает что-то по
+/// её ячейкам со стороны.
+pub fn cell_count() -> usize {
+    (GRID_WIDTH * GRID_HEIGHT) as usize
+}
+
+/// Плоские индексы ячеек в `span` кольцах вокруг ячейки `center`: тот же
+/// охват, что у [`SpatialGrid::for_each_in_cells_around`] с радиусом
+/// `span × CELL_SIZE` из любой точки ячейки `center`.
+pub fn cells_around(center: usize, span: i32, mut visit: impl FnMut(usize)) {
+    let (width, height) = (GRID_WIDTH as usize, GRID_HEIGHT as usize);
+    let (cx, cy) = (center / height, center % height);
+    let span = span as usize;
+    for x in cx.saturating_sub(span)..=(cx + span).min(width - 1) {
+        for y in cy.saturating_sub(span)..=(cy + span).min(height - 1) {
+            visit(x * height + y);
+        }
     }
 }
 
