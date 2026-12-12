@@ -228,22 +228,32 @@ it drifted. The prompt is now short; the child loads this skill and reads NOTES 
 content. NOTES.md is the prompt's backup copy: the permanent sections carry
 everything the old prompt carried.
 
-**`model` — the current link's own pin, read right before the spawn.** `current_session`
-(`zcode-sessions`) returns this session's model pin — e.g.
-`account:zai-start-plan/GLM-5.3-Flash` or
-`account:zai-individual-coding-plan/GLM-5.3-Flash` — and that exact string goes into
-`model`. The child inherits the plan (and the model) the chain actually runs on: the
-owner starts the chain on the start plan when its free daily tokens are granted, on the
-individual plan when they are not — the chain follows the restart link. A literal pin
-in this contract is the №48 death: the parent ran on the individual plan, the contract
-said `account:zai-start-plan/GLM-5.3-Flash`, and the child was born onto an exhausted
-quota.
+**`model` and `thought_level` — this link's own pin and reasoning level, read right
+before the spawn.** `current_session` (`zcode-sessions`) returns this session's id; the
+pin and the level come from the session database — the latest row of this session's own
+model calls:
 
-**When `current_session` answers with a list of open sessions instead of a pin**, take
-the pin from `ListModels`: its `[current]` row is this session's live model — the same
-fact read by another tool — copied verbatim. The list is the routine case: a parent
-stays open after its spawn, so the directory holds two main sessions, and `get_session`
-prints no pin either.
+```
+sqlite3 -readonly ~/.zcode/cli/db/db.sqlite "SELECT provider_id || '/' || model_id, variant FROM model_usage WHERE session_id = '<this session id>' AND query_source = 'main_turn' ORDER BY started_at DESC LIMIT 1"
+```
+
+It answers two columns, e.g. `account:zai-start-plan/GLM-5.4|low`: the first goes into
+`model` verbatim, the second into `thought_level`. The child runs on the plan, the model
+and the level the chain actually runs on — the owner sets all three when starting or
+restarting the chain (the start plan when its free daily tokens are granted, a smaller
+level when its quota has to stretch), and the chain follows the restart link (owner's
+directive 2026-12-12; it is the chain's exception to the general rule of the owner's
+AGENTS.md, «Reasoning level новых сессий — high», which stands for every other new
+session). A literal pin in this contract is the №48 death: the parent ran on the
+individual plan, the contract said `account:zai-start-plan/GLM-5.3-Flash`, and the child
+was born onto an exhausted quota.
+
+No row — a session too young to have a finished model call — means the two facts by
+other tools: the pin from `current_session` (it prints the model beside the id) or from
+`ListModels`, whose `[current]` row is this session's live model; the level from the
+live request file, `~/.zcode/cli/rollout/model-io-<session id>.jsonl`, field
+`request.body.output_config.effort`. The level is then `high` when neither names one.
+`get_session` prints neither.
 
 ```
 spawn_session(
@@ -251,18 +261,16 @@ spawn_session(
            и следуй его протоколу звена. master на старте: {sha}. Форма —
            по директивам из NOTES «След сессии» (свежайший steer решает).",
   directory: "/Users/morr/develop/bevy/qwe",
-  model: "<this session's model pin from current_session>",
+  model: "<this session's model pin>",
   title: "qwe обзор №{N+1} — непрерывный прогон",
   task: false,
-  thought_level: 'high')
+  thought_level: '<this session's reasoning level>')
 ```
 
 - `task: false` always — the chain lives in the project's session list, not Tasks.
 - Omit `mode` (the child inherits; the chain runs yolo — never an asking mode for
-  unattended work) and pass `thought_level: 'high'` explicitly — `spawn_session`
-  does not inherit the level (only model and mode), and the chain runs on **high**,
-  not max (owner's directive 2026-11-28; the general rule for new sessions is the
-  owner's AGENTS.md, «Reasoning level новых сессий — high»).
+  unattended work) and pass `thought_level` explicitly: `spawn_session` inherits
+  model and mode only, and a call without the level starts the child on `high`.
 - **Liveness check — mandatory** (the №20 death: the child's first model call failed
   at 03:24, the spawner had ended 3 s earlier, and the chain lay dead for 12 h).
   After the spawn returns the child's id: run `sleep 90` as a background Bash task;
