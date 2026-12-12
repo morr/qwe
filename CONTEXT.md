@@ -1339,7 +1339,8 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
 - **SpatialGrid<T>** — uniform grid per marker type (`Demon`, `Human`, and
   movement's `QueuedWander` — the live dispatcher's index of queued peaceful requests),
   60 m cells (the panic radius is a 3×3 cell walk; a wider radius — the calm-down
-  ring — widens the ring by itself). Cells hold **entities
+  ring — widens the ring by itself; the panic onset buckets demons into the same cells
+  from the outside — `cell_index`, `cell`, `cells_around`). Cells hold **entities
   only** — positions are read live through the `pos_of` closure. **A tie in distance is
   broken by `PawnId`, not by traversal order** (`order_of`, called only on exact equality).
   **Both pawn grids are incremental** (observers + `SpatialGrid::moved` across cell
@@ -1401,11 +1402,14 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   0.7–1.2 s, stepping 40–60 m away), calm-down at ×1.5
   radius hysteresis. The application of the ladder is **one mechanism for both tiers** —
   `panic_pass` / `flee_pass` / `accept_wander_target` / `escape_at_border` in
-  `human/behavior.rs`; the near systems and the far slice supply only their own query,
+  `human/behavior.rs`; the flee systems of the two tiers supply only their own query,
   tempo, route and urgency, so both tiers roll identical dice by construction. The
   Wander → Flee
-  check is **inverted** — demons collect neighbours from the human grid, so its cost tracks
-  the crowd near demons, not the city population. **Flee fan** — a non-chased fleeing human
+  check is **one cell pass per tick for both tiers** (`panic_pass`, run by the near
+  `panic` in `BothModes`): demons are bucketed by grid cell once, every human cell around
+  an occupied demon cell is visited once, every human in it is asked once — the same set
+  the per-demon walk produced, at a cost that tracks the demons and the crowd near them,
+  not demons × crowd. **Flee fan** — a non-chased fleeing human
   rotates its away-vector by a deterministic per-entity angle (±0.6 rad) so crowds spread;
   chased humans flee straight. **Escape** — a fleeing human within `ESCAPE_MARGIN` of the
   border despawns, `telemetry.escaped += 1`.
@@ -1453,8 +1457,9 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   (`to_idle`) and drops urgency. **Far slices** (`far_slice::<S>`, eight registrations,
   `tick % 8 == S`, declared by the shared **slice mechanism** — `src/slices.rs`, the one
   marker writer, gate and registration for both families with one registration pin):
-  one pass over its own eighth per tick — panic onset by demon-cell
-  occupancy, the same ladder application as the near tier (`flee_pass` — one mechanism,
+  one pass over its own eighth per tick — no panic onset of its own (the near
+  `panic` takes both tiers in one cell pass, and the slice reads the `FleeRepath` it
+  inserted this tick), the same flee-ladder application as the near tier (`flee_pass` — one mechanism,
   same rolls by construction: period, step, calm-down pause — a pawn's personality does
   not depend on its tier), walking by a straight line
   (`line_of_sight` → path `[target]`, no request; no direct line → re-roll next slice;
@@ -1463,8 +1468,9 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   `nearest_free_point`),
   the step is `step_along_path` with `dt = 8 ticks`, escape at the border is checked on the
   slice into the same telemetry. The per-pawn passes drop far pawns by filter —
-  `interpolate_movable_transforms`, `move_moving_entities`, `pick_wander_targets`, `panic`,
-  `flee`, `escape` are `Without<FarTag>` (under the determinism toggle the filters cut
+  `interpolate_movable_transforms`, `move_moving_entities`, `pick_wander_targets`,
+  `flee`, `escape` are `Without<FarTag>`; `panic` is the exception, it takes both tiers in
+  one pass (under the determinism toggle the filters cut
   nobody). `to_corpse` strips the far set and restores a visible sprite — a fresh corpse is
   drawn as always.
 - **Far crowd layer** (`silhouette/far.rs`, ×10 plan Phase 5) — the drawing half of the far

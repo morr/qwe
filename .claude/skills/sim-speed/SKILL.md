@@ -200,7 +200,8 @@ time, so the filter does not change with the frame rate. `SimTick` zeroes on
   The panel's first line shows it as plain seconds (`T+8130`), and it is readable
   over BRP as `SimClock`.
 - **Per-tick cost** (`sim/*_ms` diagnostics, 20 000 humans / 100 demons): with the
-  entity-only incremental grid and the inverted `panic` the tick sums to ~0.1 ms —
+  entity-only incremental grid and the `panic` that walks demons' cells instead of
+  every wanderer (the cell pass today) the tick sums to ~0.1 ms —
   `flee` ~0.06 > `panic` ~0.02 > `move` ~0.01 — the per-tick demon-grid rebuild is gone
   (both pawn grids are incremental now; their writers report moves).
   History: `panic` once scanned the demon grid per wandering human (~0.8 ms/tick, the

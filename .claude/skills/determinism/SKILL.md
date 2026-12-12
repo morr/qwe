@@ -99,7 +99,8 @@ Consequences, all of them deliberate:
 Each rejected alternative has bitten:
 
 - **One shared generator** collapses under any reordering — `panic` draws its repath period
-  while walking a `HashSet<Entity>`, whose order differs between runs. The single exception
+  while walking the list of this tick's panicking pawns, whose order (the cell walk's;
+  earlier a `HashSet<Entity>`'s) differs between runs. The single exception
   is the placement stream above, whose consumer is a fixed `0..count` loop.
 - **A live per-pawn stream** shifts under one added `rng.random()` inside a decision.
 - **Position as an input** is tempting and wrong: pawns stand on tile centres bit-for-bit,
@@ -113,10 +114,11 @@ actually took a decision this tick (see the `species-behavior` skill).
 
 **Where the stream actually advances** — seven `WanderIndex::next` sites, and not all of them
 are a wander decision: `human/systems/wander.rs::pick_wander_targets` (target),
-`human/behavior.rs::panic` (flee repath period), `human/behavior.rs::flee` (flee step, and
+`human/behavior.rs::panic` (flee repath period — both tiers, the onset being one pass),
+`human/behavior.rs::flee` (flee step, and
 the wander pause on the calm-down rung), `demon/systems.rs::pick_wander_targets` (target),
 **`human/lod.rs::far_slice` — the far tiers' slice system** (stroll target + wander pause,
-flee-repath period at the panic onset, flee step and calm-down pause — Live-only, so it
+flee step and calm-down pause — Live-only, so it
 does not run in a replay, but its rolls mirror the near sites so a pawn's personality does
 not depend on its tier), and
 **`demon/behavior.rs::on_demon_caught_human` — an observer**: a kill costs the killer

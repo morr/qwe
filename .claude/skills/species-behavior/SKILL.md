@@ -134,8 +134,9 @@ States in `human/behavior.rs`, rules in `human/decide.rs`: **Wander** ⇄ **Flee
 **The ladder application is one mechanism for both tiers** (plan К3): the transition
 records — panic onset (`panic_pass`), the flee rungs (`flee_pass`), the accepted wander
 target's tail (`accept_wander_target`) and the escape ( `escape_at_border`) — live in
-`human/behavior.rs`, and the near systems and the far slice (`human/lod.rs`) only supply
-their own query, tempo (`dt`), route (request vs direct path) and urgency (`UrgentPath`).
+`human/behavior.rs`; the flee systems of the two tiers only supply their own query,
+tempo (`dt`), route (request vs direct path) and urgency (`UrgentPath`), and the onset
+takes both tiers in one pass, reading the tier off `Has<FarTag>`.
 The tiers therefore roll identical dice by construction; the cross-tier pin
 `the_same_pawn_rolls_the_same_dice_in_both_tiers` (`human/lod/tests.rs`) holds it.
 The wander target choice itself stays per-tier by design: the near pawn takes building
@@ -229,9 +230,24 @@ of a radius drag.
 
 ### Flee
 
-The panic radius, the repath period, the hysteresis, the inverted `panic` check and the
+The panic radius, the repath period, the hysteresis, the cell `panic` pass and the
 flee fan are `CONTEXT.md`'s. What lives here:
 
+- **Onset is one cell pass for both tiers, every tick** (`panic_pass`, run by the near
+  `panic` — the far tier has no onset system of its own, and the slice sees the
+  `FleeRepath` through the sync points of the near chain `panic` → `flee` → `escape`).
+  Demons come from the `Query`, never from the incremental demon grid: the old per-demon
+  walk read the same query, so the set of panicking pawns is the same by construction
+  (pinned against a brute-force walk by
+  `panic_takes_the_same_wanderers_as_a_brute_force_walk`). The old walk paid nine cell
+  visits per demon per tier — 0.45 ms a tick on 3 500 demons in a world without humans
+  (perf journal 75) — and one `Query::get` per pair "demon × human in its cells"; now
+  each human cell around an occupied demon cell is visited once and each human in it is
+  asked once. The demons of the 3 × 3 around a human cell are gathered lazily, at the
+  cell's first wanderer: around demons the crowd is fleers, and each must cost one
+  `get`. What stays: a wanderer outside the radius but inside the 3 × 3 is measured
+  against every demon of that block — the worst case "a horde and calm pawns in the same
+  cells" is still demons per wanderer.
 - **The first repath happens on the panic tick itself** — `panic_pass` inserts
   `FleeRepath`
   already due (`Timer::almost_finish`), so `flee_pass`, chained right after it, takes the decision
@@ -315,9 +331,9 @@ toggle `FarTag` is never inserted — pinned by
   `slice_gated!` in `human/mod.rs` (one gate fn per copy, copies serialized
   `chain_ignore_deferred`; the registration pin — the tick partition and the
   marker↔gate correspondence — lives in `slices.rs`'s tests), one pass over its
-  own eighth: panic **onset** by the shared `panic_pass` (the near `panic` skips far
-  pawns by `Without<FarTag>`, `far_onset` asks for them with `With<FarTag>` and no
-  urgency); wandering is **stroll only** (no building errands) with `line_of_sight`
+  own eighth: no panic onset of its own — the near `panic` takes both tiers in one cell
+  pass and the slice reads the `FleeRepath` it inserted this tick; wandering is
+  **stroll only** (no building errands) with `line_of_sight`
   gating the target — path `[target]`, no request, no direct line → re-roll next
   slice, the accepted-target tail shared as `accept_wander_target`; flight is the
   **same application** as the near ladder — `flee_pass`, one mechanism for both tiers
@@ -334,7 +350,8 @@ toggle `FarTag` is never inserted — pinned by
   `escape_at_border` checked on the slice into the same telemetry. The per-pawn
   passes drop far pawns by
   `Without<FarTag>`: `interpolate_movable_transforms`, `move_moving_entities`,
-  `pick_wander_targets`, `panic`, `flee`, `escape` (under the toggle the filters cut
+  `pick_wander_targets`, `flee`, `escape` — `panic` is the exception, it takes both
+  tiers (under the toggle the filters cut
   nobody). On promote, `Transform` and `PreviousSimPosition` are both written from
   `SimPosition` — the interpolation must not pull from a slice-stale past.
 
