@@ -75,6 +75,14 @@ pub struct Movable {
     /// чем пришёл ответ перепрокладки, сущность продолжает по нему двигаться
     /// (см. `move_moving_entities`). Из пути его не достать — путь уже пуст.
     pub last_direction: Vec2,
+    /// Место под ногами не проверено с последнего события. Срез дальней пешки
+    /// (`human/lod.rs::far_slice`) поднимает стоящую с целью из непроходимого
+    /// тайла, только пока метка стоит, и снимает её первой же проверкой.
+    /// Ставят: свежая пешка, оба перехода, вставляющие `NeedsWanderTarget`
+    /// (`to_idle`, `to_pathfinding_error`), и demote (`assign_lod_tiers`).
+    /// Сайт, который двигает стоящую дальнюю или меняет сетку под ней, обязан
+    /// ставить метку: пропущенный сайт — пешка, застрявшая навсегда (№92).
+    pub ground_stale: bool,
 }
 
 /// Асинхронный поиск пути этой сущности. Один таск на сущность: новый запрос
@@ -205,6 +213,7 @@ impl Movable {
             speed,
             path: VecDeque::new(),
             state: MovableState::Idle,
+            ground_stale: true,
             last_direction: Vec2::ZERO,
         }
     }
@@ -238,6 +247,7 @@ impl Movable {
 
         self.stop_moving(entity, commands);
         self.state = MovableState::Idle;
+        self.ground_stale = true;
         commands.entity(entity).insert(NeedsWanderTarget);
     }
 
@@ -338,6 +348,7 @@ impl Movable {
         commands: &mut Commands,
     ) {
         self.state = MovableState::PathfindingError(end_tile);
+        self.ground_stale = true;
         commands.entity(entity).insert(NeedsWanderTarget);
     }
 
@@ -416,6 +427,35 @@ mod tests {
         assert!(MovableState::PathfindingError(IVec2::ZERO).needs_path());
         assert!(!MovableState::Pathfinding(IVec2::ZERO).needs_path());
         assert!(!MovableState::Moving(IVec2::ZERO).needs_path());
+    }
+
+    /// Свежая пешка и каждый переход, вставляющий `NeedsWanderTarget`, взводят
+    /// проверку места под ногами (`ground_stale`) — срез дальней пешки
+    /// поднимает застрявшую только по ней.
+    #[test]
+    fn a_fresh_pawn_and_every_stop_arm_the_ground_check() {
+        let mut world = World::new();
+        let pawn = world.spawn(Movable::new(1.0)).id();
+        assert!(world.get::<Movable>(pawn).unwrap().ground_stale);
+
+        for to_idle in [true, false] {
+            world.get_mut::<Movable>(pawn).unwrap().ground_stale = false;
+            let stop = world.register_system(
+                move |mut commands: Commands, mut movables: Query<&mut Movable>| {
+                    let mut movable = movables.get_mut(pawn).unwrap();
+                    if to_idle {
+                        movable.to_idle(pawn, &mut commands, false);
+                    } else {
+                        movable.to_pathfinding_error(pawn, IVec2::ZERO, &mut commands);
+                    }
+                },
+            );
+            world.run_system(stop).unwrap();
+            assert!(
+                world.get::<Movable>(pawn).unwrap().ground_stale,
+                "to_idle = {to_idle} взводит проверку"
+            );
+        }
     }
 
     /// Та самая побочка находки: пешка без вида (отладочный ходок) — это тело

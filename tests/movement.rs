@@ -112,6 +112,7 @@ fn spawn_walker(app: &mut App, start_tile: IVec2, tiles: i32, speed: f32) -> (En
                 speed,
                 path,
                 state: MovableState::Moving(end_tile),
+                ground_stale: false,
                 last_direction: Vec2::ZERO,
             },
             MovableStateMovingTag,
@@ -195,7 +196,9 @@ fn time_scale_adds_steps_instead_of_stretching_them() {
         app.add_systems(
             FixedPostUpdate,
             |query: Query<&SimPosition, With<Movable>>, mut positions: ResMut<StepPositions>| {
-                positions.0.extend(query.iter().map(|position| position.get()));
+                positions
+                    .0
+                    .extend(query.iter().map(|position| position.get()));
             },
         );
         // 16 тайлов пути хватает и на восемь шагов ускоренного прогона
@@ -353,6 +356,7 @@ fn coasts_along_last_direction_while_repath_is_pending() {
                 speed: ONE_TILE_PER_STEP,
                 path: VecDeque::new(),
                 state: MovableState::Pathfinding(IVec2::new(50, 10)),
+                ground_stale: false,
                 last_direction: Vec2::X,
             },
             MovableStateMovingTag,
@@ -394,6 +398,7 @@ fn coasting_stops_at_an_impassable_tile() {
                 speed: ONE_TILE_PER_STEP,
                 path: VecDeque::new(),
                 state: MovableState::Pathfinding(IVec2::new(50, 10)),
+                ground_stale: false,
                 last_direction: Vec2::X,
             },
             MovableStateMovingTag,
@@ -555,6 +560,7 @@ fn a_held_pawn_within_rest_distance_arrives() {
                 speed: 1.0,
                 path: VecDeque::from([target]),
                 state: MovableState::Moving(target_tile),
+                ground_stale: false,
                 last_direction: Vec2::X,
             },
             MovableStateMovingTag,
@@ -648,6 +654,7 @@ fn app_with_a_blocked_walker() -> (App, Entity) {
                     .map(|step| tile_center(IVec2::new(20 + step, 20)))
                     .collect(),
                 state: MovableState::Moving(target_tile),
+                ground_stale: false,
                 last_direction: Vec2::X,
             },
             MovableStateMovingTag,

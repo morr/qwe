@@ -139,7 +139,8 @@ pub fn remove_far(commands: &mut Commands, entity: Entity) {
 /// - **demote** — обход ближнего набора (`Without<FarTag>`, тысячи): вышедшая
 ///   за кадр с запасом пешка вычитает выдержку, нулевая уходит в дальние.
 ///   Заявку (мирную или бегства) снимает `to_idle` — дальние заявок не подают;
-///   бегству вдобавок снимается `UrgentPath`;
+///   бегству вдобавок снимается `UrgentPath`; и ставится `Movable::ground_stale` —
+///   место под ногами дальней её срез ещё не проверял;
 /// - **promote** — обход людской сетки прямоугольником кадра с запасом:
 ///   O(живые в кадре), не O(население). Дальний в кадре возвращается: спрайт
 ///   видим, `Transform` ставится из `SimPosition` (интерполяция не должна
@@ -229,6 +230,9 @@ pub fn assign_lod_tiers(
             if fleeing {
                 commands.entity(entity).remove::<UrgentPath>();
             }
+            // место под ногами дальней её срез ещё не проверял: ближнего на
+            // паузе из непроходимого не спасал никто — только ответ поиска
+            movable.ground_stale = true;
             commands.entity(entity).insert((FarTag, Visibility::Hidden));
             insert_slice(&mut commands, entity, pawn_id.0);
         }
@@ -416,21 +420,32 @@ pub fn far_slice<const S: u8>(
         // может успокоение — где остановилась, там и стоит. До 2026-12-12
         // такую поднимал только promote; теперь — её же срез, не дожидаясь
         // камеры. Проверка по одной сетке (индекс, без меша): дальняя ходит
-        // по прямой и от меша не зависит
-        if needs_target
-            && !walkable.coast_allows(sim_position.get())
-            && let Some(free) = walkable.nearest_free_point(sim_position.get())
-        {
-            PawnEdit {
-                entity,
-                movable: &mut movable,
-                sim_position: &mut sim_position,
-                previous: &mut previous,
-                commands: &mut commands,
-                species: Some(Species::Human),
+        // по прямой и от меша не зависит.
+        //
+        // Не каждым срезом, а первым срезом после события
+        // (`Movable::ground_stale`): холодный lookup по случайной позиции
+        // стоящего стоил 24 нс на пешка-срез, 19 % тела в шторме (№97). Между
+        // событиями ни позиция стоящего, ни сетка не меняются: толчок
+        // расталкивания гейтится тем же `is_passable`, писатели сетки живут в
+        // `Loading`. Список сайтов — скилл species-behavior, «Camera LOD».
+        if needs_target && movable.ground_stale {
+            // снять первым делом: `to_idle` ниже (подъём, успокоение, приход)
+            // ставит метку заново — следующий срез проверит новое место
+            movable.ground_stale = false;
+            if !walkable.coast_allows(sim_position.get())
+                && let Some(free) = walkable.nearest_free_point(sim_position.get())
+            {
+                PawnEdit {
+                    entity,
+                    movable: &mut movable,
+                    sim_position: &mut sim_position,
+                    previous: &mut previous,
+                    commands: &mut commands,
+                    species: Some(Species::Human),
+                }
+                .teleport(&mut grids, free);
+                movable.to_idle(entity, &mut commands, false);
             }
-            .teleport(&mut grids, free);
-            movable.to_idle(entity, &mut commands, false);
         }
 
         // ── поведение: бегство или мирное ─────────────────────────────────

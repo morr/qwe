@@ -86,6 +86,43 @@ macro_rules! has_slice {
     };
 }
 
+/// Непроходимое — 3×3 тайла вокруг точки; свободные соседи только за кольцом.
+fn block_ground(app: &App, point: Vec2) {
+    let navmesh = app.world().resource::<crate::navigation::ArcNavmesh>();
+    let tile = navmesh.0.read().unwrap().to_tile(point);
+    for x in tile.x - 1..=tile.x + 1 {
+        for y in tile.y - 1..=tile.y + 1 {
+            navmesh.0.write().unwrap().set_passable(x, y, false);
+        }
+    }
+}
+
+fn ground_stale(app: &App, pawn: Entity) -> bool {
+    app.world().get::<Movable>(pawn).unwrap().ground_stale
+}
+
+/// Снять метку рукой — как это сделал бы срез, проверивший проходимое место.
+fn disarm_ground_check(app: &mut App, pawn: Entity) {
+    app.world_mut()
+        .get_mut::<Movable>(pawn)
+        .unwrap()
+        .ground_stale = false;
+}
+
+/// Пешка поднята из `blocked`: стоит не там и на проходимом тайле.
+fn assert_lifted(app: &App, pawn: Entity, blocked: Vec2) {
+    let position = app.world().get::<SimPosition>(pawn).unwrap().get();
+    let navmesh = app.world().resource::<crate::navigation::ArcNavmesh>();
+    assert_ne!(position, blocked, "пешка не поднята из непроходимого");
+    assert!(
+        navmesh.0.read().unwrap().is_passable(
+            navmesh.0.read().unwrap().to_tile(position).x,
+            navmesh.0.read().unwrap().to_tile(position).y
+        ),
+        "новое место проходимо: {position:?}"
+    );
+}
+
 /// Свежая пешка вне кадра уходит в дальние первым же проходом — без
 /// выдержки: расселение 200k не должно копить очередь заявок, пока
 /// выдержка тикает.
@@ -407,6 +444,167 @@ fn a_far_pawn_standing_in_impassable_ground_is_lifted_by_its_slice() {
         spared_at,
         "стоящая на проходимом не тронута"
     );
+    // подъём — это `to_idle`: он ставит метку заново, следующий срез
+    // проверит новое место; проверенного на проходимом срез больше не спрашивает
+    assert!(ground_stale(&app, pawn), "подъём перевзводит проверку");
+    assert!(!ground_stale(&app, spared), "проходимое место проверено");
+}
+
+/// Проверка — не каждым срезом: проверенного на проходимом срез не
+/// спрашивает, пока не случится событие. (Старый код поднял бы пешку на
+/// втором срезе — сетку под ней перекрасили.)
+#[test]
+fn a_standing_far_pawn_is_not_rechecked_until_an_event_arms_it() {
+    let mut app = lod_yard(0.2);
+    let centre = crate::settings::MAP_SIZE / 2.0;
+    let pawn = spawn_pawn(&mut app, 5, centre, false, true);
+
+    app.world_mut()
+        .run_system_once(far_slice::<5>)
+        .expect("срез");
+
+    assert_eq!(
+        app.world().get::<SimPosition>(pawn).unwrap().get(),
+        centre,
+        "на проходимом месте пешка стоит"
+    );
+    assert!(!ground_stale(&app, pawn), "проверка сдана");
+
+    block_ground(&app, centre);
+    app.world_mut()
+        .run_system_once(far_slice::<5>)
+        .expect("срез");
+
+    assert_eq!(
+        app.world().get::<SimPosition>(pawn).unwrap().get(),
+        centre,
+        "без события сетку не перечитывают"
+    );
+}
+
+/// Сайт «приход после шага»: прямая дальней проверяется точками через
+/// полтайла, а остановиться может и в непроходимом — приход обязан взвести
+/// проверку, и следующий срез поднимет.
+#[test]
+fn a_far_pawn_arriving_on_blocked_ground_is_lifted_on_its_next_slice() {
+    let mut app = lod_yard(0.2);
+    let center = crate::settings::MAP_SIZE / 2.0;
+    let pawn = spawn_pawn(&mut app, 0, center, true, true); // срез 0
+
+    app.world_mut()
+        .run_system_once(far_slice::<0>)
+        .expect("срез");
+
+    // шаг среза (dt = 8 тиков) обязан довести до цели за один раз
+    let target = {
+        let mut movable = app.world_mut().get_mut::<Movable>(pawn).unwrap();
+        movable.speed = 2000.0;
+        *movable.path.front().unwrap()
+    };
+    disarm_ground_check(&mut app, pawn);
+    block_ground(&app, target);
+    app.world_mut()
+        .resource_mut::<Time>()
+        .advance_by(Duration::from_secs_f32(8.0 / 64.0));
+
+    app.world_mut()
+        .run_system_once(far_slice::<0>)
+        .expect("срез");
+
+    assert!(
+        matches!(
+            app.world().get::<Movable>(pawn).unwrap().state,
+            MovableState::Idle
+        ),
+        "пришла"
+    );
+    assert!(
+        app.world()
+            .get::<crate::movement::NeedsWanderTarget>(pawn)
+            .is_some()
+    );
+    assert!(ground_stale(&app, pawn), "приход взвёл проверку");
+    assert_eq!(
+        app.world().get::<SimPosition>(pawn).unwrap().get(),
+        target,
+        "пришла точно на перекрашенную цель"
+    );
+
+    app.world_mut()
+        .run_system_once(far_slice::<0>)
+        .expect("срез");
+
+    assert_lifted(&app, pawn, target);
+}
+
+/// Сайт «успокоение посреди прямой»: где остановилась, там и стоит —
+/// успокоение взводит проверку, следующий срез поднимает.
+#[test]
+fn a_far_runner_calming_down_on_blocked_ground_is_lifted_on_its_next_slice() {
+    let mut app = lod_yard(0.2);
+    let center = crate::settings::MAP_SIZE / 2.0;
+    let pawn = spawn_pawn(&mut app, 4, center, false, true);
+    let mut repath = FleeRepath::default();
+    repath.0.almost_finish();
+    app.world_mut()
+        .entity_mut(pawn)
+        .remove::<HumanWanderTag>()
+        .insert((HumanFleeTag, repath));
+    disarm_ground_check(&mut app, pawn);
+    block_ground(&app, center);
+
+    app.world_mut()
+        .run_system_once(far_slice::<4>)
+        .expect("срез");
+
+    assert!(
+        app.world().get::<HumanWanderTag>(pawn).is_some(),
+        "успокоилась"
+    );
+    assert_eq!(
+        app.world().get::<SimPosition>(pawn).unwrap().get(),
+        center,
+        "в срезе успокоения её не подняло"
+    );
+    assert!(ground_stale(&app, pawn), "успокоение взвело проверку");
+
+    app.world_mut()
+        .run_system_once(far_slice::<4>)
+        .expect("срез");
+
+    assert_lifted(&app, pawn, center);
+}
+
+/// Сайт «demote»: ближнего на паузе из непроходимого не спасал никто, и в
+/// дальние он входит мимо `to_idle` — demote сам взводит проверку.
+#[test]
+fn a_near_pawn_demoted_on_blocked_ground_is_lifted_on_its_first_slice() {
+    let mut app = lod_yard(0.2);
+    let far_away = crate::settings::MAP_SIZE / 2.0 + Vec2::X * 3000.0;
+    let at = {
+        let navmesh = app.world().resource::<crate::navigation::ArcNavmesh>();
+        crate::grid::tile_center(navmesh.0.read().unwrap().to_tile(far_away))
+    };
+    block_ground(&app, at);
+    let pawn = spawn_pawn(&mut app, 3, at, false, false);
+    disarm_ground_check(&mut app, pawn);
+
+    app.world_mut()
+        .run_system_once(assign_lod_tiers)
+        .expect("проход");
+
+    assert!(
+        app.world().get::<FarTag>(pawn).is_some(),
+        "пешка обязана уйти в дальние"
+    );
+    assert!(ground_stale(&app, pawn), "demote взвёл проверку");
+    assert_eq!(app.world().get::<SimPosition>(pawn).unwrap().get(), at);
+
+    app.world_mut()
+        .run_system_once(far_slice::<3>)
+        .expect("срез");
+
+    assert_lifted(&app, pawn, at);
 }
 
 /// Demote посреди бегства снимает срочность — заявки у дальних нет, и
