@@ -296,7 +296,10 @@ inserts the resource instead.
   place: **every completed mesh build** (`polymesh_rebuilt` watches
   `PolyNavmesh::generation` — `resource_changed` would also fire when a build merely
   starts). That is the only moment passability changes under pawns already standing. It
-  logs `rescued N entities` with its own duration when it moves anyone.
+  logs `rescued N entities` with its own duration when it moves anyone. It arms nothing
+  for the far slice's lift (`Movable::ground_stale`, `species-behavior`): `allows` is
+  stricter than the grid-only `coast_allows`, so whoever the scan leaves in place passes
+  that check too.
   It is also the **head of the `Update` movement chain** — explicitly `.before`
   `human::pick_wander_targets` and, through the chain, before
   `dispatch_pathfinding_requests` (`movement/mod.rs`). The teleport rewrites

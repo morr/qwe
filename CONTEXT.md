@@ -1324,7 +1324,7 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   did not step this tick. Reading stays free (`get`, `Deref`). The spawner runs in
   `Spawner`, before `DemonGrid`, and the step in `Move`, after `HumanBehavior`, because
   behavior may move `SimPosition` itself (the demon lunge).
-- **Movable** — `{speed, path: VecDeque<Vec2>, state, last_direction}` with `MovableState:
+- **Movable** — `{speed, path: VecDeque<Vec2>, state, last_direction, ground_stale}` with `MovableState:
   Idle | Pathfinding(goal) | Moving(goal) | PathfindingError(goal)`. **Waypoints are in
   world metres, the goal is a tile** (*Polygonal routing*); `last_direction` is the heading
   of the last step, i.e. the coasting vector (*Repath on the move*). `to_pathfinding`
@@ -1332,7 +1332,9 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   stops movement** — and it stops it whole: path, `MovableStateMovingTag`, and the
   `PathfindingRequest` with its `RequestedAt`, dispatched or not — a dispatched request
   lives on under its task (both leave together at acceptance), and the already-paid
-  task itself is not touched.
+  task itself is not touched. `to_idle` and `to_pathfinding_error` are also the two
+  transitions that arm `Movable::ground_stale` — the far slice's lift re-checks the
+  ground underfoot only while it is set.
   **`to_pathfinding` re-files a queued request instead of overwriting it** (remove +
   insert, with `RequestedAt`): both consumers filter on `Added<PathfindingRequest>`,
   and an overwrite arms only `Changed`.
@@ -1463,9 +1465,12 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   same rolls by construction: period, step, calm-down pause — a pawn's personality does
   not depend on its tier), walking by a straight line
   (`line_of_sight` → path `[target]`, no request; no direct line → re-roll next slice;
-  **a far pawn standing on an impassable tile is lifted on its own slice** — no line of
-  sight ever passes from the tile it stands on — by the promote re-check's landing rule,
-  `nearest_free_point`),
+  **a far pawn standing on an impassable tile is lifted on its own slice** — on the
+  first slice after an event that could have changed the ground underfoot, not on every
+  slice: the gate is `needs_target` plus `Movable::ground_stale`, armed by `to_idle`,
+  `to_pathfinding_error`, demote and a fresh `Movable`, and consumed by the check itself —
+  because no line of sight ever passes from the tile it stands on; the landing is the
+  promote re-check's rule, `nearest_free_point`),
   the step is `step_along_path` with `dt = 8 ticks`, escape at the border is checked on the
   slice into the same telemetry. The per-pawn passes drop far pawns by filter —
   `interpolate_movable_transforms`, `move_moving_entities`, `pick_wander_targets`,

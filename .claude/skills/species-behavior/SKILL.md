@@ -341,11 +341,21 @@ toggle `FarTag` is never inserted — pinned by
   not by two kept-in-sync copies (repath period, flee step, calm-down pause — timers
   tick slice-time `dt = 8 ticks`); the step is `step_along_path` with
   `dt = 8 ticks` and no separation modifiers; **a far pawn standing on a grid-impassable
-  tile is lifted on its own slice** — the gate is `needs_target` plus `coast_allows` (a
+  tile is lifted on its own slice** — the gate is `needs_target` plus `Movable::ground_stale`,
+  set by `to_idle`, `to_pathfinding_error`, demote and a fresh `Movable`, cleared by the
+  check, so the lookup runs on the first slice after an event instead of on every slice (a
+  cold lookup per standing pawn was 19 % of the slice body in storm, №97) — then
+  `coast_allows` (a
   grid index, no mesh query; the far tier walks by grid lines and owes nothing to the
   mesh), the landing is `nearest_free_point`, the promote re-check's rule — because no
   line of sight ever passes from the tile such a pawn stands on, and without the lift it
-  stands there for good while demons gather at the wall beside it; escape at the border
+  stands there for good while demons gather at the wall beside it. **A site that moves a
+  standing far pawn or changes the grid under it must arm the flag** — a missed one is a
+  pawn stuck for good (№92); each site has its pin in `lod/tests.rs`. A separation push
+  need not: it is gated by the same `is_passable`. The grid has no writer in `Playing` —
+  only the load thread writes it, and a restart or a city switch respawns every pawn
+  fresh (armed); the mesh rebuild's `rescue_trapped_entities` need not either, its
+  `allows` being stricter than `coast_allows`. Escape at the border
   is the shared
   `escape_at_border` checked on the slice into the same telemetry. The per-pawn
   passes drop far pawns by
