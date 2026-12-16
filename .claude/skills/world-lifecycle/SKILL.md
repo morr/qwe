@@ -263,7 +263,7 @@ appears.
 `Startup` by `SilhouettePlugin` — an asset, not a world entity, which is why it belongs in
 `Startup` next to the camera and the UI shell rather than in `OnEnter(Playing)`) depends
 on neither the city nor the run and survives a restart and a city switch alike;
-`spawn_population`, `spawn_demon`, `on_restart`, the kill observer and `spawn_portal`
+`spawn_population`, `spawn_demon`, `on_restart`, `chase`'s `kill_human` and `spawn_portal`
 read it as a plain resource. An app without `SilhouettePlugin`
 (replay, tests) `init_resource`s it empty and draws squares — never a rebuild.
 

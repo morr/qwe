@@ -1231,7 +1231,8 @@ Summary; the mechanism — **determinism skill** (seed derivation, the decision 
   previous decision consumed. **Position is deliberately not an input** — it would close
   every pawn's trajectory into a cycle. It also advances on **transitions**, not only on
   ladder rungs — a kill costs the demon one decision number, rolled for the devour pause in
-  the kill observer (the sites are listed in the determinism skill).
+  `kill_human`, the function `chase` calls on its `Kill` rung (the sites are listed in the
+  determinism skill).
 - **Species** (`rng.rs`, component) — the other half of a pawn's personal number. `PawnId` is
   unique only *within* a species, so every mixed ordering (`movement::order::pawn_key`) puts
   species first. **Variant order is part of the replay contract** — `Demon` is declared
@@ -1508,7 +1509,7 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   as a lying human figure at `Z_CORPSE` (the **corpse look**, see Look: pose, heading and
   mirror by `Entity` bits — cosmetics, not run state; **blood** under the chest, see
   Look), not in the human spatial grid. The transition is **`human::to_corpse`**, one
-  entry point; the kill observer in `demon/` only reports that it happened. It calls
+  entry point; `demon::behavior::kill_human` only says that it happened. It calls
   **`movement::strip_movement`**, so `Movable`'s `#[require]` stays the single record of
   what a movable entity drags along. Once its blood has finished spreading, the corpse
   is **baked** into a chunk mesh and its three entities despawn — see Look's **corpse
@@ -1545,9 +1546,9 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   human is neither acquired nor offered
   as a switch. **Lunge** — inside `DEMON_LUNGE_RANGE` (6 m) *and* with
   `line_of_sight`, the demon drops its path and steps `SimPosition` straight at the target;
-  without it a chase never converts. Kill at `KILL_DISTANCE` triggers
-  `DemonCaughtHumanEvent`. **Devour** — pause 1.5–2 s with a sine pulse ×1 → ×1.5; the pause
-  is rolled in the kill observer from the demon's **decision stream**, so a kill advances its
+  without it a chase never converts. Kill at `KILL_DISTANCE` is applied by a direct call to
+  `kill_human` from `chase` — no event, no observer. **Devour** — pause 1.5–2 s with a sine pulse ×1 → ×1.5; the pause
+  is rolled in `kill_human` from the demon's **decision stream**, so a kill advances its
   `WanderIndex`.
 - **DEMON_SPEED** — one base for every state, `HUMAN_FLEE_SPEED × 1.35`. **Do not
   reintroduce per-state demon speeds**: the only multipliers are the two user ones,
@@ -1709,7 +1710,7 @@ its draw call.
   the visible side of `Telemetry::killed`. Lives at `Z_SOUL` above every unit. Stepped
   and despawned in `FixedUpdate` (`rise_souls`, the tail of `HumanBehavior`) — a world
   entity may not be despawned from `Update`. Not the `Souls { earned, spent }` currency of
-  `ROADMAP.md` — that is a separate concept, a resource the same kill observer will
+  `ROADMAP.md` — that is a separate concept, a resource the same kill (`kill_human`) will
   increment; the mote counts nothing and is only the visible side of the kill.
 - **Bloom** (`post.rs`) — what makes every HDR colour above glow: the portal rim, the
   demon halos, the souls, and later spells. The setup and its threshold are under

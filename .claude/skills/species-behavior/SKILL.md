@@ -111,8 +111,8 @@ Three things deliberately stay outside `decide`:
 - **RNG rolls** stay in `behavior.rs` — the decision stream must advance on exactly the ticks
   it advanced on before (`determinism`). Not every roll hangs off a rung: the flee repath
   period (`panic_pass`, the shared Wander → Flee record) and the devour pause
-  (`demon::on_demon_caught_human`, an
-  **observer**) are rolled on a *transition*, and each still costs the pawn one decision
+  (`demon::behavior::kill_human`, a plain
+  **function `chase` calls**) are rolled on a *transition*, and each still costs the pawn one decision
   number.
 
 ## The wander skeleton
@@ -368,7 +368,7 @@ toggle `FarTag` is never inserted — pinned by
 ### Corpse
 
 The transition is **`human::to_corpse`**, one entry point, and it is where a corpse is
-defined — the kill observer in `demon/` only reports that it happened. `to_corpse` calls
+defined — `demon::behavior::kill_human` only says that it happened. `to_corpse` calls
 **`movement::strip_movement`**, which drops the movement footprint via
 `remove_with_requires::<Movable>` (so `Movable`'s `#[require]` stays the single record of
 what a movable entity drags along) plus the runtime pieces `#[require]` cannot reach —
@@ -614,14 +614,16 @@ victim's live position. The lunge is the tick's only `SimPosition` writer for th
 `PreviousSimPosition` onto the landing point** — writers own the snapshot, and a stale
 end would leave the demon trembling around the corpse for the whole devour pause.
 
-**Kill** at `KILL_DISTANCE` triggers `DemonCaughtHumanEvent` (observer); a
-`killed_this_tick` HashSet dedupes double kills within one command flush. The observer also
+**Kill** at `KILL_DISTANCE` is applied by a direct call, `kill_human` in `demon/behavior.rs`,
+from `chase`'s loop — no event, no observer (its launch alone cost ≈11 µs of ≈30–40 µs per
+kill, link №106). A `killed_this_tick` HashSet dedupes double kills within one command
+flush. The function also
 **releases a soul** at the victim's `SimPosition` — the visible side of `Telemetry::killed`;
 the spark is `CONTEXT.md`'s **Soul** entry.
 
 **What each exit from a chase strips is one list plus one exception.** The list is
 `ChaseComponents` (`demon/components.rs`) — the five chase components, removed whole by
-both exits. The kill observer removes `PathfindingTask` / `PathfindingRequest` on top,
+both exits. `kill_human` removes `PathfindingTask` / `PathfindingRequest` on top,
 because an answer landing in Devour would `to_moving` the demon off the corpse; it may,
 because it calls `Movable::to_idle` first. `back_to_wander` touches no `Movable`, so it
 must **not** cancel the search: a demon left in `MovableState::Pathfinding` with no request
@@ -630,10 +632,10 @@ and no `NeedsWanderTarget` never wanders again.
 **Devour** — pause `DEMON_DEVOUR_PAUSE` with a sine **pulse** ×1 →
 `DEVOUR_PULSE_MAX_SCALE` over `DEVOUR_PULSE_PERIOD`, scale reset on exit.
 All four numbers live in `settings.rs`, none inline in `demon/behavior.rs`. The pause is
-rolled **in the kill observer, from the demon's own decision stream** — so a kill advances
+rolled **in `kill_human`, from the demon's own decision stream** — so a kill advances
 the killer's `WanderIndex` by one, the only such advance outside a decide-driven system. It
-stays deterministic because the observer is reached from `chase`'s command flush inside the
-same `FixedUpdate` tick; moving the trigger to `Update`, or rolling the pause from a shared
+stays deterministic because `kill_human` is called inside `chase`, in the same
+`FixedUpdate` tick; moving the kill to `Update`, or rolling the pause from a shared
 generator, breaks replay (`determinism`).
 
 ### Speed

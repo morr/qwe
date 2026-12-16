@@ -278,7 +278,8 @@ no such camera, which is the same contract as the atlas:
 without a renderer (replay, tests) `Silhouettes` stays `None`, `sprite()` hands back a
 plain square `Sprite`, and **that is not an error**. `HumanPlugin` / `DemonPlugin` /
 `PortalPlugin` only `init_resource::<Silhouettes>()`; `SilhouettePlugin` is what fills it,
-so a test yard that spawns pawns or runs the kill observer must `init_resource` it too.
+so a test yard that spawns pawns or runs `chase` (its `kill_human` hands the atlas to the
+corpse and the soul) must `init_resource` it too.
 
 ## The far crowd layer
 

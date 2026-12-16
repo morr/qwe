@@ -617,8 +617,8 @@ M2.
 
 **Где.**
 - **`Souls { earned, spent }`** (ресурс, `souls.rs` в `city-siege`), `available()`.
-  Пишет тот же обсервер `DemonCaughtHumanEvent`, что и `Telemetry.killed`
-  (`demon/behavior.rs:290`, единственное место инкремента): `souls.earned += 1` рядом;
+  Пишет та же функция убийства `kill_human` (`demon/behavior.rs`), что и
+  `Telemetry.killed` (единственное место инкремента): `souls.earned += 1` рядом;
   инвариант `souls.earned == telemetry.killed` — тестом. Сброс на `WorldStarted`;
   в `Fingerprint`.
 - **`SummonRequested { kind }`** — `Message` (`Reflect`, `Default` для BRP): пишут

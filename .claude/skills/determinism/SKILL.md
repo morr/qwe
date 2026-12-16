@@ -121,12 +121,11 @@ the wander pause on the calm-down rung), `demon/systems.rs::pick_wander_targets`
 flee step and calm-down pause — Live-only, so it
 does not run in a replay, but its rolls mirror the near sites so a pawn's personality does
 not depend on its tier), and
-**`demon/behavior.rs::on_demon_caught_human` — an observer**: a kill costs the killer
-one decision number, drawn for the devour pause.
+**`demon/behavior.rs::kill_human` — a plain function `chase` calls, not an observer**: a
+kill costs the killer one decision number, drawn for the devour pause.
 
-That observer is still "on a tick": it is triggered only from `chase`
-(`TickStage::DemonBehavior`, `FixedUpdate`) and runs on that system's command flush, inside
-the same tick — the flush is a schedule position, not wall clock. Its *order* among several
+That call is still "on a tick": `chase` (`TickStage::DemonBehavior`, `FixedUpdate`) makes it
+inside its own loop, on the tick its ladder answered `Kill`. Its *order* among several
 kills in one tick does not reach the dice either, because the stream is seeded from
 `(PawnId, decision number)`; what the replay contract needs is only that a given demon
 advances on the same ticks, and a demon can kill at most once per tick
