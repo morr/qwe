@@ -9,19 +9,17 @@ mod systems;
 use bevy::prelude::*;
 
 // `acquire_slice` — наружу (crate) для пина механизма срезов
-pub(crate) use self::behavior::{
-    acquire_slice, acquire_targets, chase, devour, on_demon_caught_human, pulse_devouring,
-};
+pub(crate) use self::behavior::{acquire_slice, acquire_targets, chase, devour, pulse_devouring};
 pub use self::components::{
     ACQUIRE_SLICE_TICKS, CHASE_BAN_RADIUS, CHASE_BAN_TICKS, ChaseBan, ChaseMisses, ChaseRepath,
     ChaseTarget, DEMON_CAP, DEMON_CAP_MAX, DEMON_CAP_MIN, DEMON_CAP_STEP, DEMON_LUNGE_BOOST,
     DEMON_LUNGE_BOOST_MAX, DEMON_LUNGE_BOOST_MIN, DEMON_LUNGE_BOOST_STEP, DEMON_SPAWN_INTERVAL,
     DEMON_SPAWN_INTERVAL_MAX, DEMON_SPAWN_INTERVAL_MIN, DEMON_SPAWN_INTERVAL_STEP,
     DEMON_SPEED_FACTOR, DEMON_SPEED_FACTOR_MAX, DEMON_SPEED_FACTOR_MIN, DEMON_SPEED_FACTOR_STEP,
-    Demon, DemonCaughtHumanEvent, DemonChaseTag, DemonDevourTag, DemonLungeTag, DemonSpawner,
-    DemonStyle, DemonWanderTag, DevourUntil, HordeStyle, WAVE_EVERY_DEFAULT, WAVE_EVERY_MAX,
-    WAVE_EVERY_MIN, WAVE_EVERY_STEP, WAVE_LEN_DEFAULT, WAVE_LEN_MAX, WAVE_LEN_MIN, WAVE_LEN_STEP,
-    WAVE_SIZE_DEFAULT, WAVE_SIZE_MAX, WAVE_SIZE_MIN, WAVE_SIZE_STEP, WarpOrigin,
+    Demon, DemonChaseTag, DemonDevourTag, DemonLungeTag, DemonSpawner, DemonStyle, DemonWanderTag,
+    DevourUntil, HordeStyle, WAVE_EVERY_DEFAULT, WAVE_EVERY_MAX, WAVE_EVERY_MIN, WAVE_EVERY_STEP,
+    WAVE_LEN_DEFAULT, WAVE_LEN_MAX, WAVE_LEN_MIN, WAVE_LEN_STEP, WAVE_SIZE_DEFAULT, WAVE_SIZE_MAX,
+    WAVE_SIZE_MIN, WAVE_SIZE_STEP, WarpOrigin,
 };
 // `acquire_slice`/`insert_slice`/`SLICES` — для пина механизма срезов
 // (crate); SLICES существует только под тестами
@@ -73,7 +71,6 @@ impl Plugin for DemonPlugin {
             // атлас силуэтов собирает `SilhouettePlugin`; пустой ресурс —
             // квадраты, как и у людей (см. `HumanPlugin`)
             .init_resource::<crate::silhouette::Silhouettes>()
-            .add_observer(on_demon_caught_human)
             .add_observer(on_world_started)
             .add_observer(crate::demon::horde::on_world_started)
             // `Live`, а не `Playing`: номера демонам раздаёт спавнер, а обнуляет

@@ -26,7 +26,7 @@ pub struct SoulMote {
     pub age: Timer,
 }
 
-/// Выпустить душу в точке `at` — зовётся обсервером убийства.
+/// Выпустить душу в точке `at` — зовётся убийством (`demon::behavior::kill_human`).
 pub fn release_soul(commands: &mut Commands, silhouettes: &Silhouettes, at: Vec2) {
     commands.spawn((
         SoulMote {

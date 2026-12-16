@@ -112,7 +112,7 @@ pub enum ChaseAction {
     /// Демон отстал за гистерезисом радиуса агро — блуждание, и место в
     /// очереди на брошенную цель освобождается.
     GaveUp,
-    /// Достал: `DemonCaughtHumanEvent`.
+    /// Достал: `chase` зовёт `kill_human` напрямую.
     Kill,
     /// Финальный бросок — вектор смещения `SimPosition` за этот тик.
     Lunge { advance: Vec2 },
@@ -135,7 +135,7 @@ pub enum ChaseAction {
 impl ChaseAction {
     /// Демон остаётся в погоне, но ведёт его не бросок — тег броска пора
     /// снять. На выходах из погони (`LostTarget`, `GaveUp`, `Kill`) тег
-    /// уносят `back_to_wander` и обсервер убийства, поэтому их здесь нет.
+    /// уносят `back_to_wander` и `kill_human`, поэтому их здесь нет.
     pub fn cancels_lunge(&self) -> bool {
         matches!(
             self,

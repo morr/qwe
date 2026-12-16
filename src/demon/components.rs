@@ -111,7 +111,7 @@ pub struct DemonDevourTag;
 
 /// Цель погони. Компонент есть ⇔ демон кого-то гонит: ставится в `acquire_targets`
 /// вместе с `DemonChaseTag`, снимается вместе с ним в `back_to_wander` и в
-/// `on_demon_caught_human`. `Default` намеренно нет — «цели по умолчанию» не бывает,
+/// `kill_human`. `Default` намеренно нет — «цели по умолчанию» не бывает,
 /// её отсутствие выражается отсутствием компонента, а не битым `Entity`.
 #[derive(Component, Reflect)]
 #[reflect(Component)]
@@ -151,13 +151,13 @@ impl Default for ChaseRepath {
 pub struct ChaseMisses(pub u8);
 
 /// Из чего состоит погоня: набор снимается **целиком** на любом выходе из
-/// Chase — и в блуждание (`back_to_wander`), и в Devour (обсервер убийства).
+/// Chase — и в блуждание (`back_to_wander`), и в Devour (`kill_human`).
 /// Одно имя вместо двух списков: новая компонента погони дописывается сюда, и
 /// оба выхода узнают о ней сами.
 ///
 /// Заявки и таска поиска здесь нет намеренно — они принадлежат движению, и
 /// снимать их вправе только тот выход, который заодно паркует `Movable`
-/// (см. `demon::behavior::on_demon_caught_human`).
+/// (см. `demon::behavior::kill_human`).
 pub type ChaseComponents = (
     DemonChaseTag,
     ChaseTarget,
@@ -192,7 +192,7 @@ pub const CHASE_BAN_RADIUS: f32 = 2.0;
 /// Пауза «пожирания» над трупом.
 ///
 /// Дефолт — только нижняя граница `DEMON_DEVOUR_PAUSE`: живой таймер собирает
-/// `on_demon_caught_human`, разыгрывая длительность по всему диапазону из
+/// `kill_human`, разыгрывая длительность по всему диапазону из
 /// личного потока демона.
 #[derive(Component, Reflect)]
 #[reflect(Component)]
@@ -202,13 +202,6 @@ impl Default for DevourUntil {
     fn default() -> Self {
         Self(Timer::from_seconds(DEMON_DEVOUR_PAUSE.0, TimerMode::Once))
     }
-}
-
-/// Демон догнал человека: жертва умирает, демон переходит в Devour.
-#[derive(Event, Debug)]
-pub struct DemonCaughtHumanEvent {
-    pub demon: Entity,
-    pub human: Entity,
 }
 
 /// Настройки демонов, крутятся ползунками панели Demon и сохраняются между

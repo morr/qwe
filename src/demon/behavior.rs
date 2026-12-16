@@ -6,8 +6,8 @@ use rand::RngExt;
 use crate::demon::claims::ChaseClaims;
 use crate::demon::components::{
     CHASE_BAN_RADIUS, CHASE_BAN_TICKS, ChaseBan, ChaseComponents, ChaseMisses, ChaseRepath,
-    ChaseTarget, Demon, DemonCaughtHumanEvent, DemonChaseTag, DemonDevourTag, DemonLungeTag,
-    DemonSlice, DemonStyle, DemonWanderTag, DevourUntil,
+    ChaseTarget, Demon, DemonChaseTag, DemonDevourTag, DemonLungeTag, DemonSlice, DemonStyle,
+    DemonWanderTag, DevourUntil,
 };
 use crate::demon::decide::{ChaseAction, ChaseSense, Victim, decide};
 use crate::determinism::SimTick;
@@ -150,7 +150,7 @@ pub(crate) fn lift_chase_bans(
 }
 
 /// Chase: догоняем цель; цель умерла/сбежала/далеко — обратно в Wander;
-/// догнали — `DemonCaughtHumanEvent`. В такт перепрокладки пробуем сменить
+/// догнали — `kill_human`, напрямую из тела. В такт перепрокладки пробуем сменить
 /// цель: если делим её с другим демоном — на никем не занятого человека не
 /// дальше ×1.5 текущей дистанции, иначе — на любого, кто ближе ×0.7 её.
 /// В обоих случаях только при прямой видимости. Вблизи — бросок напрямую
@@ -188,6 +188,8 @@ pub fn chase(
         (With<Demon>, With<DemonChaseTag>, Without<Human>),
     >,
     targets: Query<(&SimPosition, Option<&crate::rng::PawnId>), With<Human>>,
+    // то, чем пользовалось убийство, пока было событием с обсервером
+    mut kill: KillInputs,
 ) {
     let _measure = SimMeasure::new(&mut diagnostics, &SIM_CHASE_MS);
     let walkable = backend.walkable();
@@ -310,10 +312,18 @@ pub fn chase(
             }
             ChaseAction::Kill => {
                 killed_this_tick.insert(chase_target.0);
-                commands.trigger(DemonCaughtHumanEvent {
-                    demon: entity,
-                    human: chase_target.0,
-                });
+                // `Kill` лестница отвечает, только видя цель (`decide`), — её
+                // позиция уже прочитана в `target`
+                if let Some(at) = target {
+                    kill_human(
+                        &mut kill,
+                        &mut commands,
+                        &mut movable,
+                        entity,
+                        chase_target.0,
+                        at,
+                    );
+                }
                 continue;
             }
             ChaseAction::Lunge { advance } => {
@@ -441,47 +451,56 @@ fn back_to_wander(commands: &mut Commands, entity: Entity) {
     debug!("demon {entity} Chase => Wander");
 }
 
-/// Наблюдатель убийства: человек становится трупом, демон — в Devour.
-pub fn on_demon_caught_human(
-    event: On<DemonCaughtHumanEvent>,
-    mut commands: Commands,
-    mut telemetry: ResMut<Telemetry>,
-    humans: Query<&SimPosition, With<Human>>,
-    silhouettes: Res<crate::silhouette::Silhouettes>,
-    seed: Res<crate::rng::WorldSeed>,
-    mut movables: Query<(
-        &mut Movable,
-        &crate::rng::PawnId,
-        &mut crate::rng::WanderIndex,
-    )>,
+/// То, что нужно убийству: счётчик, атлас силуэтов, зерно и паспорт демона.
+/// Пока убийство было событием, ими располагала система-обсервер.
+#[derive(bevy::ecs::system::SystemParam)]
+pub(crate) struct KillInputs<'w, 's> {
+    telemetry: ResMut<'w, Telemetry>,
+    silhouettes: Res<'w, crate::silhouette::Silhouettes>,
+    seed: Res<'w, crate::rng::WorldSeed>,
+    /// пауза пожирания разыгрывается из личного потока демона
+    demon_rng: Query<
+        'w,
+        's,
+        (
+            &'static crate::rng::PawnId,
+            &'static mut crate::rng::WanderIndex,
+        ),
+        With<Demon>,
+    >,
+}
+
+/// Убийство: человек становится трупом, демон — в Devour. Зовётся напрямую из
+/// тела `chase`, без события и обсервера: сам запуск обсервера стоил ≈11 мкс
+/// из ≈30–40 мкс на убийство (обзор №106).
+fn kill_human(
+    kill: &mut KillInputs,
+    commands: &mut Commands,
+    movable: &mut Movable,
+    demon: Entity,
+    human: Entity,
+    at: Vec2,
 ) {
-    let DemonCaughtHumanEvent { demon, human } = *event;
-
-    // два демона могли догнать одновременно — труп не убивают дважды
-    let Ok(position) = humans.get(human) else {
-        return;
-    };
-
     // из чего состоит человек и что таскает за собой движение — знают человек
     // и движение; отсюда видно только, что случилось. Место смерти — из
     // сим-позиции: у трупа её больше не будет, а `Transform` дальней пешки
     // заморожен с demote
-    crate::human::to_corpse(&mut commands, &silhouettes, human, position.get());
+    crate::human::to_corpse(commands, &kill.silhouettes, human, at);
     // душа — видимая сторона `killed`: искра над тем местом, где стоял человек
-    crate::human::release_soul(&mut commands, &silhouettes, position.get());
-    telemetry.killed += 1;
+    crate::human::release_soul(commands, &kill.silhouettes, at);
+    kill.telemetry.killed += 1;
 
-    // демон → Devour; пауза — из личного потока демона, а не общего: убийства
-    // прилетают обсерверами, и их порядок в тике задан порядком команд.
+    // демон → Devour; пауза — из личного потока демона, а не общего: порядок
+    // убийств в тике задан порядком прохода `chase`.
     // **Убийство стоит демону одного номера решения** — единственный сдвиг
-    // `WanderIndex` не из лестницы решений; обсервер зовётся со сброса команд
-    // `chase`, то есть внутри того же тика `FixedUpdate`, и сдвиг входит в
-    // контракт повтора (пин — `a_kill_spends_the_demons_next_decision_number`)
+    // `WanderIndex` не из лестницы решений; `chase` зовёт эту функцию в том же
+    // тике `FixedUpdate`, и сдвиг входит в контракт повтора
+    // (пин — `a_kill_spends_the_demons_next_decision_number`)
     let mut pause = DEMON_DEVOUR_PAUSE.0;
-    if let Ok((mut movable, pawn_id, mut wander_index)) = movables.get_mut(demon) {
-        movable.to_idle(demon, &mut commands, false);
+    if let Ok((pawn_id, mut wander_index)) = kill.demon_rng.get_mut(demon) {
+        movable.to_idle(demon, commands, false);
         pause = wander_index
-            .next(seed.0, crate::rng::RngDomain::Demon, pawn_id.0)
+            .next(kill.seed.0, crate::rng::RngDomain::Demon, pawn_id.0)
             .random_range(DEMON_DEVOUR_PAUSE.0..DEMON_DEVOUR_PAUSE.1);
     }
     // сверх набора погони — заявка и таск поиска: ответ, прилетевший в
@@ -499,7 +518,7 @@ pub fn on_demon_caught_human(
         ));
     debug!(
         "demon {demon} Chase => Devour (killed {human}, total {})",
-        telemetry.killed
+        kill.telemetry.killed
     );
 }
 
@@ -552,10 +571,16 @@ mod tests {
     /// считает срок тиками).
     fn app() -> App {
         let mut app = crate::sim_yard::behavior_yard();
+        // убийство — часть `chase`: счётчик, атлас и зерно нужны ему в любом тесте
         app.init_resource::<SpatialGrid<Human>>()
             .init_resource::<SpatialGrid<Demon>>()
             .init_resource::<DemonStyle>()
             .init_resource::<SimTick>()
+            .init_resource::<Telemetry>()
+            // душа берёт атлас силуэтов; без рендера ресурс пуст, и искра —
+            // обычный квадрат
+            .init_resource::<crate::silhouette::Silhouettes>()
+            .insert_resource(crate::rng::WorldSeed(42))
             .add_systems(Update, chase);
         app
     }
@@ -1335,25 +1360,13 @@ mod tests {
         );
     }
 
-    /// Двор убийства: к погоне добавлены обсервер убийства и то, что он читает.
-    fn kill_app() -> App {
-        let mut app = app();
-        app.init_resource::<Telemetry>()
-            // обсервер выпускает душу и берёт под неё атлас силуэтов; без
-            // рендера ресурс пуст, и искра — обычный квадрат
-            .init_resource::<crate::silhouette::Silhouettes>()
-            .insert_resource(crate::rng::WorldSeed(42))
-            .add_observer(on_demon_caught_human);
-        app
-    }
-
     /// Убийство тратит **один** номер решения демона и берёт паузу из его
     /// личного потока — тот же номер, который иначе достался бы следующему
     /// выбору цели. Поток пешки сдвигается здесь вне лестницы решений, и это
     /// часть контракта повтора: сдвиг обязан случаться на тех же тиках.
     #[test]
     fn a_kill_spends_the_demons_next_decision_number() {
-        let app = &mut kill_app();
+        let app = &mut app();
         // ближе KILL_DISTANCE (1 м) — лестница отвечает Kill до всех прочих ступеней
         let human = spawn_human(app, Vec2::new(10.5, 10.0));
         let demon = spawn_chaser(app, human, IVec2::new(5, 5), true);
@@ -1386,56 +1399,28 @@ mod tests {
         );
     }
 
-    /// Стенд убийства: от двора нужны только часы, а сверх него — счётчики,
-    /// зерно (пауза пожирания тянется из потока демона) и сам обсервер.
-    fn devour_app() -> App {
-        let mut app = crate::sim_yard::behavior_yard();
-        app.insert_resource(crate::rng::WorldSeed(1))
-            .init_resource::<crate::telemetry::Telemetry>()
-            .init_resource::<crate::silhouette::Silhouettes>()
-            .add_observer(on_demon_caught_human);
-        app
-    }
-
-    /// Обсервер убийства снимает сверх набора погони заявку и таск поиска:
-    /// ответ, прилетевший в Devour, увёл бы демона с трупа. Законно это лишь
-    /// вместе с `to_idle` — поэтому тест проверяет обе половины сразу.
+    /// Убийство — `kill_human` из тела `chase` — снимает сверх набора погони
+    /// заявку и таск поиска: ответ, прилетевший в Devour, увёл бы демона с
+    /// трупа. Законно это лишь вместе с `to_idle` — поэтому тест проверяет обе
+    /// половины сразу.
     #[test]
     fn a_demon_starting_to_devour_drops_its_search_and_parks_its_movable() {
-        let app = &mut devour_app();
-        let human = app
-            .world_mut()
-            .spawn((Human, SimPosition::new(Vec2::ZERO)))
-            .id();
+        let app = &mut app();
+        // ближе KILL_DISTANCE (1 м) — лестница отвечает Kill до всех прочих ступеней
+        let human = spawn_human(app, Vec2::new(10.5, 10.0));
         let pending_goal = IVec2::new(5, 5);
-        let mut movable = Movable::new(1.0);
-        movable.state = MovableState::Pathfinding(pending_goal);
-        let demon = app
-            .world_mut()
-            .spawn((
-                Demon,
-                DemonChaseTag,
-                ChaseTarget(human),
-                ChaseRepath::default(),
-                DemonLungeTag,
-                movable,
-                SimPosition::new(Vec2::ZERO),
-                crate::rng::PawnId(0),
-                crate::rng::WanderIndex::ready(),
-                PathfindingRequest {
-                    start_tile: IVec2::ZERO,
-                    end_tile: pending_goal,
-                },
-            ))
-            .id();
-        // как у настоящего преследователя: метку снял `to_pathfinding`
+        let demon = spawn_chaser(app, human, pending_goal, true);
         app.world_mut()
             .entity_mut(demon)
+            .insert((
+                DemonLungeTag,
+                crate::rng::PawnId(0),
+                crate::rng::WanderIndex::ready(),
+            ))
+            // как у настоящего преследователя: метку снял `to_pathfinding`
             .remove::<crate::movement::NeedsWanderTarget>();
 
-        app.world_mut()
-            .trigger(DemonCaughtHumanEvent { demon, human });
-        app.world_mut().flush();
+        app.update();
 
         assert!(app.world().get::<DemonDevourTag>(demon).is_some());
         assert!(app.world().get::<DemonChaseTag>(demon).is_none());
@@ -1455,5 +1440,51 @@ mod tests {
                 .is_some(),
             "без метки демон не поднимется в блуждание после паузы"
         );
+    }
+
+    /// Два демона дотянулись до одного человека в один тик: труп один, душа
+    /// одна, номер решения потратил только убийца. Второго отсекает
+    /// `killed_this_tick` в `chase` — второй страховки больше нет.
+    #[test]
+    fn two_chasers_reaching_one_human_kill_once() {
+        let app = &mut app();
+        let human = spawn_human(app, Vec2::new(10.5, 10.0));
+        let first = spawn_chaser(app, human, IVec2::new(5, 5), true);
+        let second = spawn_chaser(app, human, IVec2::new(5, 5), true);
+        for (demon, pawn) in [(first, 1), (second, 2)] {
+            app.world_mut()
+                .entity_mut(demon)
+                .insert((crate::rng::PawnId(pawn), crate::rng::WanderIndex::ready()));
+        }
+
+        app.update();
+
+        assert_eq!(app.world().resource::<Telemetry>().killed, 1);
+        assert!(app.world().get::<Human>(human).is_none());
+        let souls = app
+            .world_mut()
+            .query_filtered::<Entity, With<crate::human::SoulMote>>()
+            .iter(app.world())
+            .count();
+        let devouring = app
+            .world_mut()
+            .query_filtered::<Entity, With<DemonDevourTag>>()
+            .iter(app.world())
+            .count();
+        let wandering = app
+            .world_mut()
+            .query_filtered::<Entity, With<DemonWanderTag>>()
+            .iter(app.world())
+            .count();
+        assert_eq!((souls, devouring, wandering), (1, 1, 1));
+        let mut spent = [first, second].map(|demon| {
+            app.world()
+                .get::<crate::rng::WanderIndex>(demon)
+                .expect("WanderIndex")
+                .0
+        });
+        spent.sort_unstable();
+        let ready = crate::rng::WanderIndex::ready().0;
+        assert_eq!(spent, [ready, ready + 1]);
     }
 }
