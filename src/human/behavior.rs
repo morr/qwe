@@ -65,7 +65,11 @@ pub(crate) struct PanicScratch {
     demon_cursor: Vec<u32>,
     /// Ячейки с демонами этого тика
     demon_cells: Vec<usize>,
-    /// Помеченные ячейки людей этого тика
+    /// Помеченные ячейки людей этого тика — первые `marked` элементов
+    /// (`marked` — счётчик ступени 2 [`panic_pass`]); хвост за ним — прошлое
+    /// содержимое. Вместимость `cell_count() + 1`: запись без ветки идёт и в
+    /// слот `marked`, когда ячейка уже помечена, — в том числе при
+    /// `marked == cell_count()`
     cells: Vec<usize>,
     /// Позиции демонов, подряд по ячейкам
     demon_positions: Vec<Vec2>,
@@ -135,7 +139,6 @@ pub(crate) fn panic_pass(
         demon_count[index] = 0;
     }
     demon_cells.clear();
-    cells.clear();
     near.clear();
     panicked.clear();
     *generation = generation.wrapping_add(1);
@@ -147,6 +150,7 @@ pub(crate) fn panic_pass(
         cell_stamp.resize(cell_count(), 0);
         demon_count.resize(cell_count(), 0);
         demon_cursor.resize(cell_count(), 0);
+        cells.resize(cell_count() + 1, 0);
         *generation = 1;
     }
 
@@ -171,18 +175,25 @@ pub(crate) fn panic_pass(
     }
 
     // ── 2. ячейки людей вокруг занятых демонами — по одному разу ──
+    // без ветки «уже помечена?»: метка пишется всегда, ячейка всегда попадает
+    // в слот `marked`, а `marked` растёт только у новой. Ветка была
+    // непредсказуема — новая каждая третья-четвёртая, вразброс, — и её промахи
+    // стоили больше самой метки (№119). Список тот же и в том же порядке:
+    // новая ли ячейка, решает та же метка на том же визите. Порядок —
+    // контракт: он задаёт порядок паникующих
+    let mut marked = 0usize;
     for &index in demon_cells.iter() {
         cells_around(index, span, |cell| {
-            if cell_stamp[cell] != *generation {
-                cell_stamp[cell] = *generation;
-                cells.push(cell);
-            }
+            let fresh = cell_stamp[cell] != *generation;
+            cell_stamp[cell] = *generation;
+            cells[marked] = cell;
+            marked += usize::from(fresh);
         });
     }
 
     // ── 3. обход: каждая клетка людей один раз, каждый человек один раз ──
     let radius_squared = HUMAN_PANIC_RADIUS * HUMAN_PANIC_RADIUS;
-    for &cell in cells.iter() {
+    for &cell in cells[..marked].iter() {
         let entities = humans.cell(cell);
         if entities.is_empty() {
             continue;
@@ -1012,6 +1023,36 @@ mod tests {
             app.world().get::<FleeRepath>(fleer).unwrap().0.duration(),
             Duration::from_secs(7)
         );
+    }
+
+    /// Порядок помеченных клеток — порядок первого визита (демон-клетки в
+    /// порядке запроса, вокруг каждой — `cells_around`), а не порядок
+    /// номеров клеток и не порядок спавна. Он задаёт порядок паникующих и
+    /// записей переходов, а через них — порядок бегущих в архетипе.
+    /// `panic_takes_the_same_wanderers_as_a_brute_force_walk` сравнивает
+    /// множества; золотой пин ловит смену порядка только к 640-му тику.
+    /// Здесь демон в клетке (2, 3) раньше демона в (2, 2), поэтому клетка
+    /// (3, 2) входит в список раньше клетки (1, 1), хотя её номер больше;
+    /// человек в (1, 1) заспавнен первым — порядок спавна тоже не при чём.
+    #[test]
+    fn panic_marks_cells_in_first_visit_order_not_by_cell_number() {
+        use bevy::ecs::system::RunSystemOnce;
+
+        let app = &mut panic_yard();
+        spawn_demon_entity(app, Vec2::new(150.0, 210.0));
+        spawn_demon_entity(app, Vec2::new(150.0, 150.0));
+        let earlier_by_number = spawn_wanderer(app, Vec2::new(115.0, 115.0), 3);
+        let later_by_number = spawn_wanderer(app, Vec2::new(185.0, 150.0), 4);
+
+        app.world_mut().run_system_once(panic).expect("паника");
+        let fled = app
+            .world_mut()
+            .run_system_once(|fled: Query<Entity, With<HumanFleeTag>>| {
+                fled.iter().collect::<Vec<_>>()
+            })
+            .expect("порядок бегущих");
+
+        assert_eq!(fled, [later_by_number, earlier_by_number]);
     }
 
     /// Спека нового контракта: неполный гуляющий — это баг, а не повод
