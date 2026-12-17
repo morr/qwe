@@ -554,9 +554,9 @@ fn a_far_runner_calming_down_on_blocked_ground_is_lifted_on_its_next_slice() {
     disarm_ground_check(&mut app, pawn);
     block_ground(&app, center);
 
-    app.world_mut()
-        .run_system_once(far_slice::<4>)
-        .expect("срез");
+    // срез со временем: стоящий беглец спрашивает только на такте таймера (№110),
+    // а при `dt = 0` взведённый таймер не звонит
+    slice(&mut app, 4);
 
     assert!(
         app.world().get::<HumanWanderTag>(pawn).is_some(),
@@ -1463,5 +1463,107 @@ fn a_pawn_demoted_mid_walk_stops_cleanly() {
         archetype_of(&app, pawn),
         stopped_archetype,
         "уход не переставил архетип"
+    );
+}
+
+/// Стена к востоку от точки: полоса тайлов в три шириной, от −half до +half
+/// метров, — прямой прочь от запада и на восточную прогулку нет.
+fn wall_east(app: &App, from: Vec2, half_height: f32) {
+    let navmesh = app.world().resource::<crate::navigation::ArcNavmesh>();
+    let x = navmesh.0.read().unwrap().to_tile(from + Vec2::X * 12.0).x;
+    let y0 = navmesh
+        .0
+        .read()
+        .unwrap()
+        .to_tile(from - Vec2::Y * half_height)
+        .y;
+    let y1 = navmesh
+        .0
+        .read()
+        .unwrap()
+        .to_tile(from + Vec2::Y * half_height)
+        .y;
+    for column in x - 1..=x + 1 {
+        for row in y0..=y1 {
+            navmesh.0.write().unwrap().set_passable(column, row, false);
+        }
+    }
+}
+
+/// Стоящий беглец без прямой спрашивает демона в такт своему таймеру
+/// перепрокладки, а не каждым срезом (№110): между тактами — ни поиска
+/// ближайшего, ни броска; счётчик решений стоит.
+#[test]
+fn a_standing_far_runner_without_a_line_asks_on_its_repath_beat() {
+    let mut app = lod_yard(0.2);
+    let center = crate::settings::MAP_SIZE / 2.0;
+    let pawn = spawn_pawn(&mut app, 5, center, false, true); // срез 5
+    spawn_demon(&mut app, center - Vec2::X * 20.0);
+    wall_east(&app, center, 14.0); // веер ±34° на 9–15 м: ±10 м
+    let mut repath = FleeRepath::default();
+    repath.0.set_duration(Duration::from_secs_f32(0.5)); // 4 среза
+    repath.0.almost_finish();
+    app.world_mut()
+        .entity_mut(pawn)
+        .remove::<HumanWanderTag>()
+        .insert((HumanFleeTag, repath));
+
+    slice(&mut app, 5); // первый вопрос: луч разбит, одно решение
+    assert_eq!(app.world().get::<WanderIndex>(pawn), Some(&WanderIndex(2)));
+    assert!(matches!(far_form(&app, pawn).2, MovableState::Idle));
+
+    for _ in 0..3 {
+        slice(&mut app, 5); // между тактами
+    }
+    assert_eq!(
+        app.world().get::<WanderIndex>(pawn),
+        Some(&WanderIndex(2)),
+        "между тактами броска нет"
+    );
+
+    slice(&mut app, 5); // такт: 0,5 с
+    assert_eq!(
+        app.world().get::<WanderIndex>(pawn),
+        Some(&WanderIndex(3)),
+        "на такте — вопрос"
+    );
+}
+
+/// Беглец, остановившийся в конце прямой, спрашивает первым же срезом после
+/// остановки — событие (`Movable::ground_stale` от `to_idle`) пускает его в
+/// вопрос вне такта (№110).
+#[test]
+fn a_far_runner_asking_after_a_stop_does_not_wait_for_the_beat() {
+    let mut app = lod_yard(0.2);
+    let center = crate::settings::MAP_SIZE / 2.0;
+    let pawn = spawn_pawn(&mut app, 6, center, false, true); // срез 6
+    spawn_demon(&mut app, center - Vec2::X * 20.0);
+    wall_east(&app, center, 14.0);
+    let repath = FleeRepath::default(); // период 1 с — такт далеко
+    app.world_mut()
+        .entity_mut(pawn)
+        .remove::<HumanWanderTag>()
+        .insert((HumanFleeTag, repath));
+    {
+        let mut movable = app.world_mut().get_mut::<Movable>(pawn).unwrap();
+        movable.speed = HUMAN_FLEE_SPEED; // 1 м за срез
+        let close = center + Vec2::X * 0.5;
+        movable.to_moving_far(world_to_tile(close), [close].into());
+    }
+    disarm_ground_check(&mut app, pawn); // как после давно прожитого среза
+
+    slice(&mut app, 6); // идёт вне вопроса (Hold) и приходит — `to_idle` взвёл метку
+    assert!(matches!(far_form(&app, pawn).2, MovableState::Idle));
+    assert_eq!(
+        app.world().get::<WanderIndex>(pawn),
+        Some(&WanderIndex(1)),
+        "идущая не спрашивала точно"
+    );
+
+    slice(&mut app, 6); // первый срез после остановки — вопрос без такта
+    assert_eq!(
+        app.world().get::<WanderIndex>(pawn),
+        Some(&WanderIndex(2)),
+        "остановка пускает в вопрос первым срезом"
     );
 }

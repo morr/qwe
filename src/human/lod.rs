@@ -369,7 +369,9 @@ pub fn assign_lod_tiers(
 ///   поиск; нет прямой — переброс на следующем срезе;
 /// - **бегство** — общий [`flee_pass`] с срезным `dt` и маршрутом-прямой
 ///   вместо заявки: броски потока решений те же по построению, «личность»
-///   пешки не зависит от того, в каком ярусе её застала паника;
+///   пешки не зависит от того, в каком ярусе её застала паника. Стоящая без
+///   прямой спрашивает в такт своему таймеру перепрокладки и первым срезом
+///   после события (`Movable::ground_stale`), не каждым срезом (№110);
 /// - **форма значением** (№109) — «нужна цель» и «идёт» срез читает из
 ///   `Movable.state`, не из тегов: уход — [`Movable::to_moving_far`] без тегов,
 ///   тег цели на дальней заморожен, тег движения она не ставит, и цикл
@@ -448,6 +450,10 @@ pub fn far_slice<const S: u8>(
         // шагает со следующего
         let needs_target = movable.state.needs_path();
         let walking = movable.state.is_walking();
+        // первым срезом после события стоящий беглец спрашивает вне такта
+        // (№110): метка та же, что у подъёма ниже, и список сайтов — тот же
+        // (`Movable::ground_stale`); читать до проверки подъёма — та её снимает
+        let after_event = needs_target && movable.ground_stale;
         // ── спасение застрявшего ───────────────────────────────────────────
         // Стоит в непроходимом тайле — прямого пути отсюда не будет никогда:
         // видимость считается по сетке и ломается уже на самой пешке. Такая
@@ -493,32 +499,45 @@ pub fn far_slice<const S: u8>(
             // в K тиков), броски потока решений те же — «личность» пешки не
             // зависит от того, в каком ярусе её застала паника. Паузу бегущий
             // не тикает — её тикает выбор цели, как у ближних
-            if let Some(target) = flee_pass(
-                &mut commands,
-                dt_duration,
-                grids.demons.as_deref(),
-                &demon_positions,
-                // за дальней пешкой не гоняется никто: демоны, чья жертва
-                // ушла за кадр, рано или поздно `LostTarget`/`GaveUp`
-                false,
-                &style,
-                &seed,
-                FleeingPawn {
-                    entity,
-                    position: sim_position.get(),
-                    repath,
-                    pause: &mut pause,
-                    movable: &mut movable,
-                    heading: &mut heading,
-                    pace,
-                    pawn_id,
-                    wander_index: &mut wander_index,
-                    recoil: &mut recoil,
-                },
-            ) {
-                direct_path(&walkable, &mut movable, sim_position.get(), target);
-                // нет прямой — переброс: следующий срез спросит угрозу
-                // заново (`needs_path` у стоящего держит тик решения)
+            //
+            // Ритм стоящего без прямой (№110). Идущая спрашивает каждым срезом
+            // (её тик без решения — дешёвая проверка ячеек), стоящая — в такт
+            // своему таймеру (период 0,7–1,2 с, тот же, что у её перепрокладок)
+            // и первым срезом после события. Каждым срезом стоящая без прямой
+            // платила поиск ближайшего, бросок и луч — ≈40 % тела среза в
+            // шторме (№97), а таких 90–95 % решений бегства. Между тактами
+            // таймер ведёт сам срез тем же временем — иначе такт не наступит
+            let ask = !needs_target || after_event || repath.0.remaining() <= dt_duration;
+            if ask {
+                if let Some(target) = flee_pass(
+                    &mut commands,
+                    dt_duration,
+                    grids.demons.as_deref(),
+                    &demon_positions,
+                    // за дальней пешкой не гоняется никто: демоны, чья жертва
+                    // ушла за кадр, рано или поздно `LostTarget`/`GaveUp`
+                    false,
+                    &style,
+                    &seed,
+                    FleeingPawn {
+                        entity,
+                        position: sim_position.get(),
+                        repath,
+                        pause: &mut pause,
+                        movable: &mut movable,
+                        heading: &mut heading,
+                        pace,
+                        pawn_id,
+                        wander_index: &mut wander_index,
+                        recoil: &mut recoil,
+                    },
+                ) {
+                    direct_path(&walkable, &mut movable, sim_position.get(), target);
+                    // нет прямой — идущая спросит на такте, стоящая — на
+                    // следующем такте или первом срезе после события
+                }
+            } else {
+                repath.0.tick(dt_duration);
             }
         } else {
             // onset паники дальних — НЕ здесь: прямой опрос сетки демонов
