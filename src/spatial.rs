@@ -19,6 +19,11 @@
 //! (`docs/population-x10-plan.md`) пересобиралась целиком — при ~100 демонах
 //! пересборка была дешевле бухгалтерии; на 3500 демонах она сама стала
 //! строкой dissect-а, и оба вида живут по одним правилам.
+//!
+//! У сетки людей есть дорожка мирных — флаг слот в слот с сущностями клетки
+//! ([`SpatialGrid::lane`]), только у `HumanWanderTag`. Начало паники спрашивает
+//! одну дорожку: бегущий стоит один тест флага, а не `Query::get`, и порядок
+//! спрашиваемых — порядок самой клетки.
 
 use std::marker::PhantomData;
 
@@ -26,7 +31,7 @@ use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 
 use crate::demon::Demon;
-use crate::human::Human;
+use crate::human::{Human, HumanWanderTag};
 use crate::movement::SimPosition;
 use crate::settings::MAP_SIZE;
 
@@ -45,11 +50,41 @@ fn cell_of(pos: Vec2) -> IVec2 {
     )
 }
 
+/// Ячейка: сущности и — слот в слот с ними — дорожка (`true` — сущность в ней).
+/// Оба вектора меняются только методами ячейки, иначе флаги разъедутся.
+#[derive(Default)]
+struct Cell {
+    entities: Vec<Entity>,
+    lane: Vec<bool>,
+}
+
+impl Cell {
+    fn push(&mut self, entity: Entity, in_lane: bool) {
+        self.entities.push(entity);
+        self.lane.push(in_lane);
+    }
+
+    /// Убрать сущность, поставив последнюю на её место; вернуть, стояла ли она
+    /// в дорожке, — переезд несёт флаг с собой.
+    fn swap_remove(&mut self, entity: Entity) -> Option<bool> {
+        let slot = self.entities.iter().position(|&entry| entry == entity)?;
+        self.entities.swap_remove(slot);
+        Some(self.lane.swap_remove(slot))
+    }
+
+    /// Скан ячейки допустим: перестановки дорожки редки, как и смерти.
+    fn set_lane(&mut self, entity: Entity, in_lane: bool) {
+        if let Some(slot) = self.entities.iter().position(|&entry| entry == entity) {
+            self.lane[slot] = in_lane;
+        }
+    }
+}
+
 /// Равномерная Vec-сетка сущностей типа-маркера `T`; ячейка — по позиции,
 /// но сама позиция в ячейке не хранится (см. заголовок модуля).
 #[derive(Resource)]
 pub struct SpatialGrid<T: Send + Sync + 'static> {
-    cells: Vec<Vec<Entity>>,
+    cells: Vec<Cell>,
     /// Обратный индекс «сущность → её ячейка»: O(1) переезд и удаление.
     index: HashMap<Entity, usize>,
     _marker: PhantomData<T>,
@@ -58,7 +93,7 @@ pub struct SpatialGrid<T: Send + Sync + 'static> {
 impl<T: Send + Sync + 'static> Default for SpatialGrid<T> {
     fn default() -> Self {
         Self {
-            cells: (0..GRID_WIDTH * GRID_HEIGHT).map(|_| Vec::new()).collect(),
+            cells: (0..GRID_WIDTH * GRID_HEIGHT).map(|_| Cell::default()).collect(),
             index: HashMap::default(),
             _marker: PhantomData,
         }
@@ -71,17 +106,38 @@ fn flat_index(cell: IVec2) -> usize {
 
 impl<T: Send + Sync + 'static> SpatialGrid<T> {
     /// Поставить сущность в ячейку по позиции (upsert): та же ячейка — no-op,
-    /// другая — переезд.
+    /// другая — переезд. Дорожка при переезде едет с сущностью, новая сущность
+    /// приходит вне её.
     pub fn insert(&mut self, entity: Entity, pos: Vec2) {
+        self.put(entity, pos, false);
+    }
+
+    /// То же, но новая сущность сразу встаёт в дорожку (спавн с тегом).
+    pub fn insert_in_lane(&mut self, entity: Entity, pos: Vec2) {
+        self.put(entity, pos, true);
+    }
+
+    fn put(&mut self, entity: Entity, pos: Vec2, mut in_lane: bool) {
         let cell = flat_index(cell_of(pos));
         if let Some(&current) = self.index.get(&entity) {
             if current == cell {
+                if in_lane {
+                    self.cells[current].set_lane(entity, true);
+                }
                 return;
             }
-            Self::remove_from_cell(&mut self.cells[current], entity);
+            in_lane = self.cells[current].swap_remove(entity).unwrap_or(in_lane);
         }
-        self.cells[cell].push(entity);
+        self.cells[cell].push(entity, in_lane);
         self.index.insert(entity, cell);
+    }
+
+    /// Поставить сущность в дорожку её ячейки или снять с неё; кого в сетке
+    /// нет, не касается.
+    pub fn set_lane(&mut self, entity: Entity, in_lane: bool) {
+        if let Some(&cell) = self.index.get(&entity) {
+            self.cells[cell].set_lane(entity, in_lane);
+        }
     }
 
     /// Сущность сдвинулась из `from` в `to`: переезд, только если пересечена
@@ -107,16 +163,10 @@ impl<T: Send + Sync + 'static> SpatialGrid<T> {
         let Some(cell) = self.index.remove(&entity) else {
             return;
         };
-        Self::remove_from_cell(&mut self.cells[cell], entity);
+        self.cells[cell].swap_remove(entity);
     }
 
-    /// Скан ячейки допустим: ячейки маленькие, а переезды и смерти редкие.
-    fn remove_from_cell(cell: &mut Vec<Entity>, entity: Entity) {
-        if let Some(slot) = cell.iter().position(|&entry| entry == entity) {
-            cell.swap_remove(slot);
-        }
-    }
-
+    /// Пересборка ставит всех вне дорожки; в игре сетка людей не пересобирается.
     pub fn rebuild(&mut self, entries: impl Iterator<Item = (Entity, Vec2)>) {
         for cell in &mut self.cells {
             cell.clear();
@@ -124,7 +174,7 @@ impl<T: Send + Sync + 'static> SpatialGrid<T> {
         self.index.clear();
         for (entity, pos) in entries {
             let cell = flat_index(cell_of(pos));
-            self.cells[cell].push(entity);
+            self.cells[cell].push(entity, false);
             self.index.insert(entity, cell);
         }
     }
@@ -136,7 +186,7 @@ impl<T: Send + Sync + 'static> SpatialGrid<T> {
         let cell_span = (radius / CELL_SIZE).ceil() as i32;
         for x in (center.x - cell_span).max(0)..=(center.x + cell_span).min(GRID_WIDTH - 1) {
             for y in (center.y - cell_span).max(0)..=(center.y + cell_span).min(GRID_HEIGHT - 1) {
-                for &entity in &self.cells[flat_index(IVec2::new(x, y))] {
+                for &entity in &self.cells[flat_index(IVec2::new(x, y))].entities {
                     f(entity);
                 }
             }
@@ -152,7 +202,7 @@ impl<T: Send + Sync + 'static> SpatialGrid<T> {
         let cell_span = (radius / CELL_SIZE).ceil() as i32;
         for x in (center.x - cell_span).max(0)..=(center.x + cell_span).min(GRID_WIDTH - 1) {
             for y in (center.y - cell_span).max(0)..=(center.y + cell_span).min(GRID_HEIGHT - 1) {
-                if !self.cells[flat_index(IVec2::new(x, y))].is_empty() {
+                if !self.cells[flat_index(IVec2::new(x, y))].entities.is_empty() {
                     return true;
                 }
             }
@@ -169,7 +219,7 @@ impl<T: Send + Sync + 'static> SpatialGrid<T> {
         let hi = cell_of(max);
         for x in lo.x..=hi.x {
             for y in lo.y..=hi.y {
-                for &entity in &self.cells[flat_index(IVec2::new(x, y))] {
+                for &entity in &self.cells[flat_index(IVec2::new(x, y))].entities {
                     f(entity);
                 }
             }
@@ -253,7 +303,12 @@ impl<T: Send + Sync + 'static> SpatialGrid<T> {
 
     /// Сущности одной ячейки по её плоскому индексу ([`cell_index`]).
     pub fn cell(&self, index: usize) -> &[Entity] {
-        &self.cells[index]
+        &self.cells[index].entities
+    }
+
+    /// Дорожка ячейки — флаги слот в слот с [`Self::cell`], в её порядке.
+    pub fn lane(&self, index: usize) -> &[bool] {
+        &self.cells[index].lane
     }
 }
 
@@ -322,6 +377,8 @@ impl Plugin for SpatialPlugin {
             .init_resource::<SpatialGrid<Human>>()
             .add_observer(on_human_added)
             .add_observer(on_human_removed)
+            .add_observer(on_wanderer_added)
+            .add_observer(on_wanderer_removed)
             .add_observer(on_demon_added)
             .add_observer(on_demon_removed);
     }
@@ -333,11 +390,27 @@ impl Plugin for SpatialPlugin {
 fn on_human_added(
     event: On<Add<Human>>,
     mut grid: ResMut<SpatialGrid<Human>>,
-    query: Query<&Transform>,
+    query: Query<(&Transform, Has<HumanWanderTag>)>,
 ) {
-    if let Ok(transform) = query.get(event.entity) {
-        grid.insert(event.entity, transform.translation.truncate());
+    if let Ok((transform, wandering)) = query.get(event.entity) {
+        let at = transform.translation.truncate();
+        if wandering {
+            grid.insert_in_lane(event.entity, at);
+        } else {
+            grid.insert(event.entity, at);
+        }
     }
+}
+
+/// Человек стал мирным (успокоение; на спавне флаг уже поставил
+/// `on_human_added`) — в дорожку.
+fn on_wanderer_added(event: On<Add<HumanWanderTag>>, mut grid: ResMut<SpatialGrid<Human>>) {
+    grid.set_lane(event.entity, true);
+}
+
+/// Перестал (начало паники, смерть, despawn) — из дорожки.
+fn on_wanderer_removed(event: On<Remove<HumanWanderTag>>, mut grid: ResMut<SpatialGrid<Human>>) {
+    grid.set_lane(event.entity, false);
 }
 
 /// `On<Remove>` срабатывает и при despawn, так что одна пара observers
@@ -381,9 +454,18 @@ mod tests {
             .init_resource::<SpatialGrid<Demon>>()
             .add_observer(on_human_added)
             .add_observer(on_human_removed)
+            .add_observer(on_wanderer_added)
+            .add_observer(on_wanderer_removed)
             .add_observer(on_demon_added)
             .add_observer(on_demon_removed);
         app
+    }
+
+    fn in_lane<T: Send + Sync + 'static>(grid: &SpatialGrid<T>, entity: Entity) -> bool {
+        grid.cells
+            .iter()
+            .flat_map(|cell| cell.entities.iter().zip(&cell.lane))
+            .any(|(&entry, &flag)| entry == entity && flag)
     }
 
     fn found_near<T: Send + Sync + 'static>(app: &App, pos: Vec2) -> Vec<Entity> {
@@ -437,6 +519,71 @@ mod tests {
             found_near::<Human>(app, at).is_empty(),
             "despawn прошёл мимо сетки"
         );
+    }
+
+    /// Дорожка идёт за `HumanWanderTag`: спавн с тегом, снятие, вставка,
+    /// переезд через границу (флаг едет с сущностью), уход из сетки.
+    #[test]
+    fn the_lane_follows_the_wander_tag() {
+        let app = &mut app();
+        let from = Vec2::new(100.0, 100.0);
+        let to = Vec2::new(400.0, 400.0);
+        let walker = app
+            .world_mut()
+            .spawn((
+                Human,
+                Transform::from_translation(from.extend(0.0)),
+                HumanWanderTag,
+            ))
+            .id();
+        assert!(in_lane(app.world().resource::<SpatialGrid<Human>>(), walker));
+
+        app.world_mut().entity_mut(walker).remove::<HumanWanderTag>();
+        assert!(!in_lane(app.world().resource::<SpatialGrid<Human>>(), walker));
+
+        app.world_mut().entity_mut(walker).insert(HumanWanderTag);
+        assert!(in_lane(app.world().resource::<SpatialGrid<Human>>(), walker));
+
+        let grid = &mut app.world_mut().resource_mut::<SpatialGrid<Human>>();
+        grid.moved(walker, from, to);
+        assert!(in_lane(grid, walker));
+
+        app.world_mut().entity_mut(walker).remove::<Human>();
+        assert!(!in_lane(app.world().resource::<SpatialGrid<Human>>(), walker));
+    }
+
+    /// Бандл ставит тег и `Human` в одном сбросе: observer'ы одного бандла
+    /// срабатывают в любом порядке, и дорожка обязана встать в обоих.
+    #[test]
+    fn a_bundle_spawned_by_commands_enters_the_lane_in_either_component_order() {
+        for wander_first in [false, true] {
+            let app = &mut app();
+            let at = Transform::from_translation(Vec2::new(400.0, 400.0).extend(0.0));
+            let mut commands = app.world_mut().commands();
+            let walker = if wander_first {
+                commands.spawn((HumanWanderTag, Human, at)).id()
+            } else {
+                commands.spawn((Human, at, HumanWanderTag)).id()
+            };
+            commands.apply();
+            assert!(in_lane(app.world().resource::<SpatialGrid<Human>>(), walker));
+        }
+    }
+
+    /// Флаги стоят слот в слот: `swap_remove` уносит свой и приносит чужой.
+    #[test]
+    fn the_lane_keeps_each_flag_with_its_entity() {
+        let at = Vec2::new(400.0, 400.0);
+        let mut grid = SpatialGrid::<Human>::default();
+        let (a, b, r) = (Entity::from_raw_u32(1).unwrap(), Entity::from_raw_u32(2).unwrap(), Entity::from_raw_u32(3).unwrap());
+        grid.insert_in_lane(a, at);
+        grid.insert(r, at);
+        grid.insert_in_lane(b, at);
+
+        grid.remove(a);
+        let index = cell_index(at);
+        assert_eq!(grid.cell(index), &[r, b]);
+        assert_eq!(grid.lane(index), &[false, true]);
     }
 
     /// Сетка демонов живёт теми же правилами, что людская: observers на
@@ -545,9 +692,9 @@ mod tests {
             .cells
             .iter()
             .enumerate()
-            .filter(|(_, entries)| !entries.is_empty())
+            .filter(|(_, entries)| !entries.entities.is_empty())
             .map(|(index, entries)| {
-                let mut sorted = entries.clone();
+                let mut sorted = entries.entities.clone();
                 sorted.sort();
                 (index, sorted)
             })
