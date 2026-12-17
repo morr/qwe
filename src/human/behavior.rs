@@ -58,13 +58,19 @@ pub(crate) struct PanicScratch {
     /// Метка «ячейка людей уже в списке этого тика»: `cell_stamp[i] == generation`.
     generation: u32,
     cell_stamp: Vec<u32>,
-    /// Число демонов в ячейке; заполнено только для ячеек из `demon_cells`
+    /// Число демонов в ячейке; заполнено только для ячеек списка `demon_cells`
+    /// (первые `occupied`)
     demon_count: Vec<u32>,
     /// Конец отрезка ячейки в `demon_positions` после рассыпки; отрезок —
     /// `[cursor − count, cursor)`
     demon_cursor: Vec<u32>,
-    /// Ячейки с демонами этого тика
+    /// Ячейки с демонами этого тика — первые `occupied` элементов (`occupied` —
+    /// счётчик ступени 1 [`panic_pass`]; живёт до следующего тика: по нему
+    /// обнуляется `demon_count`); хвост за ним — прошлое содержимое. Вместимость
+    /// `cell_count() + 1`: запись без ветки идёт и в слот `occupied`, когда
+    /// ячейка уже открыта
     demon_cells: Vec<usize>,
+    occupied: usize,
     /// Помеченные ячейки людей этого тика — первые `marked` элементов
     /// (`marked` — счётчик ступени 2 [`panic_pass`]); хвост за ним — прошлое
     /// содержимое. Вместимость `cell_count() + 1`: запись без ветки идёт и в
@@ -130,15 +136,15 @@ pub(crate) fn panic_pass(
         demon_count,
         demon_cursor,
         demon_cells,
+        occupied: occupied_len,
         demon_positions,
         cells,
         near,
         panicked,
     } = scratch;
-    for &index in demon_cells.iter() {
+    for &index in demon_cells[..*occupied_len].iter() {
         demon_count[index] = 0;
     }
-    demon_cells.clear();
     near.clear();
     panicked.clear();
     *generation = generation.wrapping_add(1);
@@ -150,20 +156,29 @@ pub(crate) fn panic_pass(
         cell_stamp.resize(cell_count(), 0);
         demon_count.resize(cell_count(), 0);
         demon_cursor.resize(cell_count(), 0);
+        demon_cells.resize(cell_count() + 1, 0);
         cells.resize(cell_count() + 1, 0);
         *generation = 1;
     }
 
     // ── 1. демоны по ячейкам: счёт → отступы → рассыпка ──
+    // открытие ячейки без ветки — тот же приём, что метка ступени 2 (№119):
+    // счёт пишется всегда, ячейка всегда попадает в слот `occupied`, а
+    // `occupied` растёт только у первой в ячейке. Ветка «первая в ячейке?»
+    // была непредсказуема — первая у 15–60 % демонов, смотря по фазе, вразброс.
+    // Список тот же и в том же порядке: первая ли, решает тот же счёт на том
+    // же визите; отступы, рассыпка и `near` — те же
+    let mut occupied = 0usize;
     for position in demons.iter() {
         let index = cell_index(position.get());
-        if demon_count[index] == 0 {
-            demon_cells.push(index);
-        }
+        let first = demon_count[index] == 0;
         demon_count[index] += 1;
+        demon_cells[occupied] = index;
+        occupied += usize::from(first);
     }
+    *occupied_len = occupied;
     let mut offset = 0usize;
-    for &index in demon_cells.iter() {
+    for &index in demon_cells[..occupied].iter() {
         demon_cursor[index] = offset as u32;
         offset += demon_count[index] as usize;
     }
@@ -182,7 +197,7 @@ pub(crate) fn panic_pass(
     // новая ли ячейка, решает та же метка на том же визите. Порядок —
     // контракт: он задаёт порядок паникующих
     let mut marked = 0usize;
-    for &index in demon_cells.iter() {
+    for &index in demon_cells[..occupied].iter() {
         cells_around(index, span, |cell| {
             let fresh = cell_stamp[cell] != *generation;
             cell_stamp[cell] = *generation;
