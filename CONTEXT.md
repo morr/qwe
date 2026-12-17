@@ -1357,6 +1357,12 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   from the outside — `cell_index`, `cell`, `cells_around`). Cells hold **entities
   only** — positions are read live through the `pos_of` closure. **A tie in distance is
   broken by `PawnId`, not by traversal order** (`order_of`, called only on exact equality).
+  **The human grid keeps a lane of wanderers** — one flag per slot beside the entities,
+  in the cell's own order; it is written only where `HumanWanderTag` changes (the spawn
+  observer reads the tag off the bundle, `On<Add/Remove<HumanWanderTag>>` flip it at
+  calm-down and onset, a cell move carries it), and **the panic onset asks only the
+  lane** — a runner costs a flag test, not a `Query::get`; the asked sequence is the
+  cell minus the runners, so the panicking set and its order are unchanged (№118).
   **Both pawn grids are incremental** (observers + `SpatialGrid::moved` across cell
   boundaries) — the demon grid kept a full rebuild per tick while its population was
   ~100, and went incremental with the ×10 cap of 3500 (plan Phase 6; **every move goes

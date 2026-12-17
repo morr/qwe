@@ -61,6 +61,14 @@ own, and plan Phase 6 switched it over — pinned by the content-equivalence tes
   `SpatialGrid::moved`, which relocates only across a cell boundary — the cost scales
   with crossings, not population, **and the rule lives in the grid rather than in each
   mover**.
+- **The human grid keeps a lane of wanderers** — a flag per slot beside the entities,
+  the cell's own order. Three writers and no more: `on_human_added` sets it from the
+  bundle's `HumanWanderTag`, `On<Add/Remove<HumanWanderTag>>` flip it at calm-down and
+  onset, and `insert` carries it across a cell boundary. A stale `true` is harmless (the
+  query still filters); a stale `false` is a missed panic, which is why hand-built yards
+  insert wanderers with `insert_in_lane`. `panic_pass` tests the flag before `get`. A
+  second grid of its own was rejected: `swap_remove` and the push of a calmed-down
+  runner order a cell's wanderers differently there, and the panic order with them.
 - **Every `SimPosition` move goes through the `PawnEdit` door (`movement/position.rs`),
   and the door reports, for both species.** The fields are private, so a writer that
   bypasses the door does not compile; the door has three moves — step (`apply_step`),
@@ -242,10 +250,11 @@ flee fan are `CONTEXT.md`'s. What lives here:
   `panic_takes_the_same_wanderers_as_a_brute_force_walk`). The old walk paid nine cell
   visits per demon per tier — 0.45 ms a tick on 3 500 demons in a world without humans
   (perf journal 75) — and one `Query::get` per pair "demon × human in its cells"; now
-  each human cell around an occupied demon cell is visited once and each human in it is
-  asked once. The demons of the 3 × 3 around a human cell are gathered lazily, at the
-  cell's first wanderer: around demons the crowd is fleers, and each must cost one
-  `get`. What stays: a wanderer outside the radius but inside the 3 × 3 is measured
+  each human cell around an occupied demon cell is visited once and each **wanderer** in
+  it is asked once — runners are skipped by the lane flag before any `get` (№118; until
+  then each cost one, 60–67 % of the visited entities). The demons of the 3 × 3 around a
+  human cell are gathered lazily, at the cell's first wanderer. What stays: a wanderer
+  outside the radius but inside the 3 × 3 is measured
   against every demon of that block — the worst case "a horde and calm pawns in the same
   cells" is still demons per wanderer.
 - **The first repath happens on the panic tick itself** — `panic_pass` inserts
