@@ -97,8 +97,9 @@ pub(crate) struct PanicScratch {
 /// всех демонов 3 × 3 вокруг своей клетки: столько же проверок, сколько
 /// старый проход делал на него, но по одному разу, а не на каждого
 /// накрывающего демона. Демоны 3 × 3 собираются лениво — у первого мирного
-/// клетки: вокруг демонов толпа бегущих, и каждый должен стоить один
-/// `Query::get`.
+/// клетки. Бегущих обход не спрашивает: дорожка мирных сетки
+/// (`SpatialGrid::lane`) держит только `HumanWanderTag`, а без него запрос и
+/// так отказал бы; до дорожки (№118) каждый бегущий стоил один `Query::get`.
 ///
 /// Запись перехода: скорость бегства, период перепрокладки из личного потока
 /// паникующего, таймер «первый путь — сразу», перестановка тегов. Ярус
@@ -187,8 +188,14 @@ pub(crate) fn panic_pass(
             continue;
         }
         near.clear();
+        let lane = humans.lane(cell);
         let mut gathered = false;
-        for &human in entities {
+        for (slot, &human) in entities.iter().enumerate() {
+            // бегущих обход не спрашивает: дорожка мирных держит только
+            // `HumanWanderTag`, а без него запрос ниже и так отказал бы
+            if !lane[slot] {
+                continue;
+            }
             // уже бегущие и только что убитые отсеиваются самим запросом
             let Ok((position, far)) = wanderers.get(human) else {
                 continue;
@@ -690,7 +697,7 @@ mod tests {
             .id();
         app.world_mut()
             .resource_mut::<SpatialGrid<Human>>()
-            .insert(walker, position);
+            .insert_in_lane(walker, position);
         walker
     }
 
@@ -747,7 +754,7 @@ mod tests {
             .id();
         app.world_mut()
             .resource_mut::<SpatialGrid<Human>>()
-            .insert(wanderer, position);
+            .insert_in_lane(wanderer, position);
         wanderer
     }
 
@@ -1025,7 +1032,7 @@ mod tests {
         // вставим в сетку, иначе система его не найдёт
         app.world_mut()
             .resource_mut::<SpatialGrid<Human>>()
-            .insert(incomplete, position);
+            .insert_in_lane(incomplete, position);
 
         app.world_mut().run_system_once(panic).expect("паника");
     }

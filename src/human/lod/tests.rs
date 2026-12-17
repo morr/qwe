@@ -891,7 +891,7 @@ fn a_far_wanderer_panics_from_a_demon_in_the_cells() {
     // демон в сетке людей не нужен: сбор идёт по ней, пешку в неё ставим
     app.world_mut()
         .resource_mut::<SpatialGrid<Human>>()
-        .insert(pawn, center);
+        .insert_in_lane(pawn, center);
     spawn_demon(&mut app, center - Vec2::X * 20.0);
 
     app.world_mut().run_system_once(panic).expect("сбор");
@@ -1027,14 +1027,14 @@ fn the_same_pawn_rolls_the_same_dice_in_both_tiers() {
     let pawn_near = spawn_pawn(&mut near, PAWN, center, false, false);
     near.world_mut()
         .resource_mut::<SpatialGrid<Human>>()
-        .insert(pawn_near, center);
+        .insert_in_lane(pawn_near, center);
     spawn_demon(&mut near, demon_at);
 
     let mut far = lod_yard(0.2);
     let pawn_far = spawn_pawn(&mut far, PAWN, center, false, true);
     far.world_mut()
         .resource_mut::<SpatialGrid<Human>>()
-        .insert(pawn_far, center);
+        .insert_in_lane(pawn_far, center);
     spawn_demon(&mut far, demon_at);
 
     near.world_mut()
@@ -1232,7 +1232,7 @@ fn a_pawn_switching_tiers_mid_flee_keeps_its_dice() {
     switched
         .world_mut()
         .resource_mut::<SpatialGrid<Human>>()
-        .insert(switch_pawn, center);
+        .insert_in_lane(switch_pawn, center);
     spawn_demon(&mut switched, demon_at);
     switched
         .world_mut()
@@ -1250,7 +1250,7 @@ fn a_pawn_switching_tiers_mid_flee_keeps_its_dice() {
     plain
         .world_mut()
         .resource_mut::<SpatialGrid<Human>>()
-        .insert(plain_pawn, center);
+        .insert_in_lane(plain_pawn, center);
     spawn_demon(&mut plain, demon_at);
     plain
         .world_mut()
