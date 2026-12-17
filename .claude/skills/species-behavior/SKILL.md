@@ -327,6 +327,22 @@ toggle `FarTag` is never inserted — pinned by
   `UrgentPath`, re-checks passability (a fleeing straight line owes nothing to the tile
   underfoot) and lets the near `flee` file the real request next tick — no rolls are
   spent on the transition, so a pawn's personality does not depend on its tier.
+- **A far pawn keeps the value form** (№109, the price of a far wander cycle was
+  two `NeedsWanderTarget` archetype moves — №104). The slice reads
+  `Movable.state` (`needs_path()` / `is_walking()`), never the tags; departure is
+  `Movable::to_moving_far` — the target marker stays **frozen** on a far pawn
+  (every stop on it is a `to_idle` re-inserting what stands, a no-op) and the
+  moving tag is never inserted; promote returns the near form **by state**
+  (`Moving` → moving tag, no target tag; `Idle`/`PathfindingError` → target tag;
+  `Pathfinding` → nothing — the request left on demote). Demote is unchanged: a
+  walker leaves with its moving tag and its first stop removes it. Separation
+  reads «tag or state», because a far walker stands in the frame's collection
+  rectangle until promote. **The far walkers' census is the slice's own tally**
+  (`FarWalking`, a per-slice count with a lag ≤ 8 ticks) — a second archetypal
+  counter is impossible: with no moves, a standing and a walking far pawn share
+  an archetype. Pins: `a_far_pawn_cycle_moves_no_archetype`,
+  `the_same_path_by_the_same_slice_under_tags_and_under_values`,
+  `promote_returns_the_near_form`, `the_slice_tallies_its_walkers`.
 - **`far_slice::<S>`** — eight registrations, `tick % 8 == S`, declared once by
   `slice_gated!` in `human/mod.rs` (one gate fn per copy, copies serialized
   `chain_ignore_deferred`; the registration pin — the tick partition and the
@@ -341,7 +357,8 @@ toggle `FarTag` is never inserted — pinned by
   not by two kept-in-sync copies (repath period, flee step, calm-down pause — timers
   tick slice-time `dt = 8 ticks`); the step is `step_along_path` with
   `dt = 8 ticks` and no separation modifiers; **a far pawn standing on a grid-impassable
-  tile is lifted on its own slice** — the gate is `needs_target` plus `Movable::ground_stale`,
+  tile is lifted on its own slice** — the gate is `needs_target` (`state.needs_path()`)
+  plus `Movable::ground_stale`,
   set by `to_idle`, `to_pathfinding_error`, demote and a fresh `Movable`, cleared by the
   check, so the lookup runs on the first slice after an event instead of on every slice (a
   cold lookup per standing pawn was 19 % of the slice body in storm, №97) — then

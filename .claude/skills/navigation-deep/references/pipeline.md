@@ -254,7 +254,9 @@ re-targets right over it.
 **Repath on the move** — `to_pathfinding` keeps the current path and the
 `MovableStateMovingTag`, so an entity walks its old path while the new one is
 computed; `MovableStateMovingTag` therefore means "has a path **or is coasting**",
-*not* "state is `Moving`". Dispatch and pickup both live in `Update`, so a reply
+*not* "state is `Moving`" — for near pawns; the far tier reads the state itself
+(`MovableState::is_walking()`, it carries no moving tag — №109), and separation's
+`is_moving` is «tag or state». Dispatch and pickup both live in `Update`, so a reply
 costs 2–3 frames — and a frame carries `speed × 1/fps` virtual seconds, so at 30×
 the reply lags by 1–1.5 virtual seconds while a fleeing human repaths every ~1 s:
 the old path routinely runs out before the reply lands.

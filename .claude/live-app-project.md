@@ -531,7 +531,7 @@ $b count CorpseChunk CorpseTag              # baked chunks vs fresh corpses (pla
 $b res get SimTick                          # a newtype prints its inner value bare: 1449
 $b texts pathfinding                        # "pathfinding: 259 in flight, 19268 queued, 0.16 ms avg\nanswers:   31.0/frame,   1.4% failed\nentities: 23272"
 $b with Portal --ids
-$b count HumanFleeTag DemonChaseTag DemonDevourTag MovableStateMovingTag
+$b count HumanFleeTag DemonChaseTag DemonDevourTag MovableStateMovingTag   # moving tag = near walkers only (№109); far walkers — `res get FarWalking`, both together — `Census.moving`
 ```
 
 The telemetry invariant is worth checking after any behaviour change —

@@ -1144,7 +1144,9 @@ Summary; the mechanism and the measurements — **navigation-deep skill** (polym
   (`BodyScale::rest`) instead of asking `Has<Human>` — separation still derives its own
   radius from `Has<Demon>`, both from the same ratio.
 - **Repath on the move** — `to_pathfinding` keeps the current path; a pawn walks the old one
-  while the new is computed. `MovableStateMovingTag` means "has a path **or is coasting**".
+  while the new is computed. `MovableStateMovingTag` means "has a path **or is coasting**" —
+  on near pawns; a far pawn walks without it («идёт» is `MovableState::is_walking()`), and
+  separation reads «tag or state».
   **Coasting** — a pawn whose path ran out mid-repath keeps walking `last_direction` over
   passable tiles; on reply, up to `REPATH_TRIM_LIMIT` leading waypoints are trimmed.
 - **Rescue** (`movement::rescue_from_impassable`) — a pawn on an impassable tile is moved to
@@ -1282,7 +1284,10 @@ Summary; the mechanism — **determinism skill** (seed derivation, the decision 
   module doc — deliberately; restarts do not pay it). **No
   pawn warmup in this mode.**
 - **NeedsWanderTarget** (`movement/components.rs`) — marker held exactly on `Idle` and
-  `PathfindingError`; without it each `FixedUpdate` run would scan all 17 000 wanderers.
+  `PathfindingError` — on **near** pawns; without it each `FixedUpdate` run would scan all
+  17 000 wanderers. On a far pawn the marker is frozen: the slice reads
+  `MovableState::needs_path()`, departure (`Movable::to_moving_far`) does not remove it,
+  and promote restores the near form by state.
 - **Replay check** (`determinism/replay.rs`, `tests/determinism.rs`,
   `examples/acceptance/determinism_replay.rs`) — three claims: the same seed replays tick for
   tick, a ragged frame rate does not change the run, a different seed does. Two conditions
@@ -1457,7 +1462,11 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   seams: **promote mid-flee** restores `UrgentPath` and re-checks passability (a fleeing
   straight line owes nothing to the tile underfoot) — the real flee request is filed by
   `flee` on the next tick from the same stream rolls; **demote cancels a pending request**
-  (`to_idle`) and drops urgency. **Far slices** (`far_slice::<S>`, eight registrations,
+  (`to_idle`) and drops urgency. **A far pawn keeps the value form**: the slice reads
+  `Movable.state` (`needs_path()` / `is_walking()`), departure is `Movable::to_moving_far`
+  — the target marker stays frozen, the moving tag is never inserted, so a far wander
+  cycle moves no archetype (`a_far_pawn_cycle_moves_no_archetype`) — and promote returns
+  the near form of the tags by state. **Far slices** (`far_slice::<S>`, eight registrations,
   `tick % 8 == S`, declared by the shared **slice mechanism** — `src/slices.rs`, the one
   marker writer, gate and registration for both families with one registration pin):
   one pass over its own eighth per tick — no panic onset of its own (the near
@@ -1607,7 +1616,9 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   holds the seed and the determinism row. Outcomes grow incrementally, from events; the
   per-state side is **Census** (`census.rs`): humans/demons/corpses/souls/fleeing/
   wandering/moving/chasing/wave, counted **once per frame** in `Update` — never per tick —
-  by one system; the HUD, the tick-spike reporter and BRP (`res get Census`) read that
+  by one system; `moving` is the near tag count (`Without<FarTag>`) plus the slices' tally
+  `FarWalking` (lag ≤ 8 ticks — a far walker carries no tag to count); the HUD, the
+  tick-spike reporter and BRP (`res get Census`) read that
   snapshot. Invariant (debug-checked per frame in `PlayPhase::Live`, `census.rs` —
   `Warmup` after a restart still carries the previous run's telemetry):
   `killed + escaped + alive == PopulationSize` — the number the spawn actually
