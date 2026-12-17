@@ -1553,7 +1553,9 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   not a tail after it**. **Unreachable** — two retries (`ChaseMisses`, cleared by walking a
   path: a failed search, or a repath filed from a standstill to the demon's own tile — the
   victim stands off the grid behind a wall, the tile path answers "already there" and there
-  is no line of sight for a lunge) with nothing left to walk end the chase:
+  is no line of sight for a lunge) end the chase, stale path or none (until звено №111 a
+  demon still walking a stale path kept retrying — on Paris 0,3 % of those retries
+  succeeded):
   the demon wanders off, and the victim carries a **`ChaseBan`** until tick +
   `CHASE_BAN_TICKS` (15 s) — lifted earlier once it moves more than `CHASE_BAN_RADIUS`
   (2 m) from the spot it was given up at (`lift_chase_bans`, before acquisition); a banned

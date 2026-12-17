@@ -571,9 +571,21 @@ the loop, `a_lost_path_repaths_without_waiting_for_the_timer`, went with it.
 
 **`ChaseMisses` counts the retries, and `Unreachable` ends the chase at
 `GIVE_UP_AFTER_RETRIES` (2)** — a rung of `decide` after the lunge and before the repath
-gate, taken only when there is nothing left to walk (`!has_path`): a demon still on a stale
-path keeps walking and retrying on the throttle, because a target on the move may come back
-onto the mesh. `chase` increments the count on a `Repath` issued from `PathfindingError`,
+gate, taken in any `needs_path` state. Until link №111 (2026-12-17) it was gated on
+`!has_path` — a demon on a stale path kept walking and retrying on the throttle, on the
+premise that a target on the move may come back onto the mesh. Measured on Paris with a
+probe over the chase's filings: of 7 590 retries filed by a demon walking a stale path
+(`PathfindingError` with a path) 22 succeeded (19 of 1 191 after the first miss, 2 of 1 018
+after the second, 1 of 2 391 after the third, 0 of 2 984 from the sixth on), while the
+count ran on to 6+ — half of the city's «goal off mesh» refusals were those retries. The
+victims are far fleers standing deep off the mesh: the grid-only sift returns their own
+tile, and the nearest tile the mesh seats is over 4.5 m away (or none within the rescue
+ring), so seating the goal on the mesh cannot reach them either. The stale path stays
+under the demon after the exit — `back_to_wander` touches no `Movable` — and the wander
+picker, let in by the `NeedsWanderTarget` a `needs_path` state carries, moves it onto a
+new target. Pinned by `a_demon_still_walking_gives_up_once_the_misses_are_spent` and
+`a_demon_walking_a_stale_path_gives_up_and_bans_its_victim`. `chase` increments the
+count on a `Repath` issued from `PathfindingError`,
 and also when `request_wander_path` could not file at all — a target no grid sift seats;
 otherwise that demon re-asks every tick and leaves no trace in the search tallies. A
 `Switch` zeroes the count: the misses belonged to the previous victim.
