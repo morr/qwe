@@ -256,7 +256,14 @@ flee fan are `CONTEXT.md`'s. What lives here:
   human cell are gathered lazily, at the cell's first wanderer. What stays: a wanderer
   outside the radius but inside the 3 × 3 is measured
   against every demon of that block — the worst case "a horde and calm pawns in the same
-  cells" is still demons per wanderer.
+  cells" is still demons per wanderer. **The marked cells are listed in first-visit
+  order** — demon cells in the query's order, each 3 × 3 block x-then-y — and that list
+  is the order of the panic records and of the fleers' rows in their archetype. It is a
+  contract, not an accident: never sort it, never rebuild it from a coverage mask
+  scanned by cell number (the mask candidate of link 118 was declined for exactly this,
+  №119 — its second pass would cost what the marking costs today, plus the first), and
+  keep the marking branchless the way it is (pinned by
+  `panic_marks_cells_in_first_visit_order_not_by_cell_number`).
 - **The first repath happens on the panic tick itself** — `panic_pass` inserts
   `FleeRepath`
   already due (`Timer::almost_finish`), so `flee_pass`, chained right after it, takes the decision
