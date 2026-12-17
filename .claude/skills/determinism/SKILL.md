@@ -400,6 +400,31 @@ So a replay app must **announce the world start before its first tick** (the dem
 goes out on tick 1, and a spawner reset after it hands the second burst the same `PawnId`s)
 and **pin the algorithm** to one that needs no build.
 
+## The golden fingerprint
+
+`tests/determinism.rs::a_recorded_run_keeps_its_fingerprint` (decision 49) — the yard on
+three recorded seeds × two horizons, compared not with another run but with the values
+written in `RECORDED_RUNS`. Every check above compares runs with each other, so «the same
+seed equals itself» also holds for a world that quietly became another one; this is the one
+place that compares with the past.
+
+**The rule for any change:**
+
+- **A change in behaviour re-records it, in the same commit as the code** — take the values
+  on the old code first, compare on the new, update `RECORDED_RUNS`, and the change is
+  replay-breaking, which is a `decisions.md` row.
+- **A change that claims to keep behaviour (structural, performance) must leave the six
+  rows standing.** A moved fingerprint refutes the claim, and that is the pin working: link
+  113's «the fingerprint cannot change by construction» died exactly here.
+- **A `BothModes` registration or a tick-side `Deterministic` one is not a proof** that the
+  replay is untouched — the dice are order-independent, but the tick's *outcome* is not
+  (`killed_this_tick`: the first of two chasers to reach a human is the killer; claim slots
+  with `max 2`).
+- The values are float bits and hold for the machine, OS and nightly they were taken on.
+  A shift after a toolchain change with the behaviour code untouched is a re-record, with
+  the reason in the comment above the constant — not a hunt for a bug that is not there.
+- Cost: six runs, 2.8 s in the dev profile, on every `tools/check.sh`.
+
 ## The contract
 
 **1:1 replay holds only while `DemonStyle` / `HumanStyle` / `SeparationStyle` / the

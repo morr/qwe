@@ -1296,6 +1296,10 @@ Summary; the mechanism — **determinism skill** (seed derivation, the decision 
   run their second half in the *same* `App` — that is what catches state outliving the
   reset: the first by the run fingerprint, the second by everything the fingerprint does not
   carry (each project component set with its entity count, each resource's value).
+  `a_recorded_run_keeps_its_fingerprint` is the **golden fingerprint** — the yard on three
+  recorded seeds compared not with another run but with the values recorded on master; every
+  change in behaviour moves it and re-records it in the same commit, a change that claims to
+  keep behaviour must leave it standing (decision 49).
 - **Frame rate does not matter.** `Time<Fixed>`'s step is constant regardless of fps and of
   `SimSpeed`; a slow machine replays the same run more slowly.
 - **The replay contract** — 1:1 holds only while `DemonStyle` / `HumanStyle` /
