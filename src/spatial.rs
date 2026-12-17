@@ -64,6 +64,11 @@ impl Cell {
         self.lane.push(in_lane);
     }
 
+    fn clear(&mut self) {
+        self.entities.clear();
+        self.lane.clear();
+    }
+
     /// Убрать сущность, поставив последнюю на её место; вернуть, стояла ли она
     /// в дорожке, — переезд несёт флаг с собой.
     fn swap_remove(&mut self, entity: Entity) -> Option<bool> {
@@ -93,7 +98,9 @@ pub struct SpatialGrid<T: Send + Sync + 'static> {
 impl<T: Send + Sync + 'static> Default for SpatialGrid<T> {
     fn default() -> Self {
         Self {
-            cells: (0..GRID_WIDTH * GRID_HEIGHT).map(|_| Cell::default()).collect(),
+            cells: (0..GRID_WIDTH * GRID_HEIGHT)
+                .map(|_| Cell::default())
+                .collect(),
             index: HashMap::default(),
             _marker: PhantomData,
         }
@@ -536,20 +543,34 @@ mod tests {
                 HumanWanderTag,
             ))
             .id();
-        assert!(in_lane(app.world().resource::<SpatialGrid<Human>>(), walker));
+        assert!(in_lane(
+            app.world().resource::<SpatialGrid<Human>>(),
+            walker
+        ));
 
-        app.world_mut().entity_mut(walker).remove::<HumanWanderTag>();
-        assert!(!in_lane(app.world().resource::<SpatialGrid<Human>>(), walker));
+        app.world_mut()
+            .entity_mut(walker)
+            .remove::<HumanWanderTag>();
+        assert!(!in_lane(
+            app.world().resource::<SpatialGrid<Human>>(),
+            walker
+        ));
 
         app.world_mut().entity_mut(walker).insert(HumanWanderTag);
-        assert!(in_lane(app.world().resource::<SpatialGrid<Human>>(), walker));
+        assert!(in_lane(
+            app.world().resource::<SpatialGrid<Human>>(),
+            walker
+        ));
 
         let grid = &mut app.world_mut().resource_mut::<SpatialGrid<Human>>();
         grid.moved(walker, from, to);
         assert!(in_lane(grid, walker));
 
         app.world_mut().entity_mut(walker).remove::<Human>();
-        assert!(!in_lane(app.world().resource::<SpatialGrid<Human>>(), walker));
+        assert!(!in_lane(
+            app.world().resource::<SpatialGrid<Human>>(),
+            walker
+        ));
     }
 
     /// Бандл ставит тег и `Human` в одном сбросе: observer'ы одного бандла
@@ -559,14 +580,19 @@ mod tests {
         for wander_first in [false, true] {
             let app = &mut app();
             let at = Transform::from_translation(Vec2::new(400.0, 400.0).extend(0.0));
-            let mut commands = app.world_mut().commands();
-            let walker = if wander_first {
-                commands.spawn((HumanWanderTag, Human, at)).id()
-            } else {
-                commands.spawn((Human, at, HumanWanderTag)).id()
+            let walker = {
+                let mut commands = app.world_mut().commands();
+                if wander_first {
+                    commands.spawn((HumanWanderTag, Human, at)).id()
+                } else {
+                    commands.spawn((Human, at, HumanWanderTag)).id()
+                }
             };
-            commands.apply();
-            assert!(in_lane(app.world().resource::<SpatialGrid<Human>>(), walker));
+            app.world_mut().flush();
+            assert!(in_lane(
+                app.world().resource::<SpatialGrid<Human>>(),
+                walker
+            ));
         }
     }
 
@@ -575,15 +601,20 @@ mod tests {
     fn the_lane_keeps_each_flag_with_its_entity() {
         let at = Vec2::new(400.0, 400.0);
         let mut grid = SpatialGrid::<Human>::default();
-        let (a, b, r) = (Entity::from_raw_u32(1).unwrap(), Entity::from_raw_u32(2).unwrap(), Entity::from_raw_u32(3).unwrap());
+        let (a, b, r) = (
+            Entity::from_raw_u32(1).unwrap(),
+            Entity::from_raw_u32(2).unwrap(),
+            Entity::from_raw_u32(3).unwrap(),
+        );
         grid.insert_in_lane(a, at);
         grid.insert(r, at);
         grid.insert_in_lane(b, at);
 
         grid.remove(a);
         let index = cell_index(at);
-        assert_eq!(grid.cell(index), &[r, b]);
-        assert_eq!(grid.lane(index), &[false, true]);
+        // последняя (`b`) встала на слот `a` — со своим флагом
+        assert_eq!(grid.cell(index), &[b, r]);
+        assert_eq!(grid.lane(index), &[true, false]);
     }
 
     /// Сетка демонов живёт теми же правилами, что людская: observers на
