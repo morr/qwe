@@ -968,6 +968,50 @@ mod tests {
         assert_eq!(ban.at, victim_at, "метка помнит место жертвы");
     }
 
+    /// Тот же счёт сдаёт и идущего по устаревшему пути: до 2026-12-17 его
+    /// защищало `!has_path`, и на Париже демон шёл по старому пути секунды,
+    /// повторяя отказ каждые 0,4 с (звено №111). Путь при этом
+    /// остаётся, а цель выбирает блуждание — по метке нуждающегося.
+    #[test]
+    fn a_demon_walking_a_stale_path_gives_up_and_bans_its_victim() {
+        let app = &mut app();
+        app.insert_resource(SimTick(1000));
+        let victim_at = Vec2::new(30.0, 10.0);
+        let human = app
+            .world_mut()
+            .spawn((Human, SimPosition::new(victim_at)))
+            .id();
+        let demon = spawn_chaser(app, human, IVec2::new(15, 5), true);
+        {
+            let mut entity = app.world_mut().entity_mut(demon);
+            entity.remove::<PathfindingRequest>();
+            entity.get_mut::<ChaseMisses>().expect("ChaseMisses").0 = GIVE_UP_AFTER_RETRIES;
+            // что делает `to_pathfinding_error`: состояние и метка нуждающегося
+            entity.insert(crate::movement::NeedsWanderTarget);
+            let mut movable = entity.get_mut::<Movable>().expect("Movable");
+            movable.state = MovableState::PathfindingError(IVec2::new(15, 5));
+            movable.path = [Vec2::new(12.0, 10.0)].into_iter().collect();
+        }
+
+        run_repath_tick(app);
+
+        assert!(app.world().get::<DemonWanderTag>(demon).is_some());
+        assert!(app.world().get::<DemonChaseTag>(demon).is_none());
+        let ban = app.world().get::<ChaseBan>(human).expect("жертва помечена");
+        assert_eq!(ban.until, 1000 + CHASE_BAN_TICKS);
+        // выход погони `Movable` не трогает: старый путь на месте, а выбор цели
+        // пускает демона метка нуждающегося — иначе он навсегда остался бы с
+        // путём, который некому сменить
+        let movable = app.world().get::<Movable>(demon).expect("Movable");
+        assert!(matches!(movable.state, MovableState::PathfindingError(_)));
+        assert!(!movable.path.is_empty());
+        assert!(
+            app.world()
+                .get::<crate::movement::NeedsWanderTarget>(demon)
+                .is_some()
+        );
+    }
+
     /// Идущего по пути цель под ногами промахом не считается: его путь ещё
     /// ведёт, а цель — меняется.
     #[test]
