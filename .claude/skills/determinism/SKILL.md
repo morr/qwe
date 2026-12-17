@@ -403,7 +403,9 @@ and **pin the algorithm** to one that needs no build.
 ## The golden fingerprint
 
 `tests/determinism.rs::a_recorded_run_keeps_its_fingerprint` (decision 49) — the yard on
-three recorded seeds × two horizons, compared not with another run but with the values
+three recorded seeds × three horizons (640, 2 560 and 10 000 ticks — the last one runs
+long enough for the horde's waves to reach the yard), compared not with another run but
+with the values
 written in `RECORDED_RUNS`. Every check above compares runs with each other, so «the same
 seed equals itself» also holds for a world that quietly became another one; this is the one
 place that compares with the past.
@@ -413,7 +415,7 @@ place that compares with the past.
 - **A change in behaviour re-records it, in the same commit as the code** — take the values
   on the old code first, compare on the new, update `RECORDED_RUNS`, and the change is
   replay-breaking, which is a `decisions.md` row.
-- **A change that claims to keep behaviour (structural, performance) must leave the six
+- **A change that claims to keep behaviour (structural, performance) must leave the nine
   rows standing.** A moved fingerprint refutes the claim, and that is the pin working: link
   113's «the fingerprint cannot change by construction» died exactly here.
 - **A `BothModes` registration or a tick-side `Deterministic` one is not a proof** that the
@@ -423,7 +425,9 @@ place that compares with the past.
 - The values are float bits and hold for the machine, OS and nightly they were taken on.
   A shift after a toolchain change with the behaviour code untouched is a re-record, with
   the reason in the comment above the constant — not a hunt for a bug that is not there.
-- Cost: six runs, 2.8 s in the dev profile, on every `tools/check.sh`.
+- Cost: nine runs, 14 s in the dev profile, on every `tools/check.sh` (the three late
+  rows are 2.9 s each). A longer horizon was measured and not taken: by 20 000 ticks the
+  yard stands (1–3 pawns moving) and a run costs 8.7 s.
 
 ## The contract
 
