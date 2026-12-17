@@ -262,8 +262,10 @@ flee fan are `CONTEXT.md`'s. What lives here:
   contract, not an accident: never sort it, never rebuild it from a coverage mask
   scanned by cell number (the mask candidate of link 118 was declined for exactly this,
   №119 — its second pass would cost what the marking costs today, plus the first), and
-  keep the marking branchless the way it is (pinned by
-  `panic_marks_cells_in_first_visit_order_not_by_cell_number`).
+  keep both branchless the way they are: the demon-cell opening of stage 1 (№120 — the
+  list is its first `occupied` slots, the counter outliving the tick for the next clear)
+  and the cell marking of stage 2 (№119); the order is pinned by
+  `panic_marks_cells_in_first_visit_order_not_by_cell_number`.
 - **The first repath happens on the panic tick itself** — `panic_pass` inserts
   `FleeRepath`
   already due (`Timer::almost_finish`), so `flee_pass`, chained right after it, takes the decision
