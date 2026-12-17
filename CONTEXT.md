@@ -1340,7 +1340,8 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   lives on under its task (both leave together at acceptance), and the already-paid
   task itself is not touched. `to_idle` and `to_pathfinding_error` are also the two
   transitions that arm `Movable::ground_stale` — the far slice's lift re-checks the
-  ground underfoot only while it is set.
+  ground underfoot only while it is set. The same flag lets a standing far fleer ask
+  about the threat on the first slice after the event (№110).
   **`to_pathfinding` re-files a queued request instead of overwriting it** (remove +
   insert, with `RequestedAt`): both consumers filter on `Added<PathfindingRequest>`,
   and an overwrite arms only `Changed`.
@@ -1473,8 +1474,12 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   `panic` takes both tiers in one cell pass, and the slice reads the `FleeRepath` it
   inserted this tick), the same flee-ladder application as the near tier (`flee_pass` — one mechanism,
   same rolls by construction: period, step, calm-down pause — a pawn's personality does
-  not depend on its tier), walking by a straight line
-  (`line_of_sight` → path `[target]`, no request; no direct line → re-roll next slice;
+  not depend on its tier); **a standing far fleer asks the threat on its repath timer's
+  beat — its own 0.7–1.2 s period, the same as a walking one — and on the first slice
+  after an event (`Movable::ground_stale`), not on every slice (№110: those asks were
+  ≈40 % of the slice body in storm)**, walking by a straight line
+  (`line_of_sight` → path `[target]`, no request; no direct line → a 1–2 s cooldown
+  (`FAR_STROLL_RETRY`), then re-roll;
   **a far pawn standing on an impassable tile is lifted on its own slice** — on the
   first slice after an event that could have changed the ground underfoot, not on every
   slice: the gate is `needs_target` plus `Movable::ground_stale`, armed by `to_idle`,

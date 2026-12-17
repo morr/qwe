@@ -350,13 +350,27 @@ toggle `FarTag` is never inserted — pinned by
   own eighth: no panic onset of its own — the near `panic` takes both tiers in one cell
   pass and the slice reads the `FleeRepath` it inserted this tick; wandering is
   **stroll only** (no building errands) with `line_of_sight`
-  gating the target — path `[target]`, no request, no direct line → re-roll next
-  slice, the accepted-target tail shared as `accept_wander_target`; flight is the
+  gating the target — path `[target]`, no request, no direct line → a 1–2 s cooldown
+  (`FAR_STROLL_RETRY`, №110 — it was 0.5–1 s, and the ray rejects 90–95 % of attempts),
+  then re-roll,
+  the accepted-target tail shared as `accept_wander_target`; flight is the
   **same application** as the near ladder — `flee_pass`, one mechanism for both tiers
   (`human/behavior.rs`), so the same stream rolls in the same order by construction,
   not by two kept-in-sync copies (repath period, flee step, calm-down pause — timers
-  tick slice-time `dt = 8 ticks`); the step is `step_along_path` with
-  `dt = 8 ticks` and no separation modifiers; **a far pawn standing on a grid-impassable
+  tick slice-time `dt = 8 ticks`); **a standing far fleer without a line of sight asks
+  the threat on its repath timer's beat and on the first slice after an event, not on
+  every slice (№110)** — a walking one still runs `flee_pass` every slice (its tick
+  without a decision is a cheap cell check), a standing one paid ≈500 ns per ask (the
+  nearest-demon search is one cold read, №97), and 90–95 % of the flee decisions were
+  such asks: ≈40 % of the slice body in storm. The beat is the pawn's own
+  `FLEE_REPATH_PERIOD` (0.7–1.2 s), rounded to slices, so the reaction delay is ≤1.2 s
+  of sim time, ≈0.5 s on average; an event that arms `Movable::ground_stale` is asked
+  on the next slice. Between the beats the slice itself ticks the timer — without that
+  tick the beat never comes. No new component, field or roll; the near tier and
+  `flee_pass` are untouched, so the cross-tier dice pins hold as they are. Pins:
+  `a_standing_far_runner_without_a_line_asks_on_its_repath_beat`,
+  `a_far_runner_asking_after_a_stop_does_not_wait_for_the_beat`; the step is
+  `step_along_path` with `dt = 8 ticks` and no separation modifiers; **a far pawn standing on a grid-impassable
   tile is lifted on its own slice** — the gate is `needs_target` (`state.needs_path()`)
   plus `Movable::ground_stale`,
   set by `to_idle`, `to_pathfinding_error`, demote and a fresh `Movable`, cleared by the
@@ -368,7 +382,9 @@ toggle `FarTag` is never inserted — pinned by
   line of sight ever passes from the tile such a pawn stands on, and without the lift it
   stands there for good while demons gather at the wall beside it. **A site that moves a
   standing far pawn or changes the grid under it must arm the flag** — a missed one is a
-  pawn stuck for good (№92); each site has its pin in `lod/tests.rs`. A separation push
+  pawn stuck for good (№92); each site has its pin in `lod/tests.rs`. A site that
+  stops a fleeing far pawn *without* arming the flag costs it no more than one repath
+  period of waiting before its first ask — not a stuck pawn. A separation push
   need not: it is gated by the same `is_passable`. The grid has no writer in `Playing` —
   only the load thread writes it, and a restart or a city switch respawns every pawn
   fresh (armed); the mesh rebuild's `rescue_trapped_entities` need not either, its
