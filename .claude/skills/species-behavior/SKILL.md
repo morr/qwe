@@ -327,6 +327,13 @@ toggle `FarTag` is never inserted — pinned by
   `UrgentPath`, re-checks passability (a fleeing straight line owes nothing to the tile
   underfoot) and lets the near `flee` file the real request next tick — no rolls are
   spent on the transition, so a pawn's personality does not depend on its tier.
+  **A far pawn never holds a request** — neither `PathfindingRequest` nor the
+  `Pathfinding` state: the only request writers are near passes, and the `Update` pair
+  `assign_lod_tiers → pick_wander_targets` is a plain `.chain()`, whose edge carries the
+  sync point — the demote applies before the picker, which filters `Without<FarTag>`.
+  That sync point is a lock, not a by-product (`chain_ignore_deferred` would hand a
+  pawn demoted this frame a request to sleep on until promote; №105's finding, №112's
+  reading — pinned by `a_pawn_demoted_this_frame_is_not_picked_this_frame`).
 - **A far pawn keeps the value form** (№109, the price of a far wander cycle was
   two `NeedsWanderTarget` archetype moves — №104). The slice reads
   `Movable.state` (`needs_path()` / `is_walking()`), never the tags; departure is

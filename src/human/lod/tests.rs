@@ -271,6 +271,37 @@ fn demote_cancels_a_pending_request() {
     ));
 }
 
+/// Гонка demote → выбор цели (находка №105, разбор №112): демод в этом кадре
+/// закрывается точкой синхронизации цепочки — сборщик видит пешку уже с
+/// `FarTag` и заявки не подаёт. Падает и на `chain_ignore_deferred`, и на
+/// потерю `Without<FarTag>` у сборщика — на оба замка инварианта «дальняя
+/// пешка не держит заявки».
+#[test]
+fn a_pawn_demoted_this_frame_is_not_picked_this_frame() {
+    use crate::movement::MovableState;
+
+    let mut app = lod_yard(0.2);
+    app.init_resource::<crate::map::WorldMap>();
+    let far_away = crate::settings::MAP_SIZE / 2.0 + Vec2::X * 3000.0;
+    let pawn = spawn_pawn(&mut app, 7, far_away, true, false);
+
+    app.add_systems(
+        Update,
+        (assign_lod_tiers, crate::human::pick_wander_targets).chain(),
+    );
+    app.world_mut().run_schedule(Update);
+
+    assert!(app.world().get::<FarTag>(pawn).is_some(), "демод прошёл");
+    assert!(
+        app.world().get::<PathfindingRequest>(pawn).is_none(),
+        "демотированная в этом кадре пешка подала заявку — сборщик увидел её ближней"
+    );
+    assert!(matches!(
+        app.world().get::<Movable>(pawn).unwrap().state,
+        MovableState::Idle
+    ));
+}
+
 /// Promote посреди бегства возвращает срочность: заявка бегства теперь
 /// обслуживается вне очереди, как у всякого ближнего беглеца.
 #[test]
