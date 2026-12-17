@@ -95,8 +95,10 @@ pub const FAR_SLICE_TICKS: u64 = 8;
 /// Подсчёт идущих дальних по срезам: `[S]` — сколько пешек среза `S` шли, когда
 /// срез обходил свою восьмую в последний раз (отставание ≤ [`FAR_SLICE_TICKS`]
 /// тиков). Второй архетипный счётчик переписи невозможен: без перестановок
-/// стоящая и идущая делят архетип.
+/// стоящая и идущая делят архетип. Зарегистрирован для BRP — `res get
+/// FarWalking` рядом с `count MovableStateMovingTag` (тег — только ближние).
 #[derive(Resource, Debug, Default, Reflect)]
+#[reflect(Resource)]
 pub struct FarWalking(pub [usize; FAR_SLICE_TICKS as usize]);
 
 /// Сколько переносов между ярусами один проход [`assign_lod_tiers`] делает
