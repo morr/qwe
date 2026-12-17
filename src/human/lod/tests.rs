@@ -1567,3 +1567,36 @@ fn a_far_runner_asking_after_a_stop_does_not_wait_for_the_beat() {
         "остановка пускает в вопрос первым срезом"
     );
 }
+
+/// Отвергнутая цель прогулки — остылка `FAR_STROLL_RETRY`: попытка — одно
+/// решение потока, до истечения нижней границы нового броска нет (№110).
+#[test]
+fn a_rejected_stroll_waits_the_retry_before_asking_again() {
+    let mut app = lod_yard(0.2);
+    let center = crate::settings::MAP_SIZE / 2.0;
+    let pawn = spawn_pawn(&mut app, 7, center, true, true); // срез 7, пауза кончилась
+    wall_east(&app, center, 30.0); // конус ±60° на 9–15 м: ±26 м
+
+    slice(&mut app, 7); // бросок разбит — остылка
+    let wait = app
+        .world()
+        .get::<WanderPause>(pawn)
+        .unwrap()
+        .0
+        .duration()
+        .as_secs_f32();
+    assert!(
+        FAR_STROLL_RETRY.0 <= wait && wait < FAR_STROLL_RETRY.1,
+        "остылка {wait}"
+    );
+    assert_eq!(app.world().get::<WanderIndex>(pawn), Some(&WanderIndex(2)));
+
+    for _ in 0..7 {
+        slice(&mut app, 7); // 0,875 с — меньше нижней границы
+    }
+    assert_eq!(
+        app.world().get::<WanderIndex>(pawn),
+        Some(&WanderIndex(2)),
+        "раньше остылки нового броска нет"
+    );
+}
