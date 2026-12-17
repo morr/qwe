@@ -367,7 +367,11 @@ pub fn assign_lod_tiers(
 ///   поиск; нет прямой — переброс на следующем срезе;
 /// - **бегство** — общий [`flee_pass`] с срезным `dt` и маршрутом-прямой
 ///   вместо заявки: броски потока решений те же по построению, «личность»
-///   пешки не зависит от того, в каком ярусе её застала паника.
+///   пешки не зависит от того, в каком ярусе её застала паника;
+/// - **форма значением** (№109) — «нужна цель» и «идёт» срез читает из
+///   `Movable.state`, не из тегов: уход — [`Movable::to_moving_far`] без тегов,
+///   тег цели на дальней заморожен, тег движения она не ставит, и цикл
+///   блуждания не переставляет архетип. Ближнюю форму возвращает promote.
 ///
 /// `WanderIndex` дальнего сдвигается только на решениях — срез, в котором
 /// решения нет (идёт по прямой, пауза не кончилась), потока не касается, как и
@@ -401,12 +405,11 @@ pub fn far_slice<const S: u8>(
             &mut PanicRecoil,
             Option<&mut FleeRepath>,
             // теги состояний взаимоисключающие (их ставят парами `panic` и
-            // успокоение), мирная ветка ниже — просто «не бегущая»: 15 полей —
-            // потолок кортежа `Query`, и `Has<HumanWanderTag>` здесь лишний
+            // успокоение), мирная ветка ниже — просто «не бегущая»;
+            // «нужна цель» и «идёт» срез читает из `Movable.state` (№109): на
+            // дальней тег цели заморожен, тега движения она не ставит
             Has<HumanFleeTag>,
             Has<HumanFirstWanderTag>,
-            Has<NeedsWanderTarget>,
-            Has<MovableStateMovingTag>,
         ),
         (With<Human>, With<FarTag>, With<FarSlice<S>>),
     >,
@@ -435,10 +438,14 @@ pub fn far_slice<const S: u8>(
         mut repath,
         fleeing,
         first_wander,
-        needs_target,
-        walking,
     ) in &mut query
     {
+        // значения, а не теги: на дальней тег цели заморожен, тега движения
+        // она не ставит — обе перестановки за цикл уходят (№104–№109). Точка
+        // чтения — голова цикла, как раньше читался тег: ушедшая на этом срезе
+        // шагает со следующего
+        let needs_target = movable.state.needs_path();
+        let walking = movable.state.is_walking();
         // ── спасение застрявшего ───────────────────────────────────────────
         // Стоит в непроходимом тайле — прямого пути отсюда не будет никогда:
         // видимость считается по сетке и ломается уже на самой пешке. Такая
@@ -507,14 +514,7 @@ pub fn far_slice<const S: u8>(
                     recoil: &mut recoil,
                 },
             ) {
-                direct_path(
-                    &walkable,
-                    entity,
-                    &mut movable,
-                    sim_position.get(),
-                    target,
-                    &mut commands,
-                );
+                direct_path(&walkable, &mut movable, sim_position.get(), target);
                 // нет прямой — переброс: следующий срез спросит угрозу
                 // заново (`needs_path` у стоящего держит тик решения)
             }
@@ -543,14 +543,8 @@ pub fn far_slice<const S: u8>(
                             .is_none_or(|direction| in_recoil_cone(direction, ban))
                     });
                     if !banned
-                        && let Some(target_tile) = direct_path(
-                            &walkable,
-                            entity,
-                            &mut movable,
-                            sim_position.get(),
-                            target,
-                            &mut commands,
-                        )
+                        && let Some(target_tile) =
+                            direct_path(&walkable, &mut movable, sim_position.get(), target)
                     {
                         // хвост принятой цели — общий [`accept_wander_target`]:
                         // курс, тег первой прогулки, запрет, пауза
@@ -628,21 +622,19 @@ pub fn far_slice<const S: u8>(
 }
 
 /// Путь-прямая: цель видима с текущей точки — путь из неё одной, состояние
-/// `Moving`, без заявки на поиск. Возвращает тайл цели, `None` — прямой нет
-/// (вызывающий оставляет пешку на переброс следующего среза).
-#[allow(clippy::too_many_arguments)]
+/// `Moving`, без заявки на поиск и без тегов ([`Movable::to_moving_far`]).
+/// Возвращает тайл цели, `None` — прямой нет (вызывающий оставляет пешку на
+/// переброс следующего среза).
 fn direct_path(
     walkable: &crate::navigation::Walkable,
-    entity: Entity,
     movable: &mut Movable,
     from: Vec2,
     target: Vec2,
-    commands: &mut Commands,
 ) -> Option<IVec2> {
     if !walkable.line_of_sight(from, target) {
         return None;
     }
     let tile = crate::grid::world_to_tile(target);
-    movable.to_moving(tile, [target].into(), entity, commands);
+    movable.to_moving_far(tile, [target].into());
     Some(tile)
 }

@@ -1274,3 +1274,194 @@ fn a_pawn_switching_tiers_mid_flee_keeps_its_dice() {
         "счётчик решений после смены яруса разъехался с контрольной пешкой"
     );
 }
+
+fn slice(app: &mut App, index: u8) {
+    // один тик времени — срез шагает с `dt = 8 · тик`
+    app.world_mut()
+        .resource_mut::<Time>()
+        .advance_by(Duration::from_secs_f64(1.0 / 64.0));
+    // срезы объявлены по значению `S` — обход восемью копиями
+    match index {
+        0 => app.world_mut().run_system_once(far_slice::<0>),
+        1 => app.world_mut().run_system_once(far_slice::<1>),
+        2 => app.world_mut().run_system_once(far_slice::<2>),
+        3 => app.world_mut().run_system_once(far_slice::<3>),
+        4 => app.world_mut().run_system_once(far_slice::<4>),
+        5 => app.world_mut().run_system_once(far_slice::<5>),
+        6 => app.world_mut().run_system_once(far_slice::<6>),
+        _ => app.world_mut().run_system_once(far_slice::<7>),
+    }
+    .expect("срез");
+}
+
+/// Окончить паузу пешки рукой — следующий её срез выбирает цель.
+fn end_pause(app: &mut App, pawn: Entity) {
+    app.world_mut()
+        .entity_mut(pawn)
+        .get_mut::<WanderPause>()
+        .unwrap()
+        .0 = Timer::from_seconds(0.0, TimerMode::Once);
+}
+
+/// Форма дальней пешки: (тег цели, тег движения, состояние).
+fn far_form(app: &App, pawn: Entity) -> (bool, bool, MovableState) {
+    let entity = app.world().entity(pawn);
+    (
+        entity.get::<NeedsWanderTarget>().is_some(),
+        entity.get::<MovableStateMovingTag>().is_some(),
+        entity.get::<Movable>().unwrap().state.clone(),
+    )
+}
+
+fn archetype_of(app: &App, pawn: Entity) -> bevy::ecs::archetype::ArchetypeId {
+    app.world().entity(pawn).archetype().id()
+}
+
+/// Цикл блуждания дальней пешки не переставляет архетип — цена цикла из №104
+/// была двумя перестановками `NeedsWanderTarget`. Стоя — ушла — пришла — ушла:
+/// архетип один, тег цели стоит всегда, тега движения нет никогда.
+#[test]
+fn a_far_pawn_cycle_moves_no_archetype() {
+    use crate::settings::HUMAN_WALK_SPEED;
+
+    let mut app = lod_yard(0.2);
+    let center = crate::settings::MAP_SIZE / 2.0;
+    let pawn = spawn_pawn(&mut app, 0, center, true, true); // срез 0
+    // шаг среза = 8/64 с: цель в 20–40 м проходится за один шаг
+    app.world_mut()
+        .entity_mut(pawn)
+        .get_mut::<Movable>()
+        .unwrap()
+        .speed = HUMAN_WALK_SPEED * 200.0;
+
+    slice(&mut app, 0); // выбрала цель и ушла
+    let departed = far_form(&app, pawn);
+    let archetype = archetype_of(&app, pawn);
+    assert!(matches!(departed.2, MovableState::Moving(_)));
+    assert!(!departed.1, "тега движения у дальней нет");
+
+    slice(&mut app, 0); // пришла
+    let arrived = far_form(&app, pawn);
+    assert!(matches!(arrived.2, MovableState::Idle));
+    assert!(arrived.0, "тег цели на месте — приход вставил его же");
+    assert!(!arrived.1);
+
+    end_pause(&mut app, pawn);
+    slice(&mut app, 0); // опять ушла
+    let departed_again = far_form(&app, pawn);
+    assert!(matches!(departed_again.2, MovableState::Moving(_)));
+
+    slice(&mut app, 0); // и пришла
+    let arrived_again = far_form(&app, pawn);
+    assert!(matches!(arrived_again.2, MovableState::Idle));
+
+    assert_eq!(archetype_of(&app, pawn), archetype, "архетип цикла один");
+    for form in [departed, arrived, departed_again, arrived_again] {
+        assert!(form.0 && !form.1, "тег цели заморожен, тега движения нет");
+    }
+}
+
+/// Характеристический пин: путь тем же срезом под тегами (форма master) и под
+/// значениями — один; архетип идущей без тегов не меняется. Заодно держит
+/// непрочитанную сторону движка: снятие отсутствующего компонента архетип не
+/// двигает.
+#[test]
+fn the_same_path_by_the_same_slice_under_tags_and_under_values() {
+    use crate::movement::MovableStateMovingTag;
+
+    let mut app = lod_yard(0.2);
+    let center = crate::settings::MAP_SIZE / 2.0;
+    let tagged = spawn_pawn(&mut app, 1, center, false, true); // срез 1
+    let valued = spawn_pawn(&mut app, 0, center, false, true); // срез 0
+    let target = center + Vec2::X * 30.0;
+    let tile = world_to_tile(target);
+    {
+        let mut entity = app.world_mut().entity_mut(tagged);
+        entity
+            .insert(MovableStateMovingTag)
+            .remove::<NeedsWanderTarget>();
+        entity
+            .get_mut::<Movable>()
+            .unwrap()
+            .to_moving_far(tile, [target].into());
+        app.world_mut()
+            .entity_mut(valued)
+            .get_mut::<Movable>()
+            .unwrap()
+            .to_moving_far(tile, [target].into());
+    }
+    app.world_mut().flush();
+    let archetype_before = archetype_of(&app, valued);
+
+    slice(&mut app, 0);
+    slice(&mut app, 1);
+
+    let tagged_form = far_form(&app, tagged);
+    let valued_form = far_form(&app, valued);
+    assert_eq!(tagged_form.2, valued_form.2, "состояние то же");
+    assert_eq!(
+        archetype_of(&app, valued),
+        archetype_before,
+        "архетип не переставлен"
+    );
+    assert_eq!(
+        app.world().get::<Movable>(tagged).unwrap().path,
+        app.world().get::<Movable>(valued).unwrap().path,
+        "путь тот же"
+    );
+    assert_eq!(
+        app.world().get::<SimPosition>(tagged).unwrap().get(),
+        app.world().get::<SimPosition>(valued).unwrap().get(),
+        "позиция та же"
+    );
+}
+
+/// Пришедшая с demote идущая уходит со своим тегом движения: первый же её
+/// останов его снимает, тег цели возвращается, а следующий уход тегов не
+/// трогает.
+#[test]
+fn a_pawn_demoted_mid_walk_stops_cleanly() {
+    use crate::movement::MovableStateMovingTag;
+    use crate::settings::HUMAN_WALK_SPEED;
+
+    let mut app = lod_yard(0.2);
+    let far_away = crate::settings::MAP_SIZE / 2.0 + Vec2::X * 3000.0;
+    let pawn = spawn_pawn(&mut app, 5, far_away, false, false);
+    let target = far_away + Vec2::X * 30.0;
+    {
+        let mut entity = app.world_mut().entity_mut(pawn);
+        entity
+            .insert(MovableStateMovingTag)
+            .remove::<NeedsWanderTarget>();
+        let movable = entity.get_mut::<Movable>().unwrap().into_inner();
+        movable.speed = HUMAN_WALK_SPEED * 200.0;
+        movable.to_moving_far(world_to_tile(target), [target].into());
+    }
+    app.world_mut().flush();
+
+    app.world_mut()
+        .run_system_once(assign_lod_tiers)
+        .expect("проход");
+    assert!(app.world().get::<FarTag>(pawn).is_some());
+    let demoted = far_form(&app, pawn);
+    assert!(demoted.1 && !demoted.0, "ушла со своим тегом движения");
+
+    slice(&mut app, 5); // первый останов — приход
+    let stopped = far_form(&app, pawn);
+    assert!(matches!(stopped.2, MovableState::Idle));
+    assert!(
+        stopped.0 && !stopped.1,
+        "тег движения снят, тег цели на месте"
+    );
+    let stopped_archetype = archetype_of(&app, pawn);
+
+    end_pause(&mut app, pawn);
+    slice(&mut app, 5); // уход дальней — без тегов
+    let departed = far_form(&app, pawn);
+    assert!(matches!(departed.2, MovableState::Moving(_)));
+    assert_eq!(
+        archetype_of(&app, pawn),
+        stopped_archetype,
+        "уход не переставил архетип"
+    );
+}
