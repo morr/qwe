@@ -93,7 +93,7 @@ deaths. The ordering doctrine is `movement/order.rs`; why it matters is `determi
 
 `human/decide.rs`, `demon/decide.rs`. A species' rules live in a **pure** `decide(&…Sense,
 …) -> …Action`, and `behavior.rs` only **applies** the answer — swap tags, queue a path
-request, trigger the kill event — so the *order* of the rungs, which is half of what these
+request, call the kill function — so the *order* of the rungs, which is half of what these
 rules are, is readable in one place instead of spread over `continue`s. The shape is
 `CONTEXT.md`'s. (`Entity` appears in exactly one place — `demon::decide::Victim`, so the
 ladder can *name* the victim it picked; the rule's point, no world and no queries, is
