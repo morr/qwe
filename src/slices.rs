@@ -231,6 +231,7 @@ mod tests {
         app.init_resource::<HumanStyle>()
             .init_resource::<WorldSeed>()
             .init_resource::<Telemetry>()
+            .init_resource::<crate::human::FarWalking>()
             .add_systems(
                 Update,
                 crate::slices::slice_gated!(far_slice, FAR_SLICE_TICKS, [0, 1, 2, 3, 4, 5, 6, 7]),

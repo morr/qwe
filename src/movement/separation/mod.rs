@@ -252,6 +252,10 @@ pub fn separate_pawns(
                 return;
             };
             let position = sim_position.get();
+            // «тег или состояние»: дальняя идёт без тега движения (№109) и до
+            // promote стоит в окне сбора — по тегу она читалась бы стоящей; у
+            // ближней тег шире состояния (докат), поэтому «или», а не замена
+            let is_moving = is_moving || movable.state.is_walking();
             if !view.contains(position) {
                 return;
             }

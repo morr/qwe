@@ -30,7 +30,7 @@ pub(crate) use self::corpse::{corpse_quads, reset_bake_queue};
 use self::look::{on_calm_tint, on_panic_tint};
 // камерный LOD: `FarTag`/`FAR_SLICE_TICKS` наружу — их спрашивают поштучные
 // проходы движения (`interpolate`, шаг тика) и регистрация срезных систем
-pub use self::lod::{FAR_SLICE_TICKS, FarTag, LodDwell, far_slice};
+pub use self::lod::{FAR_SLICE_TICKS, FarTag, FarWalking, LodDwell, far_slice};
 // `insert_slice`/`SLICES` — для пина механизма срезов (crate); SLICES
 // существует только под тестами
 use self::lod::assign_lod_tiers;
@@ -91,6 +91,7 @@ impl Plugin for HumanPlugin {
             .register_type::<PendingPopulation>()
             .register_type::<LodDwell>()
             .register_type::<FarTag>()
+            .register_type::<FarWalking>()
             .register_type::<BakeQueue>()
             .register_type::<bake::CorpseChunk>()
             .register_type::<far::FarCrowdChunk>()
@@ -98,6 +99,7 @@ impl Plugin for HumanPlugin {
             .init_resource::<bake::DespawnQueue>()
             .init_resource::<bake::CorpseField>()
             .init_resource::<far::FarCrowdField>()
+            .init_resource::<FarWalking>()
             .add_observer(reset_bake_queue)
             .add_observer(bake::on_world_started)
             // дальний слой живых (Фаза 5 ×10): членство заводит переход яруса

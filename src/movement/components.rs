@@ -26,15 +26,26 @@ impl MovableState {
     pub fn needs_path(&self) -> bool {
         matches!(self, Self::Idle | Self::PathfindingError(_))
     }
+
+    /// «Пешка идёт» — состояние `Moving`. У ближней то же говорит и тег
+    /// [`MovableStateMovingTag`] (он шире: «есть путь или докат»), дальняя
+    /// идёт без тега.
+    pub fn is_walking(&self) -> bool {
+        matches!(self, Self::Moving(_))
+    }
 }
 
-/// Тег для дешёвой выборки движущихся сущностей.
+/// Тег для дешёвой выборки движущихся сущностей — у **ближней** пешки;
+/// дальняя идёт без него, её читатели смотрят [`MovableState::is_walking`].
 #[derive(Component, Default, Reflect)]
 #[reflect(Component)]
 pub struct MovableStateMovingTag;
 
 /// «Этой пешке пора выбрать новую цель»: висит ровно на состояниях
-/// [`MovableState::Idle`] и [`MovableState::PathfindingError`].
+/// [`MovableState::Idle`] и [`MovableState::PathfindingError`] — у **ближней**
+/// пешки. На дальней тег заморожен: приход ставит его, уход
+/// ([`Movable::to_moving_far`]) не снимает, срез читает
+/// [`MovableState::needs_path`], а ближнюю форму возвращает promote.
 ///
 /// Тег, а не проверка состояния в теле системы, потому что выбор целей
 /// (`human::pick_wander_targets`, `demon::pick_wander_targets`) в
@@ -266,6 +277,14 @@ impl Movable {
             .remove::<NeedsWanderTarget>();
     }
 
+    /// Уход дальней пешки: состояние и путь-прямая, **без тегов** — тег цели
+    /// на дальней заморожен, тег движения она не ставит, цикл не переставляет
+    /// архетип (№101–№109). Ближнюю форму возвращает promote — по состоянию.
+    pub fn to_moving_far(&mut self, end_tile: IVec2, path: VecDeque<Vec2>) {
+        self.state = MovableState::Moving(end_tile);
+        self.path = path;
+    }
+
     /// Запустить асинхронный поиск пути; ответ снимает
     /// `listen_for_pathfinding_tasks`.
     ///
@@ -455,6 +474,83 @@ mod tests {
                 world.get::<Movable>(pawn).unwrap().ground_stale,
                 "to_idle = {to_idle} взводит проверку"
             );
+        }
+    }
+
+    /// «Идёт» — ровно состояние `Moving`.
+    #[test]
+    fn is_walking_is_exactly_the_moving_state() {
+        assert!(MovableState::Moving(IVec2::ZERO).is_walking());
+        assert!(!MovableState::Idle.is_walking());
+        assert!(!MovableState::Pathfinding(IVec2::ZERO).is_walking());
+        assert!(!MovableState::PathfindingError(IVec2::ZERO).is_walking());
+    }
+
+    /// Ближняя форма тегов следует за каждым переходом: тег цели — за
+    /// `needs_path()`, тег движения — за «есть путь или идёт» (тег шире
+    /// состояния: ждущий ответ не бросает старый путь). На этой форме держатся
+    /// `With<NeedsWanderTarget>` и страж `assert_ready_to_pick`.
+    #[test]
+    fn near_form_tags_follow_every_transition() {
+        #[derive(Debug, Clone, Copy)]
+        enum Step {
+            Idle,
+            Moving,
+            Pathfinding,
+            Error,
+        }
+        let scripts: Vec<Vec<Step>> = [
+            vec![
+                Step::Idle,
+                Step::Moving,
+                Step::Idle,
+                Step::Pathfinding,
+                Step::Error,
+                Step::Moving,
+            ],
+            vec![Step::Moving, Step::Pathfinding, Step::Moving, Step::Error],
+            vec![Step::Pathfinding, Step::Pathfinding, Step::Idle],
+        ]
+        .into();
+        for steps in &scripts {
+            let mut world = World::new();
+            let pawn = world.spawn(Movable::new(1.0)).id();
+            for step in steps.iter().copied() {
+                let system = world.register_system(
+                    move |mut commands: Commands, mut movables: Query<&mut Movable>| {
+                        let mut movable = movables.get_mut(pawn).unwrap();
+                        match step {
+                            Step::Idle => movable.to_idle(pawn, &mut commands, false),
+                            Step::Moving => {
+                                movable.to_moving(IVec2::X, [Vec2::X].into(), pawn, &mut commands)
+                            }
+                            Step::Pathfinding => {
+                                movable.to_pathfinding(pawn, IVec2::ZERO, IVec2::X, &mut commands)
+                            }
+                            Step::Error => {
+                                movable.to_pathfinding_error(pawn, IVec2::X, &mut commands)
+                            }
+                        }
+                    },
+                );
+                world.run_system(system).unwrap();
+                world.flush();
+
+                let entity = world.entity(pawn);
+                let needs_target = entity.get::<NeedsWanderTarget>().is_some();
+                let moving_tag = entity.get::<MovableStateMovingTag>().is_some();
+                let movable = world.get::<Movable>(pawn).unwrap();
+                assert_eq!(
+                    needs_target,
+                    movable.state.needs_path(),
+                    "тег цели разъехался с состоянием после {steps:?} — {step:?}"
+                );
+                assert_eq!(
+                    moving_tag,
+                    !movable.path.is_empty() || movable.state.is_walking(),
+                    "тег движения разъехался с состоянием после {steps:?} — {step:?}"
+                );
+            }
         }
     }
 

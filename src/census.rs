@@ -48,8 +48,10 @@ pub struct Census {
     pub souls: usize,
     pub fleeing: usize,
     pub wandering: usize,
-    /// Пешки в `MovableState::Moving` — по дешёвому тегу состояния, а не по
-    /// разбору самой `MovableState`.
+    /// Идущие пешки — у ближних по дешёвому тегу состояния, у дальних
+    /// (`Census.moving` = ближний счётчик + подсчёт срезов
+    /// [`crate::human::FarWalking`], отставание ≤ 8 тиков): дальняя идёт без
+    /// тега движения, №109.
     pub moving: usize,
     pub chasing: usize,
     /// Волн орды вышло с начала прогона (`HordeSchedule::wave_index`) — номер
@@ -63,6 +65,7 @@ impl Plugin for CensusPlugin {
     fn build(&self, app: &mut App) {
         app.register_type::<Census>()
             .init_resource::<Census>()
+            .init_resource::<crate::human::FarWalking>()
             .add_systems(
                 Update,
                 (
@@ -85,7 +88,8 @@ pub(crate) fn count_census(
     souls: Query<(), With<SoulMote>>,
     fleeing: Query<(), With<HumanFleeTag>>,
     wandering: Query<(), With<HumanWanderTag>>,
-    moving: Query<(), With<MovableStateMovingTag>>,
+    moving: Query<(), (With<MovableStateMovingTag>, Without<crate::human::FarTag>)>,
+    far_walking: Res<crate::human::FarWalking>,
     chasing: Query<(), With<DemonChaseTag>>,
     horde: Res<HordeSchedule>,
     mut census: ResMut<Census>,
@@ -96,7 +100,8 @@ pub(crate) fn count_census(
     census.souls = souls.iter().len();
     census.fleeing = fleeing.iter().len();
     census.wandering = wandering.iter().len();
-    census.moving = moving.iter().len();
+    // идущих дальних считает их срез (№109): отставание ≤ FAR_SLICE_TICKS тиков
+    census.moving = moving.iter().len() + far_walking.0.iter().sum::<usize>();
     census.chasing = chasing.iter().len();
     census.wave = horde.wave_index;
 }
@@ -184,6 +189,27 @@ mod tests {
 
     fn census_of(app: &mut App) -> Census {
         *app.world().resource::<Census>()
+    }
+
+    /// Идущая дальняя не входит в ближний счётчик тега (иначе двоилась бы
+    /// после promote): её кладёт подсчёт срезов.
+    #[test]
+    fn census_moving_adds_the_far_tally_to_the_near_tag_count() {
+        let mut app = app();
+        warmed_up(&mut app);
+
+        let mut commands = app.world_mut().commands();
+        commands.spawn((Human, crate::human::FarTag, MovableStateMovingTag));
+        commands.spawn((Human, MovableStateMovingTag));
+        // население стенда — 5: остальные без состояния
+        for _ in 0..3 {
+            commands.spawn(Human);
+        }
+        app.world_mut()
+            .insert_resource(crate::human::FarWalking([0, 0, 0, 0, 0, 0, 3, 0]));
+        step(&mut app);
+
+        assert_eq!(census_of(&mut app).moving, 1 + 3);
     }
 
     #[test]

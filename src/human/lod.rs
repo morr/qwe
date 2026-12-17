@@ -92,6 +92,13 @@ impl LodDwell {
 /// дальнего слоя это доли пикселя (Фаза 5 плана).
 pub const FAR_SLICE_TICKS: u64 = 8;
 
+/// Подсчёт идущих дальних по срезам: `[S]` — сколько пешек среза `S` шли, когда
+/// срез обходил свою восьмую в последний раз (отставание ≤ [`FAR_SLICE_TICKS`]
+/// тиков). Второй архетипный счётчик переписи невозможен: без перестановок
+/// стоящая и идущая делят архетип.
+#[derive(Resource, Debug, Default, Reflect)]
+pub struct FarWalking(pub [usize; FAR_SLICE_TICKS as usize]);
+
 /// Сколько переносов между ярусами один проход [`assign_lod_tiers`] делает
 /// каждой стороной. Разгон расселения уводит за кадр ~190k пешек — одним
 /// проходом это сотни миллисекунд переноса архетипов; проход держит кадр,
@@ -310,6 +317,25 @@ pub fn assign_lod_tiers(
                 .get()
                 .extend(unit_z(pawn.sim_position.get().y));
             pawn.teleport_deferred(&mut deferred, pawn.sim_position.get());
+            // ближняя форма тегов — по состоянию, а не по тому, с чем пешка
+            // пришла (дальняя идёт без тега движения, тег цели на ней заморожен
+            // — №109); ждущей ответа теги не нужны: заявка ушла ещё на demote,
+            // а тег цели до ответа не встанет — страж `assert_ready_to_pick`
+            match movable.state {
+                MovableState::Moving(_) => {
+                    commands
+                        .entity(entity)
+                        .insert(MovableStateMovingTag)
+                        .remove::<NeedsWanderTarget>();
+                }
+                MovableState::Idle | MovableState::PathfindingError(_) => {
+                    commands
+                        .entity(entity)
+                        .insert(NeedsWanderTarget)
+                        .remove::<MovableStateMovingTag>();
+                }
+                MovableState::Pathfinding(_) => {}
+            }
         });
         budget -= promoted;
         // спасение — писатель `SimPosition` мимо шага и среза, и сетка людей
@@ -360,6 +386,7 @@ pub fn far_slice<const S: u8>(
     style: Res<HumanStyle>,
     seed: Res<WorldSeed>,
     mut telemetry: ResMut<Telemetry>,
+    mut far_walking: ResMut<FarWalking>,
     mut query: Query<
         (
             Entity,
@@ -391,6 +418,8 @@ pub fn far_slice<const S: u8>(
     let dt = time.delta_secs() * FAR_SLICE_TICKS as f32;
     let dt_duration = time.delta().mul_f32(FAR_SLICE_TICKS as f32);
     let rest = crate::movement::BodyScale::HUMAN.rest(style.body_radius());
+    // идущие этой восьмой — перепись дальней (архетипный счётчик их не видит)
+    let mut walking_now = 0usize;
 
     for (
         entity,
@@ -555,7 +584,9 @@ pub fn far_slice<const S: u8>(
         }
 
         // ── шаг среза ─────────────────────────────────────────────────────
-        if !walking {
+        if walking {
+            walking_now += 1;
+        } else {
             continue;
         }
         let was_at = sim_position.get();
@@ -593,6 +624,7 @@ pub fn far_slice<const S: u8>(
             escape_at_border(&mut commands, &mut telemetry, entity, sim_position.get());
         }
     }
+    far_walking.0[S as usize] = walking_now;
 }
 
 /// Путь-прямая: цель видима с текущей точки — путь из неё одной, состояние

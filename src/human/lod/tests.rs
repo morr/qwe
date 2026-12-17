@@ -30,6 +30,7 @@ fn lod_yard(zoom: f32) -> App {
         .init_resource::<HumanStyle>()
         .init_resource::<WorldSeed>()
         .init_resource::<Telemetry>()
+        .init_resource::<FarWalking>()
         .insert_resource(view(zoom));
     app
 }
@@ -698,6 +699,89 @@ fn a_far_wanderer_walks_a_direct_path_without_a_request() {
     assert!(
         app.world().get::<HumanFirstWanderTag>(pawn).is_none(),
         "первая цель выбрана — тег снят"
+    );
+}
+
+/// Срез считает идущих своей восьмой — перепись дальней: архетипный счётчик
+/// их не видит (стоящая и идущая делят архетип).
+#[test]
+fn the_slice_tallies_its_walkers() {
+    let mut app = lod_yard(0.2);
+    let center = crate::settings::MAP_SIZE / 2.0;
+    spawn_pawn(&mut app, 0, center, true, true); // срез 0
+    spawn_pawn(&mut app, 8, center, true, true); // срез 0
+    spawn_pawn(&mut app, 16, center, false, true); // срез 0, стоит на паузе
+    spawn_pawn(&mut app, 1, center, true, true); // срез 1 — не в этом обходе
+
+    // уход встаёт командой — первым срезом тег ещё не виден; второй считает
+    for _ in 0..2 {
+        app.world_mut()
+            .run_system_once(far_slice::<0>)
+            .expect("срез");
+    }
+    let tally = &app.world().resource::<FarWalking>().0;
+    assert_eq!(tally[0], 2, "две идущие среза 0");
+    assert!(tally.iter().enumerate().all(|(s, n)| s == 0 || *n == 0));
+}
+
+/// Promote возвращает ближнюю форму тегов по состоянию, а не по тому, с чем
+/// пешка пришла: дальняя идёт без тега движения и с замороженным тегом цели.
+#[test]
+fn promote_returns_the_near_form() {
+    use crate::movement::{MovableState, MovableStateMovingTag, PathfindingRequest, RequestedAt};
+
+    let mut app = lod_yard(0.2);
+    let inside = crate::settings::MAP_SIZE / 2.0;
+    let walker = spawn_pawn(&mut app, 2, inside, true, true);
+    let stander = spawn_pawn(&mut app, 3, inside + Vec2::X, true, true);
+    let waiter = spawn_pawn(&mut app, 4, inside + Vec2::Y, true, true);
+    {
+        let world = app.world_mut();
+        let mut entity = world.entity_mut(walker);
+        entity.get_mut::<Movable>().unwrap().state = MovableState::Moving(IVec2::X);
+        entity.get_mut::<Movable>().unwrap().path = [inside + Vec2::X * 20.0].into();
+        entity.insert(NeedsWanderTarget);
+        world
+            .entity_mut(stander)
+            .insert((MovableStateMovingTag, NeedsWanderTarget));
+        // как у настоящей: ждущая ответа стоит без тега цели (`to_pathfinding`
+        // его снимает), с заявкой
+        world
+            .entity_mut(waiter)
+            .remove::<NeedsWanderTarget>()
+            .insert((
+                PathfindingRequest {
+                    start_tile: IVec2::new(1, 1),
+                    end_tile: IVec2::new(2, 2),
+                },
+                RequestedAt(0),
+            ));
+        world.entity_mut(waiter).get_mut::<Movable>().unwrap().state =
+            MovableState::Pathfinding(IVec2::new(2, 2));
+        let mut grid = world.resource_mut::<SpatialGrid<Human>>();
+        for pawn in [walker, stander, waiter] {
+            grid.insert(pawn, inside);
+        }
+    }
+
+    app.world_mut()
+        .run_system_once(assign_lod_tiers)
+        .expect("проход");
+
+    let form = |pawn: Entity| {
+        let world = app.world();
+        let entity = world.entity(pawn);
+        (
+            entity.get::<NeedsWanderTarget>().is_some(),
+            entity.get::<MovableStateMovingTag>().is_some(),
+        )
+    };
+    assert_eq!(form(walker), (false, true), "идущей — тег движения");
+    assert_eq!(form(stander), (true, false), "стоящей — тег цели");
+    assert_eq!(form(waiter), (false, false), "ждущей ответа — ничего");
+    assert!(
+        app.world().get::<PathfindingRequest>(waiter).is_some(),
+        "заявка ждущей на месте"
     );
 }
 
