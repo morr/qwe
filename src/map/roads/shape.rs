@@ -248,6 +248,7 @@ impl Default for RoadStyle {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ui::knob::AddKnobsExt;
 
     /// Ползунок доезжает до карты не сразу: пока его тянут, `RoadShapeOnMap`
     /// стоит на месте, и пересборка не заказана.
@@ -312,6 +313,47 @@ mod tests {
 
         // контроль: настоящее изменение копии условие ловит
         app.world_mut().resource_mut::<RoadShapeOnMap>().0.taper = 12.0;
+        app.update();
+        assert_eq!(app.world().resource::<Fired>().0, 1);
+    }
+
+    /// Первый показ панели — не писатель ручек: подписи и бегунки набор
+    /// ручек (`ui/knob.rs::add_knobs`) только читает из ресурса, так что
+    /// восстановленные не по умолчанию ручки
+    /// после первого кадра не читаются как поворот — и не зажигают через
+    /// `settle_road_shape` пересборку, которая скрыла бы дефект слоёв
+    /// холодного входа. Живьём то же: с `taper = 15` в файле строк
+    /// `road meshing:` на старте две, обе из потока загрузки (пересборка
+    /// печатает свою). Пин статус-кво.
+    #[test]
+    fn the_first_show_of_the_knobs_is_no_retune() {
+        #[derive(Resource, Default)]
+        struct Fired(usize);
+
+        let mut app = App::new();
+        app.add_knobs::<RoadShapeKnobs>()
+            .init_resource::<RoadShapeKnobs>()
+            .init_resource::<Fired>()
+            .add_systems(
+                Update,
+                (|mut fired: ResMut<Fired>| fired.0 += 1)
+                    .run_if(crate::prefs::retuned::<RoadShapeKnobs>),
+            );
+        // ручки отличны от умолчания — как после восстановления из файла
+        app.world_mut().resource_mut::<RoadShapeKnobs>().taper = 15.0;
+
+        for _ in 0..3 {
+            app.update();
+        }
+        assert_eq!(
+            app.world().resource::<Fired>().0,
+            0,
+            "ни один кадр после первого не читает ручки как повёрнутые"
+        );
+        assert_eq!(app.world().resource::<RoadShapeKnobs>().taper, 15.0);
+
+        // контроль: настоящий поворот условие ловит
+        app.world_mut().resource_mut::<RoadShapeKnobs>().taper = 12.0;
         app.update();
         assert_eq!(app.world().resource::<Fired>().0, 1);
     }

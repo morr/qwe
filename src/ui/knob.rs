@@ -248,6 +248,11 @@ struct RegisteredKnobs(std::collections::HashSet<std::any::TypeId>);
 
 /// Регистрация ручек ресурса — по разу на ресурс, независимо от того, сколько
 /// у него ручек и по скольким панелям они разложены.
+///
+/// Обе системы берут ресурс через `Res`: они ведут подписи и бегунки вслед за
+/// значением, но сами его не пишут — первый показ панели не читается как
+/// поворот ручки (`shape::tests::the_first_show_of_the_knobs_is_no_retune`).
+/// Пишут только жест по строке и BRP.
 pub trait AddKnobsExt {
     fn add_knobs<R: Knobbed>(&mut self) -> &mut Self;
 }
