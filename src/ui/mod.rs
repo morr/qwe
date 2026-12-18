@@ -185,7 +185,15 @@ fn sync_panel_counts(
             PanelCount::Buildings => map.buildings.len(),
             PanelCount::Roads => map.roads.len(),
         };
-        text.0 = total.to_string();
+        // сверка перед записью — как в ките (`knob.rs::sync_knob_values`): гейт
+        // открывается на любом из трёх ресурсов (см. `UiPlugin`), проход
+        // перечитывает все четыре строки, а меняется обычно одна; запись того же
+        // текста пометила бы `Text` изменённым и погнала бы ему пересборку
+        // раскладки
+        let next = total.to_string();
+        if text.0 != next {
+            text.0 = next;
+        }
     }
 }
 
@@ -553,6 +561,8 @@ fn hide_game_ui(mut roots: Query<&mut Visibility, With<GameUiRoot>>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use qwe_osm::MapData;
+    use qwe_osm::fixture;
 
     /// «Активна» — это один вариант кнопки, а не свой цвет у каждой панели:
     /// цвета обоих вариантов держит тема feathers (`ui/theme.rs`).
@@ -613,5 +623,86 @@ mod tests {
             warning.contains("under settings_panel"),
             "предупреждение потеряло источник шрифта: {warning}"
         );
+    }
+
+    /// Сколько `Text` синхронизация пометила изменёнными в этом кадре.
+    #[derive(Resource, Default)]
+    struct Dirtied(usize);
+
+    /// Стойка: четыре счётчика заголовков — каких сажает `panel_header`, с
+    /// пустым текстом, — карта с одним домом и одной улицей, оба стилевых
+    /// ресурса и сама синхронизация — **без гейта расписания**: гейт
+    /// (`UiPlugin`) решает, когда заходить, здесь проверяется объект его
+    /// решения — что проход не пишет лишнего. Плагин в стойку не поднять: ему
+    /// нужны оболочка панели и ассеты.
+    fn app_with_empty_counts() -> (App, [Entity; 4]) {
+        let mut app = App::new();
+        app.insert_resource(WorldMap::new(MapData {
+            buildings: vec![fixture::building(
+                fixture::square(Vec2::new(100.0, 100.0), 10.0),
+                vec![],
+            )],
+            roads: vec![fixture::street(
+                vec![Vec2::new(80.0, 100.0), Vec2::new(120.0, 100.0)],
+                8.0,
+            )],
+            ..Default::default()
+        }))
+        .init_resource::<TreeStyle>()
+        .init_resource::<TreeRowStyle>()
+        .init_resource::<Dirtied>();
+        let kinds = [
+            PanelCount::Trees,
+            PanelCount::TreeRows,
+            PanelCount::Buildings,
+            PanelCount::Roads,
+        ];
+        let ids = kinds.map(|kind| app.world_mut().spawn((kind, Text::new(""))).id());
+        app.add_systems(
+            Update,
+            (
+                sync_panel_counts,
+                |rewritten: Query<Entity, Changed<Text>>, mut dirtied: ResMut<Dirtied>| {
+                    dirtied.0 = rewritten.iter().count();
+                },
+            )
+                .chain(),
+        );
+        (app, ids)
+    }
+
+    /// Первый проход заполняет все четыре счётчика — кадр, в котором карта
+    /// приехала в мир, не теряется; проход без изменений не помечает ни одного
+    /// `Text`; смена одного числа помечает только его строку.
+    #[test]
+    fn an_unchanged_count_is_not_rewritten() {
+        let (mut app, ids) = app_with_empty_counts();
+        let shown = |app: &App, id: Entity| app.world().entity(id).get::<Text>().unwrap().0.clone();
+        app.update();
+        for (id, expected) in ids.iter().zip(["0", "0", "1", "1"]) {
+            assert_eq!(shown(&app, *id), expected);
+        }
+
+        app.update();
+        assert_eq!(
+            app.world().resource::<Dirtied>().0,
+            0,
+            "проход без изменений не пишет ни одного `Text`"
+        );
+
+        app.world_mut()
+            .resource_mut::<WorldMap>()
+            .buildings
+            .push(fixture::building(
+                fixture::square(Vec2::new(200.0, 100.0), 10.0),
+                vec![],
+            ));
+        app.update();
+        assert_eq!(
+            app.world().resource::<Dirtied>().0,
+            1,
+            "смена одного числа помечает одну строку"
+        );
+        assert_eq!(shown(&app, ids[2]), "2");
     }
 }
