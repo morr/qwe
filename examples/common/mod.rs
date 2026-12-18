@@ -13,9 +13,10 @@
 // то, чем не пользуется.
 #![allow(dead_code)]
 
+use bevy::math::UVec2;
 use qwe::city::City;
 use qwe::map::osm::assemble::finish;
-use qwe::navigation::{Navmesh, snap_portal_position};
+use qwe::navigation::{Navmesh, PolymeshBuild, snap_portal_position};
 use qwe_osm::MapData;
 use qwe_osm::model::ParseKnobs;
 use qwe_osm_loader::download::{LoadError, load};
@@ -57,4 +58,31 @@ pub fn build_navmesh(map: &mut MapData, city: City) -> Navmesh {
     // калитки оград пишутся в карту — меш, построенный из неё после, их увидит
     navmesh.open_gates_and_prune(map, portal, |_, _| {});
     navmesh
+}
+
+/// Пустые слои меша — слой без единого полигона (чанк, целиком накрытый
+/// препятствием): номер слоя и его клетка (столбец, строка), по порядку
+/// индексов. Печать — [`listed_cells`].
+pub fn empty_cells(build: &PolymeshBuild) -> Vec<(usize, UVec2)> {
+    let (grid, _) = build.chunks();
+    build
+        .mesh
+        .layers
+        .iter()
+        .enumerate()
+        .filter(|(_, layer)| layer.polygons.is_empty())
+        .map(|(index, _)| {
+            let (column, row) = (index % grid.x as usize, index / grid.x as usize);
+            (index, UVec2::new(column as u32, row as u32))
+        })
+        .collect()
+}
+
+/// Клетки одной строкой — `(1, 3), (2, 3)` — для строк аудита.
+pub fn listed_cells(cells: &[(usize, UVec2)]) -> String {
+    cells
+        .iter()
+        .map(|(_, cell)| format!("({}, {})", cell.x, cell.y))
+        .collect::<Vec<_>>()
+        .join(", ")
 }

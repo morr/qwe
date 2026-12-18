@@ -111,12 +111,8 @@ fn audit(city: City, mut map: MapData, radius: f32) {
     let started = Instant::now();
     let build = build_polymesh_from_map(&map, radius).expect("not cancelled");
     let elapsed = started.elapsed();
-    let empty = build
-        .mesh
-        .layers
-        .iter()
-        .filter(|layer| layer.polygons.is_empty())
-        .count();
+    let empty = common::empty_cells(&build);
+    let empty_cells = common::listed_cells(&empty);
     let polygons: usize = build.mesh.layers.iter().map(|l| l.polygons.len()).sum();
     // точный ответ «на меше»: `contains` терпит кольцо проб в четверть метра
     let on_mesh = |point: Vec2| build.nearest_free_point(point) == Some(point);
@@ -130,9 +126,10 @@ fn audit(city: City, mut map: MapData, radius: f32) {
     println!(
         "{city:?}: hint {hint:?} on mesh = {}; portal {portal:?} ({where_to}), \
          on mesh exactly = {}; {holes} ring holes in input, {polygons} polygons, \
-         {empty} empty layers, {} obstacle contours, built in {elapsed:?}",
+         {} empty layers [{empty_cells}], {} obstacle contours, built in {elapsed:?}",
         build.contains(hint),
         on_mesh(portal),
+        empty.len(),
         build.obstacles.len(),
     );
     if !build.contains(hint) {
