@@ -650,7 +650,8 @@ rather than hardcoding pixels, the layout moves.
 ## Restart and city switch
 
 ```bash
-$b event RestartEvent                      # same as R: respawn population, reset Telemetry
+$b event RestartEvent                      # same as R: respawn population, reset Telemetry;
+                                            #   no new `warmup:` line — the restart stays in Live
 $b res set City . '"Paris"'                # full reload: Playing -> Loading -> Playing
 $b res set City '"Paris"'                  # the same write, path omitted
 $b ready $f --next                         # wait for THIS reload's warmup line — the log

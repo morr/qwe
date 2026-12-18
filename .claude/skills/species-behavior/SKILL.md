@@ -853,7 +853,8 @@ side of the ledger is **Census** (`census.rs`): humans/demons/corpses/souls/flee
 wandering/moving/chasing/wave, recomputed once per **frame** in `Update` — never per tick — by
 `count_census`; HUD and the tick-spike reporter (`sim-speed` skill) read the resource, BRP
 answers `res get Census`. The invariant `alive + killed + escaped == PopulationSize` is
-debug-checked there per frame, in `PlayPhase::Live` — `Warmup` after a restart still
-carries the previous run's telemetry, and the check also stands down while the
+debug-checked there per frame, in `PlayPhase::Live` — the `Warmup` of a reload still
+carries the previous run's telemetry (an R restart passes no `Warmup`), and the check also
+stands down while the
 batched spawn's queue exists (the clock mismatch above). The check-paused rule is
 `CONTEXT.md`'s.

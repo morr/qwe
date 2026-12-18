@@ -200,7 +200,11 @@ Summary; the mechanism — **world-lifecycle skill** (states and the warmup hold
   live scene rather than the run.
 - **RestartEvent** (`restart.rs`, R key or BRP) — despawns pawns and corpses, fires
   **WorldStarted**, respawns the population; the navmesh persists. Under **Deterministic**
-  this replays the previous run tick for tick.
+  this replays the previous run tick for tick. It passes through no state: the phase stays
+  `Live`, `Time<Virtual>` is not paused, there is no loader and no routing hold, and ticks
+  run while the pump settles the population — tick 1 holds the first batch exactly as at
+  the cold entry under **Deterministic**, which is why the replay holds; a player's pause is
+  kept (a reload drops it).
 - **RestartPending** (`restart.rs`, resource) — "a restart was ordered", the only way to ask
   for one from anywhere but R (a changed **world seed**, a flipped **Deterministic**).
   Consumed in `PreUpdate` after `InputSystems` — the same slot R uses, because a mass
@@ -1645,7 +1649,8 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   `FarWalking` (lag ≤ 8 ticks — a far walker carries no tag to count); the HUD, the
   tick-spike reporter and BRP (`res get Census`) read that
   snapshot. Invariant (debug-checked per frame in `PlayPhase::Live`, `census.rs` —
-  `Warmup` after a restart still carries the previous run's telemetry):
+  the `Warmup` of a reload still carries the previous run's telemetry; an R restart
+  passes no `Warmup`):
   `killed + escaped + alive == PopulationSize` — the number the spawn actually
   read, not the constant: in the game that is the default `HUMAN_COUNT`, in a replay run
   whatever `replay_app` was given. The check stands down while the batched spawn's

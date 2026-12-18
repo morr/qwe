@@ -281,6 +281,22 @@ persists: it is filled once per city. Under determinism this replays the previou
 tick for tick — the pump is tick-bound there, so the population exists on the same ticks
 in every run.
 
+**A restart passes no phase.** `on_restart` runs in `PreUpdate` through no state: the phase
+stays `Live`, `Time<Virtual>` is untouched (a player's pause is kept; a reload drops it at
+`resume_world`), no loader, no hold, `WarmupProgress` untouched. Ticks run while the pump
+settles the population — under determinism exactly the cold entry's shape, so the replay
+holds. The camera's observer of the same event carries the same `AppState::Playing` gate: a
+bare `brp event RestartEvent` in `Loading` moves nothing.
+
+**The hold is the player's pause.** Space or `brp resume` lifts it during `Warmup`, and
+`FixedUpdate` ticks before the announcement. Under determinism there is no `Backend` until the
+first one, so only the pump works: the whole population settles behind the loader, and the
+entry run will not replay its seed (R after it is a clean run; `poll_warmup` warns).
+
+**The restart seam is accepted in `Warmup` too** — its gates are `AppState::Playing` only; a
+restart there re-orders the population under the loader and `poll_warmup` enters `Live` at
+once: the hold is lost (live mode; under determinism the `Live` entry announces again).
+
 **RestartPending** (`restart.rs`, resource) — "a restart was ordered". The only way to ask
 for one from anywhere but the R key: changing the **world seed** or flipping
 **Deterministic**, whether from the panel or over BRP.
