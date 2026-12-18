@@ -324,6 +324,78 @@ fn a_run_on_a_frozen_mesh_backend_replays_after_a_restart() {
     assert_eq!(first, second);
 }
 
+/// Смена радиуса агента под детерминизмом — **не** рестарт, и отметка панели
+/// этого не видит. Так код ведёт себя сегодня; пин закрепляет статус-кво, а не
+/// решение: `request_restart_on_config_change` читает только seed и тумблер,
+/// перестройка меша идёт в обоих режимах, а замороженный снимок она не трогает
+/// — прогон до следующего рестарта ходит по мешу старого радиуса, пока панель
+/// читает новый. Отметке «снимок — не выбор» меша под чужим радиусом не видно.
+/// Кто решит иначе (рестарт как у seed'а или пометка как у `Algo`) — переворачивает
+/// этот пин вместе с правкой.
+#[test]
+fn a_radius_change_under_determinism_asks_no_restart_and_lights_no_fallback_mark() {
+    let yard = crowded_yard();
+    let mut app = app(1);
+    let old_radius = {
+        let world = app.world_mut();
+        let (radius, chunks) = {
+            let debug = world.resource::<PolymeshDebug>();
+            (debug.radius(), debug.chunks)
+        };
+        let build = build_polymesh_for(&yard.map, radius, chunks).expect("без отмены меш строится");
+        world.resource_mut::<PolyNavmesh>().set_ready(build);
+        world.resource_mut::<PolymeshDebug>().enabled = true;
+        radius
+    };
+    // рестарт — дверь, которой снимок и замораживается
+    app.world_mut().trigger(RestartEvent::default());
+    app.update();
+    run_to_tick(&mut app, TICKS, &[1], Progress::Silent);
+    let tick_before = app.world().resource::<qwe::determinism::SimTick>().0;
+
+    // слайдер: один шаг вверх (0.2 → 0.3)
+    app.world_mut().resource_mut::<PolymeshDebug>().agent_radius = old_radius + 0.1;
+    // заказ пишется в `Update`, снимается в `PreUpdate` — после одного кадра флаг ещё виден
+    app.update();
+    assert!(
+        !app.world().resource::<RestartPending>().0,
+        "смена радиуса рестарта не заказывает"
+    );
+
+    // перестройка асинхронная: крутим кадры, пока не встанет меш нового радиуса.
+    // Потолок — страховка от зависания, не ожидаемое время: двор крошечный
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    loop {
+        let world = app.world();
+        let built = world.resource::<PolyNavmesh>().built_radius();
+        let wanted = world.resource::<PolymeshDebug>().radius();
+        if built == wanted {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "меш под новый радиус не построился за 60 с: {built} против {wanted}"
+        );
+        app.update();
+    }
+    assert!(!app.world().resource::<PolyNavmesh>().is_building());
+
+    let world = app.world();
+    assert!(
+        world.resource::<qwe::determinism::SimTick>().0 > tick_before,
+        "прогон не начинался заново: тики копились"
+    );
+    assert!(
+        !snapshot_stale(
+            true,
+            Some(world.resource::<Backend>()),
+            true,
+            PathfindingAlgorithm::Hpa
+        ),
+        "отметка не горит: для неё «меш есть», а радиус не смотрится"
+    );
+}
+
 /// Тот же отпечаток через штатный слот рестарта — `PreUpdate` после
 /// `InputSystems`, а не прямое событие из мира: так рестарт приходит в игре.
 /// Клавишу R в тест не нажать — `InputSystems` чистят `just_pressed` раньше
