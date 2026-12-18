@@ -33,7 +33,7 @@ use qwe::determinism::replay::{Fingerprint, Progress, replay_app, run_to_tick};
 use qwe::grid::tile_center;
 use qwe::map::world_fixtures::{Yard, crowded_yard};
 use qwe::navigation::{Backend, Navmesh};
-use qwe::restart::RestartEvent;
+use qwe::restart::{RestartEvent, RestartPending};
 
 /// Полторы виртуальные секунды: демон из портала (интервал спавна — секунда)
 /// успевает появиться и погнаться, а блуждающие — выбрать цель и пойти.
@@ -273,6 +273,26 @@ fn a_restart_replays_the_run() {
     let second = run_to_tick(&mut app, TICKS, &[1], Progress::Silent);
 
     assert_eq!(first, second);
+}
+
+/// Тот же отпечаток через штатный слот рестарта — `PreUpdate` после
+/// `InputSystems`, а не прямое событие из мира: так рестарт приходит в игре.
+/// Клавишу R в тест не нажать — `InputSystems` чистят `just_pressed` раньше
+/// условий на ней (`dev.rs::apply_virtual_key`); флаг — та же дверь.
+#[test]
+fn a_restart_through_the_preupdate_slot_replays_the_run() {
+    let mut app = app(1);
+    let first = run_to_tick(&mut app, TICKS, &[1], Progress::Silent);
+
+    app.world_mut().resource_mut::<RestartPending>().0 = true;
+    app.update();
+    let second = run_to_tick(&mut app, TICKS, &[1], Progress::Silent);
+
+    assert_eq!(first, second);
+    assert!(
+        !app.world().resource::<RestartPending>().0,
+        "флаг снят слотом"
+    );
 }
 
 /// Сводка мира для [`a_restart_rebuilds_the_same_world`]: сколько сущностей
