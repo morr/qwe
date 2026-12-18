@@ -85,10 +85,14 @@ hole, the portal in the middle) — its mesh is 234 empty layers, and
 `tests/determinism.rs::a_run_on_a_frozen_mesh_backend_replays_after_a_restart` runs on
 it (link 152; the pin says what it does and does not hold). Pinned by
 `polymesh::tests::an_island_is_walkable_once_a_bridge_reaches_it`;
-`examples/audit/polymesh_start_area` checks every cached city's **snapped** portal against the
-mesh — 13 of 21 on it at №77 (both navtiles) and at №153's re-run (radius 0.2, 2026-12-18:
-`free by the grid` 519–978 of 1 064 per city, the largest snap move 109 m in Kaluga); the 8
-cities without a cache never went through it. The precondition exists in the cached set —
+`examples/audit/polymesh_start_area` checks every city's **snapped** portal against the
+mesh — 21 of 21 on it: 13 at №77 (both navtiles) and №153's re-run (radius 0.2, 2026-12-18:
+`free by the grid` 519–978 of 1 064 per city, the largest snap move 109 m in Kaluga), the
+other 8 at №157 (radius 0.2, 2026-12-19; `free by the grid` 542–903, the largest snap move
+325 m in London; New York carries 8 empty chunk layers of 234). A city without a cache is
+fetched without the app: `cargo run --example polymesh_empty_layer_repro -- 0.2 <slug>` from
+the repo root writes the cache and the snapshot through the game's load door (the binary
+does not start directly — dynamic bevy needs cargo's rpath). The precondition exists in the cached set —
 Belgorod's yard behind a 0.30–0.40 m passage holds 1 490 grid-free tile centres — so what
 keeps the portal out of such yards is where the hints fall, not a check. A probe line
 `off the mesh` means the probe point itself is off it (inside an obstacle), not that the
