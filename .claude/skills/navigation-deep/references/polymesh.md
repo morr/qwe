@@ -76,7 +76,14 @@ Dropping the input hole buried the whole island — `contains(portal) == false`,
 street on it painted blocked by the overlay — while the grid walked it fine. Subtracting
 it instead makes the island a hole of the water region, and the bridge decks then cut the
 water ring open, so the island joins the outer contour. No bridge, no opening: an island
-nothing reaches stays a dropped hole, as it should. Pinned by
+nothing reaches stays a dropped hole, as it should. **One case where the two verdicts
+part:** the portal standing inside the pocket. `prune_unreachable` measures reachability
+*from the portal*, so there the grid keeps the pocket and prunes the rest of the map,
+while the mesh still drops it — the whole walkable world is off-mesh. That is the replay
+yard (`world_fixtures::crowded_yard`: one building over the whole map, the yard its only
+hole, the portal in the middle) — its mesh is 234 empty layers, and
+`tests/determinism.rs::a_run_on_a_frozen_mesh_backend_replays_after_a_restart` runs on
+it (link 152; the pin says what it does and does not hold). Pinned by
 `polymesh::tests::an_island_is_walkable_once_a_bridge_reaches_it`;
 `examples/audit/polymesh_start_area` checks every city's portal hint against the mesh.
 

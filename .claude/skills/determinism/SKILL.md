@@ -441,8 +441,14 @@ Its mesh twin is `tests/determinism.rs::a_run_on_a_frozen_mesh_backend_replays_a
 — the same yard on `build_polymesh_for`'s mesh, restart against restart in one `App`: the
 first run on the regular cadence, the second on the ragged one (two runs, not three — one
 run on the mesh costs ≈1.5 s — ≈25 s until link 152, when the unhinted mesh queries of
-the `StartOffMesh` seat rescue walked the yard's 234 layers, 233 of them empty; the
-vendor's closest-point query skips empty layers now). The golden
+the `StartOffMesh` seat rescue walked the yard's 234 empty layers; the vendor's
+closest-point query skips empty layers now). **The yard's mesh is empty** — every layer,
+0 polygons, `contains(portal) == false`: the build drops a hole of the *union* (a
+courtyard with no arch, `references/polymesh.md`), and the yard's portal stands inside
+exactly such a hole, which the grid keeps (reachable from the portal) and the mesh does
+not. So this pin holds the frozen snapshot, the `StartOffMesh` branch and its rescue
+across a restart — not the search, the corridor or the smoothing: every answer is a
+miss. A yard with an arch would re-record `RECORDED_RUNS` — the owner's word. The golden
 rows (`RECORDED_RUNS`) stay on flat A*: nothing on the mesh compares with the past.
 
 This test is also what holds the **WorldStarted** reset membership from the outside — a
