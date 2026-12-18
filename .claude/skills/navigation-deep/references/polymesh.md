@@ -591,3 +591,14 @@ Paris at agent radius 0.4, link 155) is re-raised by the next `check_ready` in
 no second one for the main thread. The whole process exits with 101 one frame later; there is no
 old mesh to keep playing on. The load-lane build of the same radius is the soft case — see the
 `world-lifecycle` skill.
+
+The panel build is not the only uncaught task — it is the only one with a panic real data
+reaches. The other four `AsyncComputeTaskPool` sites (`map/fences.rs`, `navigation/northstar.rs`,
+`movement/pathfinding.rs`, read in link 156) have no `catch_unwind` either and die the same way
+through their own `check_ready`, but their bodies hold nothing a live map trips: fence meshing
+reaches only bounds-checked indices, `total_cmp` sorts and i_overlay adapters that assert on NaN
+or absurd extents; the northstar build reaches `bevy_northstar`'s «at least 3» builder guards and
+`set_nav` inside its own bounds; a path search reaches the budget panic at `path.rs:391` on
+purpose (every build) and otherwise only mesh/graph consistency unwraps — an off-grid tile or a
+NaN position comes back as `None`, never as a panic. Third-party `debug_assert!`s on these paths
+are unwound in release builds.
