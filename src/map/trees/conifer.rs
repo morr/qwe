@@ -506,5 +506,16 @@ mod tests {
             *world.resource::<ProbedChanges>().0.last().unwrap(),
             "смена состава обязана пометить карту изменённой"
         );
+
+        // Тумблер аллей — та же смена состава: счётчик деревьев в заголовке
+        // панели едет по пометке карты, своего слота в гейте у `TreeRowStyle`
+        // нет (`ui::sync_panel_counts`)
+        let current = world.resource::<TreeRowStyle>().enabled;
+        world.resource_mut::<TreeRowStyle>().enabled = !current;
+        schedule.run(&mut world);
+        assert!(
+            *world.resource::<ProbedChanges>().0.last().unwrap(),
+            "смена состава аллей обязана пометить карту изменённой"
+        );
     }
 }

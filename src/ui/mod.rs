@@ -74,8 +74,8 @@ pub use self::roads::shape_knobs;
 // селект города — игре и витрине `roads`
 pub use self::city::{spawn_city_select, sync_city_label};
 use crate::loading::{AppState, PlayPhase};
+use crate::map::TreeStyle;
 use crate::map::WorldMap;
-use crate::map::{TreeRowStyle, TreeStyle};
 
 pub const UI_SCREEN_EDGE_PX_OFFSET: f32 = 8.0;
 
@@ -173,6 +173,8 @@ pub fn panel_font(assets: &AssetServer) -> InheritableFont {
 /// Счётчики в заголовках панелей: сколько объектов этого типа сейчас в мире.
 /// Деревья считаются по собранному набору с учётом ползунка плотности и
 /// тумблеров источников — то есть ровно столько крон и стоит на карте.
+/// Стиль аллей в гейте не нужен: набор деревьев он меняет через
+/// `recompose_row_trees`, а пересборка сама метит карту.
 fn sync_panel_counts(
     map: Res<WorldMap>,
     style: Res<TreeStyle>,
@@ -186,7 +188,7 @@ fn sync_panel_counts(
             PanelCount::Roads => map.roads.len(),
         };
         // сверка перед записью — как в ките (`knob.rs::sync_knob_values`): гейт
-        // открывается на любом из трёх ресурсов (см. `UiPlugin`), проход
+        // открывается на любом из двух ресурсов (см. `UiPlugin`), проход
         // перечитывает все четыре строки, а меняется обычно одна; запись того же
         // текста пометила бы `Text` изменённым и погнала бы ему пересборку
         // раскладки
@@ -527,11 +529,8 @@ impl Plugin for UiPlugin {
             // `resource_changed` без `resource_exists` паникует до загрузки
             // карты, а `and_then` не вычисляет правую часть зря
             sync_panel_counts.run_if(
-                resource_exists::<WorldMap>.and_then(
-                    resource_changed::<WorldMap>
-                        .or_else(resource_changed::<TreeStyle>)
-                        .or_else(resource_changed::<TreeRowStyle>),
-                ),
+                resource_exists::<WorldMap>
+                    .and_then(resource_changed::<WorldMap>.or_else(resource_changed::<TreeStyle>)),
             ),
         )
         .add_systems(OnEnter(PlayPhase::Live), show_game_ui)
@@ -630,11 +629,11 @@ mod tests {
     struct Dirtied(usize);
 
     /// Стойка: четыре счётчика заголовков — каких сажает `panel_header`, с
-    /// пустым текстом, — карта с одним домом и одной улицей, оба стилевых
-    /// ресурса и сама синхронизация — **без гейта расписания**: гейт
-    /// (`UiPlugin`) решает, когда заходить, здесь проверяется объект его
-    /// решения — что проход не пишет лишнего. Плагин в стойку не поднять: ему
-    /// нужны оболочка панели и ассеты.
+    /// пустым текстом, — карта с одним домом и одной улицей, стиль деревьев и
+    /// сама синхронизация — **без гейта расписания**: гейт (`UiPlugin`) решает,
+    /// когда заходить, здесь проверяется объект его решения — что проход не
+    /// пишет лишнего. Плагин в стойку не поднять: ему нужны оболочка панели и
+    /// ассеты.
     fn app_with_empty_counts() -> (App, [Entity; 4]) {
         let mut app = App::new();
         app.insert_resource(WorldMap::new(MapData {
@@ -649,7 +648,6 @@ mod tests {
             ..Default::default()
         }))
         .init_resource::<TreeStyle>()
-        .init_resource::<TreeRowStyle>()
         .init_resource::<Dirtied>();
         let kinds = [
             PanelCount::Trees,
