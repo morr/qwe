@@ -38,7 +38,7 @@ pub mod replay;
 use bevy::ecs::schedule::ScheduleLabel;
 
 use crate::loading::{AppState, PlayPhase, WorldStarted, in_world};
-use crate::navigation::Pathfinder;
+use crate::navigation::{NavMode, Pathfinder};
 use crate::prefs::{PrefsExt, retuned};
 use crate::restart::RestartPending;
 use crate::rng::WorldSeed;
@@ -170,8 +170,10 @@ impl Plugin for DeterminismPlugin {
 /// Пишется в обоих режимах, и в живом это не лишнее, а страховка: там снимок
 /// поверх кладёт `refresh_backend` в том же кадре. На входе в `Live` нужный
 /// бэкенд уже построен (в детерминированном режиме прогрев его дожидается,
-/// см. `loading.rs::poll_warmup`), а на рестарте по R снимок просто берётся
-/// заново с той же карты.
+/// см. `loading.rs::poll_warmup`). Рестарт по R ничего не ждёт: объявленный
+/// в `Live` во время постройки, под детерминизмом он замораживает запасной
+/// снимок на весь прогон — предупреждает [`freezes_a_fallback`].
+///
 /// Ресурс вставляется командой, а не пишется через `ResMut`: объявить старт
 /// мира можно и до того, как он появился (`replay.rs` объявляет его раньше
 /// входа в `Playing`), а `ResMut` на отсутствующий ресурс завалил бы
@@ -182,9 +184,31 @@ fn on_world_started(
     mut commands: Commands,
     mut tick: ResMut<SimTick>,
     pathfinder: Pathfinder,
+    determinism: Option<Res<Determinism>>,
+    phase: Option<Res<State<PlayPhase>>>,
 ) {
     tick.0 = 0;
+    let mode = pathfinder.mode();
+    if freezes_a_fallback(
+        determinism.is_some_and(|determinism| determinism.0),
+        phase.map(|state| *state.get()),
+        &mode,
+    ) {
+        warn!(
+            "world start: the wanted navigation backend is still building ({mode:?}) — under determinism this run keeps the grid fallback until the next restart, while the panel reads the selected backend; press R again once the build lands"
+        );
+    }
     commands.insert_resource(pathfinder.backend());
+}
+
+/// Снимок этого объявления под детерминизмом — запасной, и прогон унесёт
+/// его до конца: `refresh_backend` там не работает, достроившийся бэкенд
+/// снимок не чинит. Холодный вход сюда не попадает — прогрев ждёт постройку
+/// (`loading.rs::poll_warmup`); рестарт не ждёт ничего. В `Warmup`
+/// предупреждать не о чем: тики стоят, и вход в `Live` объявит мир ещё раз,
+/// уже по готовому бэкенду. Фазы нет на стенде повтора — там тики идут.
+fn freezes_a_fallback(determinism: bool, phase: Option<PlayPhase>, mode: &NavMode) -> bool {
+    determinism && phase != Some(PlayPhase::Warmup) && mode.is_building()
 }
 
 /// Смена seed'а или режима — новый прогон, а значит рестарт.
@@ -211,7 +235,7 @@ mod tests {
 
     use super::*;
     use crate::grid::tile_center;
-    use crate::navigation::{ArcNavmesh, Backend, Navmesh, use_flat_grid};
+    use crate::navigation::{ArcNavmesh, Backend, GridMode, MeshMode, Navmesh, use_flat_grid};
 
     /// Тайл, по которому видно, ЧЕЙ снимок лежит ресурсом.
     const PROBE: IVec2 = IVec2::ZERO;
@@ -227,7 +251,9 @@ mod tests {
     /// Разница не теоретическая: `navigation::insert_backend` сеет снимок на
     /// `OnEnter(Playing)`, когда ни иерархии northstar, ни полигонального меша
     /// ещё нет — их постройка стартует в том же `OnEnter`. К объявлению они
-    /// готовы (прогрев их дожидается), а на рестарте по R — тем более. Прогон,
+    /// готовы (прогрев их дожидается), а на рестарте по R — карта та же.
+    /// Исключение — рестарт в `Live` во время постройки: тогда снимок
+    /// запасной, и `freezes_a_fallback` об этом предупреждает. Прогон,
     /// донёсший до конца посевной снимок, шёл бы не тем бэкендом, что
     /// показывает панель; ровно этот класс дефекта уже случался (см. заголовок
     /// `tests/determinism.rs`).
@@ -277,5 +303,34 @@ mod tests {
         world.trigger(WorldStarted);
 
         assert_eq!(world.resource::<SimTick>().0, 0);
+    }
+
+    /// Снимок на строящемся бэкенде под детерминизмом прогон унесёт до
+    /// конца, и предупреждается ровно там, где тики пойдут на нём: `Live`
+    /// или фазы нет вовсе (стенд повтора). Таблица — значение, а не строка
+    /// лога: захвата лога в тестах нет.
+    #[test]
+    fn a_snapshot_taken_on_a_building_backend_is_flagged_only_where_the_run_keeps_it() {
+        let building = NavMode::Grid(GridMode::HierarchyPending { wanted: false });
+        let mesh_pending = NavMode::Mesh(MeshMode::Pending);
+
+        for phase in [Some(PlayPhase::Live), None] {
+            assert!(freezes_a_fallback(true, phase, &building), "{phase:?}");
+            assert!(freezes_a_fallback(true, phase, &mesh_pending), "{phase:?}");
+        }
+        // прогрев держит тики: вход в `Live` объявит мир ещё раз, по готовому
+        assert!(!freezes_a_fallback(
+            true,
+            Some(PlayPhase::Warmup),
+            &building
+        ));
+        // живой режим переснимает снимок каждый кадр
+        assert!(!freezes_a_fallback(false, Some(PlayPhase::Live), &building));
+        // бэкенд готов
+        assert!(!freezes_a_fallback(
+            true,
+            Some(PlayPhase::Live),
+            &NavMode::Grid(GridMode::Flat)
+        ));
     }
 }
