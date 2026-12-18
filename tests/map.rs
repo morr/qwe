@@ -15,6 +15,8 @@
 use std::collections::BTreeMap;
 
 use bevy::asset::AssetPlugin;
+use bevy::ecs::schedule::NodeId;
+use bevy::ecs::schedule::graph::Direction;
 use bevy::prelude::*;
 
 use qwe::map::MapPlugin;
@@ -84,5 +86,53 @@ fn no_layer_rebuild_is_registered_twice_in_update() {
         "в `Update` по две регистрации одной системы: {twice:?}. \
          Условия складываются через `or_else` в `rebuilds_on()` слоя, \
          а не разносятся по регистрациям — см. `roads::rebuilds_on`",
+    );
+}
+
+/// Индекс пробы стоит в `Update` после дорожной пересборки: та кладёт куски
+/// командами, и ребро между системами — точка их применения. Без него индекс
+/// по правке формы дорог строился в том же кадре на старых кусках и ещё раз
+/// следующим кадром — две полной пересборки вместо одной (№141: ≈208 мс
+/// впустую на осевший поворот ручки).
+#[test]
+fn the_inspect_index_rebuilds_after_the_road_rebuild() {
+    let app = map_app();
+    let update = app
+        .get_schedule(Update)
+        .expect("MapPlugin ставит системы в Update");
+    let graph = update.graph();
+
+    let find = |short: &str| {
+        graph
+            .systems
+            .iter()
+            .find_map(|(key, system, _)| {
+                let name = system.name().to_string();
+                (name.starts_with("qwe::map::") && short_name(&name) == short)
+                    .then_some(NodeId::System(key))
+            })
+            .unwrap_or_else(|| {
+                panic!(
+                    "в `Update` нет системы {short}: фильтр нашёл {:?}",
+                    graph
+                        .systems
+                        .iter()
+                        .map(|(_, s, _)| s.name().to_string())
+                        .collect::<Vec<_>>()
+                )
+            })
+    };
+    let (roads, index) = (find("rebuild_roads"), find("rebuild_index"));
+
+    // ребро идёт от того, кто раньше; до сборки расписания оно может
+    // указывать на набор, в котором стоит дорожная система (тройка в
+    // `map/mod.rs`), — набор раскрывается в члена через граф иерархии
+    let (edges, hierarchy) = (graph.dependency().graph(), graph.hierarchy().graph());
+    let ordered = edges
+        .neighbors_directed(index, Direction::Incoming)
+        .any(|before| before == roads || hierarchy.contains_edge(before, roads));
+    assert!(
+        ordered,
+        "rebuild_index не стоит после rebuild_roads: индекс будет строиться на старых кусках",
     );
 }

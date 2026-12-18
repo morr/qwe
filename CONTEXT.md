@@ -1810,7 +1810,9 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   each full rebuild, at that build's verge zoom step, so a hit answers what the last
   build drew — verge zone included, wide-verge pieces following the rebuild's step,
   not the current zoom), built once per load, rebuilt when `WorldMap`, the road shape
-  **or the drawn pieces** change; a
+  **or the drawn pieces** change — ordered after `roads::rebuild_roads`, so the rebuild
+  that a road shape edit triggers sees the new pieces at once (one full rebuild, not one
+  on the stale pieces and a second one next frame); a
   hit carries the feature label and the z of the layer it draws in, top layer first; bare
   ground is **not** a hit —
   an empty list reads `-`). **The panel's state is one object**
