@@ -286,10 +286,12 @@ impl ParseInputs<'_> {
 /// ресурсы читаются один раз на старте. Ресурса может не быть (сцена без
 /// `MapPlugin`, мира ещё нет) — дефолт, как у [`ParseInputs`]. Форма дорог на
 /// холодном входе — по умолчанию: `RoadShapeOnMap` сеется в `Startup`, позже
-/// первого входа в `Loading`. Правка дороги во время загрузки дорожные слои
-/// не ловит: `roads::rebuilds_on` стоит на `retuned`, а тот первым прогоном
-/// молчит; доезжает она до машин и индекса пробы (пересобираются на входе в
-/// мир без условия).
+/// первого входа в `Loading`. Правка во время загрузки не доезжает ни до одного
+/// слоя на `retuned` — дороги, здания, деревья, заборы: условие вычисляется
+/// каждый кадр, и в `Loading` тоже, так что окно «изменено» закрывается тем
+/// кадром загрузки, в который правка легла (пин —
+/// `tests::a_knob_moved_during_loading_is_not_retuned_in_the_first_playing_frame`).
+/// Догоняют только входы со сверкой ключа: машины, ступень заборов, полимеш.
 #[derive(SystemParam)]
 struct MeshInputs<'w, 's> {
     height: Option<Res<'w, BuildingHeightMode>>,
@@ -985,6 +987,52 @@ mod tests {
             app.world().resource::<RoadShapeOnMap>().0.taper,
             15.0,
             "посев доехал — позже входа, в `Startup`"
+        );
+    }
+
+    /// Правка ручки во время загрузки первым кадром мира не ловится — пин
+    /// статус-кво для зданий, деревьев и заборов (звено №145): у всех трёх
+    /// `rebuilds_on` стоит на `retuned`. Условие вычисляется каждый кадр, и в
+    /// `Loading` тоже, — окно «изменено с прошлого запуска условия»
+    /// закрывается тем кадром загрузки, в который правка легла. Страж слеп не
+    /// «первым прогоном»: окно съедено кадрами загрузки.
+    #[test]
+    fn a_knob_moved_during_loading_is_not_retuned_in_the_first_playing_frame() {
+        use crate::map::BuildingHeightMode;
+        #[derive(Resource, Default)]
+        struct Seen(u32);
+
+        let app = &mut boot_app();
+        app.init_resource::<BuildingHeightMode>()
+            .init_resource::<Seen>()
+            .add_systems(
+                Update,
+                (|mut seen: ResMut<Seen>| seen.0 += 1)
+                    .run_if(in_state(AppState::Playing))
+                    .run_if(crate::prefs::retuned::<BuildingHeightMode>),
+            );
+        // кадр загрузки: условие уже вычислялось, его окно открыто с этого места
+        app.update();
+
+        // правка по BRP во время загрузки — снимок потока взят раньше
+        *app.world_mut().resource_mut::<BuildingHeightMode>() = BuildingHeightMode::Facade;
+        app.update();
+        app.update();
+
+        enter(app, AppState::Playing);
+        assert_eq!(
+            app.world().resource::<Seen>().0,
+            0,
+            "правка, легшая во время загрузки, первым кадром мира уже не видна"
+        );
+
+        // контроль: поворот ручки в живом мире страж видит в тот же кадр
+        *app.world_mut().resource_mut::<BuildingHeightMode>() = BuildingHeightMode::Shadows;
+        app.update();
+        assert_eq!(
+            app.world().resource::<Seen>().0,
+            1,
+            "в живом мире тот же страж ту же правку ловит"
         );
     }
 }
