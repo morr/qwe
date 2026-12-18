@@ -230,7 +230,12 @@ on the tuple struct, because a tuple field is not expressible through a trait.
 one `add_debug_toggle` line and its layer's real behavior. `DebugNavmesh` deliberately
 stays plain `register_pref`: its `Show` row lives in the Nav tab, so it has no label
 here and needs no row sync. `DrawMovePaths` keeps its `register_pref` at its owner
-(`movement`) and only adds the trait impl and `add_knobs` here.
+(`movement`) and only adds the trait impl and `add_knobs` here. Its hotkey `M`
+(`movement/mod.rs::toggle_draw_move_paths`) and the movepath half of `G` carry no state gate either,
+but the reader differs from the N and door layers: `movement::draw_move_paths` is gated by the toggle
+alone — gizmos, no entity, nothing to draw while no world is up — so a press during `Loading` lands
+on the world that comes in and persists as `debug.movepath`. Pin:
+`tests/movement.rs::the_movepath_hotkey_flips_the_toggle_before_the_world_is_up`.
 
 - **`Raw OSM`** cycles `map::osm::raw_osm::RawOsmKnobs` (the setting twin of the
   parse's `RawOsm`; `Off` → `parse` → `parse+draw`,

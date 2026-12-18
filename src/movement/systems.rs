@@ -320,6 +320,10 @@ const MOVEPATH_VIEW_SCREENS: f32 = 3.0;
 /// переключается клавишей M (и вместе с doors — клавишей G). Строка тумблера
 /// стоит в Debug-вкладке (`ui/debug/`), чей дженерик строки читает значение
 /// через `Deref`/`DerefMut`.
+///
+/// Это настройка игрока, а не состояние прогона: хранится в `settings.toml`
+/// (`debug.movepath`), переживает рестарт, смену города и перезапуск, и ни
+/// один сброс `WorldStarted` её не трогает. Гасит её только `reset` вкладки.
 #[derive(Resource, Reflect, SettingsGroup, Default, Deref, DerefMut)]
 #[reflect(Resource, SettingsGroup, Default)]
 #[settings_group(group = "debug", key = "movepath")]
@@ -331,9 +335,10 @@ pub fn toggle_draw_move_paths(mut draw: ResMut<DrawMovePaths>) {
 }
 
 /// Тумблер [`DrawMovePaths`] висит условием запуска на регистрации
-/// (`movement/mod.rs`), а не проверяется здесь: система просит камеру и окно,
-/// и вне игры выключенная косметика иначе не проходила бы валидацию
-/// параметров каждый кадр.
+/// (`movement/mod.rs`), а не проверяется здесь: система просит `Viewport` и
+/// `Gizmos`, и на стенде без рендера выключенная косметика иначе не проходила
+/// бы валидацию параметров каждый кадр. Гейта состояния у читателя нет: это
+/// гизмо, сущностей не спавнит, а вне мира запрос пешек пуст.
 pub fn draw_move_paths(
     frame: Res<Viewport>,
     mut gizmos: Gizmos,

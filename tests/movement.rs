@@ -15,9 +15,9 @@ use qwe::camera::Viewport;
 use qwe::grid::{DEFAULT_NAVTILE_SIZE, tile_center, world_to_tile};
 use qwe::loading::{AppState, WorldStarted};
 use qwe::movement::{
-    Movable, MovableReachedDestinationEvent, MovableState, MovableStateMovingTag, MovementPlugin,
-    PreviousSimPosition, SeparationBlock, SeparationExperiments, SeparationHolds, SeparationLab,
-    SeparationStats, SeparationSteer, SimPosition,
+    DrawMovePaths, Movable, MovableReachedDestinationEvent, MovableState, MovableStateMovingTag,
+    MovementPlugin, PreviousSimPosition, SeparationBlock, SeparationExperiments, SeparationHolds,
+    SeparationLab, SeparationStats, SeparationSteer, SimPosition,
 };
 use qwe::navigation::{ArcNavmesh, Backend, PolymeshDebug};
 use qwe::spatial::SpatialPlugin;
@@ -749,4 +749,77 @@ fn zooming_out_releases_what_separation_imposed() {
             ..viewport_at(Vec2::ZERO)
         });
     });
+}
+
+// --- читатель клавиши M: тумблер путей без гейта состояния (пин, звено №151) ---
+
+/// Стойка читателя клавиши M: плагины те же, что у [`test_app`], но мир не
+/// входил — `AppState` остаётся в умолчании (`Loading`). Рендера нет, и с
+/// зажжённым тумблером `draw_move_paths` не резолвит `Gizmos`: обработчик
+/// ошибок — `warn`, иначе стойка падала бы на отладочной отрисовке.
+fn loading_app() -> App {
+    let mut app = App::new();
+    app.set_error_handler(bevy::ecs::error::warn);
+    app.add_plugins((
+        MinimalPlugins,
+        bevy::state::app::StatesPlugin,
+        bevy::input::InputPlugin,
+        bevy::diagnostic::DiagnosticsPlugin,
+        SpatialPlugin,
+        MovementPlugin,
+    ))
+    .init_state::<AppState>();
+    app
+}
+
+/// Нажим M на один прогон `Update`. `InputSystems` чистят `just_pressed` в
+/// `PreUpdate`, которого под `run_schedule` нет, — нажим доживает до системы;
+/// `release` перед `press` годится и для второго нажатия.
+fn press_m(app: &mut App) {
+    let world = app.world_mut();
+    let mut keys = world.resource_mut::<ButtonInput<KeyCode>>();
+    keys.release(KeyCode::KeyM);
+    keys.press(KeyCode::KeyM);
+    world.run_schedule(Update);
+}
+
+/// M не гейтен на состояние — как N и G в `ui/debug`: клавиша только
+/// переворачивает ресурс, заведённый при сборке плагина. Мир не поднимался —
+/// нажим проходит без паники, переворачивает тумблер, и тот держится через
+/// кадр без нажима. Пин статус-кво (звено №151).
+#[test]
+fn the_movepath_hotkey_flips_the_toggle_before_the_world_is_up() {
+    let mut app = loading_app();
+    assert_eq!(
+        app.world().resource::<State<AppState>>().get(),
+        &AppState::Loading
+    );
+    assert!(!app.world().resource::<DrawMovePaths>().0);
+
+    press_m(&mut app);
+
+    assert!(
+        app.world().resource::<DrawMovePaths>().0,
+        "M в `Loading` переворачивает тумблер"
+    );
+
+    // `just_pressed` под `run_schedule` не чистится (`release` его не трогает —
+    // это делает `InputSystems` в `PreUpdate`), и кадр без нажима иначе
+    // читал бы всё ещё зажатую клавишу
+    app.world_mut()
+        .resource_mut::<ButtonInput<KeyCode>>()
+        .clear_just_pressed(KeyCode::KeyM);
+    app.world_mut().run_schedule(Update);
+
+    assert!(
+        app.world().resource::<DrawMovePaths>().0,
+        "кадр без нажима тумблер не трогает"
+    );
+
+    press_m(&mut app);
+
+    assert!(
+        !app.world().resource::<DrawMovePaths>().0,
+        "второе нажатие гасит тумблер"
+    );
 }

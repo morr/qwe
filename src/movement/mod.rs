@@ -222,12 +222,19 @@ impl Plugin for MovementPlugin {
             .add_systems(
                 Update,
                 (
+                    // гейта состояния у клавиши нет нарочно — как у N и G
+                    // (`ui/debug`, №147): она переворачивает только ресурс,
+                    // заведённый при сборке плагина. Читатель ниже гейтится
+                    // одним тумблером: гизмо без сущностей, вне мира запрос
+                    // пешек пуст, `Viewport` и `Gizmos` есть в любом состоянии
+                    // (`camera::ViewportPlugin` вставляет кадр до `Update`).
+                    // Пин — `tests/movement.rs::the_movepath_hotkey_*` (№151)
                     toggle_draw_move_paths
                         .run_if(input_just_pressed(KeyCode::KeyM))
                         .run_if(not(crate::ui::typing_in_text_input)),
                     // тумблер — условием запуска, а не ранним выходом из тела:
-                    // система просит камеру и окно, и на стендах без них
-                    // выключенная косметика всё равно не проходила бы
+                    // система просит `Viewport` и `Gizmos`, и на стендах без
+                    // рендера выключенная косметика всё равно не проходила бы
                     // валидацию параметров каждый кадр
                     draw_move_paths.run_if(|draw: Res<DrawMovePaths>| draw.0),
                 ),
