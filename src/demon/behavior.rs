@@ -35,9 +35,11 @@ use crate::telemetry::Telemetry;
 /// режиме тот же проход идёт четвертями, [`acquire_slice`] — агро может
 /// запоздать до K = [`crate::demon::components::ACQUIRE_SLICE_TICKS`] тиков
 /// (заговор невидим), цена прохода с 3500 демонов делится на четыре.
+#[allow(clippy::too_many_arguments)]
 pub fn acquire_targets(
     mut commands: Commands,
     mut diagnostics: bevy::diagnostic::Diagnostics,
+    mut claims: Local<ChaseClaims>,
     humans: Res<SpatialGrid<Human>>,
     positions: Query<(&SimPosition, Option<&crate::rng::PawnId>), With<Human>>,
     chasing: Query<&ChaseTarget, With<Demon>>,
@@ -45,11 +47,14 @@ pub fn acquire_targets(
     query: Query<(Entity, &SimPosition), (With<Demon>, With<DemonWanderTag>)>,
 ) {
     let _measure = SimMeasure::new(&mut diagnostics, &SIM_ACQUIRE_MS);
+    // счёт на начало тика — в `Local`-ячейке: ёмкость переживает тики,
+    // пересборка на месте
+    *claims = std::mem::take(&mut *claims).refilled(chasing.iter().map(|target| target.0));
     acquire_pass(
         &mut commands,
+        &mut claims,
         &humans,
         &positions,
-        &chasing,
         &bans,
         query.iter(),
     );
@@ -66,6 +71,7 @@ pub fn acquire_targets(
 pub fn acquire_slice<const S: u8>(
     mut commands: Commands,
     mut diagnostics: bevy::diagnostic::Diagnostics,
+    mut claims: Local<ChaseClaims>,
     humans: Res<SpatialGrid<Human>>,
     positions: Query<(&SimPosition, Option<&crate::rng::PawnId>), With<Human>>,
     chasing: Query<&ChaseTarget, With<Demon>>,
@@ -73,28 +79,30 @@ pub fn acquire_slice<const S: u8>(
     query: Query<(Entity, &SimPosition), (With<Demon>, With<DemonWanderTag>, With<DemonSlice<S>>)>,
 ) {
     let _measure = SimMeasure::new(&mut diagnostics, &SIM_ACQUIRE_MS);
+    // счёт на начало тика — в `Local`-ячейке: ёмкость переживает тики,
+    // пересборка на месте
+    *claims = std::mem::take(&mut *claims).refilled(chasing.iter().map(|target| target.0));
     acquire_pass(
         &mut commands,
+        &mut claims,
         &humans,
         &positions,
-        &chasing,
         &bans,
         query.iter(),
     );
 }
 
 /// Общий проход поиска жертв: по выборке блуждающих демонов найти каждому
-/// ближайшего свободного и перевести в погоню.
+/// ближайшего свободного и перевести в погоню. `claims` — счёт на начало тика;
+/// заявки прохода дописываются в него по ходу.
 fn acquire_pass<'a>(
     commands: &mut Commands,
+    claims: &mut ChaseClaims,
     humans: &SpatialGrid<Human>,
     positions: &Query<(&SimPosition, Option<&crate::rng::PawnId>), With<Human>>,
-    chasing: &Query<&ChaseTarget, With<Demon>>,
     bans: &Query<(), With<ChaseBan>>,
     wanderers: impl Iterator<Item = (Entity, &'a SimPosition)>,
 ) {
-    let mut claims = ChaseClaims::of(chasing.iter().map(|chase_target| chase_target.0));
-
     for (entity, sim_position) in wanderers {
         let Some((human, _)) = humans.nearest_in_range_where(
             sim_position.get(),
@@ -172,6 +180,7 @@ pub fn chase(
     backend: Res<Backend>,
     mut grids: PawnGrids,
     bans: Query<(), With<ChaseBan>>,
+    mut claims_cell: Local<ChaseClaims>,
     mut query: Query<
         (
             Entity,
@@ -198,7 +207,9 @@ pub fn chase(
     let mut killed_this_tick: bevy::platform::collections::HashSet<Entity> =
         bevy::platform::collections::HashSet::default();
 
-    let mut claims = ChaseClaims::of(
+    // счёт — в `Local`-ячейке системы: ёмкость переживает тики, пересборка на
+    // месте, без цепочки переразмещений у таблицы, начатой с пустой
+    let mut claims = std::mem::take(&mut *claims_cell).refilled(
         query
             .iter()
             .map(|(_, _, _, chase_target, ..)| chase_target.0),

@@ -8,9 +8,12 @@
 //! выходы её освобождают — [`ChaseAction::releases_claim`].
 //!
 //! Счёт живёт ровно один тик: обе системы собирают его заново из своей
-//! выборки. Не ресурс и не компонент намеренно — единственный источник правды
-//! о том, кто кого гонит, это `ChaseTarget` на демоне, и отдельный счётчик
-//! между тиками пришлось бы вести в такт спавнам и смертям.
+//! выборки — в `Local`-ячейку системы, чья ёмкость переживает тики. Не ресурс
+//! и не компонент намеренно — единственный источник правды о том, кто кого
+//! гонит, это `ChaseTarget` на демоне, и отдельный счётчик между тиками
+//! пришлось бы вести в такт спавнам и смертям. Ресурсом счёт быть не может и
+//! по другой причине: лишний ресурс меняет записанный прогон реплея
+//! (`tests/determinism.rs`), хоть логика демонов остаётся той же.
 
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
@@ -22,12 +25,23 @@ pub struct ChaseClaims(HashMap<Entity, usize>);
 
 impl ChaseClaims {
     /// Счёт по целям уже идущих погонь — `ChaseTarget` каждого демона выборки.
+    #[cfg(test)]
     pub fn of(targets: impl Iterator<Item = Entity>) -> Self {
-        let mut claims = Self::default();
+        Self::default().refilled(targets)
+    }
+
+    /// Пересобрать счёт на месте: таблица очищается, ёмкость остаётся с прошлых
+    /// тиков, место под новую выборку резервируется сразу — в стационаре
+    /// шторма пересборка не аллоцирует вовсе, вместо девяти переразмещений с
+    /// перехешированием у таблицы, начатой с пустой.
+    pub fn refilled(mut self, targets: impl Iterator<Item = Entity>) -> Self {
+        self.0.clear();
+        let (expected, _) = targets.size_hint();
+        self.0.reserve(expected);
         for target in targets {
-            claims.claim(target);
+            self.claim(target);
         }
-        claims
+        self
     }
 
     /// Демон встал в очередь на эту жертву.
@@ -139,6 +153,30 @@ mod tests {
     fn releasing_a_slot_nobody_took_is_caught() {
         let mut claims = ChaseClaims::default();
         claims.release(target(1));
+    }
+
+    /// Пересборка не оставляет от прошлого тика ничего, а ёмкость держит и
+    /// растёт под размер выборки заранее (в шторме сборка без аллокаций).
+    #[test]
+    fn a_refill_starts_clean_and_keeps_the_capacity() {
+        let claims = ChaseClaims::default().refilled((0..450).map(target));
+        assert!(!claims.is_full(target(1)));
+        let capacity = claims.0.capacity();
+        assert!(
+            capacity >= 450,
+            "под 450 преследователей места не зарезервировано"
+        );
+
+        let claims = claims.refilled([target(500)].into_iter());
+        assert!(
+            !claims.is_full(target(500)) && claims.has_room_for(target(1), 1),
+            "заявка прошлого тика выжила"
+        );
+        assert_eq!(
+            claims.0.capacity(),
+            capacity,
+            "ёмкость потеряна при пересборке"
+        );
     }
 
     /// Смена жертвы двигает ровно одно место и не теряет его по дороге.

@@ -519,7 +519,13 @@ starts its chase on an already-fleeing target.
 
 **Max 2 chasers per target**, counted by `ChaseClaims` (`demon/claims.rs`) — a value rebuilt
 each tick from the `ChaseTarget`s of the demons in the query; **there is no standing claim
-between ticks**. Only the two give-up exits, **`GaveUp`** and **`Unreachable`**, release a
+between ticks**, only the table's capacity: each system keeps its table in a `Local` cell and
+refills it in place (`ChaseClaims::refilled`, reserve first), so the storm's rebuild allocates
+nothing. **It cannot become a resource to share one build between acquisition and `chase`**:
+the tables do come out equal (link №123 checked them tick by tick), but a new resource in the
+world shifts the recorded replay run (`a_recorded_run_keeps_its_fingerprint` fails at tick 121
+with demon logic unchanged) — a shared table is a replay-breaking change, the owner's word.
+Only the two give-up exits, **`GaveUp`** and **`Unreachable`**, release a
 slot, because after `Kill` and `LostTarget` the victim is gone and nobody will claim it
 anyway; a **switch** moves one slot instead, with `ChaseClaims::transfer`.
 
