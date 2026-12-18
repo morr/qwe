@@ -7,14 +7,18 @@
 //! cargo run --release --example polymesh_seam_audit -- [radius ...]
 //! ```
 //!
-//! Без аргументов проходит все пять радиусов слайдера (0.2–0.6).
+//! Без аргументов проходит все пять радиусов слайдера (0.2–0.6). Город — Тула;
+//! другой — слагом в `QWE_SEAM_CITY` (`paris`). Карта — как в игре: с калитками
+//! и прунингом от портала, как их готовит поток загрузки.
 
 #[path = "../common/mod.rs"]
 mod common;
 
 use bevy::math::{UVec2, Vec2};
 use qwe::city::City;
-use qwe::navigation::{SEAM_EPSILON, SEAM_QUANTUM, build_polymesh_from_map};
+use qwe::navigation::{
+    Navmesh, SEAM_EPSILON, SEAM_QUANTUM, build_polymesh_from_map, snap_portal_position,
+};
 
 const CITY: City = City::Tula;
 
@@ -28,7 +32,24 @@ fn main() {
         }
     };
 
-    let map = common::load_map(CITY);
+    // город — слагом через QWE_SEAM_CITY: паника шва снята на городе, которого
+    // здесь нет по умолчанию (Париж на радиусе 0,4), и разбор идёт по нему
+    let city = match std::env::var("QWE_SEAM_CITY") {
+        Ok(slug) => City::ALL
+            .into_iter()
+            .find(|city| city.slug() == slug.to_lowercase())
+            .unwrap_or_else(|| panic!("unknown city {slug}")),
+        Err(_) => CITY,
+    };
+    let mut map = common::load_map(city);
+    // как поток загрузки (`map/prepare.rs::fill_navmesh_and_snap_portal`): заливка,
+    // снап по сетке, затем калитки и прунинг от портала — в игру меш едет с этой
+    // картой, и шов, рвущийся после калиток, сырая карта не покажет
+    let mut navmesh = Navmesh::default();
+    navmesh.fill_from_mapdata(&map);
+    let portal =
+        snap_portal_position(&navmesh, city.portal_hint()).unwrap_or_else(|| city.portal_hint());
+    navmesh.open_gates_and_prune(&mut map, portal, |_, _| {});
     for radius in radii {
         let build = build_polymesh_from_map(&map, radius).expect("not cancelled");
         let (grid, chunk_size) = build.chunks();
@@ -98,6 +119,8 @@ fn main() {
             grid.x,
             grid.y
         );
+        // опасные первыми: их единицы на десятки обычных, а печатаются первые 20
+        lonely.sort_by_key(|(_, _, _, dangerous)| !*dangerous);
         for (from, to, point, dangerous) in lonely.iter().take(20) {
             let cell = |c: usize| UVec2::new(c as u32 % grid.x, c as u32 / grid.x);
             println!(
