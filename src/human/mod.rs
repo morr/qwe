@@ -9,7 +9,7 @@ mod systems;
 
 use bevy::prelude::*;
 
-use self::behavior::{escape, flee, panic};
+use self::behavior::{escape, flee, near_fleer_exists, panic};
 pub use self::components::{
     Attire, CorpseTag, FleeRepath, HUMAN_BODY_RADIUS, HUMAN_BODY_RADIUS_MAX, HUMAN_BODY_RADIUS_MIN,
     HUMAN_BODY_RADIUS_STEP, HUMAN_SPEED_SPREAD, HUMAN_SPEED_SPREAD_MAX, HUMAN_SPEED_SPREAD_MIN,
@@ -182,8 +182,20 @@ impl Plugin for HumanPlugin {
                     // гейт на мир приезжает только с множеством конвейера.
                     // `TickStage::HumanBehavior` держит порядок (люди после
                     // демонов), но стадии — только порядок: без ветки
-                    // конвейера стадия не гейтит ничего
-                    (panic, flee, escape).chain().in_set(SimPipeline::BothModes),
+                    // конвейера стадия не гейтит ничего. Ближние `flee` и
+                    // `escape` идут, только пока у `near_fleer_exists` есть
+                    // строка: на городском зуме ближний ярус пуст, и обе не
+                    // стоят ни задачи, ни тела. Условие — у каждой системы и
+                    // спрашивается после узла применения команд `panic`:
+                    // начавшаяся тем же тиком паника ближнего видна ему.
+                    // Узлы применения — рёбра цепочки, пропуск их не снимает
+                    (
+                        panic,
+                        flee.run_if(near_fleer_exists),
+                        escape.run_if(near_fleer_exists),
+                    )
+                        .chain()
+                        .in_set(SimPipeline::BothModes),
                     // души — косметика на тике, в хвосте поведения: искра,
                     // выпущенная убийством этого тика (`kill_human`), поднимается
                     // со следующего. В `BothModes`, потому что живёт внутри

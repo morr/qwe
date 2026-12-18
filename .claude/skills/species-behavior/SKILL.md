@@ -241,6 +241,18 @@ of a radius drag.
 The panic radius, the repath period, the hysteresis, the cell `panic` pass and the
 flee fan are `CONTEXT.md`'s. What lives here:
 
+- **The near `flee` and `escape` are gated by `near_fleer_exists`** (`run_if` with
+  `escape`'s own filter — a live query, no resource: a new resource shifts the recorded
+  run): skipped while no near fleer has rows, which is the whole run at the city zoom. The
+  executor asks a system's own condition once that system is ready — after the
+  `ApplyDeferred` node on its incoming edge — so a near pawn `panic` set fleeing this tick
+  is seen the same tick, and a skipped system keeps its sync points (they are nodes of
+  the chain, not of the bodies). Gate at the system, never at a stage or a wrapping set: a
+  set's condition is folded once per schedule run, at its first system — for
+  `TickStage::HumanBehavior` that is before `panic`. On an empty near tier `flee`'s body
+  still built the set of chased targets (7–8 µs a tick, №127); the skip removes it. The
+  skipped systems write no `sim/flee_ms`/`sim/escape_ms` — the logged value is the last
+  one measured, not zero.
 - **Onset is one cell pass for both tiers, every tick** (`panic_pass`, run by the near
   `panic` — the far tier has no onset system of its own, and the slice sees the
   `FleeRepath` through the sync points of the near chain `panic` → `flee` → `escape`).
@@ -420,7 +432,8 @@ toggle `FarTag` is never inserted — pinned by
   `Without<FarTag>`: `interpolate_movable_transforms`, `move_moving_entities`,
   `pick_wander_targets`, `flee`, `escape` — `panic` is the exception, it takes both
   tiers (under the toggle the filters cut
-  nobody). On promote, `Transform` and `PreviousSimPosition` are both written from
+  nobody). The near `flee`/`escape` are also `run_if(near_fleer_exists)` — skipped
+  while no near fleer has rows, sync points intact (see Flee). On promote, `Transform` and `PreviousSimPosition` are both written from
   `SimPosition` — the interpolation must not pull from a slice-stale past.
 
 ### Corpse

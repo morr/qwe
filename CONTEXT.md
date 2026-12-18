@@ -1502,7 +1502,11 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   `interpolate_movable_transforms`, `move_moving_entities`, `pick_wander_targets`,
   `flee`, `escape` are `Without<FarTag>`; `panic` is the exception, it takes both tiers in
   one pass (under the determinism toggle the filters cut
-  nobody). `to_corpse` strips the far set and restores a visible sprite — a fresh corpse is
+  nobody). The near `flee` and `escape` are **skipped while they have no rows**
+  (`near_fleer_exists`, a `run_if` with `escape`'s own filter — at the city zoom Near
+  empties and both cost nothing); the chain's sync points are separate schedule nodes
+  and survive the skip, so the slice still reads the `FleeRepath` `panic` inserted this
+  tick. `to_corpse` strips the far set and restores a visible sprite — a fresh corpse is
   drawn as always.
 - **Far crowd layer** (`silhouette/far.rs`, ×10 plan Phase 5) — the drawing half of the far
   tier: a far pawn is a **dot** in a chunk mesh of the chunk field's point material

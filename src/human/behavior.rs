@@ -634,6 +634,33 @@ pub fn escape(
     }
 }
 
+/// Гейт ближних [`flee`] и [`escape`]: у [`escape`] есть строка. Фильтр —
+/// ровно её собственный (`flee` берёт тех же и сверх того данные), поэтому
+/// «гейт закрыт ⇔ у обеих систем пусто» верно по построению, и пропуск не
+/// меняет ни мира, ни бросков жребия: вне цикла `flee` строит только
+/// множество преследуемых (`ChaseTarget`) — те самые 7–8 мкс на пустом
+/// ближнем ярусе (№127).
+///
+/// Живой запрос, а не ресурс: лишний ресурс сдвигает записанный прогон
+/// (№123), а перепись `Census` кадровая и ближних не считает.
+///
+/// Исполнитель спрашивает гейт, когда система готова, — после узла
+/// применения команд предыдущей системы цепочки. Начавшаяся тем же тиком
+/// паника ближнего (`panic` вставляет `HumanFleeTag` командой) видна гейту
+/// этого же тика — пин `a_fresh_panic_repaths_on_the_very_tick_it_starts`.
+pub fn near_fleer_exists(
+    runners: Query<
+        (),
+        (
+            With<Human>,
+            With<HumanFleeTag>,
+            Without<crate::human::lod::FarTag>,
+        ),
+    >,
+) -> bool {
+    !runners.is_empty()
+}
+
 #[cfg(test)]
 mod tests {
     use std::time::Duration;
@@ -649,7 +676,7 @@ mod tests {
         app.init_resource::<SpatialGrid<Demon>>()
             .init_resource::<HumanStyle>()
             .init_resource::<WorldSeed>()
-            .add_systems(Update, flee);
+            .add_systems(Update, flee.run_if(near_fleer_exists));
         app
     }
 
@@ -661,7 +688,7 @@ mod tests {
             .init_resource::<SpatialGrid<Human>>()
             .init_resource::<HumanStyle>()
             .init_resource::<WorldSeed>()
-            .add_systems(Update, (panic, flee).chain());
+            .add_systems(Update, (panic, flee.run_if(near_fleer_exists)).chain());
         app
     }
 
@@ -908,6 +935,77 @@ mod tests {
             (0.7..1.2).contains(&period),
             "период перепрокладки {period}"
         );
+    }
+
+    /// Пропуск ближних `flee`/`escape` (№128): обе идут, только пока у
+    /// [`near_fleer_exists`] есть строка; строка, появившаяся применением
+    /// команд `panic` на точке синхронизации, видна гейту того же тика.
+    /// «Система шла» видно по истории замера: `SimMeasure` пишет её только
+    /// из тела, пропущенная система не пишет ничего.
+    #[test]
+    fn near_flee_runs_only_while_a_near_fleer_has_rows() {
+        use bevy::diagnostic::{Diagnostic, DiagnosticPath, DiagnosticsStore};
+
+        let mut app = crate::sim_yard::behavior_yard();
+        app.init_resource::<SpatialGrid<Demon>>()
+            .init_resource::<SpatialGrid<Human>>()
+            .init_resource::<HumanStyle>()
+            .init_resource::<WorldSeed>()
+            .init_resource::<Telemetry>()
+            .add_systems(
+                Update,
+                (
+                    panic,
+                    flee.run_if(near_fleer_exists),
+                    escape.run_if(near_fleer_exists),
+                )
+                    .chain(),
+            );
+        for path in [&SIM_FLEE_MS, &SIM_ESCAPE_MS] {
+            app.world_mut()
+                .resource_mut::<DiagnosticsStore>()
+                .add(Diagnostic::new(path.clone()).with_max_history_length(16));
+        }
+        let runs = |app: &App, path: &DiagnosticPath| -> usize {
+            app.world()
+                .resource::<DiagnosticsStore>()
+                .get(path)
+                .map_or(0, Diagnostic::history_len)
+        };
+        let tick = |app: &mut App| {
+            app.world_mut()
+                .resource_mut::<Time>()
+                .advance_by(Duration::from_secs_f32(1.0 / 64.0));
+            app.update();
+        };
+        let position = Vec2::new(100.0, 100.0);
+        let walker = spawn_walker(&mut app, position);
+
+        // тихо: ближних беглецов нет — обе пропущены
+        tick(&mut app);
+        assert_eq!(runs(&app, &SIM_FLEE_MS), 0, "тихий мир: flee пропущен");
+        assert_eq!(runs(&app, &SIM_ESCAPE_MS), 0, "тихий мир: escape пропущен");
+
+        // паника началась этим тиком: гейт спросили после применения команд `panic`
+        spawn_demon(&mut app, position - Vec2::X * 20.0);
+        tick(&mut app);
+        assert!(app.world().get::<HumanFleeTag>(walker).is_some());
+        assert_eq!(runs(&app, &SIM_FLEE_MS), 1, "первый тик паники: flee идёт");
+        assert_eq!(
+            runs(&app, &SIM_ESCAPE_MS),
+            1,
+            "первый тик паники: escape идёт"
+        );
+
+        // единственный беглец ушёл в дальние: ближних строк снова нет
+        app.world_mut().entity_mut(walker).insert(FarTag);
+        tick(&mut app);
+        assert_eq!(
+            runs(&app, &SIM_FLEE_MS),
+            1,
+            "дальний беглец гейт не поднимает"
+        );
+        assert_eq!(runs(&app, &SIM_ESCAPE_MS), 1);
     }
 
     /// Паника обязана дать каждому гуляющему период из его собственного потока
