@@ -691,6 +691,17 @@ flush. The function also
 **releases a soul** at the victim's `SimPosition` — the visible side of `Telemetry::killed`;
 the spark is `CONTEXT.md`'s **Soul** entry.
 
+**What the remaining ≈28–33 µs per kill is made of (link №121, stub arms fitted per window on
+chasers and kills):** the soul and the two blood spawns ≈6 µs, the corpse's own transition
+≈5–8, the demon's side (`to_idle` + the chase set off + Devour on) at most ≈2 — the resolution
+of the stand is ±4 µs, a calibration arm of eight extra archetype moves on the corpse read −3.
+The rest is the application of the kill's thirteen commands and the observer runs each
+`remove`/`insert` flushes. A kill is ≈7–10 archetype moves, not thirty: `remove::<T>()` is one
+move per call whatever the bundle, and `with_child` spawns into the final archetype. Merging
+the two `strip_movement` removes buys one or two moves ≈ 0.005 ms a tick — below a link's
+0.01 ms threshold, so the kill chain is not a lever while the work stays in the tick; the
+only larger one is moving the soul and blood out of it, which is the owner's word (link №113).
+
 **What each exit from a chase strips is one list plus one exception.** The list is
 `ChaseComponents` (`demon/components.rs`) — the five chase components, removed whole by
 both exits. `kill_human` removes `PathfindingTask` / `PathfindingRequest` on top,
