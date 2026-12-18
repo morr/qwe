@@ -583,3 +583,11 @@ waits in `block_on`, and a wall-clock assert would make a replay depend on the m
 there a hang of that new kind is a stall, not a crash. The budget panic above is
 unaffected: it fires on the pool thread in both modes. Measured after the fix: 2000 chunked queries,
 0.7 % missed, 5.3 ms mean, 42 ms worst, flat memory.
+
+The panel's own build is the one panic nothing catches: `sync_polymesh_build` runs
+`build_polymesh` on an `AsyncComputeTaskPool` task, and a panic there (the one-way-seam assert on
+Paris at agent radius 0.4, link 155) is re-raised by the next `check_ready` in
+`poll_polymesh_build` — a resumed payload, so the log holds one panic record, the worker's, and
+no second one for the main thread. The whole process exits with 101 one frame later; there is no
+old mesh to keep playing on. The load-lane build of the same radius is the soft case — see the
+`world-lifecycle` skill.

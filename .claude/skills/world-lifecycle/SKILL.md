@@ -188,9 +188,16 @@ lives here now. The polymesh lane follows the Navmesh panel's toggle and hands i
 in any lane is `Failed`, not a hung loader — and so is a panic **anywhere on the load
 thread**: `start_load_thread` wraps the whole body (`run` — download, snapshot, assemble; the
 overlapped `build_overlapped_world` with all its waves) in `catch_unwind`, and a caught
-panic lands as `Failed("load thread panicked: <payload>")` with the Retry button showing
-(no review №25, 2026-11-20: before the catch those panics stalled `JobState` mid-phase and
-the loader screen hung silently forever). The navmesh `RwLock` and the job `Mutex` are
+panic lands as `Failed("load thread panicked: <payload>")` with the Retry button showing.
+A meshing lane joined by `prepare.rs::join` reports its own text instead — `polymesh meshing
+panicked` — and the only trace in the log is the lane's own panic record. In `Failed` the app
+is in `Loading`: the game UI is hidden and the city switch is gated on `Playing`, so a city
+that fails on its saved knobs (Paris with the polymesh radius 0.4, link 155) fails again on
+every Retry until the radius is changed from outside — a BRP write to `PolymeshDebug`
+before Retry (measured, link 155: the world came up), or `settings.toml` before a launch.
+The whole-thread catch is old (no review №25, 2026-11-20: before the catch those panics
+stalled `JobState` mid-phase and the loader screen hung silently forever). The navmesh `RwLock`
+and the job `Mutex` are
 **poison-tolerant everywhere** (`unwrap_or_else(PoisonError::into_inner)` — `ArcNavmesh`
 helpers, `Backend::grid`, the two overlapped-lane writes in `prepare.rs`,
 `MapLoadJob::set`, and both `loading.rs` lock sites): a panic
