@@ -585,7 +585,17 @@ panics in debug for the same reason. Third layer — the **live** receiver's alo
 `PathfindingTask` carries its spawn time, and `listen_for_pathfinding_tasks` panics on a
 task older than `PATHFINDING_TASK_HANG_SECS` — a search hung in any *new* way (a lock, a
 loop in another backend) surfaces as a crash, never as pawns quietly standing still. The
-deterministic receiver (`apply_pathfinding_results`) has no such deadline on purpose: it
+spawn time is wall-clock from dispatch, so the age **includes the wait in the pool's FIFO** —
+behind the other searches in flight (≤ `MAX_PATHFINDING_IN_FLIGHT`) and behind the northstar
+and polymesh builds, one pool thread each; the oldest age of a saturated storm is about *in
+flight × mean search ÷ free threads*. The live world measures no wait of its own (the
+deterministic receiver's `sim/wait_*` is the other branch), so the margin is read by a
+temporary probe (`.chain-run/hang159/` — `probe159.patch`). Measured in the
+Paris@0,4 / 200k / cap 3500 storm (звено №159): oldest age 1,6 s against searches of
+≤ 6,9 ms, up to 664 in flight and ~7 000 queued — 12× under the limit. A 25–27 s SIGSTOP of
+the whole process did **not** trip it, at 80–200 tasks in flight: on resume the pool answers
+before the live receiver's first poll, and the check runs only on a task still pending.
+The deterministic receiver (`apply_pathfinding_results`) has no such deadline on purpose: it
 waits in `block_on`, and a wall-clock assert would make a replay depend on the machine —
 there a hang of that new kind is a stall, not a crash. The budget panic above is
 unaffected: it fires on the pool thread in both modes. Measured after the fix: 2000 chunked queries,

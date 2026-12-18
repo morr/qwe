@@ -1187,7 +1187,11 @@ Summary; the mechanism and the measurements — **navigation-deep skill** (polym
   `bounded_path` is the only door to it, an exhausted budget **panics** by design — on the
   pool thread, re-raised on whichever receiver polls the task, in both modes. The age limit
   `PATHFINDING_TASK_HANG_SECS` is the **live** receiver's watchdog alone; the deterministic
-  one waits in `block_on` with no deadline.
+  one waits in `block_on` with no deadline. The age is wall-clock **from dispatch**, queue
+  wait in the pool included, and the live world measures no wait of its own. Measured in the
+  Paris@0,4 / 200k / cap 3500 storm (звено №159): oldest age 1,6 s, 12× under the limit; a
+  25–27 s stop of the whole process did not trip it — the pool answered before the live
+  receiver's first poll.
 - **Chunk graph** (`polymesh/stitch.rs::stitch_chunks`, `ChunkGraph`) — the level-1 graph of
   the chunked poly navmesh: a **node is a connected component of one chunk**, an edge joins
   components of two *neighbouring* chunks that share a seam **segment** — any segment of the
