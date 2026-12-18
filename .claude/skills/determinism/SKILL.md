@@ -440,7 +440,9 @@ and cannot.
 Its mesh twin is `tests/determinism.rs::a_run_on_a_frozen_mesh_backend_replays_after_a_restart`
 — the same yard on `build_polymesh_for`'s mesh, restart against restart in one `App`: the
 first run on the regular cadence, the second on the ragged one (two runs, not three — one
-run on the mesh costs ≈25 s, and every extra one is paid by `tools/check.sh`). The golden
+run on the mesh costs ≈1.5 s — ≈25 s until link 152, when the unhinted mesh queries of
+the `StartOffMesh` seat rescue walked the yard's 234 layers, 233 of them empty; the
+vendor's closest-point query skips empty layers now). The golden
 rows (`RECORDED_RUNS`) stay on flat A*: nothing on the mesh compares with the past.
 
 This test is also what holds the **WorldStarted** reset membership from the outside — a
