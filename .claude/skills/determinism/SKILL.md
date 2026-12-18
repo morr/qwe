@@ -257,6 +257,18 @@ not finished. Why the deadline counts from dispatch and not from `RequestedAt`, 
 this constant, and why it must not scale with `SimSpeed` — that is the rustdoc of
 `PATHFINDING_RETIRE_TICKS` in `src/settings.rs`.
 
+**What the receiver reads off the wall clock — and what it cannot reach.** Two reads, neither
+inside the tick's content: `apply_pathfinding_results` wraps each `block_on` in `Instant` and
+charges the wait to `SimLoad` (the speed regulator turns it into `SimSpeed`, i.e. into how
+many ticks a frame carries), and `Backend::search` times the search for the duration
+diagnostic alone (`AnswerTally::record`, read by the speed panel).
+`PathfindingTask::spawned_at` is written in both modes and read by the live watchdog only —
+the deterministic receiver has no deadline, by design. The body itself (`search_polymesh` →
+`bounded_path`) reads no clock, no camera and no frame counter; its containers are keyed
+lookups (the corridor set is asked by `contains`, polyanya's hash maps by `get`/`insert`, and
+the two hash maps of the mesh build are sorted before they are walked), so the answer is a
+function of `(mesh, start, goal)` alone. Pinned on the mesh by the restart test below.
+
 ### Dispatch rate
 
 `PATHFINDING_WANDER_UNITS_PER_TICK` / `PATHFINDING_URGENT_UNITS_PER_TICK` —
@@ -424,6 +436,12 @@ Two things make it bite, both learned the hard way:
 run to N, identical fingerprints. It runs the second half in the **same `App`**, which is
 what makes it catch state outliving the reset; the other checks build a fresh app each time
 and cannot.
+
+Its mesh twin is `tests/determinism.rs::a_run_on_a_frozen_mesh_backend_replays_after_a_restart`
+— the same yard on `build_polymesh_for`'s mesh, restart against restart in one `App`: the
+first run on the regular cadence, the second on the ragged one (two runs, not three — one
+run on the mesh costs ≈25 s, and every extra one is paid by `tools/check.sh`). The golden
+rows (`RECORDED_RUNS`) stay on flat A*: nothing on the mesh compares with the past.
 
 This test is also what holds the **WorldStarted** reset membership from the outside — a
 forgotten reset diverges whether or not anyone wrote it down (see the `world-lifecycle`
