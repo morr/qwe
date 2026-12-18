@@ -1914,6 +1914,12 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   written through setters, and both fit the value into the slider's range, because the
   file and BRP reach a field through reflection, where no hook sits, and a reader must
   never decide for itself whether to defend against garbage.
+  **The file is laid over the world once, in `PrefsPlugin::build`, before any schedule runs** —
+  a restored group is never a writer during `Loading`: the load thread's `StyleSnapshot`
+  (`OnEnter(Loading)`) and the world-entry gates read the same restored value, and the first
+  frame sees every group as added *and* changed — exactly what `retuned` filters
+  (`prefs::tests::a_restored_setting_is_never_retuned`,
+  `loading::tests::the_thread_snapshot_reads_the_panel_restored_from_the_settings_file`).
   Persistence is one call at the resource's own plugin —
   **`app.register_pref::<T>()`** (`init_resource` + `register_type` + `track_pref` at
   once; a forgotten member of the hand-written trio was a silent failure, and

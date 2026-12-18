@@ -140,7 +140,11 @@ mode, road style/shape, tree styles, car
 occupancy, the polymesh panel, the **entry zoom** (`camera::next_entry_zoom`, the same
 decision `place_camera_on_world_ready` makes at entry: the fences lane must know the
 bucket the camera will open on) — arrive as a `StyleSnapshot` taken at thread start
-(`loading.rs::MeshInputs`); a knob changed mid-load is picked up by the regular `rebuilds_on`
+(`loading.rs::MeshInputs` — `OnEnter(Loading)` and Retry); the settings groups are already
+restored by then (`PrefsPlugin` at `App` build), so the snapshot reads the saved values — except
+`RoadShapeOnMap`, seeded in `Startup`, after the first entry: the cold-entry snapshot carries the
+default road shape and the settled copy arrives through `rebuilds_on`. A knob changed mid-load is
+picked up by the regular `rebuilds_on`
 rebuild on the first Playing frame, exactly like a change after entry — the polymesh panel
 included: its key rides with the build (`PolymeshBuild::built_for`, stamped by the lane and
 by the panel task, `set_ready` copies it verbatim), so a radius changed mid-load is stamped

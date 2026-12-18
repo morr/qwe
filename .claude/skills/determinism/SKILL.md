@@ -320,7 +320,9 @@ The polymesh on a cold entry or a city switch is no race at all. The load thread
 snapshot are the mesh one on any machine and `freezes_a_fallback` cannot fire on these two
 paths — pinned next to the observer
 (`a_ready_mesh_at_the_announcement_is_what_the_frozen_snapshot_carries`). The one cold-entry
-race is a panel key changed mid-load (a BRP write): the ready mesh keeps the old key,
+race is a panel key changed mid-load (a BRP write — not the `settings.toml` restore, which
+lands in `PrefsPlugin::build` while the `App` is built, before `OnEnter(Loading)` takes the
+snapshot): the ready mesh keeps the old key,
 `is_building()` is false for it, the warmup does not wait for the async rebuild that
 `sync_polymesh_build` starts at entry, and the run freezes whichever mesh is ready at the
 first warmup frame — unflagged, since `snapshot_stale` sees a mesh as a mesh.
