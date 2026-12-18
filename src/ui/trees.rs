@@ -263,7 +263,15 @@ fn sync_swatches(
     mut swatches: Query<(&TreeStyleSwatch, &mut BackgroundColor)>,
 ) {
     for (swatch, mut background) in &mut swatches {
-        background.0 = (swatch.0)(&style);
+        // сверка перед записью — как в ките (`knob.rs::sync_knob_values`) и в
+        // `sync_panel_counts`: гейт открывает любое поле `TreeStyle` (ползунки
+        // плотности, доли и примеси идут шагами), а цвет у плашек правит одна
+        // строка из двух; запись того же цвета пометила бы `BackgroundColor`
+        // изменённым без изменения
+        let next = (swatch.0)(&style);
+        if background.0 != next {
+            background.0 = next;
+        }
     }
 }
 
@@ -283,5 +291,93 @@ fn sync_mixed_row_visibility(
         if node.display != display {
             node.display = display;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Сколько `BackgroundColor` синхронизация пометила изменёнными в этом кадре.
+    #[derive(Resource, Default)]
+    struct Dirtied(usize);
+
+    /// Стойка: обе плашки — листва и чернила, с теми же геттерами, что у строк
+    /// `Foliage` и `Crown details`, — с прозрачной заливкой, стиль деревьев и
+    /// сама синхронизация — **без гейта расписания**: гейт (`UiTreeStylePlugin`)
+    /// решает, когда заходить, здесь проверяется объект его решения — что
+    /// проход не пишет лишнего. Плагин в стойку не поднять: ему нужны оболочка
+    /// панели и кит.
+    fn app_with_blank_swatches() -> (App, [Entity; 2]) {
+        let mut app = App::new();
+        app.init_resource::<TreeStyle>().init_resource::<Dirtied>();
+        let ids = [
+            app.world_mut()
+                .spawn((
+                    TreeStyleSwatch(|style: &TreeStyle| style.foliage),
+                    BackgroundColor(Color::NONE),
+                ))
+                .id(),
+            app.world_mut()
+                .spawn((
+                    TreeStyleSwatch(|style: &TreeStyle| style.details),
+                    BackgroundColor(Color::NONE),
+                ))
+                .id(),
+        ];
+        app.add_systems(
+            Update,
+            (
+                sync_swatches,
+                |rewritten: Query<Entity, Changed<BackgroundColor>>,
+                 mut dirtied: ResMut<Dirtied>| {
+                    dirtied.0 = rewritten.iter().count();
+                },
+            )
+                .chain(),
+        );
+        (app, ids)
+    }
+
+    /// Первый проход заливает обе плашки; проход без изменений не помечает
+    /// ни одной; правка нецветового поля не помечает ни одной; смена одного
+    /// цвета помечает и перекрашивает только его плашку.
+    #[test]
+    fn an_unchanged_color_is_not_rewritten() {
+        let (mut app, ids) = app_with_blank_swatches();
+        let shown =
+            |app: &App, id: Entity| app.world().entity(id).get::<BackgroundColor>().unwrap().0;
+        let defaults = TreeStyle::default();
+        app.update();
+        assert_eq!(shown(&app, ids[0]), defaults.foliage);
+        assert_eq!(shown(&app, ids[1]), defaults.details);
+
+        app.update();
+        assert_eq!(
+            app.world().resource::<Dirtied>().0,
+            0,
+            "проход без изменений не пишет ни одной плашки"
+        );
+
+        // то, что открывает гейт чаще всего: стиль менялся, цвета — нет
+        let woods = app.world().resource::<TreeStyle>().woods;
+        app.world_mut().resource_mut::<TreeStyle>().woods = !woods;
+        app.update();
+        assert_eq!(
+            app.world().resource::<Dirtied>().0,
+            0,
+            "правка нецветового поля не пишет плашек"
+        );
+
+        let red = Color::srgb(1., 0., 0.);
+        app.world_mut().resource_mut::<TreeStyle>().foliage = red;
+        app.update();
+        assert_eq!(
+            app.world().resource::<Dirtied>().0,
+            1,
+            "смена одного цвета помечает одну плашку"
+        );
+        assert_eq!(shown(&app, ids[0]), red, "смена дошла до своей плашки");
+        assert_eq!(shown(&app, ids[1]), defaults.details);
     }
 }
