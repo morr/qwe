@@ -314,6 +314,17 @@ history in `navigation/northstar.rs`'s module doc) on first entry into a city on
 deliberately. Restarts do not pay
 it.
 
+The polymesh on a cold entry or a city switch is no race at all. The load thread builds it
+(`map/prepare.rs::polymesh_lane`, joined before `JobState::Done`) and `poll_job` hands it to
+`PolyNavmesh::set_ready` while still in `Loading`, so both the seeded and the announced
+snapshot are the mesh one on any machine and `freezes_a_fallback` cannot fire on these two
+paths — pinned next to the observer
+(`a_ready_mesh_at_the_announcement_is_what_the_frozen_snapshot_carries`). The one cold-entry
+race is a panel key changed mid-load (a BRP write): the ready mesh keeps the old key,
+`is_building()` is false for it, the warmup does not wait for the async rebuild that
+`sync_polymesh_build` starts at entry, and the run freezes whichever mesh is ready at the
+first warmup frame — unflagged, since `snapshot_stale` sees a mesh as a mesh.
+
 But the hold can be lifted by hand — Space or `brp resume` while the loader says "Building
 navigation...". With no `Backend` until the first announcement only the pump works: the whole
 population settles behind the loader, the entry run starts with everyone at tick 1 and will
@@ -403,7 +414,7 @@ This test is also what holds the **WorldStarted** reset membership from the outs
 forgotten reset diverges whether or not anyone wrote it down (see the `world-lifecycle`
 skill). What it cannot see is state invisible to both the simulation and the outcome
 counters; such a reset needs its own pin next to its observer (the regulator has one in
-`sim_time`, the frozen `Backend` one in `determinism` — the replay yard pins flat A*, so the
+`sim_time`, the frozen `Backend` one in `determinism` (the mesh branch has its own pin beside it) — the replay yard pins flat A*, so the
 seeded and the announced snapshots coincide there by construction).
 
 Both defects it first caught were in how the replay app was assembled, not in the reset:

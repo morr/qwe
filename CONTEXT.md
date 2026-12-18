@@ -1296,7 +1296,12 @@ Summary; the mechanism — **determinism skill** (seed derivation, the decision 
   `navigation::snapshot_stale` holds — determinism on and the frozen snapshot not the
   selected backend (a restart mid-build, or a switch of `Algo`/`Pathfind` with no restart
   after it). The row reads the frozen `Backend` and writes nothing. **No
-  pawn warmup in this mode.**
+  pawn warmup in this mode.** A cold entry and a city switch wait for no polymesh build: the
+  load thread builds it (`map/prepare.rs::polymesh_lane`) and `loading::poll_job` hands it to
+  `PolyNavmesh::set_ready` in `Loading`, so the seeded and the announced snapshots are both the
+  mesh one on any machine; the mesh branch of the frozen snapshot is pinned next to its observer
+  (`determinism::tests::a_ready_mesh_at_the_announcement_is_what_the_frozen_snapshot_carries`),
+  while the replay yard itself stays on flat A*.
 - **NeedsWanderTarget** (`movement/components.rs`) — marker held exactly on `Idle` and
   `PathfindingError` — on **near** pawns; without it each `FixedUpdate` run would scan all
   17 000 wanderers. On a far pawn the marker is frozen: the slice reads
