@@ -319,6 +319,16 @@ navigation...". With no `Backend` until the first announcement only the pump wor
 population settles behind the loader, the entry run starts with everyone at tick 1 and will
 not replay its seed (R after it is a clean run; `poll_warmup` warns).
 
+But the hold is not the only path to an announcement, and **a restart waits for nothing.**
+In `Warmup` that costs the backend nothing: the restart's snapshot is the fallback, no tick
+runs on it (`poll_warmup` keeps returning early), and the `Live` entry announces again, on
+the built one. In `Live` it is a whole run on the fallback: switch `Algo`/`Pathfind`
+mid-run (the `Update` build site, in no mode set), press R before the build lands — the
+new run answers HPA* through flat A* (or a polymesh run walks the grid) until the next
+restart, while the panel reads the selected backend. Nothing repairs it; `on_world_started`
+warns (`freezes_a_fallback`). Holding the restart until the build lands is the recorded
+recipe — deepening plan, обзор №73 §3, on the owner's word.
+
 And it is not only the *wait* that is deterministic-only — the build is **started** earlier
 too: `start_northstar_build` is registered a second time, on `OnEnter(PlayPhase::Warmup)` in
 `SimPipeline::Deterministic` (`navigation/mod.rs`; that `OnEnter` is one of the schedules

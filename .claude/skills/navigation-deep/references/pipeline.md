@@ -86,12 +86,13 @@ would go on flat A* while the panel reads HPA*. The polymesh needs no such branc
 (`WorldInitSet::Spawn`), before the warmup in both modes. A restart on R crosses no
 `OnEnter` (`restart.rs::on_restart`), so no site fires and the previous run's hierarchy is
 reused — that is the determinism skill's "restarts do not pay it".
-**Two holes around the frozen backend, recorded in the deepening plan (обзор №73), not
-fixed.**
-The R key is gated on `Playing` alone, not on `Live`, so it works on the loader screen: a
-restart while the deterministic build is still running fires `WorldStarted` before
-`poll_northstar_build` has landed the grid, and the frozen `Backend` carries
-`hierarchy: None` for the whole run while the panel reads HPA*. And the lazy `Update` site
+**Two holes around the frozen backend, recorded in the deepening plan (обзор №73) —
+warned, not fixed.**
+A restart on the loader screen does freeze `hierarchy: None`, but no tick runs on it:
+`poll_warmup` holds and the `Live` entry announces again, on the built backend. What costs
+a run is a restart in `Live` inside the build window a panel switch opens — the whole run
+answers through the grid while the panel reads HPA*; `determinism::on_world_started` warns
+there, the fix waits for the owner's word. And the lazy `Update` site
 sits in no mode set: under determinism a panel switch starts a build the frozen run never
 reads (`Algo` and `Pathfind` are not dimmed there, unlike `Separation`).
 

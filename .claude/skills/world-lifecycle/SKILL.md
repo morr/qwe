@@ -295,7 +295,8 @@ entry run will not replay its seed (R after it is a clean run; `poll_warmup` war
 
 **The restart seam is accepted in `Warmup` too** — its gates are `AppState::Playing` only; a
 restart there re-orders the population under the loader and `poll_warmup` enters `Live` at
-once: the hold is lost (live mode; under determinism the `Live` entry announces again).
+once: the hold is lost (live mode; under determinism the `Live` entry announces again, on the
+built backend, so the fallback snapshot never ticks).
 
 **RestartPending** (`restart.rs`, resource) — "a restart was ordered". The only way to ask
 for one from anywhere but the R key: changing the **world seed** or flipping

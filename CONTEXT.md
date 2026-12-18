@@ -1285,7 +1285,11 @@ Summary; the mechanism — **determinism skill** (seed derivation, the decision 
 - **Frozen backend** — in this mode `Backend` is written once, on **WorldStarted**, and
   never refreshed; warmup waits for the wanted backend instead (tens of seconds of
   northstar build on first entry into a city on HPA — the number is in `northstar.rs`'s
-  module doc — deliberately; restarts do not pay it). **No
+  module doc — deliberately; restarts do not pay it). A restart waits for nothing:
+  announced in `Live` while the wanted backend still builds (a panel switch mid-run, then
+  R before the build lands), the run keeps the grid fallback until the next restart —
+  `on_world_started` warns. In `Warmup` the restart's announcement is followed by the
+  `Live` entry's own one, taken on the built backend, with no tick between them. **No
   pawn warmup in this mode.**
 - **NeedsWanderTarget** (`movement/components.rs`) — marker held exactly on `Idle` and
   `PathfindingError` — on **near** pawns; without it each `FixedUpdate` run would scan all
