@@ -77,6 +77,10 @@ path = "examples/bench/dispatch_bench.rs"
 name = "polymesh_bench"
 path = "examples/bench/polymesh_bench.rs"
 
+[[example]]
+name = "line_of_sight_bench"
+path = "examples/bench/line_of_sight_bench.rs"
+
 # audit — офлайн-разбор геометрии меша, печатает отчёт
 [[example]]
 name = "navmesh_probe"
