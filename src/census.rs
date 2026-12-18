@@ -25,7 +25,7 @@ use bevy::prelude::*;
 
 use crate::demon::{Demon, DemonChaseTag, HordeSchedule};
 use crate::human::{
-    CorpseTag, Human, HumanFleeTag, HumanWanderTag, PendingPopulation, PopulationSize, SoulMote,
+    CorpseTag, FleeRepath, Human, HumanWanderTag, PendingPopulation, PopulationSize, SoulMote,
 };
 use crate::loading::PlayPhase;
 use crate::movement::MovableStateMovingTag;
@@ -86,8 +86,10 @@ pub(crate) fn count_census(
     demons: Query<(), With<Demon>>,
     corpses: Query<(), With<CorpseTag>>,
     souls: Query<(), With<SoulMote>>,
-    fleeing: Query<(), With<HumanFleeTag>>,
-    wandering: Query<(), With<HumanWanderTag>>,
+    // «в бегстве» обоих ярусов — `FleeRepath`: дальняя форма бегства — таймер
+    // под стоящим `HumanWanderTag` (№129), тега бегства у неё нет
+    fleeing: Query<(), With<FleeRepath>>,
+    wandering: Query<(), (With<HumanWanderTag>, Without<FleeRepath>)>,
     moving: Query<(), (With<MovableStateMovingTag>, Without<crate::human::FarTag>)>,
     far_walking: Res<crate::human::FarWalking>,
     chasing: Query<(), With<DemonChaseTag>>,
@@ -212,6 +214,31 @@ mod tests {
         assert_eq!(census_of(&mut app).moving, 1 + 3);
     }
 
+    /// Дальняя форма бегства (№129) — `FleeRepath` под стоящим `HumanWanderTag`,
+    /// без `HumanFleeTag`: перепись считает её бегущей, а не мирной.
+    #[test]
+    fn census_counts_a_far_runner_as_fleeing_not_wandering() {
+        let mut app = app();
+        warmed_up(&mut app);
+
+        let mut commands = app.world_mut().commands();
+        commands.spawn((
+            Human,
+            HumanWanderTag,
+            crate::human::FarTag,
+            FleeRepath::default(),
+        ));
+        commands.spawn((Human, HumanWanderTag));
+        for _ in 0..3 {
+            commands.spawn(Human);
+        }
+        step(&mut app);
+
+        let census = census_of(&mut app);
+        assert_eq!(census.fleeing, 1);
+        assert_eq!(census.wandering, 1);
+    }
+
     #[test]
     fn census_counts_states_and_holds_the_invariant_through_outcomes() {
         let mut app = app();
@@ -221,7 +248,7 @@ mod tests {
         // стоит на входе в `Playing`, задолго до `Live`
         let mut commands = app.world_mut().commands();
         let crowd: Vec<Entity> = (0..5).map(|_| commands.spawn(Human).id()).collect();
-        commands.entity(crowd[0]).insert(HumanFleeTag);
+        commands.entity(crowd[0]).insert(FleeRepath::default());
         commands.entity(crowd[1]).insert(MovableStateMovingTag);
         commands.spawn((Demon, DemonChaseTag));
         commands.spawn(SoulMote {

@@ -1358,9 +1358,9 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   only** — positions are read live through the `pos_of` closure. **A tie in distance is
   broken by `PawnId`, not by traversal order** (`order_of`, called only on exact equality).
   **The human grid keeps a lane of wanderers** — one flag per slot beside the entities,
-  in the cell's own order; it is written only where `HumanWanderTag` changes (the spawn
-  observer reads the tag off the bundle, `On<Add/Remove<HumanWanderTag>>` flip it at
-  calm-down and onset, a cell move carries it), and **the panic onset asks only the
+  in the cell's own order; the flag means *not fleeing*, both tiers — the spawn
+  observer reads `HumanWanderTag` off the bundle, `On<Add/Remove<FleeRepath>>` flip it at
+  onset and calm-down (№129), a cell move carries it), and **the panic onset asks only the
   lane** — a runner costs a flag test, not a `Query::get`; the asked sequence is the
   cell minus the runners, so the panicking set and its order are unchanged (№118).
   **Both pawn grids are incremental** (observers + `SpatialGrid::moved` across cell
@@ -1474,7 +1474,10 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   seams: **promote mid-flee** restores `UrgentPath` and re-checks passability (a fleeing
   straight line owes nothing to the tile underfoot) — the real flee request is filed by
   `flee` on the next tick from the same stream rolls; **demote cancels a pending request**
-  (`to_idle`) and drops urgency. **A far pawn keeps the value form**: the slice reads
+  (`to_idle`) and drops urgency. **A far pawn keeps the value form** — in flee too: a
+  far fleer is `FleeRepath` under a standing `HumanWanderTag`, no `HumanFleeTag` (№129;
+  promote returns the near tags, demote takes them; "fleeing", both tiers, reads
+  `FleeRepath` — census, pace sync, the lane). The slice reads
   `Movable.state` (`needs_path()` / `is_walking()`), departure is `Movable::to_moving_far`
   — the target marker stays frozen, the moving tag is never inserted, so a far wander
   cycle moves no archetype (`a_far_pawn_cycle_moves_no_archetype`) — and promote returns

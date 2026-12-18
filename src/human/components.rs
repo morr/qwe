@@ -186,7 +186,9 @@ impl HumanStyle {
     }
 }
 
-/// Стейт-машина человека: Wander / Flee — эксклюзивные теги.
+/// Стейт-машина человека: Wander / Flee — эксклюзивные теги у ближнего
+/// (`HumanFleeTag`); дальний в бегстве держит `HumanWanderTag` и `FleeRepath`
+/// без `HumanFleeTag` (№129).
 #[derive(Component, Reflect, Default)]
 #[reflect(Component)]
 pub struct HumanWanderTag;
@@ -258,7 +260,9 @@ impl Default for WanderPause {
 #[reflect(Component)]
 pub struct CorpseTag;
 
-/// Троттлинг перепрокладки пути при бегстве.
+/// Троттлинг перепрокладки пути при бегстве. Единственный след бегства
+/// дальнего человека; «в бегстве» обоих ярусов читают по нему — перепись,
+/// `sync_human_pace`, дорожка мирных сетки (№129).
 #[derive(Component, Reflect)]
 #[reflect(Component)]
 pub struct FleeRepath(pub Timer);

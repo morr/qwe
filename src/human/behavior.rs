@@ -44,11 +44,15 @@ use crate::telemetry::Telemetry;
 pub(crate) const FLEE_REPATH_PERIOD: std::ops::Range<f32> = 0.7..1.2;
 
 /// Мирные обоих ярусов — объединение составов ближнего и дальнего сбора:
-/// ближний без `FarTag`, дальний с `FarTag` и без `CorpseTag`.
+/// ближний без `FarTag`, дальний с `FarTag` и без `CorpseTag` (дальний
+/// бегущий держит `HumanWanderTag` — его отсеивает `Without<FleeRepath>`).
 pub(crate) type PanicWanderers = (
     With<Human>,
     With<HumanWanderTag>,
-    Or<(Without<FarTag>, (With<FarTag>, Without<CorpseTag>))>,
+    Or<(
+        Without<FarTag>,
+        (With<FarTag>, Without<CorpseTag>, Without<FleeRepath>),
+    )>,
 );
 
 /// Буферы клеточного сбора: живут в `Local` системы, после первого тика не
@@ -108,8 +112,9 @@ pub(crate) struct PanicScratch {
 /// старый проход делал на него, но по одному разу, а не на каждого
 /// накрывающего демона. Демоны 3 × 3 собираются лениво — у первого мирного
 /// клетки. Бегущих обход не спрашивает: дорожка мирных сетки
-/// (`SpatialGrid::lane`) держит только `HumanWanderTag`, а без него запрос и
-/// так отказал бы; до дорожки (№118) каждый бегущий стоил один `Query::get`.
+/// (`SpatialGrid::lane`) идёт за `FleeRepath` — общий след бегства обоих
+/// ярусов (№129), а при нём запрос и так отказал бы; до дорожки (№118) каждый
+/// бегущий стоил один `Query::get`.
 ///
 /// Запись перехода: скорость бегства, период перепрокладки из личного потока
 /// паникующего, таймер «первый путь — сразу», перестановка тегов. Ярус
@@ -217,8 +222,8 @@ pub(crate) fn panic_pass(
         let lane = humans.lane(cell);
         let mut gathered = false;
         for (slot, &human) in entities.iter().enumerate() {
-            // бегущих обход не спрашивает: дорожка мирных держит только
-            // `HumanWanderTag`, а без него запрос ниже и так отказал бы
+            // бегущих обход не спрашивает: дорожка мирных идёт за `FleeRepath`,
+            // а при нём запрос ниже и так отказал бы
             if !lane[slot] {
                 continue;
             }
@@ -280,10 +285,16 @@ pub(crate) fn panic_pass(
         repath.0.set_duration(Duration::from_secs_f32(period));
         repath.0.almost_finish();
         let mut record = commands.entity(entity);
-        record.remove::<HumanWanderTag>();
-        if !far {
-            record.insert(UrgentPath);
+        if far {
+            // дальняя форма бегства (№129): таймер — единственный след бегства
+            // дальней пешки. `HumanWanderTag` остаётся, `PanicWanderers`
+            // отсеивает её по `FleeRepath`; тег бегства не положен — ни заявки,
+            // ни видимого спрайта у неё нет. Одна перестановка вместо двух
+            record.insert(repath);
+            continue;
         }
+        record.remove::<HumanWanderTag>();
+        record.insert(UrgentPath);
         record.insert((HumanFleeTag, repath));
     }
 }
@@ -431,7 +442,10 @@ pub(crate) fn flee_pass<F: QueryFilter>(
             // последней перепрокладки, где демона было ещё видно. Здесь
             // его взять неоткуда — ветка и срабатывает потому, что поиск
             // никого не нашёл. Срочность снимается вместе с бегством; у
-            // дальнего её нет, и снятие — пустая команда
+            // дальнего её нет, и снятие — пустая команда. Дальняя форма бегства
+            // (№129) держит один `FleeRepath` под `HumanWanderTag`: на ней
+            // снимается один таймер, а вставка тега мирного — запись уже
+            // стоящего, без перестановки
             commands
                 .entity(entity)
                 .remove::<(HumanFleeTag, FleeRepath, UrgentPath)>()
@@ -1120,9 +1134,14 @@ mod tests {
                 demon.distance_squared(*at) <= HUMAN_PANIC_RADIUS * HUMAN_PANIC_RADIUS
             });
             assert_eq!(
-                app.world().get::<HumanFleeTag>(*pawn).is_some(),
+                app.world().get::<FleeRepath>(*pawn).is_some(),
                 expected,
                 "человек в {at}"
+            );
+            assert_eq!(
+                app.world().get::<HumanFleeTag>(*pawn).is_some(),
+                expected && !far,
+                "тег бегства — только ближнему, {at}"
             );
             assert_eq!(
                 app.world().get::<UrgentPath>(*pawn).is_some(),
@@ -1166,6 +1185,44 @@ mod tests {
             .expect("порядок бегущих");
 
         assert_eq!(fled, [later_by_number, earlier_by_number]);
+    }
+
+    /// Тот же контракт №119 на дальнем ярусе: его форма бегства — `FleeRepath`
+    /// под стоящим `HumanWanderTag`, без `HumanFleeTag` (№129), и порядок
+    /// первых визитов клеток обязан давать тот же порядок бегущих.
+    #[test]
+    fn panic_marks_far_cells_in_first_visit_order_not_by_cell_number() {
+        use bevy::ecs::system::RunSystemOnce;
+
+        let app = &mut panic_yard();
+        spawn_demon_entity(app, Vec2::new(150.0, 210.0));
+        spawn_demon_entity(app, Vec2::new(150.0, 150.0));
+        let earlier_by_number = spawn_wanderer(app, Vec2::new(115.0, 115.0), 3);
+        let later_by_number = spawn_wanderer(app, Vec2::new(185.0, 150.0), 4);
+        for pawn in [earlier_by_number, later_by_number] {
+            app.world_mut().entity_mut(pawn).insert(FarTag);
+        }
+
+        app.world_mut().run_system_once(panic).expect("паника");
+        let fled = app
+            .world_mut()
+            .run_system_once(|fled: Query<Entity, With<FleeRepath>>| {
+                fled.iter().collect::<Vec<_>>()
+            })
+            .expect("порядок бегущих");
+
+        assert_eq!(fled, [later_by_number, earlier_by_number]);
+        for pawn in fled {
+            let pawn = app.world().entity(pawn);
+            assert!(
+                pawn.get::<HumanWanderTag>().is_some(),
+                "тег мирного остаётся"
+            );
+            assert!(
+                pawn.get::<HumanFleeTag>().is_none(),
+                "тега бегства у дальней нет"
+            );
+        }
     }
 
     /// Спека нового контракта: неполный гуляющий — это баг, а не повод

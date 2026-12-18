@@ -311,8 +311,7 @@ fn promote_mid_flee_restores_urgency() {
     let pawn = spawn_pawn(&mut app, 7, inside, false, true);
     app.world_mut()
         .entity_mut(pawn)
-        .remove::<HumanWanderTag>()
-        .insert(HumanFleeTag);
+        .insert(FleeRepath::default());
     app.world_mut()
         .resource_mut::<SpatialGrid<Human>>()
         .insert(pawn, inside);
@@ -325,6 +324,9 @@ fn promote_mid_flee_restores_urgency() {
         app.world().get::<UrgentPath>(pawn).is_some(),
         "срочность возвращена"
     );
+    // ближняя форма бегства (№129): тег бегства вернулся, мирного — нет
+    assert!(app.world().get::<HumanFleeTag>(pawn).is_some());
+    assert!(app.world().get::<HumanWanderTag>(pawn).is_none());
     assert!(app.world().get::<FarTag>(pawn).is_none());
 }
 
@@ -363,8 +365,7 @@ fn a_fleeing_pawn_rescued_on_promote_moves_in_the_grid_and_on_screen() {
     let pawn = spawn_pawn(&mut app, 9, stuck, false, true);
     app.world_mut()
         .entity_mut(pawn)
-        .remove::<HumanWanderTag>()
-        .insert(HumanFleeTag);
+        .insert(FleeRepath::default());
     app.world_mut()
         .resource_mut::<SpatialGrid<Human>>()
         .insert(pawn, stuck);
@@ -435,10 +436,7 @@ fn a_far_pawn_standing_in_impassable_ground_is_lifted_by_its_slice() {
     spawn_demon(&mut app, stuck + Vec2::X * 20.0);
     let mut repath = FleeRepath::default();
     repath.0.almost_finish();
-    app.world_mut()
-        .entity_mut(pawn)
-        .remove::<HumanWanderTag>()
-        .insert((HumanFleeTag, repath));
+    app.world_mut().entity_mut(pawn).insert(repath);
     app.world_mut()
         .resource_mut::<SpatialGrid<Human>>()
         .insert(pawn, stuck);
@@ -578,10 +576,7 @@ fn a_far_runner_calming_down_on_blocked_ground_is_lifted_on_its_next_slice() {
     let pawn = spawn_pawn(&mut app, 4, center, false, true);
     let mut repath = FleeRepath::default();
     repath.0.almost_finish();
-    app.world_mut()
-        .entity_mut(pawn)
-        .remove::<HumanWanderTag>()
-        .insert((HumanFleeTag, repath));
+    app.world_mut().entity_mut(pawn).insert(repath);
     disarm_ground_check(&mut app, pawn);
     block_ground(&app, center);
 
@@ -649,7 +644,7 @@ fn demote_mid_flee_drops_urgency() {
     app.world_mut()
         .entity_mut(pawn)
         .remove::<HumanWanderTag>()
-        .insert((HumanFleeTag, UrgentPath));
+        .insert((HumanFleeTag, FleeRepath::default(), UrgentPath));
 
     app.world_mut()
         .run_system_once(assign_lod_tiers)
@@ -660,6 +655,9 @@ fn demote_mid_flee_drops_urgency() {
         app.world().get::<UrgentPath>(pawn).is_none(),
         "срочность снята"
     );
+    // дальняя форма бегства (№129): остался один таймер
+    assert!(app.world().get::<HumanFleeTag>(pawn).is_none());
+    assert!(app.world().get::<FleeRepath>(pawn).is_some());
 }
 
 /// Ходок, вошедший в кадр ПЕШКОМ при стоячей камере, возвращается
@@ -858,10 +856,7 @@ fn a_far_runner_flees_along_a_direct_path() {
     spawn_demon(&mut app, center - Vec2::X * 20.0);
     let mut repath = FleeRepath::default();
     repath.0.almost_finish();
-    app.world_mut()
-        .entity_mut(pawn)
-        .remove::<HumanWanderTag>()
-        .insert((HumanFleeTag, repath));
+    app.world_mut().entity_mut(pawn).insert(repath);
 
     app.world_mut()
         .run_system_once(far_slice::<2>)
@@ -896,12 +891,10 @@ fn a_far_wanderer_panics_from_a_demon_in_the_cells() {
 
     app.world_mut().run_system_once(panic).expect("сбор");
 
-    assert!(
-        app.world().get::<HumanFleeTag>(pawn).is_some(),
-        "пешка бежит"
-    );
-    assert!(app.world().get::<HumanWanderTag>(pawn).is_none());
-    assert!(app.world().get::<FleeRepath>(pawn).is_some());
+    assert!(app.world().get::<FleeRepath>(pawn).is_some(), "пешка бежит");
+    // дальняя форма бегства (№129): таймер под стоящим тегом мирного
+    assert!(app.world().get::<HumanWanderTag>(pawn).is_some());
+    assert!(app.world().get::<HumanFleeTag>(pawn).is_none());
     assert!(
         app.world().get::<UrgentPath>(pawn).is_none(),
         "заявки нет — срочности нет"
@@ -921,10 +914,7 @@ fn a_far_runner_calms_down_without_demons() {
     let pawn = spawn_pawn(&mut app, 4, center, false, true);
     let mut repath = FleeRepath::default();
     repath.0.almost_finish();
-    app.world_mut()
-        .entity_mut(pawn)
-        .remove::<HumanWanderTag>()
-        .insert((HumanFleeTag, repath));
+    app.world_mut().entity_mut(pawn).insert(repath);
 
     app.world_mut()
         .run_system_once(far_slice::<4>)
@@ -947,18 +937,22 @@ fn a_far_runner_calms_down_without_demons() {
 #[test]
 fn a_far_runner_escapes_at_the_edge() {
     let mut app = lod_yard(0.2);
-    // беглец у кромки (но вне полосы спасения), идущий прочь: шаг среза
-    // (dt = K тиков) выносит за край
+    // беглец у кромки (но вне полосы спасения); дальняя форма бегства —
+    // таймер под тегом мирного (№129), и идущая спрашивает лестницу каждым
+    // срезом: без демона двора она успокоится до шага — демон восточнее,
+    // путь бегства — прочь от него, за край; шаг среза (dt = K тиков) выносит
     let middle = crate::settings::MAP_SIZE.y / 2.0;
     let edge = Vec2::new(4.0, middle);
     let pawn = spawn_pawn(&mut app, 5, edge, false, true);
     let mut movable = Movable::new(50.0);
     movable.state = MovableState::Moving(IVec2::new(0, 50));
     movable.path = [Vec2::new(-5.0, middle)].into();
-    app.world_mut()
-        .entity_mut(pawn)
-        .remove::<HumanWanderTag>()
-        .insert((HumanFleeTag, movable, MovableStateMovingTag));
+    app.world_mut().entity_mut(pawn).insert((
+        FleeRepath::default(),
+        movable,
+        MovableStateMovingTag,
+    ));
+    spawn_demon(&mut app, edge + Vec2::X * 20.0);
     app.world_mut()
         .resource_mut::<Time>()
         .advance_by(Duration::from_secs_f32(1.0 / 64.0));
@@ -1534,10 +1528,7 @@ fn a_standing_far_runner_without_a_line_asks_on_its_repath_beat() {
     let mut repath = FleeRepath::default();
     repath.0.set_duration(Duration::from_secs_f32(0.5)); // 4 среза
     repath.0.almost_finish();
-    app.world_mut()
-        .entity_mut(pawn)
-        .remove::<HumanWanderTag>()
-        .insert((HumanFleeTag, repath));
+    app.world_mut().entity_mut(pawn).insert(repath);
 
     slice(&mut app, 5); // первый вопрос: луч разбит, одно решение
     assert_eq!(app.world().get::<WanderIndex>(pawn), Some(&WanderIndex(2)));
@@ -1571,10 +1562,7 @@ fn a_far_runner_asking_after_a_stop_does_not_wait_for_the_beat() {
     spawn_demon(&mut app, center - Vec2::X * 20.0);
     wall_east(&app, center, 14.0);
     let repath = FleeRepath::default(); // период 1 с — такт далеко
-    app.world_mut()
-        .entity_mut(pawn)
-        .remove::<HumanWanderTag>()
-        .insert((HumanFleeTag, repath));
+    app.world_mut().entity_mut(pawn).insert(repath);
     {
         let mut movable = app.world_mut().get_mut::<Movable>(pawn).unwrap();
         movable.speed = HUMAN_FLEE_SPEED; // 1 м за срез

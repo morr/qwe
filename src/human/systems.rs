@@ -1,6 +1,6 @@
 use bevy::prelude::*;
 
-use crate::human::components::{Human, HumanFleeTag, HumanStyle, Pace};
+use crate::human::components::{FleeRepath, Human, HumanStyle, Pace};
 use crate::movement::Movable;
 use crate::settings::{HUMAN_FLEE_SPEED, HUMAN_WALK_SPEED, RECOIL_CONE};
 
@@ -51,7 +51,7 @@ pub fn spread_changed(style: Res<HumanStyle>, mut applied: Local<Option<f32>>) -
 /// беговую скорость только на выходе из состояния, а не на входе.
 pub fn sync_human_pace(
     style: Res<HumanStyle>,
-    mut humans: Query<(&mut Movable, &Pace, Has<HumanFleeTag>), With<Human>>,
+    mut humans: Query<(&mut Movable, &Pace, Has<FleeRepath>), With<Human>>,
 ) {
     for (mut movable, pace, fleeing) in &mut humans {
         let base = if fleeing {

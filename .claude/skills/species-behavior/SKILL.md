@@ -63,8 +63,9 @@ own, and plan Phase 6 switched it over — pinned by the content-equivalence tes
   mover**.
 - **The human grid keeps a lane of wanderers** — a flag per slot beside the entities,
   the cell's own order. Three writers and no more: `on_human_added` sets it from the
-  bundle's `HumanWanderTag`, `On<Add/Remove<HumanWanderTag>>` flip it at calm-down and
-  onset, and `insert` carries it across a cell boundary. A stale `true` is harmless (the
+  bundle's `HumanWanderTag`, `On<Add/Remove<FleeRepath>>` flip it at onset and calm-down
+  — the flag means *not fleeing*, both tiers: a far fleer keeps its `HumanWanderTag`
+  (№129, see Camera LOD) — and `insert` carries it across a cell boundary. A stale `true` is harmless (the
   query still filters); a stale `false` is a missed panic, which is why hand-built yards
   insert wanderers with `insert_in_lane`. `panic_pass` tests the flag before `get`. A
   second grid of its own was rejected: `swap_remove` and the push of a calmed-down
@@ -294,6 +295,24 @@ flee fan are `CONTEXT.md`'s. What lives here:
 **Escape** — a fleeing human within `ESCAPE_MARGIN` of the map border despawns,
 `telemetry.escaped += 1`. It is a despawn inside `FixedUpdate`, where the chained stage
 sets give it a sync point (see CLAUDE.md, "Where a mass despawn may happen").
+
+**The far flee form is a value path: `FleeRepath` alone (№129).** A far pawn's panic
+onset inserts only the timer — one archetype move, one observer — under a standing
+`HumanWanderTag`; it never gets `HumanFleeTag` (the far dot reads `Attire`, the sprite
+is hidden). `PanicWanderers` drops it by `Without<FleeRepath>`, the lane follows
+`Add/Remove<FleeRepath>`, and everything that asks "is it fleeing" on both tiers reads
+the timer: `census` (`wandering` = the tag without the timer), `sync_human_pace`,
+`assign_lod_tiers`. The slice's `fleeing` is `repath.is_some()`. Demote takes
+`(UrgentPath, HumanFleeTag)` and keeps the timer; promote removes `HumanWanderTag` and
+inserts `(HumanFleeTag, UrgentPath)` in one flush — otherwise `pick_wander_targets`
+would pick the runner. A demoted near fleer therefore carries the timer without the
+tag: both shapes are legal, the timer is the fact. A hand-built yard runner needs the
+timer — a bare `HumanFleeTag` on a far pawn is not a runner any more (the old
+`a_far_runner_escapes_at_the_edge` shape). Pinned by
+`panic_marks_far_cells_in_first_visit_order_not_by_cell_number` (the №119 order holds on
+the far form too) and `census_counts_a_far_runner_as_fleeing_not_wandering`. The
+literal "no archetype move" was declined: the timer needs a home (`Movable` is exactly
+64 B) and the lane would want hand-written writers; see perf journal 87.
 
 ### PanicRecoil
 

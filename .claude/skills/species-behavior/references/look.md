@@ -74,7 +74,9 @@ frame; under the chest hang the **two blood children** of the next section.
 
 **Panic tint** (`human/look.rs`) — details beyond `CONTEXT.md`'s **Attire** entry: the
 remove observer also fires on the corpse transition (harmless: `to_corpse` paints the body
-afterwards) and on despawn. `Attire` itself is the three spawn draws of the decision
+afterwards) and on despawn. A far fleer carries no `HumanFleeTag` (№129): its hidden
+sprite is tinted at promote, by the same observer; the far dot reads `Attire` and is
+never tinted. `Attire` itself is the three spawn draws of the decision
 stream, now from a cool muted palette — the draw *count* is what must not change, since
 `Pace` and the heading follow in the same stream.
 

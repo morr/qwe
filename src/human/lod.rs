@@ -25,8 +25,8 @@ use crate::demon::Demon;
 use crate::diagnostics::{SIM_FAR_MS, SimMeasure};
 use crate::human::behavior::{FleeingPawn, accept_wander_target, escape_at_border, flee_pass};
 use crate::human::components::{
-    FleeRepath, Human, HumanFirstWanderTag, HumanFleeTag, HumanStyle, Pace, PanicRecoil,
-    WanderHeading, WanderPause,
+    FleeRepath, Human, HumanFirstWanderTag, HumanFleeTag, HumanStyle, HumanWanderTag, Pace,
+    PanicRecoil, WanderHeading, WanderPause,
 };
 use crate::human::systems::in_recoil_cone;
 use crate::map::z::unit_z;
@@ -175,7 +175,8 @@ pub fn assign_lod_tiers(
             &mut Movable,
             &mut Transform,
             Has<FarTag>,
-            Has<HumanFleeTag>,
+            // бегство обоих ярусов — по таймеру перепрокладки (№129)
+            Has<FleeRepath>,
             &PawnId,
             &mut LodDwell,
         ),
@@ -237,7 +238,12 @@ pub fn assign_lod_tiers(
                 movable.to_idle(entity, &mut commands, false);
             }
             if fleeing {
-                commands.entity(entity).remove::<UrgentPath>();
+                // дальняя форма бегства (№129): срочность и тег бегства уходят
+                // одной перестановкой, `FleeRepath` остаётся — его читает срез, а
+                // дорожка сетки держит пешку вне себя, пока таймер стоит
+                commands
+                    .entity(entity)
+                    .remove::<(UrgentPath, HumanFleeTag)>();
             }
             // место под ногами дальней её срез ещё не проверял: ближнего на
             // паузе из непроходимого не спасал никто — только ответ поиска
@@ -296,10 +302,15 @@ pub fn assign_lod_tiers(
                 species: Some(Species::Human),
             };
             if fleeing {
-                // срочность — вместе с паникой, как у всякого ближнего
-                // беглеца; заявку подаст `flee` ближайшим тиком
-                // (`needs_path`), из тех же бросков потока
-                pawn.commands.entity(entity).insert(UrgentPath);
+                // ближняя форма бегства (№129): дальняя несёт `FleeRepath` под
+                // стоящим `HumanWanderTag`. Снять тег мирного тем же flush, что
+                // поставить тег бегства — иначе `pick_wander_targets` возьмёт
+                // беглеца. Срочность — как у всякого ближнего; заявку подаст
+                // `flee` ближайшим тиком (`needs_path`), из тех же бросков потока
+                pawn.commands
+                    .entity(entity)
+                    .remove::<HumanWanderTag>()
+                    .insert((HumanFleeTag, UrgentPath));
                 // прямая бегства не обязана знать проходимость ПОД НОГАМИ
                 // (полимеш строже сетки в углах) — та же страховка, что у
                 // `rescue_from_impassable`
@@ -417,11 +428,10 @@ pub fn far_slice<const S: u8>(
             &mut WanderIndex,
             &mut PanicRecoil,
             Option<&mut FleeRepath>,
-            // теги состояний взаимоисключающие (их ставят парами `panic` и
-            // успокоение), мирная ветка ниже — просто «не бегущая»;
+            // бегство дальней — `Option<&mut FleeRepath>` выше (№129, тега
+            // бегства у неё нет), мирная ветка ниже — просто «таймера нет»;
             // «нужна цель» и «идёт» срез читает из `Movable.state` (№109): на
             // дальней тег цели заморожен, тега движения она не ставит
-            Has<HumanFleeTag>,
             Has<HumanFirstWanderTag>,
         ),
         (With<Human>, With<FarTag>, With<FarSlice<S>>),
@@ -449,7 +459,6 @@ pub fn far_slice<const S: u8>(
         mut wander_index,
         mut recoil,
         mut repath,
-        fleeing,
         first_wander,
     ) in &mut query
     {
@@ -502,7 +511,9 @@ pub fn far_slice<const S: u8>(
         }
 
         // ── поведение: бегство или мирное ─────────────────────────────────
-        if fleeing && let Some(repath) = repath.as_deref_mut() {
+        // бегство дальней — один `FleeRepath` (№129): тега бегства у неё нет
+        let fleeing = repath.is_some();
+        if let Some(repath) = repath.as_deref_mut() {
             // та же лестница, что у ближних, тем же [`flee_pass`]: таймер
             // перепрокладки тикает срезным временем (периоды те же, тик раз
             // в K тиков), броски потока решений те же — «личность» пешки не

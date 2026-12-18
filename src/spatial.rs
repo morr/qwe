@@ -21,7 +21,8 @@
 //! строкой dissect-а, и оба вида живут по одним правилам.
 //!
 //! У сетки людей есть дорожка мирных — флаг слот в слот с сущностями клетки
-//! ([`SpatialGrid::lane`]), только у `HumanWanderTag`. Начало паники спрашивает
+//! ([`SpatialGrid::lane`]), только у не бегущих: флаг идёт за `FleeRepath` —
+//! встал, пешка вне дорожки, снят — в дорожке (№129). Начало паники спрашивает
 //! одну дорожку: бегущий стоит один тест флага, а не `Query::get`, и порядок
 //! спрашиваемых — порядок самой клетки.
 
@@ -31,7 +32,7 @@ use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 
 use crate::demon::Demon;
-use crate::human::{Human, HumanWanderTag};
+use crate::human::{FleeRepath, Human, HumanWanderTag};
 use crate::movement::SimPosition;
 use crate::settings::MAP_SIZE;
 
@@ -384,8 +385,8 @@ impl Plugin for SpatialPlugin {
             .init_resource::<SpatialGrid<Human>>()
             .add_observer(on_human_added)
             .add_observer(on_human_removed)
-            .add_observer(on_wanderer_added)
-            .add_observer(on_wanderer_removed)
+            .add_observer(on_flee_removed)
+            .add_observer(on_flee_added)
             .add_observer(on_demon_added)
             .add_observer(on_demon_removed);
     }
@@ -409,14 +410,16 @@ fn on_human_added(
     }
 }
 
-/// Человек стал мирным (успокоение; на спавне флаг уже поставил
-/// `on_human_added`) — в дорожку.
-fn on_wanderer_added(event: On<Add<HumanWanderTag>>, mut grid: ResMut<SpatialGrid<Human>>) {
+/// Человек успокоился (на спавне флаг уже поставил `on_human_added`) — в дорожку.
+/// Пара идёт за `FleeRepath`, а не за `HumanWanderTag`: таймер — общий след
+/// бегства обоих ярусов (дальняя форма бегства — `FleeRepath` под стоящим
+/// `HumanWanderTag`, №129), у ближних оба события падают в один flush.
+fn on_flee_removed(event: On<Remove<FleeRepath>>, mut grid: ResMut<SpatialGrid<Human>>) {
     grid.set_lane(event.entity, true);
 }
 
-/// Перестал (начало паники, смерть, despawn) — из дорожки.
-fn on_wanderer_removed(event: On<Remove<HumanWanderTag>>, mut grid: ResMut<SpatialGrid<Human>>) {
+/// Начал бегство (начало паники, смерть, despawn) — из дорожки.
+fn on_flee_added(event: On<Add<FleeRepath>>, mut grid: ResMut<SpatialGrid<Human>>) {
     grid.set_lane(event.entity, false);
 }
 
@@ -461,8 +464,8 @@ mod tests {
             .init_resource::<SpatialGrid<Demon>>()
             .add_observer(on_human_added)
             .add_observer(on_human_removed)
-            .add_observer(on_wanderer_added)
-            .add_observer(on_wanderer_removed)
+            .add_observer(on_flee_removed)
+            .add_observer(on_flee_added)
             .add_observer(on_demon_added)
             .add_observer(on_demon_removed);
         app
@@ -528,10 +531,10 @@ mod tests {
         );
     }
 
-    /// Дорожка идёт за `HumanWanderTag`: спавн с тегом, снятие, вставка,
-    /// переезд через границу (флаг едет с сущностью), уход из сетки.
+    /// Дорожка идёт за `FleeRepath`: спавн с тегом мирного, начало бегства,
+    /// успокоение, переезд через границу (флаг едет с сущностью), уход из сетки.
     #[test]
-    fn the_lane_follows_the_wander_tag() {
+    fn the_lane_leaves_a_runner_and_takes_a_calmed_pawn_back() {
         let app = &mut app();
         let from = Vec2::new(100.0, 100.0);
         let to = Vec2::new(400.0, 400.0);
@@ -550,13 +553,13 @@ mod tests {
 
         app.world_mut()
             .entity_mut(walker)
-            .remove::<HumanWanderTag>();
+            .insert(FleeRepath::default());
         assert!(!in_lane(
             app.world().resource::<SpatialGrid<Human>>(),
             walker
         ));
 
-        app.world_mut().entity_mut(walker).insert(HumanWanderTag);
+        app.world_mut().entity_mut(walker).remove::<FleeRepath>();
         assert!(in_lane(
             app.world().resource::<SpatialGrid<Human>>(),
             walker
