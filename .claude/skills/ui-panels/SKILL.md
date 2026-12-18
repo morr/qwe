@@ -392,10 +392,11 @@ panel** with four tabs (`ui/shell.rs`).
   `references/panels.md`. `CycleBinding` is *not* a component — the click observer pins it,
   and the sync only needs it on the label. The rows that stay hand-written are the Nav
   tab's (`NavValueLabel`): their text is computed from **several** resources at once
-  (`Backend` from `PolymeshDebug`, `Separation` from determinism + backend + style) —
+  (`Algo` from `PolymeshDebug` and, under determinism, the frozen `Backend` +
+  `PathfindingAlgorithm`; `Separation` from determinism + backend + style) —
   a binding to one resource cannot express that.
 - **Value-row kit** (`ui/rows.rs`) — the layer under cycle rows, and what the
-  Navigation panel calls directly (`spawn_value_row`, `row_color`, `next_in`,
+  Navigation panel calls directly (`spawn_value_row`, `next_in`,
   `on_off`). A row is a `FeathersButton` with its own scene rather than
   `spawn_panel_button_with`'s: it spans the panel, its left padding carries the
   nesting indent, its label stretches to push the value right. A row whose click

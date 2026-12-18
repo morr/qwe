@@ -2,12 +2,18 @@
 //! **Navmesh** (`navigation/navmesh.rs`, заливка непроходимых тайлов) и
 //! полигональный **Polymesh** (`navigation/polymesh/`, меш polyanya).
 //!
-//! Две верхние строки — переключатель бэкенда, а не два независимых тумблера:
+//! Строка `Algo` — переключатель бэкенда, а не два независимых тумблера:
 //! пешки всегда ходят по чему-то одному, и состояние «обе выключены» было бы
-//! неправдой — сетка обслуживала бы поиск молча. Поэтому клик по любой из них
-//! перебрасывает выбор: строка со значением `On` гаснет, вторая загорается.
-//! Единственный источник истины — `PolymeshDebug::enabled`; строка `Navmesh`
-//! показывает его отрицание. По умолчанию выбран `Polymesh`.
+//! неправдой — сетка обслуживала бы поиск молча. Поэтому клик по ней
+//! перебрасывает выбор: `Navmesh` ⇄ `Polymesh`.
+//! Единственный источник истины — `PolymeshDebug::enabled`. По умолчанию
+//! выбран `Polymesh`.
+//!
+//! Под детерминизмом строка `Algo` — ещё и индикатор: прогон ходит по
+//! замороженному снимку (`navigation::Backend`), и пока тот — не выбранный
+//! бэкенд (рестарт во время постройки, смена `Algo`/`Pathfind` без рестарта),
+//! значение читает `Navmesh (fallback)` / `Polymesh (fallback)` —
+//! `NavPanelValues::on_fallback`.
 //!
 //! У этого выбора есть последствие за пределами поиска пути: на сеточном
 //! бэкенде не работает расталкивание (`movement::separation_runs` — waypoint'ы
@@ -75,8 +81,8 @@ use crate::human::HumanStyle;
 use crate::loading::{AppState, WorldInitSet};
 use crate::movement::{SeparationLab, SeparationStyle, SlotSearch, separation_allowed_by_mode};
 use crate::navigation::{
-    POLYMESH_AGENT_RADIUS_MAX, POLYMESH_AGENT_RADIUS_MIN, POLYMESH_AGENT_RADIUS_STEP,
-    PathfindingAlgorithm, PolyNavmesh, PolymeshDebug,
+    Backend, POLYMESH_AGENT_RADIUS_MAX, POLYMESH_AGENT_RADIUS_MIN, POLYMESH_AGENT_RADIUS_STEP,
+    PathfindingAlgorithm, PolyNavmesh, PolymeshDebug, snapshot_stale,
 };
 use crate::ui::knob::{AddKnobsExt, SliderBinding, spawn_knob};
 use crate::ui::rows::{ROW_LEFT_PX, on_off, spawn_value_row};
@@ -133,7 +139,14 @@ impl NavValueLabel {
     fn text(self, values: &NavPanelValues) -> String {
         let poly = &values.polymesh;
         match self {
-            Self::Backend => active_section(poly).label().to_string(),
+            Self::Backend => {
+                let section = active_section(poly).label();
+                if values.on_fallback() {
+                    format!("{section} (fallback)")
+                } else {
+                    section.to_string()
+                }
+            }
             Self::Pathfind => values.algorithm.label().to_string(),
             Self::NavmeshShow => enabled_text(values.navmesh_show.0),
             Self::PolymeshShow => enabled_text(poly.show),
@@ -170,6 +183,9 @@ struct NavPanelValues<'w> {
     separation_lab: Res<'w, SeparationLab>,
     human: Res<'w, HumanStyle>,
     search: Res<'w, SlotSearch>,
+    /// Замороженный снимок прогона. `Option`: панель строится на `Startup` и
+    /// живёт через смены мира, а ресурс сеется на входе в мир и сносится на выходе.
+    frozen: Option<Res<'w, Backend>>,
 }
 
 impl NavPanelValues<'_> {
@@ -196,6 +212,17 @@ impl NavPanelValues<'_> {
     /// Работает ли оно на самом деле: и разрешено режимом, и включено.
     fn separation_enabled(&self) -> bool {
         self.separation_allowed() && self.separation.enabled
+    }
+
+    /// Идёт ли прогон не по тому, что называет строка `Algo`: под детерминизмом
+    /// снимок заморожен, и панель читает выбор, пока мир ходит по снимку.
+    fn on_fallback(&self) -> bool {
+        snapshot_stale(
+            self.determinism.0,
+            self.frozen.as_deref(),
+            self.polymesh.enabled,
+            *self.algorithm,
+        )
     }
 }
 
@@ -249,7 +276,9 @@ impl Plugin for UiNavigationPlugin {
                                 .or_else(resource_changed::<PathfindingAlgorithm>)
                                 // подпись расталкивания зависит и от режима
                                 .or_else(resource_changed::<SeparationStyle>)
-                                .or_else(resource_changed::<Determinism>),
+                                .or_else(resource_changed::<Determinism>)
+                                // строка `Algo` — и от замороженного снимка
+                                .or_else(frozen_snapshot_changed),
                         ),
                     // PolyNavmesh меняется ровно в момент снятия готового
                     // меша с таска — тогда оверлей и появляется; после
@@ -285,7 +314,7 @@ fn build_navigation_tab(mut commands: Commands, panes: Res<SettingsPanes>, value
         "Algo",
         RowStyle::Backend,
         NavValueLabel::Backend,
-        active_section(&values.polymesh).label().to_string(),
+        NavValueLabel::Backend.text(&values),
         |_activate: On<Activate>, mut debug: ResMut<PolymeshDebug>| {
             debug.enabled = !debug.enabled;
         },
@@ -505,4 +534,12 @@ fn sync_nav_values(
             color.0 = theme.color(&next);
         }
     }
+}
+
+/// Замороженный снимок переснят — объявление мира (рестарт, смена города).
+/// Спрашивает и режим: в живом `refresh_backend` пишет ресурс каждый кадр в
+/// `PreUpdate`, и без этой оговорки подписи пересчитывались бы каждый кадр.
+/// `Option<Res<..>>`, а не `resource_changed`: вне мира ресурса нет.
+fn frozen_snapshot_changed(determinism: Res<Determinism>, frozen: Option<Res<Backend>>) -> bool {
+    determinism.0 && frozen.is_some_and(|snapshot| snapshot.is_changed())
 }

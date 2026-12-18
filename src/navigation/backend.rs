@@ -42,7 +42,9 @@ use crate::settings::RESCUE_SEARCH_TILES;
 /// ресурса нет, а множества везут гейт на мир
 /// ([`in_world`](crate::loading::in_world)) вместе с веткой режима, так что
 /// своего `in_state` система больше не пишет; на этом уже один раз упал
-/// запуск (живая цепочка поиска пути работала в `Loading`).
+/// запуск (живая цепочка поиска пути работала в `Loading`). Второй законный
+/// читатель — `Option<Res<Backend>>` для того, кто живёт вне мира: так панель
+/// Nav читает замороженный снимок ([`snapshot_stale`]).
 #[derive(Clone, Resource)]
 pub struct Backend {
     /// Тот же `Arc`, что в `ArcNavmesh`: заливка нового города сбрасывает
@@ -195,6 +197,30 @@ impl Backend {
             started_at,
         )
     }
+}
+
+/// Отстаёт ли замороженный снимок от того, что выбрано, — прогон отвечает не
+/// тем бэкендом, который называет панель. Под детерминизмом снимок пишется
+/// один раз на объявление мира (`determinism::on_world_started`): рестарт во
+/// время постройки или смена `Algo`/`Pathfind` без рестарта после неё
+/// оставляют прогон на прежнем снимке до следующего рестарта.
+///
+/// Снимок честен выбору, когда отвечает тому же разделу — меш включён ровно
+/// тогда, когда он в снимке есть, — а на сетке ещё и тому же алгоритму, иерархию
+/// под который снимок несёт. Состояние постройки не спрашивается: отметка
+/// переживает конец постройки, снимок от этого не меняется.
+pub fn snapshot_stale(
+    deterministic: bool,
+    snapshot: Option<&Backend>,
+    polymesh_selected: bool,
+    algorithm: PathfindingAlgorithm,
+) -> bool {
+    snapshot.filter(|_| deterministic).is_some_and(|snapshot| {
+        snapshot.mesh.is_some() != polymesh_selected
+            || (!polymesh_selected
+                && (snapshot.algorithm != algorithm
+                    || (algorithm.needs_northstar() && snapshot.northstar.is_none())))
+    })
 }
 
 /// Чем меряется «свободно» — тем же бэкендом, по которому пешки ходят.
@@ -439,6 +465,70 @@ mod tests {
                 .expect("путь по пустой сетке");
             assert_eq!(path, astar, "{algorithm:?}");
         }
+    }
+
+    /// Отметка панели — таблица, родственная `freezes_a_fallback`, но снятая
+    /// с замороженного снимка, а не с объявления: снимок на строящемся
+    /// бэкенде не отвечает выбору и после того, как постройка доедет.
+    #[test]
+    fn a_frozen_snapshot_is_stale_exactly_when_it_is_not_the_selected_backend() {
+        let flat = Backend::from_grid(grid_arc(&[]));
+        let on_hierarchy =
+            |algorithm| Backend::new(grid_arc(&[]), algorithm, Some(Arc::new(tiny_grid())), None);
+
+        // вне мира снимка нет; живой режим переснимает его каждый кадр
+        assert!(!snapshot_stale(
+            true,
+            None,
+            false,
+            PathfindingAlgorithm::Astar
+        ));
+        assert!(!snapshot_stale(
+            false,
+            Some(&flat),
+            true,
+            PathfindingAlgorithm::Astar
+        ));
+
+        // холодный вход: снимок и есть выбор
+        assert!(!snapshot_stale(
+            true,
+            Some(&flat),
+            false,
+            PathfindingAlgorithm::Astar
+        ));
+        assert!(!snapshot_stale(
+            true,
+            Some(&on_hierarchy(PathfindingAlgorithm::Hpa)),
+            false,
+            PathfindingAlgorithm::Hpa
+        ));
+
+        // рестарт во время постройки иерархии: HPA*/Theta* отвечает плоским A*
+        for algorithm in [PathfindingAlgorithm::Hpa, PathfindingAlgorithm::ThetaStar] {
+            assert!(snapshot_stale(true, Some(&flat), false, algorithm));
+        }
+        // выбран меш, снимок сеточный
+        assert!(snapshot_stale(
+            true,
+            Some(&flat),
+            true,
+            PathfindingAlgorithm::Astar
+        ));
+        // смена алгоритма без рестарта: снимок ходит по иерархии, выбран плоский
+        assert!(snapshot_stale(
+            true,
+            Some(&on_hierarchy(PathfindingAlgorithm::Hpa)),
+            false,
+            PathfindingAlgorithm::Astar
+        ));
+        // плоскому алгоритму иерархия в снимке не мешает
+        assert!(!snapshot_stale(
+            true,
+            Some(&on_hierarchy(PathfindingAlgorithm::Astar)),
+            false,
+            PathfindingAlgorithm::Astar
+        ));
     }
 
     /// Контракт пути един для обоих бэкендов: мировые точки, стартовая

@@ -325,7 +325,10 @@ runs on it (`poll_warmup` keeps returning early), and the `Live` entry announces
 the built one. In `Live` it is a whole run on the fallback: switch `Algo`/`Pathfind`
 mid-run (the `Update` build site, in no mode set), press R before the build lands — the
 new run answers HPA* through flat A* (or a polymesh run walks the grid) until the next
-restart, while the panel reads the selected backend. Nothing repairs it; `on_world_started`
+restart, while the panel reads the selected backend — and says so: `Algo` reads
+`<selected> (fallback)` while `navigation::snapshot_stale` holds, a read of the frozen
+`Backend`; a mid-run `Algo`/`Pathfind` switch with no restart lights it too. Nothing
+repairs it; `on_world_started`
 warns (`freezes_a_fallback`). Holding the restart until the build lands is the recorded
 recipe — deepening plan, обзор №73 §3, on the owner's word.
 

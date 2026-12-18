@@ -10,7 +10,7 @@ mod polymesh;
 use bevy::prelude::*;
 
 pub use self::astar::{PathfindingAlgorithm, find_path};
-pub use self::backend::{Backend, Walkable};
+pub use self::backend::{Backend, Walkable, snapshot_stale};
 pub use self::mode::{GridMode, MeshMode, NavMode};
 pub use self::navmesh::{ArcNavmesh, COST_MULTIPLIER, GatesAndPrune, Navmesh};
 pub use self::northstar::{

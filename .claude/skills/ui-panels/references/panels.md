@@ -133,7 +133,11 @@ polymesh overlay.) One block, **one UI for both pathfinding backends**.
   quietly served every request. Its single source of truth is `PolymeshDebug::enabled`,
   which defaults to `Polymesh` — and which the `Separation` row below follows, since
   separation does not run on the grid backend (see the navigation-deep skill): picking
-  `Navmesh` here greys that row out the way determinism does.
+  `Navmesh` here greys that row out the way determinism does. Under determinism the value
+  grows a `(fallback)` suffix while the run's frozen `Backend` is not the selected backend
+  — `NavPanelValues::on_fallback`, `navigation::snapshot_stale`; it appears on a restart
+  mid-build or on an `Algo`/`Pathfind` switch with no restart after it, and leaves on the
+  next clean restart.
 - **Backend-conditional rows.** Under `Algo` stand the settings **of the selected
   backend only** — the other set is `Display::None`d out of the layout
   (`sync_section_visibility`), because an agent radius means nothing while pawns walk

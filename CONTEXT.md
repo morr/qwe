@@ -1109,7 +1109,9 @@ Summary; the mechanism and the measurements — **navigation-deep skill** (polym
   `Send` snapshot, and **the resource the whole simulation reads** (`Res<Backend>`). The two
   modes differ not in type but in **who writes it**: live re-takes it every frame, under
   determinism it is frozen for the run. **It has no `Default` on purpose**, so **every
-  system taking `Res<Backend>` must sit in a `SimPipeline` set**. `walkable()` is the
+  system taking `Res<Backend>` must sit in a `SimPipeline` set** (the one reader outside
+  them, the Nav panel, takes it as `Option<Res<Backend>>`: it lives across worlds, where
+  the resource is absent). `walkable()` is the
   passability view: `allows`/`nearest_free_point` are backend-strict, `sift_target` /
   `line_of_sight` / `coast_allows` stay deliberately grid-only. **One concession on the
   mesh:** `PolymeshBuild::contains` accepts a point up to one localisation probe
@@ -1289,7 +1291,11 @@ Summary; the mechanism — **determinism skill** (seed derivation, the decision 
   announced in `Live` while the wanted backend still builds (a panel switch mid-run, then
   R before the build lands), the run keeps the grid fallback until the next restart —
   `on_world_started` warns. In `Warmup` the restart's announcement is followed by the
-  `Live` entry's own one, taken on the built backend, with no tick between them. **No
+  `Live` entry's own one, taken on the built backend, with no tick between them. The Nav
+  tab's `Algo` row marks it too: its value reads `<Navmesh|Polymesh> (fallback)` while
+  `navigation::snapshot_stale` holds — determinism on and the frozen snapshot not the
+  selected backend (a restart mid-build, or a switch of `Algo`/`Pathfind` with no restart
+  after it). The row reads the frozen `Backend` and writes nothing. **No
   pawn warmup in this mode.**
 - **NeedsWanderTarget** (`movement/components.rs`) — marker held exactly on `Idle` and
   `PathfindingError` — on **near** pawns; without it each `FixedUpdate` run would scan all
