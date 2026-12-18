@@ -284,9 +284,12 @@ impl ParseInputs<'_> {
 
 /// Снимок стилей для мешинга потока (`map/prepare.rs`): у потока ECS нет,
 /// ресурсы читаются один раз на старте. Ресурса может не быть (сцена без
-/// `MapPlugin`, мира ещё нет) — дефолт, как у [`ParseInputs`]. Правка ручек
-/// во время загрузки подхватывает пересборка слоёв на первом кадре мира —
-/// так же, как правка после входа.
+/// `MapPlugin`, мира ещё нет) — дефолт, как у [`ParseInputs`]. Форма дорог на
+/// холодном входе — по умолчанию: `RoadShapeOnMap` сеется в `Startup`, позже
+/// первого входа в `Loading`. Правка дороги во время загрузки дорожные слои
+/// не ловит: `roads::rebuilds_on` стоит на `retuned`, а тот первым прогоном
+/// молчит; доезжает она до машин и индекса пробы (пересобираются на входе в
+/// мир без условия).
 #[derive(SystemParam)]
 struct MeshInputs<'w, 's> {
     height: Option<Res<'w, BuildingHeightMode>>,
@@ -924,6 +927,64 @@ mod tests {
             app.world().resource::<Snapshotted>().0,
             Some((0.5, true)),
             "снимок потока обязан нести ключ восстановленной панели"
+        );
+    }
+
+    /// Холодный вход: первый `OnEnter(Loading)` идёт в стартовом
+    /// `StateTransition`, раньше `Startup`, где `seed_road_shape` копирует
+    /// ручки в осевшую копию. Разбор получает восстановленные ручки, снимок
+    /// мешинга — ещё пустую копию, то есть форму по умолчанию. Пин
+    /// статус-кво.
+    #[test]
+    fn the_cold_entry_snapshot_carries_the_default_road_shape() {
+        #[derive(Resource, Default)]
+        struct Seen(Vec<RoadShape>);
+
+        let temp = crate::testing::TempDir::new("cold-entry-shape");
+        std::fs::write(
+            temp.path().join("settings.toml"),
+            "[road_shape]\ntaper = 15.0\n",
+        )
+        .expect("файл настроек");
+        let app = &mut boot_app();
+        // ресурсы и их типы — раньше плагина: восстановление идёт на его сборке.
+        // Осевшая копия — как в `MapPlugin`: заведена при сборке и пуста до посева
+        app.init_resource::<RoadShapeKnobs>()
+            .register_type::<RoadShapeKnobs>()
+            .init_resource::<NavtileBase>()
+            .init_resource::<RoadShapeOnMap>()
+            .register_type::<RoadShapeOnMap>()
+            .add_plugins(SettingsPlugin::new(
+                temp.path().to_str().expect("путь в UTF-8"),
+            ))
+            .init_resource::<City>()
+            .init_resource::<Seen>()
+            .add_systems(Startup, crate::map::seed_road_shape)
+            .add_systems(
+                OnEnter(AppState::Loading),
+                |inputs: ParseInputs,
+                 styles: MeshInputs,
+                 city: Res<City>,
+                 mut seen: ResMut<Seen>| {
+                    seen.0 = vec![inputs.knobs().shape, styles.snapshot(*city).road_shape];
+                },
+            );
+
+        app.update();
+
+        let seen = app.world().resource::<Seen>();
+        let [parsed, meshed] = seen.0[..] else {
+            panic!("вход в `Loading` не состоялся");
+        };
+        assert_eq!(parsed.taper, 15.0, "разбор идёт с восстановленной формой");
+        assert!(
+            meshed == RoadShape::default(),
+            "снимок мешинга холодного входа несёт форму по умолчанию"
+        );
+        assert_eq!(
+            app.world().resource::<RoadShapeOnMap>().0.taper,
+            15.0,
+            "посев доехал — позже входа, в `Startup`"
         );
     }
 }

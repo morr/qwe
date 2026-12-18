@@ -66,7 +66,7 @@ pub use self::roads::{CrossingMode, ROAD_COLOR, RoadJoin, RoadStyle};
 // глобаль ширины полосы, которую витрина ставит перед разбором сама; сами
 // данные формы — модельные (`qwe_osm::model::RoadShape`)
 pub use self::roads::shape::{
-    RoadShapeKnobs, RoadShapeOnMap, lane_width, set_lane_width, settle_road_shape,
+    RoadShapeKnobs, RoadShapeOnMap, lane_width, seed_road_shape, set_lane_width, settle_road_shape,
 };
 // краска и колея: ресурс ручек Paint/Wear (панель игры и витрины `roads`), а
 // материал краски — витринам, которые поднимают материалы поверхностей сами

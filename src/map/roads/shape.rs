@@ -96,8 +96,13 @@ impl RoadShapeOnMap {
     }
 }
 
-/// Стартовая форма: настройки лежат на ручках ещё до первого расписания, и
-/// карта собирается с ними.
+/// Стартовая форма: настройки лежат на ручках ещё до первого расписания, но
+/// посев идёт в `Startup` — позже первого входа в `Loading` (тот — в стартовом
+/// `StateTransition`). С сохранённой формой сходятся разбор (ширина полосы —
+/// с самих ручек, `loading::ParseInputs`), машины и индекс пробы (их вход в
+/// мир сверяет форму); дорожные слои холодного входа поток мешит под формой
+/// по умолчанию, и пересборка их не догоняет: `retuned` первым прогоном
+/// молчит.
 pub fn seed_road_shape(knobs: Res<RoadShapeKnobs>, mut on_map: ResMut<RoadShapeOnMap>) {
     on_map.set_if_neq(RoadShapeOnMap(*knobs));
 }
@@ -265,5 +270,49 @@ mod tests {
             app.update();
         }
         assert_eq!(app.world().resource::<RoadShapeOnMap>().0.taper, 15.0);
+    }
+
+    /// Посев в `Startup` — не поворот ручки. Условие пересборки (`retuned`)
+    /// первым прогоном видит ресурс добавленным и молчит, дальше изменение
+    /// старше его прошлого прогона: дорожные слои холодного входа пересборка
+    /// не догоняет, даже когда ручки восстановлены не по умолчанию. Пин
+    /// статус-кво.
+    #[test]
+    fn the_seed_is_never_a_retune() {
+        #[derive(Resource, Default)]
+        struct Fired(usize);
+
+        let mut app = App::new();
+        app.init_resource::<RoadShapeKnobs>()
+            .init_resource::<RoadShapeOnMap>()
+            .init_resource::<Fired>()
+            .add_systems(Startup, seed_road_shape)
+            .add_systems(
+                Update,
+                (|mut fired: ResMut<Fired>| fired.0 += 1)
+                    .run_if(crate::prefs::retuned::<RoadShapeOnMap>),
+            );
+        // ручки отличны от копии — как после восстановления из файла
+        app.world_mut().resource_mut::<RoadShapeKnobs>().taper = 15.0;
+
+        for _ in 0..3 {
+            app.update();
+        }
+
+        assert_eq!(
+            app.world().resource::<RoadShapeOnMap>().0.taper,
+            15.0,
+            "посев доехал в `Startup`"
+        );
+        assert_eq!(
+            app.world().resource::<Fired>().0,
+            0,
+            "посев не заказывает пересборку ни в одном кадре"
+        );
+
+        // контроль: настоящее изменение копии условие ловит
+        app.world_mut().resource_mut::<RoadShapeOnMap>().0.taper = 12.0;
+        app.update();
+        assert_eq!(app.world().resource::<Fired>().0, 1);
     }
 }
