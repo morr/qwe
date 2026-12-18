@@ -151,7 +151,9 @@ them the app is unchanged:
   threshold drives the **tick spike** (`sim_time.rs`): a fixed step past it logs
   `tick spike: … for N ticks` with the world context (humans/fleeing/wandering/moving/
   chasing/requests filed this tick) and two dissection lines — `tick spike dissect`
-  (the last value of every `sim/*_ms` plus `rest`, what no system's `Instant` covers:
+  (the last value of every `sim/*_ms`, minus the ones with no measurement — a system its
+  gate skipped on that tick, the near `flee`/`escape` on an empty near tier, has no part —
+  plus `rest`, what no system's `Instant` covers:
   command flushes, sync points) and `tick spike segments` (the wall time of the chain
   slices between the boundary probes `head` and one per stage, named by
   `TickStage::probe_name` (`guard/tick/answers/spawner/demon_grid/demon_behavior/
@@ -237,7 +239,9 @@ smoothed instead of stretching frames.
 `brp pause` / `resume` still work directly (the governor only writes speed).
 
 The steady-state `sim/*_ms` values are **not a resource** — they print once a second
-into the launch log's diagnostics block (`grep 'sim/' $f`), and a tick past the spike
+into the launch log's diagnostics block (`grep 'sim/' $f`; a system its gate skips prints
+no row while it is skipped — on an empty near tier there are no `sim/flee_ms`/`sim/escape_ms`
+rows at all), and a tick past the spike
 threshold dissects every segment in place (`tick spike dissect` / `tick spike segments`
 lines). `res get SimLoad` is the tick total at any moment, no log needed.
 

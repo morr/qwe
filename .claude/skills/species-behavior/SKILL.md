@@ -252,8 +252,10 @@ flee fan are `CONTEXT.md`'s. What lives here:
   set's condition is folded once per schedule run, at its first system — for
   `TickStage::HumanBehavior` that is before `panic`. On an empty near tier `flee`'s body
   still built the set of chased targets (7–8 µs a tick, №127); the skip removes it. The
-  skipped systems write no `sim/flee_ms`/`sim/escape_ms` — the logged value is the last
-  one measured, not zero.
+  skipped systems write no `sim/flee_ms`/`sim/escape_ms`; the skip's tail
+  `clear_skipped_near_flee` (`run_if(not(near_fleer_exists))`, last in the same chain) clears
+  both histories on every skipped tick, so the reader sees «not measured» — no row in the
+  once-a-second block, no part in `tick spike dissect` — never the last value measured.
 - **Onset is one cell pass for both tiers, every tick** (`panic_pass`, run by the near
   `panic` — the far tier has no onset system of its own, and the slice sees the
   `FleeRepath` through the sync points of the near chain `panic` → `flee` → `escape`).

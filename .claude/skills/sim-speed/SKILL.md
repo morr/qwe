@@ -87,7 +87,10 @@ time, so the filter does not change with the frame rate. `SimTick` zeroes on
   by `end_sim_load` before `observe`), the state context from **Census** (the previous
   `Update`'s snapshot — a frame behind the burst; enough for a log line) and the
   `DiagnosticsStore` dissect over `diagnostics::SPIKE_PARTS` — the one registry that also
-  feeds diagnostic registration. The threshold is a **resource** (`TickSpikeThreshold`,
+  feeds diagnostic registration. A part whose history is empty is left out of the line: a
+  system its gate skipped on that tick (the near `flee`/`escape` on an empty near tier — the
+  skip's tail clears their histories) is absent, not frozen at its last value, and whatever
+  it cost falls into `rest`. The threshold is a **resource** (`TickSpikeThreshold`,
   read at plugin build from the launch flag `QWE_PERF_FRAME_SPIKES` — the same table row
   the frame detector reads (`ui-panels`, "Launch flags"), so a typo fails the launch
   instead of leaving this reporter off while the frame detector's threshold refused to
