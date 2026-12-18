@@ -23,6 +23,7 @@ pub use self::components::{
 };
 // `acquire_slice`/`insert_slice`/`SLICES` — для пина механизма срезов
 // (crate); SLICES существует только под тестами
+pub use self::behavior::TRANSITIONS;
 use self::behavior::lift_chase_bans;
 #[cfg(test)]
 pub(crate) use self::components::{SLICES, insert_slice};

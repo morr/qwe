@@ -55,7 +55,7 @@ fn main() {
                 })
                 .set(bevy::log::LogPlugin {
                     level: bevy::log::Level::TRACE,
-                    filter: "info,qwe=trace".to_string(),
+                    filter: format!("info,qwe=trace,{}=off", demon::TRANSITIONS),
                     ..default()
                 }),
         )

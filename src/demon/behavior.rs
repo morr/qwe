@@ -26,6 +26,13 @@ use crate::settings::{
 use crate::spatial::SpatialGrid;
 use crate::telemetry::Telemetry;
 
+/// Мишень строк переходов, которые случаются по многу раз за тик (захват,
+/// убийство, конец пожирания). Фильтр журнала в `main.rs` держит её выключенной:
+/// синхронная запись в stdout стоит ≈10 мкс на строку, три строки на убийство —
+/// ≈0,06–0,09 мс из тика в 1,7 мс. Включаются переопределением фильтра:
+/// `RUST_LOG='info,qwe=trace,qwe::transitions=debug' cargo run`.
+pub const TRANSITIONS: &str = "qwe::transitions";
+
 /// Wander → Chase: ближайший человек в радиусе агро, у которого ещё нет
 /// `MAX_CHASERS_PER_TARGET` преследователей и на котором не стоит метка
 /// «добыча недостижима» ([`ChaseBan`]). Демон берёт агро с первого же
@@ -131,7 +138,7 @@ fn acquire_pass<'a>(
             repath,
             ChaseMisses::default(),
         ));
-        debug!("demon {entity} Wander => Chase {human}");
+        debug!(target: TRANSITIONS, "demon {entity} Wander => Chase {human}");
     }
 }
 
@@ -528,6 +535,7 @@ fn kill_human(
             DevourUntil(Timer::from_seconds(pause, TimerMode::Once)),
         ));
     debug!(
+        target: TRANSITIONS,
         "demon {demon} Chase => Devour (killed {human}, total {})",
         kill.telemetry.killed
     );
@@ -552,7 +560,7 @@ pub fn devour(
             .entity(entity)
             .remove::<(DemonDevourTag, DevourUntil)>()
             .insert(DemonWanderTag);
-        debug!("demon {entity} Devour => Wander");
+        debug!(target: TRANSITIONS, "demon {entity} Devour => Wander");
     }
 }
 
