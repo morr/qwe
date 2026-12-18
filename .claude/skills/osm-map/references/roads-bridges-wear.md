@@ -434,7 +434,11 @@ on is `roads-markings.md` (**Markings**), the leading roads whose ruts run throu
   resource (`rebuild_roads`, `spawn_map`) and `ui/debug/overlays.rs::sync_rut_overlay`
   follows that resource, so a shape knob moves the overlay with the ruts; a road
   rebuild re-inserts the resource only when the lines changed, world entry always
-  does — it is the overlay's entry signal. `mesh_roads`
+  does — it is the overlay's entry signal. With the toggle off the lines cost only
+  their collection (axis and curve copies in the parallel chunks, one deep copy per
+  verge step: 155–630 µs on Tula–Paris, under 0.2 % of the road lane — link 150),
+  and they cannot be collected on demand: the axes and curves die with the build,
+  so a lazy overlay would need the road skeleton again. `mesh_roads`
   is the same build without the third return, for the tests and the bench. **Known
   simplification**: on a taper wedge and a merge ramp the shader's frame drifts
   (`set_lane_taper`, `set_lane_profile`), while the overlay draws the body frame over the
