@@ -76,6 +76,13 @@ impl Plugin for RestartPlugin {
                         .run_if(in_state(AppState::Playing))
                         .run_if(|pending: Res<RestartPending>| pending.0),
                 )
+                    // сосед по слоту — `dev.rs::apply_virtual_key` (тоже
+                    // `PreUpdate` после `InputSystems`, ребра между ними нет):
+                    // в живом приложении он идёт вторым, и нажим `brp key KeyR`
+                    // ложится уже после читателя, снимаясь следующим кадром;
+                    // порядок решает сортировка графа, а не код (на маленькой
+                    // стойке в `tests` ниже соседи встают наоборот); корень —
+                    // отсутствие ребра — держит пин, правка ждёт слова владельца
                     .after(bevy::input::InputSystems),
             )
             .add_systems(OnExit(AppState::Playing), drop_pending_restart);
@@ -136,4 +143,134 @@ fn on_restart(
     // `PawnId`, а `spawned = 0` у сброшенного спавнера возвращает демонам те
     // же номера — значит, и те же потоки (см. `src/rng.rs`)
     population.spawn(&mut commands);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dev::{DevPlugin, VirtualKey};
+    use bevy::ecs::schedule::{NodeId, Schedules};
+    use bevy::input::keyboard::{Key, KeyboardInput};
+    use bevy::input::{ButtonState, InputPlugin};
+    use bevy::state::app::StatesPlugin;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// Стойка без мира: `AppState::Playing`, ни сцены, ни ресурсов мира.
+    /// Плагины — в порядке `main.rs` (`RestartPlugin` раньше `DevPlugin`): кто
+    /// из двух систем одного слота идёт первым, решает сортировка графа
+    /// расписания, а не код. Настоящий `on_restart` не проходит валидацию
+    /// параметров (нет `PopulationSpawn`) и снимается предупреждением;
+    /// читателя считает собственный обсервер теста.
+    fn stand() -> (App, Arc<AtomicUsize>) {
+        let fired = Arc::new(AtomicUsize::new(0));
+        let counter = fired.clone();
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, InputPlugin, StatesPlugin))
+            .insert_state(AppState::Playing)
+            .set_error_handler(bevy::ecs::error::warn)
+            .add_plugins((RestartPlugin, DevPlugin))
+            .add_observer(move |_: On<RestartEvent>| {
+                counter.fetch_add(1, Ordering::SeqCst);
+            });
+        (app, fired)
+    }
+
+    /// Нажим R, как его приносит окно: сообщение `KeyboardInput`, его читает
+    /// `keyboard_input_system` из `InputSystems`. Только `PreUpdate`: читатель
+    /// стоит там, а системы `Update` стойки без окна невалидны.
+    fn real_r(app: &mut App) {
+        app.world_mut().write_message(KeyboardInput {
+            key_code: KeyCode::KeyR,
+            logical_key: Key::Character("r".into()),
+            state: ButtonState::Pressed,
+            text: None,
+            repeat: false,
+            window: Entity::PLACEHOLDER,
+        });
+        app.world_mut().run_schedule(PreUpdate);
+    }
+
+    /// Нажим R, как его пишет `brp key`: ресурс `VirtualKey`, его обращает в
+    /// нажим `dev.rs::apply_virtual_key` — сосед читателя по слоту.
+    fn virtual_r(app: &mut App) {
+        *app.world_mut().resource_mut::<VirtualKey>() = VirtualKey {
+            active: true,
+            key: KeyCode::KeyR,
+        };
+        app.world_mut().run_schedule(PreUpdate);
+    }
+
+    /// Настоящая клавиша доходит до читателя: сообщение → `InputSystems` →
+    /// `trigger_restart`. Пин статус-кво (звено №160).
+    #[test]
+    fn a_real_key_r_reaches_the_restart_reader() {
+        let (mut app, fired) = stand();
+        real_r(&mut app);
+        assert_eq!(
+            fired.load(Ordering::SeqCst),
+            1,
+            "настоящий R не дошёл до читателя"
+        );
+    }
+
+    /// На этой стойке сортировка ставит инъектор первым, и виртуальная клавиша
+    /// доходит. В живом приложении та же пара встаёт наоборот — читатель
+    /// первым, `brp key KeyR` не доходит (обзор №159, дважды измерено звеном
+    /// №160): порядок соседей без ребра решает граф расписания, а не код.
+    /// Корень держит следующий пин.
+    #[test]
+    fn a_virtual_key_r_reaches_the_restart_reader_on_a_small_stand() {
+        let (mut app, fired) = stand();
+        virtual_r(&mut app);
+        assert_eq!(
+            fired.load(Ordering::SeqCst),
+            1,
+            "на стойке инъектор шёл первым; порядок соседей изменился — сверь с живым приложением"
+        );
+        assert!(
+            !app.world().resource::<VirtualKey>().active,
+            "нажим не израсходован"
+        );
+    }
+
+    /// Читатель R и инъектор виртуальной клавиши стоят в одном слоте без ребра
+    /// — от этого `brp key KeyR` в игре до читателя не доходит. Пин статус-кво
+    /// известного дефекта (обзор №159, звено №160): при правке ребро
+    /// появляется, и ожидание переворачивается.
+    #[test]
+    fn the_r_reader_and_the_virtual_key_injector_are_not_ordered() {
+        let (mut app, _fired) = stand();
+        let world = app.world_mut();
+        let schedule = world
+            .resource_mut::<Schedules>()
+            .remove(PreUpdate)
+            .expect("расписание заведено плагинами");
+        // граф читается до `initialize`: после него контейнер систем пуст — узлы
+        // уходят в исполнение; рёбра зависимостей ложатся при конфигурации
+        let graph = schedule.graph();
+        let key_of = |name: &str| {
+            let names: Vec<_> = graph
+                .systems
+                .iter()
+                .map(|(_, system, _)| system.name().to_string())
+                .collect();
+            graph
+                .systems
+                .iter()
+                .find_map(|(key, system, _)| (system.name().contains(name)).then_some(key))
+                .unwrap_or_else(|| panic!("система {name} не заведена в PreUpdate; там: {names:?}"))
+        };
+        let reader = key_of("qwe::restart::trigger_restart");
+        let injector = key_of("qwe::dev::apply_virtual_key");
+        let dependency = graph.dependency().graph();
+        assert!(
+            !dependency.contains_edge(NodeId::System(reader), NodeId::System(injector)),
+            "читатель R теперь идёт после инъектора — обнови доки и пин на стойке"
+        );
+        assert!(
+            !dependency.contains_edge(NodeId::System(injector), NodeId::System(reader)),
+            "инъектор теперь идёт после читателя — обнови доки и пин на стойке"
+        );
+    }
 }

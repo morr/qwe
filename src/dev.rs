@@ -592,6 +592,10 @@ pub fn cursor_position(window: &Window, virtual_cursor: &VirtualCursor) -> Optio
 /// знают про виртуальность. Расходуется одним кадром (press + release в одном
 /// `PreUpdate`: `just_pressed` живёт до конца кадра, к следующему набор пуст),
 /// как курсор — до `off`.
+///
+/// Один читатель стоит не в `Update`, а в том же слоте, что и само
+/// преобразование, — клавиша R (`restart.rs::trigger_restart`): ныне он идёт
+/// раньше и виртуальный R не видит — правка ждёт слова владельца.
 #[derive(Resource, Reflect, Debug)]
 #[reflect(Resource)]
 pub(crate) struct VirtualKey {

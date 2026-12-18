@@ -330,6 +330,18 @@ settles the population — under determinism exactly the cold entry's shape, so 
 holds. The camera's observer of the same event carries the same `AppState::Playing` gate: a
 bare `brp event RestartEvent` in `Loading` moves nothing.
 
+**The R reader's slot.** The key is read by `trigger_restart` — `PreUpdate` after
+`InputSystems`, gates `in_state(AppState::Playing)` and `not(typing_in_text_input)`;
+`PlayPhase`, the city, determinism and the world's age are not gates. `just_pressed` lives
+from one `InputSystems` to the next (the clear is the first line of `keyboard_input_system`),
+so a hotkey read in `Update` sees any press; the R reader is the one read in `PreUpdate`,
+a sibling of the BRP injector `dev.rs::apply_virtual_key` — same slot, no edge: today the
+reader runs first and `brp key KeyR` restarts nothing (it prints `consumed` all the same;
+the fix — an edge after the injector — awaits the owner's word; pinned in `restart.rs::tests`).
+Rule: a hotkey read in `PreUpdate` after `InputSystems` is ordered after the injector, or a
+`brp key` never reaches it. An R restart writes `restart: despawning N scene entities` and
+no `warmup:` line.
+
 **The hold is the player's pause.** Space or `brp resume` lifts it during `Warmup`, and
 `FixedUpdate` ticks before the announcement. Under determinism there is no `Backend` until the
 first one, so only the pump works: the whole population settles behind the loader, and the

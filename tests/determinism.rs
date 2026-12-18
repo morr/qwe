@@ -426,8 +426,9 @@ fn a_radius_change_under_determinism_asks_no_restart_and_lights_no_fallback_mark
 
 /// Тот же отпечаток через штатный слот рестарта — `PreUpdate` после
 /// `InputSystems`, а не прямое событие из мира: так рестарт приходит в игре.
-/// Клавишу R в тест не нажать — `InputSystems` чистят `just_pressed` раньше
-/// условий на ней (`dev.rs::apply_virtual_key`); флаг — та же дверь.
+/// Клавишу R этот прогон не нажимает: здесь нет ни `InputPlugin`, ни `DevPlugin`
+/// (`replay.rs`), путь клавиши — настоящий и виртуальный — пинается в
+/// `restart.rs::tests`; флаг — та же дверь.
 #[test]
 fn a_restart_through_the_preupdate_slot_replays_the_run() {
     let mut app = app(1);

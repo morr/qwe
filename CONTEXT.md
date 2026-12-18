@@ -204,7 +204,12 @@ Summary; the mechanism — **world-lifecycle skill** (states and the warmup hold
   `Live`, `Time<Virtual>` is not paused, there is no loader and no routing hold, and ticks
   run while the pump settles the population — tick 1 holds the first batch exactly as at
   the cold entry under **Deterministic**, which is why the replay holds; a player's pause is
-  kept (a reload drops it).
+  kept (a reload drops it). The R reader is `trigger_restart` — `PreUpdate` after
+  `InputSystems`, gated on `AppState::Playing` and on no focused text field — and it
+  reads the real `ButtonInput<KeyCode>`. A BRP `key` reaches it only through
+  `VirtualKey` and `apply_virtual_key` (`dev.rs`), its sibling in the same slot with no
+  ordering edge: today it lands one system too late and `brp key KeyR` restarts nothing
+  — use `brp event RestartEvent`; the fix awaits the owner's word.
 - **RestartPending** (`restart.rs`, resource) — "a restart was ordered", the only way to ask
   for one from anywhere but R (a changed **world seed**, a flipped **Deterministic**).
   Consumed in `PreUpdate` after `InputSystems` — the same slot R uses, because a mass

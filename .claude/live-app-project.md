@@ -445,6 +445,10 @@ $b cam                                          # read the resulting zoom back
   on `ButtonInput<KeyCode>` in `PreUpdate`, so hotkeys (`]`/`[` selection
   cycling, `\` pin, F12) read the standard `just_pressed` path. Consumed on
   use — one resource write is one keypress; press again with another write.
+  Key names are `KeyCode` variants — `KeyR`, not `r` (the error prints the list).
+  One hotkey is read in `PreUpdate`, beside the injector — R (`restart.rs::trigger_restart`):
+  today `key KeyR` prints `consumed` and restarts nothing — the reader runs before
+  the injector; use `brp event RestartEvent`.
 
 - Portal hint for Tula is `3284, 2969`; other cities put it at the map centre
   (`3800, 2850`) unless `city.rs` says otherwise.
@@ -658,6 +662,10 @@ $b ready $f --next                         # wait for THIS reload's warmup line 
                                            #   already holds the previous world's, and a
                                            #   plain `ready` returns instantly
 ```
+
+An R restart — the real key; `brp key KeyR` does not reach it — writes no new `warmup:`
+line, so `ready --next` waits for nothing after it. Its markers: `restart: despawning N
+scene entities` in the log, `res get SimTick` back near 0.
 
 A city switch re-downloads the Overpass extract on a cold cache (slow, network) and
 re-runs navmesh fill + prune, so wait for the ready marker above, not a fixed sleep. It
