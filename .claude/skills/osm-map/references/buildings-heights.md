@@ -192,7 +192,12 @@ terms in `CONTEXT.md`.
     a footprint is a set of `v`-segments at every `u`, and the building is drawn from a
     segment's start to its end plus the lift; at a shared screen point the nearer fragment
     is the one standing higher, and "higher" is `v` minus the nearest footprint edge below
-    it. So neighbours whose drawn boxes meet (a 48 m grid finds them) are probed at up to
+    it. **Several segments at one `u` — a notched block, an L — have overlapping bands, and
+    the nearer fragment is the first segment whose band reaches the point** (the lowest
+    ground: the south wing's roof over the north body behind it), not the segment the point
+    stands in. Taking the containing segment made a block lose its south wing's roof
+    against the house in its notch, and the house's bottom wall lay over that roof
+    (`the_notched_block_covers_the_house_in_its_notch`). So neighbours whose drawn boxes meet (a 48 m grid finds them) are probed at up to
     16 `u` inside the overlap, whoever covers the other on more of the shared front gets
     an edge, and the graph is laid out by an iterative DFS seeded with
     `Lean::depth(centre)` — that key still decides every pair the relation left alone,
