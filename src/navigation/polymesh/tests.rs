@@ -312,6 +312,72 @@ fn an_inflation_below_the_localisation_ring_is_invisible_to_contains() {
     );
 }
 
+/// Статус-кво (№154): радиус агента в снап портала не входит, а меш под большим
+/// радиусом не обязан держать точку, на которой мир уже играет. Двор с щелью
+/// в метр: столбец центров тайлов проходит сквозь щель, сетка держит двор
+/// открытым и прунинг не закрывает мир; на 0.2 меш держит то же — портал на
+/// меше точно, путь наружу есть. На 0.6 инфляция смыкает щель (1.0 < 2·0.6),
+/// двор становится дырой объединения, а её выбрасывает `chunk_layers`
+/// (`shape.first()`): портал вне меша точно, мир снаружи цел. По городам то же
+/// меряет `examples/audit/polymesh_start_area` на каждом шаге ползунка.
+#[test]
+fn a_yard_gap_the_grid_holds_open_closes_with_the_agent_radius_and_drops_the_portal() {
+    use crate::navigation::{Navmesh, snap_portal_position};
+    use qwe_osm::MapData;
+
+    let wall = |min: Vec2, max: Vec2| fixture::building(fixture::rect(min, max), vec![]);
+    let mut map = MapData::default();
+    map.buildings.extend([
+        wall(Vec2::new(966.0, 966.0), Vec2::new(1034.0, 970.0)),
+        wall(Vec2::new(966.0, 1030.0), Vec2::new(1034.0, 1034.0)),
+        wall(Vec2::new(966.0, 966.0), Vec2::new(970.0, 1034.0)),
+        // восточная стена со щелью y ∈ (1000.5, 1001.5): центры тайлов y = 1001
+        wall(Vec2::new(1030.0, 966.0), Vec2::new(1034.0, 1000.5)),
+        wall(Vec2::new(1030.0, 1001.5), Vec2::new(1034.0, 1034.0)),
+    ]);
+    let portal = Vec2::new(1001.0, 1001.0);
+    let outside = Vec2::new(1201.0, 1001.0);
+    let at = |navmesh: &Navmesh, point: Vec2| {
+        let tile = navmesh.to_tile(point);
+        navmesh.is_passable(tile.x, tile.y)
+    };
+
+    // сетка: снап остаётся во дворе, щель проходима, прунинг не закрывает мир
+    let mut navmesh = Navmesh::default();
+    navmesh.fill_from_mapdata(&map);
+    assert_eq!(snap_portal_position(&navmesh, portal), Some(portal));
+    navmesh.prune_unreachable(portal);
+    assert!(
+        at(&navmesh, Vec2::new(1031.0, 1001.0)),
+        "щель открыта для сетки"
+    );
+    assert!(at(&navmesh, outside), "мир снаружи не закрыт прунингом");
+
+    let input = PolymeshInput::from_map(&map);
+    let open = build_polymesh(&input, 0.2, None, None).expect("not cancelled");
+    assert_eq!(
+        open.nearest_free_point(portal),
+        Some(portal),
+        "0.2: портал на меше"
+    );
+    assert!(
+        find_path_polymesh(&open, portal, outside).is_some(),
+        "0.2: из двора есть путь наружу"
+    );
+
+    let shut = build_polymesh(&input, 0.6, None, None).expect("not cancelled");
+    assert_eq!(
+        shut.nearest_free_point(portal),
+        None,
+        "0.6: двор выброшен, портал вне меша"
+    );
+    assert_eq!(
+        shut.nearest_free_point(outside),
+        Some(outside),
+        "0.6: мир снаружи цел"
+    );
+}
+
 /// Остров в реке — это дыра водного мультиполигона (Сите и Сен-Луи в Париже
 /// суть inner-кольца «La Seine», и точка старта города стоит на первом из
 /// них). Дыра обязана вычитаться из препятствия, как её вычитает сеточный
