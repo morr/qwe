@@ -1900,7 +1900,10 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   section), the **`Raw OSM`** cycler beside `Navtile` (**Raw OSM** above — a parse input,
   so it reloads the world) and **`reset`** (`prefs::ResetSettings`). The navmesh overlay is **one merged
   mesh** (per-tile entities once cost 330 k); the noise overlay is one CPU-built texture
-  sprite.
+  sprite. **The overlay hotkeys `N` and `G` carry no state gate — the gate stands on what
+  reads the resource** (the layers: `in_state(AppState::Playing)` and a redraw on
+  `OnEnter(AppState::Playing)`), so a press while a world loads lands on the world that
+  comes in; `R` is gated on `AppState::Playing` because it rebuilds the world.
 - **Camera start view** (`camera.rs`) — `CameraPositionMode` (`reset | save`, persisted):
   where the camera stands when the world comes up. **RR** (double R within 0.5 s) and
   `RestartEvent { to_portal: true }` go to the portal at `START_ZOOM` regardless of mode. A

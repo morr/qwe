@@ -147,6 +147,13 @@ polymesh overlay.) One block, **one UI for both pathfinding backends**.
   - `Polymesh` → **`Show`** (mesh overlay, draws nothing else), **`Chunks`** (default
     on), and an **agent radius** slider (`POLYMESH_AGENT_RADIUS_MIN..MAX`, step 0.1 m)
     inflating obstacles at triangulation time.
+  - **The `N` hotkey** (`ui/debug/mod.rs::toggle_navmesh`) flips the `Show` of the *selected*
+    backend — `PolymeshDebug::show` or `DebugNavmesh` — and nothing else. Like `G`, it carries
+    no state gate on purpose: the key only flips a resource, and the gate stands on what reads
+    it — both layers run under `in_state(AppState::Playing)` and are drawn again from the
+    resource's value on `OnEnter(AppState::Playing)`. A press during `Loading` or Warmup so
+    neither panics nor gets lost: it lands on the world that comes in, and persists like a
+    click on the row. Gating it is a behaviour change — the owner's word.
 - **`Chunks`** — the chunk hierarchy: it switches the *build* between layered and one
   flat layer (`POLYMESH_FLAT_CHUNK_METERS`) and therefore triggers a rebuild, and it is
   what puts the grid on the overlay; one toggle for both halves on purpose, since a

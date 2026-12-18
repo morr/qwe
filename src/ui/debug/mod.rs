@@ -17,6 +17,12 @@
 //! клавишей, то есть doors и movepath вместе. У grid хоткея нет: сетка нужна
 //! редко и только вблизи, кнопки в панели достаточно.
 //!
+//! Гейта состояния у N, G и M нет нарочно: клавиша только переворачивает
+//! ресурс, а читатели слоёв N и doors гейтит `in_state(AppState::Playing)`,
+//! и на входе в мир они рисуются по значению ресурса. Нажим в `Loading` или
+//! прогреве поэтому паники не даёт, правки не теряет и доезжает до мира,
+//! который входит (пины — `tests::the_navmesh_hotkey_flips_*`).
+//!
 //! Добавление тумблера — тип-ресурс с `impl DebugToggle` (меткой строки),
 //! `add_debug_toggle` в плагине и его реальное поведение (`overlays.rs`):
 //! строка витрины и регистрация сохранения общие, их берут на себя
@@ -436,7 +442,8 @@ fn build_debug_tab(
 
 /// N — «показать слой навигации»: у сетки и у меша свои тумблеры показа, а
 /// клавиша одна, и жать её осмысленно только для той подсистемы, по которой
-/// сейчас ходят (панель Navigation, `ui/navigation/`).
+/// сейчас ходят (панель Navigation, `ui/navigation/`). Меш —
+/// `PolymeshDebug::show` (строка `Show`), сетка — `DebugNavmesh`.
 fn toggle_navmesh(mut navmesh: ResMut<DebugNavmesh>, mut polymesh: ResMut<PolymeshDebug>) {
     if polymesh.enabled {
         polymesh.show = !polymesh.show;
@@ -452,4 +459,89 @@ fn toggle_gizmos(mut doors: ResMut<DebugDoors>, mut movepaths: ResMut<DrawMovePa
     let on = !(doors.0 || movepaths.0);
     doors.0 = on;
     movepaths.0 = on;
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::input::InputPlugin;
+    use bevy::state::app::StatesPlugin;
+
+    use super::overlays::NavmeshOverlayMarker;
+    use super::*;
+
+    /// Число сущностей заливки сетки, снятое системой того же прогона `Update`.
+    #[derive(Resource, Default)]
+    struct OverlayEntities(usize);
+
+    fn count_overlay(
+        overlay: Query<Entity, With<NavmeshOverlayMarker>>,
+        mut count: ResMut<OverlayEntities>,
+    ) {
+        count.0 = overlay.iter().count();
+    }
+
+    /// Стойка без мира: `AppState` остался `Loading`, ресурсов мира нет.
+    /// Только `Update`: `Startup` собирает вкладку по `SettingsPanes` оболочки;
+    /// `InputPlugin` — ради `ButtonInput<KeyCode>`, которого в `MinimalPlugins` нет.
+    fn stand() -> App {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, InputPlugin, StatesPlugin))
+            .init_state::<AppState>()
+            // панель Polymesh заводит `navigation`, которого в стойке нет
+            .init_resource::<PolymeshDebug>()
+            .add_plugins(UiDebugTogglesPlugin)
+            .init_resource::<OverlayEntities>()
+            .add_systems(Update, count_overlay.after(sync_navmesh_overlay));
+        app
+    }
+
+    /// Нажим N на один прогон `Update`. `InputSystems` чистят `just_pressed` в
+    /// `PreUpdate`, которого под `run_schedule` нет, — нажим доживает до системы;
+    /// `release` перед `press` годится и для второго нажатия.
+    fn press_n(app: &mut App) {
+        let world = app.world_mut();
+        let mut keys = world.resource_mut::<ButtonInput<KeyCode>>();
+        keys.release(KeyCode::KeyN);
+        keys.press(KeyCode::KeyN);
+        world.run_schedule(Update);
+    }
+
+    /// N не гейтен на состояние — как G рядом и M в `movement`: клавиша только
+    /// переворачивает ресурс, гейт стоит на читателях. Мир не поднимался —
+    /// нажим проходит без паники и переворачивает ровно тумблер показа
+    /// выбранного бэкенда. Пин статус-кво (звено №147).
+    #[test]
+    fn the_navmesh_hotkey_flips_the_mesh_show_before_the_world_is_up() {
+        let mut app = stand();
+        assert!(!app.world().resource::<PolymeshDebug>().show);
+
+        press_n(&mut app);
+
+        let world = app.world();
+        assert!(
+            world.resource::<PolymeshDebug>().show && !world.resource::<DebugNavmesh>().0,
+            "бэкенд по умолчанию — меш: N переворачивает `PolymeshDebug::show`"
+        );
+    }
+
+    /// Ветка `else`: на сеточном бэкенде та же клавиша переворачивает
+    /// `DebugNavmesh`, а заливка до входа в мир не рисуется — её читатель
+    /// держит `in_state(AppState::Playing)`.
+    #[test]
+    fn the_navmesh_hotkey_flips_the_grid_show_without_drawing_it_before_the_world_is_up() {
+        let mut app = stand();
+        app.world_mut().resource_mut::<PolymeshDebug>().enabled = false;
+
+        press_n(&mut app);
+
+        assert!(
+            app.world().resource::<DebugNavmesh>().0,
+            "на сетке N переворачивает `DebugNavmesh`"
+        );
+        assert_eq!(
+            app.world().resource::<OverlayEntities>().0,
+            0,
+            "заливка сетки рисуется только под `Playing`: мир ещё не вошёл"
+        );
+    }
 }
