@@ -145,7 +145,9 @@ restored by then (`PrefsPlugin` at `App` build), so the snapshot reads the saved
 `RoadShapeOnMap`, seeded in `Startup`, after the first entry: the cold-entry snapshot carries the
 default road shape, and **no road rebuild follows** — `rebuilds_on` stands on `retuned`, which is
 silent on its first run (the first Playing frame), so the road layers keep the default shape until
-a real retune or the next reload (`loading::tests::the_cold_entry_snapshot_carries_the_default_road_shape`,
+a real retune — and the panel does not supply one: its first show is no writer
+(`shape::tests::the_first_show_of_the_knobs_is_no_retune`; live, a cold start with a saved
+`taper = 15` prints exactly the two thread `road meshing:` lines — a rebuild prints its own) or the next reload (`loading::tests::the_cold_entry_snapshot_carries_the_default_road_shape`,
 `shape::tests::the_seed_is_never_a_retune`). What catches up at world entry is the car placement
 (`rebuild_cars` re-places on a key mismatch) and the inspect index (a full rebuild on the first
 Playing frame instead of applying the pieces); the parse gets the saved lane width off the

@@ -1921,7 +1921,8 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   (`OnEnter(Loading)`) and the world-entry gates read the same restored value — one exception:
   the road shape's four drawing knobs. The first `OnEnter(Loading)` precedes the `Startup` that
   seeds **RoadShapeOnMap**, so the cold-entry snapshot carries the default shape and no road
-  rebuild follows (`retuned` is silent on its first run). And the first
+  rebuild follows (`retuned` is silent on its first run; the panel's first show is no writer
+  either — its knob sync only reads). And the first
   frame sees every group as added *and* changed — exactly what `retuned` filters
   (`prefs::tests::a_restored_setting_is_never_retuned`,
   `loading::tests::the_thread_snapshot_reads_the_panel_restored_from_the_settings_file`,
