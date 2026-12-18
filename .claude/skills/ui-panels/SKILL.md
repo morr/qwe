@@ -394,7 +394,12 @@ panel** with four tabs (`ui/shell.rs`).
   tab's (`NavValueLabel`): their text is computed from **several** resources at once
   (`Algo` from `PolymeshDebug` and, under determinism, the frozen `Backend` +
   `PathfindingAlgorithm`; `Separation` from determinism + backend + style) —
-  a binding to one resource cannot express that.
+  a binding to one resource cannot express that. Their sync trio is gated the
+  kit's way — one `run_if` naming every resource those texts read, the frozen
+  `Backend` under determinism only (live `refresh_backend` re-takes it every
+  frame) — and that list is the hand-written mirror a binding would carry: a
+  row that starts reading one more resource must be added to it, or it goes
+  stale until something else changes.
 - **Value-row kit** (`ui/rows.rs`) — the layer under cycle rows, and what the
   Navigation panel calls directly (`spawn_value_row`, `next_in`,
   `on_off`). A row is a `FeathersButton` with its own scene rather than

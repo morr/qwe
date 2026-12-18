@@ -526,12 +526,22 @@ fn sync_nav_values(
     mut labels: Query<(&mut Text, &mut TextColor, &NavValueLabel)>,
 ) {
     for (mut text, mut color, label) in &mut labels {
-        text.0 = label.text(&values);
+        // сверка перед записью — как в ките (`knob.rs::sync_knob_values`): гейт
+        // открывается на любой из пяти ресурсов, проход перечитывает все шесть
+        // строк, а меняется обычно одна; запись того же текста пометила бы
+        // `Text` изменённым и погнала бы ему пересборку раскладки
+        let next = label.text(&values);
+        if text.0 != next {
+            text.0 = next;
+        }
         // цвет пишется в `TextColor`, а не в `ThemeTextColor`: тот immutable и
         // менялся бы вставкой на каждый кадр смены режима, а тема здесь — лишь
         // источник двух цветов, и оба берутся из неё же
         if let Some(next) = label.color(&values) {
-            color.0 = theme.color(&next);
+            let tint = theme.color(&next);
+            if color.0 != tint {
+                color.0 = tint;
+            }
         }
     }
 }
@@ -542,4 +552,87 @@ fn sync_nav_values(
 /// `Option<Res<..>>`, а не `resource_changed`: вне мира ресурса нет.
 fn frozen_snapshot_changed(determinism: Res<Determinism>, frozen: Option<Res<Backend>>) -> bool {
     determinism.0 && frozen.is_some_and(|snapshot| snapshot.is_changed())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Сколько `Text` синхронизация пометила изменёнными в этом кадре.
+    #[derive(Resource, Default)]
+    struct Dirtied(usize);
+
+    /// Стойка: шесть подписей вкладки с заведомо неверным текстом, ресурсы
+    /// [`NavPanelValues`] и сама синхронизация — **без гейта расписания**:
+    /// гейт (`UiNavigationPlugin`) решает, когда заходить, здесь проверяется
+    /// объект его решения — что проход не пишет лишнего. Плагин в стойку не
+    /// поднять: ему нужны оболочка панели и ассеты.
+    fn app_with_stale_labels() -> (App, [Entity; 6]) {
+        let mut app = App::new();
+        app.init_resource::<PolymeshDebug>()
+            .init_resource::<DebugNavmesh>()
+            .init_resource::<PathfindingAlgorithm>()
+            .init_resource::<SeparationStyle>()
+            .init_resource::<Determinism>()
+            .init_resource::<SeparationLab>()
+            .init_resource::<HumanStyle>()
+            .init_resource::<SlotSearch>()
+            // тема пустая: цвет тумблера падает в FUCHSIA с одним
+            // `warn_once!` — стойке важны записи, а не цвет
+            .init_resource::<UiTheme>()
+            .init_resource::<Dirtied>();
+        let labels = [
+            NavValueLabel::Backend,
+            NavValueLabel::Pathfind,
+            NavValueLabel::NavmeshShow,
+            NavValueLabel::PolymeshShow,
+            NavValueLabel::PolymeshChunks,
+            NavValueLabel::Separation,
+        ];
+        let ids = labels.map(|label| {
+            app.world_mut()
+                .spawn((Text("stale".to_string()), TextColor(Color::WHITE), label))
+                .id()
+        });
+        app.add_systems(
+            Update,
+            (
+                sync_nav_values,
+                |rewritten: Query<Entity, Changed<Text>>, mut dirtied: ResMut<Dirtied>| {
+                    dirtied.0 = rewritten.iter().count();
+                },
+            )
+                .chain(),
+        );
+        (app, ids)
+    }
+
+    /// Правка ресурса извне (BRP, восстановленные настройки) доезжает до
+    /// своей строки на следующем проходе и трогает только её; проход, на
+    /// котором ничего не изменилось, не помечает ни одного `Text`.
+    #[test]
+    fn an_outside_write_reaches_its_label_and_only_it() {
+        let (mut app, ids) = app_with_stale_labels();
+        app.update();
+        assert_ne!(app.world().entity(ids[2]).get::<Text>().unwrap().0, "stale");
+
+        app.update();
+        assert_eq!(
+            app.world().resource::<Dirtied>().0,
+            0,
+            "проход без изменений не пишет ни одного `Text`"
+        );
+
+        app.world_mut().resource_mut::<DebugNavmesh>().0 = true;
+        app.update();
+        assert_eq!(
+            app.world().resource::<Dirtied>().0,
+            1,
+            "правка одного ресурса помечает одну строку"
+        );
+        assert_eq!(
+            app.world().entity(ids[2]).get::<Text>().unwrap().0,
+            on_off(true)
+        );
+    }
 }
