@@ -453,6 +453,13 @@ pub fn portal_clearance_tiles(tile_size: f32) -> i32 {
 /// евклидов, а первое кольцо с попаданием — чебышёвское, и его угол на `r·√2`
 /// проигрывает прямому тайлу следующего кольца. Промах сдвигал бы и старт
 /// BFS `prune_unreachable`, и точку спавна демонов.
+///
+/// Сетка и только сетка: меш к этому моменту не построен и строится без портала
+/// (`map/prepare.rs::polymesh_lane`). Замкнутый двор, вмещающий квадрат клиренса, снап
+/// не отличает от площади — портал остаётся в нём, а `prune_unreachable` от него
+/// закрывает всё снаружи, если двор закрыт и для сетки; меш такой двор выбрасывает
+/// (`polymesh/build.rs`, дыры объединения). Сверка по городам — только аудит
+/// `examples/audit/polymesh_start_area` (`on mesh exactly`).
 pub fn snap_portal_position(navmesh: &Navmesh, position: Vec2) -> Option<Vec2> {
     let start = navmesh.to_tile(position);
 
@@ -628,6 +635,31 @@ mod tests {
             snap_portal_position(&navmesh, tile_center(start)),
             Some(tile_center(start))
         );
+    }
+
+    /// Статус-кво: снап смотрит только на квадрат клиренса по сетке и не отличает
+    /// замкнутый двор от площади. Двор здесь — «поляна» `navmesh_with_portal_spots`
+    /// (сетка вокруг закрыта), снаружи — один свободный тайл: подсказка остаётся во
+    /// дворе, а прунинг от неё закрывает всё снаружи. Так стоит портал двора повтора
+    /// (`world_fixtures::crowded_yard`), а меш такой двор выбрасывает целиком —
+    /// `tests/determinism.rs`. По живым городам сверяет
+    /// `examples/audit/polymesh_start_area` (`on mesh exactly`).
+    #[test]
+    fn a_hint_inside_a_sealed_yard_stays_and_the_prune_closes_the_world_outside() {
+        let centre = IVec2::new(500, 500);
+        let outside = centre + IVec2::new(60, 0);
+        let mut navmesh = navmesh_with_portal_spots(&[centre]);
+        navmesh.set_passable(outside.x, outside.y, true);
+        let hint = tile_center(centre);
+
+        assert_eq!(snap_portal_position(&navmesh, hint), Some(hint));
+        assert_eq!(
+            navmesh.prune_unreachable(hint),
+            1,
+            "снаружи двора закрылось всё"
+        );
+        assert!(navmesh.is_passable(centre.x, centre.y), "двор цел");
+        assert!(!navmesh.is_passable(outside.x, outside.y), "мир закрыт");
     }
 
     /// Квадрат клиренса накрывает окружность, по которой рождаются демоны, на

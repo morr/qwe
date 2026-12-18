@@ -310,6 +310,12 @@ fn a_run_on_a_frozen_mesh_backend_replays_after_a_restart() {
             (debug.radius(), debug.chunks)
         };
         let build = build_polymesh_for(&yard.map, radius, chunks).expect("без отмены меш строится");
+        // статус-кво (№152, №153): меш двора пуст — двор это дыра объединения, портал
+        // внутри неё; пины ниже держат снимок, промах и его спасение, но не поиск
+        assert!(
+            !build.contains(yard.portal),
+            "меш двора больше не пуст — портал на меше; перечитать док-комментарий пина"
+        );
         world.resource_mut::<PolyNavmesh>().set_ready(build);
         world.resource_mut::<PolymeshDebug>().enabled = true;
     }
@@ -359,6 +365,12 @@ fn a_radius_change_under_determinism_asks_no_restart_and_lights_no_fallback_mark
             (debug.radius(), debug.chunks)
         };
         let build = build_polymesh_for(&yard.map, radius, chunks).expect("без отмены меш строится");
+        // статус-кво (№152, №153): меш двора пуст — двор это дыра объединения, портал
+        // внутри неё; пины ниже держат снимок, промах и его спасение, но не поиск
+        assert!(
+            !build.contains(yard.portal),
+            "меш двора больше не пуст — портал на меше; перечитать док-комментарий пина"
+        );
         world.resource_mut::<PolyNavmesh>().set_ready(build);
         world.resource_mut::<PolymeshDebug>().enabled = true;
         radius
