@@ -1083,7 +1083,9 @@ Summary; the mechanism and the measurements — **navigation-deep skill** (polym
   dropped hole of the obstacle union.
 - **prune_unreachable** — BFS flood from the portal; unreachable pockets become impassable,
   because an A* to an unreachable target floods the whole region (a 12 000 request backlog
-  once "froze" the crowd).
+  once "froze" the crowd). **It keeps the portal's own component**: a portal inside a sealed
+  pocket keeps the pocket and closes everything else — the `pruned N unreachable tiles` line
+  of the load log is the tell.
 - **ArcNavmesh** — `Arc<RwLock<Navmesh>>`; async tasks read it off-thread. Filled and pruned
   by the map-load thread while the loader is up.
 - **PortalPos** (resource) — the actual portal position; the city's `*_PORTAL_POS`
@@ -1096,6 +1098,12 @@ Summary; the mechanism and the measurements — **navigation-deep skill** (polym
   portal-born demon appears — with at least half a tile to spare on either navtile size
   (pinned). It is checked before the gates and the prune, and the prune can only shrink it:
   `examples/audit/polymesh_start_area` checks the square after both.
+  **The snap reads the grid alone**: the polygonal mesh is built without the portal and drops
+  a hole of the obstacle union whatever the grid kept, so a hint inside a sealed courtyard
+  that holds the square stays there — the grid keeps the courtyard and closes the world, the
+  mesh keeps the world and drops the courtyard. Nothing at load time compares the two; the
+  audit's `on mesh exactly` line is the comparison (13 cached cities on the mesh at №77 and
+  at №153's re-run at the live radius; the 8 cities without a cache were never measured).
 - **PathfindingAlgorithm** (`navigation/astar.rs`) — runtime-switchable: A* / Dijkstra /
   Fringe / BFS / **HPA*** (45× cheaper than flat A* at ~15 % longer paths) / Theta*.
 - **NorthstarGrid** (`navigation/northstar.rs`) — `bevy_northstar` `OrdinalGrid`, built

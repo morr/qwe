@@ -85,7 +85,14 @@ hole, the portal in the middle) — its mesh is 234 empty layers, and
 `tests/determinism.rs::a_run_on_a_frozen_mesh_backend_replays_after_a_restart` runs on
 it (link 152; the pin says what it does and does not hold). Pinned by
 `polymesh::tests::an_island_is_walkable_once_a_bridge_reaches_it`;
-`examples/audit/polymesh_start_area` checks every city's portal hint against the mesh.
+`examples/audit/polymesh_start_area` checks every cached city's **snapped** portal against the
+mesh — 13 of 21 on it at №77 (both navtiles) and at №153's re-run (radius 0.2, 2026-12-18:
+`free by the grid` 519–978 of 1 064 per city, the largest snap move 109 m in Kaluga); the 8
+cities without a cache never went through it. The precondition exists in the cached set —
+Belgorod's yard behind a 0.30–0.40 m passage holds 1 490 grid-free tile centres — so what
+keeps the portal out of such yards is where the hints fall, not a check. A probe line
+`off the mesh` means the probe point itself is off it (inside an obstacle), not that the
+portal cannot reach it: Berlin's four probes all read so while 742 lattice points reach.
 
 Deliberate deltas from the grid: the **diagonal seal pass has no analogue** (patches
 raster corner-contact only), and deck/joining widths are **verbatim** — the grid's

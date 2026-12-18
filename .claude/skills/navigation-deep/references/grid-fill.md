@@ -322,3 +322,14 @@ seating its probes on the hint reports a start area the game never uses. The exa
 the portal the way the load thread does (fill → snap → gates + prune), then checks the mesh:
 the centre exactly on it, the rim, and what the portal reaches — a lattice over the map,
 where "free by the grid yet cut off on the mesh" is a mesh component the portal is not in.
+
+**The snap is grid-only — the one place the two fills' verdicts part** (№152 met it on the
+replay yard, №153 read the live side). The mesh is built without the portal and drops a hole
+of the obstacle union whatever the grid kept, so a hint inside a sealed courtyard that holds
+the clearance square stays there: the grid keeps the courtyard and closes the world, the mesh
+keeps the world and drops the courtyard, and every search from the portal is a `StartOffMesh`.
+Nothing at load time compares the portal with the mesh — the comparison is a measurement,
+`examples/audit/polymesh_start_area` at the live radius (pass `0.2`: the example's own default
+is `0.4`): `on mesh exactly = true`, the rim, the probes, and `free by the grid` in the
+thousands (a sealed yard leaves a handful). Status quo, pinned by `snap_portal_position`'s
+tests and `tests/determinism.rs`; a check in the load thread is the owner's word.
