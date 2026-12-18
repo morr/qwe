@@ -32,7 +32,10 @@ use bevy::prelude::*;
 use qwe::determinism::replay::{Fingerprint, Progress, replay_app, run_to_tick};
 use qwe::grid::tile_center;
 use qwe::map::world_fixtures::{Yard, crowded_yard};
-use qwe::navigation::{Backend, Navmesh};
+use qwe::navigation::{
+    Backend, Navmesh, PathfindingAlgorithm, PolyNavmesh, PolymeshDebug, build_polymesh_for,
+    snapshot_stale,
+};
 use qwe::restart::{RestartEvent, RestartPending};
 
 /// Полторы виртуальные секунды: демон из портала (интервал спавна — секунда)
@@ -270,6 +273,52 @@ fn a_restart_replays_the_run() {
     app.world_mut().trigger(RestartEvent::default());
     // рестарт живёт в обсервере — даём кадр на применение команд
     app.update();
+    let second = run_to_tick(&mut app, TICKS, &[1], Progress::Silent);
+
+    assert_eq!(first, second);
+}
+
+/// Тот же повтор на меше — ветка «меш в замороженном снимке», которой двор не
+/// знал: `replay_app` пинит плоский A*. Меш под живую панель кладётся в
+/// `PolyNavmesh` до рестарта, рестарт (дверь, которой снимок и замораживается)
+/// берёт его в снимок — и два прогона в одном `App` обязаны сойтись.
+/// `RECORDED_RUNS` не трогает: записанные строки — плоский A*.
+#[test]
+fn a_run_on_a_frozen_mesh_backend_replays_after_a_restart() {
+    let yard = crowded_yard();
+    let mut app = app(1);
+    {
+        let world = app.world_mut();
+        let (radius, chunks) = {
+            let debug = world.resource::<PolymeshDebug>();
+            (debug.radius(), debug.chunks)
+        };
+        let build = build_polymesh_for(&yard.map, radius, chunks).expect("без отмены меш строится");
+        world.resource_mut::<PolyNavmesh>().set_ready(build);
+        world.resource_mut::<PolymeshDebug>().enabled = true;
+    }
+    let restart = |app: &mut App| {
+        app.world_mut().trigger(RestartEvent::default());
+        app.update();
+    };
+
+    restart(&mut app);
+    assert!(
+        !snapshot_stale(
+            true,
+            Some(app.world().resource::<Backend>()),
+            true,
+            PathfindingAlgorithm::Hpa
+        ),
+        "снимок после рестарта обязан нести меш"
+    );
+    let first = run_to_tick(&mut app, TICKS, &[1], Progress::Silent);
+    assert!(
+        first.moving > 0,
+        "мир на меше стоит — сравнивать нечего: {first:?}"
+    );
+
+    restart(&mut app);
     let second = run_to_tick(&mut app, TICKS, &[1], Progress::Silent);
 
     assert_eq!(first, second);

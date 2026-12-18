@@ -174,6 +174,14 @@ impl Plugin for DeterminismPlugin {
 /// в `Live` во время постройки, под детерминизмом он замораживает запасной
 /// снимок на весь прогон — предупреждает [`freezes_a_fallback`].
 ///
+/// Меш на холодном входе и смене города готов до всякого ожидания: его строит
+/// поток загрузки (`map/prepare.rs::polymesh_lane`), `loading::poll_job`
+/// отдаёт его `PolyNavmesh::set_ready` ещё в `Loading`, и посев
+/// (`navigation::insert_backend`) совпадает с объявленным снимком — на любой
+/// машине. Единственная гонка — панель, изменённая во время загрузки: тогда
+/// на входе летит асинхронная пересборка, готовый меш под старым ключом
+/// считается готовым, и прогрев её не ждёт.
+///
 /// Ресурс вставляется командой, а не пишется через `ResMut`: объявить старт
 /// мира можно и до того, как он появился (`replay.rs` объявляет его раньше
 /// входа в `Playing`), а `ResMut` на отсутствующий ресурс завалил бы
@@ -249,9 +257,10 @@ mod tests {
     /// Замороженный снимок берётся **объявлением старта**, а не входом в мир.
     ///
     /// Разница не теоретическая: `navigation::insert_backend` сеет снимок на
-    /// `OnEnter(Playing)`, когда ни иерархии northstar, ни полигонального меша
-    /// ещё нет — их постройка стартует в том же `OnEnter`. К объявлению они
-    /// готовы (прогрев их дожидается), а на рестарте по R — карта та же.
+    /// `OnEnter(Playing)`, когда иерархии northstar ещё нет — её постройка
+    /// стартует в том же `OnEnter`; меш потока загрузки к посеву уже готов.
+    /// К объявлению иерархия готова (прогрев её дожидается), а на рестарте по
+    /// R — карта та же.
     /// Исключение — рестарт в `Live` во время постройки: тогда снимок
     /// запасной, и `freezes_a_fallback` об этом предупреждает. Прогон,
     /// донёсший до конца посевной снимок, шёл бы не тем бэкендом, что
@@ -332,5 +341,73 @@ mod tests {
             Some(PlayPhase::Live),
             &NavMode::Grid(GridMode::Flat)
         ));
+    }
+
+    /// Ветка «меш в снимке» — холодный вход: поток загрузки строит меш, и
+    /// `loading::poll_job` отдаёт его `PolyNavmesh::set_ready` ещё в `Loading`,
+    /// так что к объявлению это `Mesh(Ready)` — и замораживается меш.
+    /// Наблюдаемое как у
+    /// `movement::destination::tests::a_slot_is_not_claimed_inside_the_inflated_mesh_contour`:
+    /// тайл, свободный сетке и занятый мешу (стена в 1.5 м от центра тайла,
+    /// радиус агента 2 м). Таблица: с мешом снимок отвечает мешем и `snapshot_stale`
+    /// молчит; без меша — сеточный, отметка горит.
+    #[test]
+    fn a_ready_mesh_at_the_announcement_is_what_the_frozen_snapshot_carries() {
+        use crate::navigation::{
+            PathfindingAlgorithm, PolyNavmesh, PolymeshDebug, build_polymesh_from_map,
+            snapshot_stale,
+        };
+        use qwe_osm::fixture::area;
+        use qwe_osm::{AreaKind, MapData};
+
+        let mut map = MapData::default();
+        map.buildings.push(area(
+            AreaKind::Building,
+            vec![
+                Vec2::new(102.5, 90.0),
+                Vec2::new(110.0, 90.0),
+                Vec2::new(110.0, 110.0),
+                Vec2::new(102.5, 110.0),
+            ],
+        ));
+        let probe = IVec2::new(50, 50);
+
+        for with_mesh in [true, false] {
+            let mut navmesh = Navmesh::default();
+            navmesh.fill_from_mapdata(&map);
+            assert!(
+                navmesh.is_passable(probe.x, probe.y),
+                "предусловие: центр тайла свободен сетке"
+            );
+
+            let mut world = World::new();
+            world.init_resource::<SimTick>();
+            // сеет четыре ресурса навигации, панель меша — выключена
+            use_flat_grid(&mut world);
+            // панель игры по умолчанию: меш включён, алгоритм HPA*
+            world.insert_resource(PathfindingAlgorithm::Hpa);
+            world.resource_mut::<PolymeshDebug>().enabled = true;
+            world.insert_resource(ArcNavmesh(Arc::new(RwLock::new(navmesh))));
+            if with_mesh {
+                let mesh = build_polymesh_from_map(&map, 2.0).expect("без отмены меш строится");
+                world.resource_mut::<PolyNavmesh>().set_ready(mesh);
+            }
+            world.add_observer(on_world_started);
+
+            world.trigger(WorldStarted);
+            world.flush();
+
+            let snapshot = world.resource::<Backend>();
+            assert_eq!(
+                snapshot.walkable().allows(tile_center(probe)),
+                !with_mesh,
+                "with_mesh = {with_mesh}: меш строже сетки — тайл у стены закрыт"
+            );
+            assert_eq!(
+                snapshot_stale(true, Some(snapshot), true, PathfindingAlgorithm::Hpa),
+                !with_mesh,
+                "with_mesh = {with_mesh}: отметка «снимок — не выбор»"
+            );
+        }
     }
 }
