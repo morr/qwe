@@ -194,8 +194,9 @@ impl Plugin for CameraPlugin {
                 place_camera_on_world_ready.in_set(WorldInitSet::Spawn),
             )
             // R сносит сцену (`restart.rs`) — камеру по тому же событию ставит
-            // сюда же, в свой модуль, а не в чужой обсервер
-            .add_observer(on_restart_place_camera)
+            // сюда же, в свой модуль, а не в чужой обсервер. Гейт тот же, что у
+            // `on_restart`: событие вне `Playing` отбрасывается целиком
+            .add_observer(on_restart_place_camera.run_if(in_state(AppState::Playing)))
             // Мышь и WASD ведём сами (см. ниже); у PanCamera остаётся только
             // применение zoom_factor к масштабу трансформа.
             .add_systems(
