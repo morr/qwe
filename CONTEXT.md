@@ -1005,7 +1005,9 @@ map's door.
   beside it, clamped on read), its sliders are **RoadShapeKnobs** (`map/roads/shape.rs`,
   the settings resource that turns into the data by `From`); the map follows
   **RoadShapeOnMap**, the settled copy of the sliders that
-  settles 0.35 s after the last slider step; **a settled new lane width is a world
+  settles 0.35 s after the last slider step — from the first Playing frame on: the copy is
+  seeded in `Startup`, after the first `OnEnter(Loading)`, so the cold-entry road layers keep the
+  default shape until a retune (the settings paragraph says it in full); **a settled new lane width is a world
   reload** — the parse reads it). **Any smoothing works on a *copy*** — `RoadLine::points`
   are load-bearing for navmesh, arches, planting and entrances. Then
   **BuildingHeightMode**, **TreeStyle**, **TreeRowStyle**, **ConiferNoiseStyle**,
@@ -1916,10 +1918,15 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   never decide for itself whether to defend against garbage.
   **The file is laid over the world once, in `PrefsPlugin::build`, before any schedule runs** —
   a restored group is never a writer during `Loading`: the load thread's `StyleSnapshot`
-  (`OnEnter(Loading)`) and the world-entry gates read the same restored value, and the first
+  (`OnEnter(Loading)`) and the world-entry gates read the same restored value — one exception:
+  the road shape's four drawing knobs. The first `OnEnter(Loading)` precedes the `Startup` that
+  seeds **RoadShapeOnMap**, so the cold-entry snapshot carries the default shape and no road
+  rebuild follows (`retuned` is silent on its first run). And the first
   frame sees every group as added *and* changed — exactly what `retuned` filters
   (`prefs::tests::a_restored_setting_is_never_retuned`,
-  `loading::tests::the_thread_snapshot_reads_the_panel_restored_from_the_settings_file`).
+  `loading::tests::the_thread_snapshot_reads_the_panel_restored_from_the_settings_file`,
+  `loading::tests::the_cold_entry_snapshot_carries_the_default_road_shape`,
+  `shape::tests::the_seed_is_never_a_retune`).
   Persistence is one call at the resource's own plugin —
   **`app.register_pref::<T>()`** (`init_resource` + `register_type` + `track_pref` at
   once; a forgotten member of the hand-written trio was a silent failure, and

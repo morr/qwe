@@ -143,9 +143,15 @@ bucket the camera will open on) — arrive as a `StyleSnapshot` taken at thread 
 (`loading.rs::MeshInputs` — `OnEnter(Loading)` and Retry); the settings groups are already
 restored by then (`PrefsPlugin` at `App` build), so the snapshot reads the saved values — except
 `RoadShapeOnMap`, seeded in `Startup`, after the first entry: the cold-entry snapshot carries the
-default road shape and the settled copy arrives through `rebuilds_on`. A knob changed mid-load is
-picked up by the regular `rebuilds_on`
-rebuild on the first Playing frame, exactly like a change after entry — the polymesh panel
+default road shape, and **no road rebuild follows** — `rebuilds_on` stands on `retuned`, which is
+silent on its first run (the first Playing frame), so the road layers keep the default shape until
+a real retune or the next reload (`loading::tests::the_cold_entry_snapshot_carries_the_default_road_shape`,
+`shape::tests::the_seed_is_never_a_retune`). What catches up at world entry is the car placement
+(`rebuild_cars` re-places on a key mismatch) and the inspect index (a full rebuild on the first
+Playing frame instead of applying the pieces); the parse gets the saved lane width off the
+sliders (`ParseInputs`). A knob changed mid-load reaches the layers whose world-entry system
+rebuilds unconditionally — not the regular `rebuilds_on`, which stays silent on its first run —
+the polymesh panel
 included: its key rides with the build (`PolymeshBuild::built_for`, stamped by the lane and
 by the panel task, `set_ready` copies it verbatim), so a radius changed mid-load is stamped
 with the snapshot key and the first Playing frame's `sync_polymesh_build` starts the regular

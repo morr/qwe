@@ -106,7 +106,9 @@ mechanics live in `CONTEXT.md` (**Style resources**); this is the roads-side res
   `axis::street_axes(.., &RoadShape)`.
   The map follows **RoadShapeOnMap** (the settled knobs — `.shape()` is the data;
   `settle_road_shape` copies after 0.35 s of
-  quiet, `seed_road_shape` at Startup, `register_pref::<RoadShapeOnMap>`);
+  quiet, `seed_road_shape` at Startup — after the first `OnEnter(Loading)`, so on a cold entry the
+  thread meshes the road layers under the default shape and `rebuilds_on` stays silent;
+  `register_pref::<RoadShapeOnMap>`);
   `roads::rebuilds_on` = `RoadStyle` | `RoadShapeOnMap` | `SunOnMap`,
   `cars::rebuilds_on` reads `RoadShapeOnMap` instead of `RoadStyle`.
 - The **lane width** reload mechanics and the **smoothing** off the street axis are in
