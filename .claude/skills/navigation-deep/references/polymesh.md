@@ -530,8 +530,15 @@ was born in the vendored copy and upstreamed as vleue/polyanya#151 (merged rewor
 a search-node arena), like the immediate `NotFound` return (#150) — both now arrive with
 the vendored master itself. What stays a **local `QWE:` patch** in `vendor/polyanya` (a
 `[patch.crates-io]` path dep) is `Mesh::get_path_on_layers` — the polled search honoring
-blocked layers with `Coords` ends, which upstream does not have — and **dedup from the
-first pop** (`SearchInstance::new`, `recording: true`). The #151 rework gates the dedup
+blocked layers with `Coords` ends, which upstream does not have — and two more:
+**dedup from the first pop** (`SearchInstance::new`, `recording: true`) and the
+**empty-layer skip** in the unhinted branch of `Mesh::get_closest_point_on_layers`
+(`get_closest_point_inner` walks a layer's polygons, so a layer holding nothing can
+never answer; a sparse mesh — the replay yard, one working layer among 234 — paid every
+unhinted `seat_here` fallback a walk of all of them, and its 96-tick run went from
+≈25 s to ≈1.5 s on the skip with the same fingerprint, link 152; the empty layer is
+pinned in `a_chunk_fully_covered_by_an_obstacle_builds_an_empty_layer`).
+The #151 rework gates the dedup
 on a stall detector (`STALL_LIMIT`: 512 pops in a row without `f` rising — the
 `stalled_pops`/`last_f` fields stay only to keep the upstream diff small and the test
 constructors in `lib.rs` compiling), and on our chunk seams that detector never

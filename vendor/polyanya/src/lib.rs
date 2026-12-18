@@ -1024,11 +1024,16 @@ impl Mesh {
             }
         } else {
             for step in 0..self.search_steps {
+                // QWE: a layer holding nothing can never answer (`get_closest_point_inner`
+                // walks its polygons), so it is skipped instead of probed -- a sparse
+                // mesh carries hundreds of such layers around a few working ones.
                 for (index, layer) in self
                     .layers
                     .iter()
                     .enumerate()
-                    .filter(|(index, _)| !blocked_layers.contains(&(*index as u8)))
+                    .filter(|(index, layer)| {
+                        !layer.polygons.is_empty() && !blocked_layers.contains(&(*index as u8))
+                    })
                 {
                     if let Some((new_point, polygon)) = layer.get_closest_point_inner(
                         point.pos - layer.offset,
