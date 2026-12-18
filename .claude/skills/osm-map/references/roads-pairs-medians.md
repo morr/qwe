@@ -333,7 +333,8 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
     order; `as_mapped` in the raw-OSM mode) — the tram band is laid over **them**, and
     `rebuild_roads` / `spawn_map` insert them as a resource the tram layer draws
     (`tram::rebuild_tram`, gated on `resource_changed::<TramTracks>` too, so a shape knob
-    moves the tram with the road). Pinned by
+    moves the tram with the road; a road rebuild re-inserts them only when the tracks
+    differ from the resource's value). Pinned by
     `roads/medians/tests.rs::tram_tracks_in_a_bed_lie_symmetric_about_the_drawn_middle`.
   - **Tram band** (`roads/tram_band.rs`) — a lighter strip of asphalt (`TRAM_BAND_COLOR`,
     `ROAD_COLOR` lighter by about 8 %) `TRAM_BAND_WIDTH` 3.3 m wide along every tram

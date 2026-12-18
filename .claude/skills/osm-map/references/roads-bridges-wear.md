@@ -432,7 +432,9 @@ on is `roads-markings.md` (**Markings**), the leading roads whose ruts run throu
   each ribbon's axis and body `LaneFrame` where it calls `set_lanes`, and moves
   `turns.wear` in after `paint_turn_wear`; the game keeps them as the `RutLines`
   resource (`rebuild_roads`, `spawn_map`) and `ui/debug/overlays.rs::sync_rut_overlay`
-  follows that resource, so a shape knob moves the overlay with the ruts. `mesh_roads`
+  follows that resource, so a shape knob moves the overlay with the ruts; a road
+  rebuild re-inserts the resource only when the lines changed, world entry always
+  does — it is the overlay's entry signal. `mesh_roads`
   is the same build without the third return, for the tests and the bench. **Known
   simplification**: on a taper wedge and a merge ramp the shader's frame drifts
   (`set_lane_taper`, `set_lane_profile`), while the overlay draws the body frame over the

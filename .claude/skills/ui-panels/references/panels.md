@@ -239,7 +239,7 @@ here and needs no row sync. `DrawMovePaths` keeps its `register_pref` at its own
   lanes, a white dot on each seam.
 - **Rut lines** (`DebugRutLines`, key `rut_lines`, right under Road network) — the
   same shape again, with one difference: its source is the `RutLines` resource the
-  road build writes on every rebuild, so `sync_rut_overlay` runs on the toggle **or**
+  road build writes on world entry and, on a rebuild, only when the lines changed, so `sync_rut_overlay` runs on the toggle **or**
   on `resource_changed::<RutLines>` (no `OnEnter` entry — world entry writes the
   resource too), and a shape knob moves it (osm-map `references/roads.md`, **Asphalt
   wear**).

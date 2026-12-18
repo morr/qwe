@@ -316,7 +316,8 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
   **The tracks are the laid ones, not `MapData::rails`**: `rebuild_tram` reads the
   `TramTracks` resource the road build writes — on a tram bed symmetric about the drawn
   middle, along a single street moved with its drawn axis (`roads.md`, **Laid tracks**) —
-  and rebuilds on `resource_changed::<TramTracks>` as well as on the bucket and the toggle.
+  and rebuilds on `resource_changed::<TramTracks>` as well as on the bucket and the toggle;
+  a road rebuild re-inserts the resource only when the tracks changed.
   `mesh_tram` itself still takes `&[RailLine]` (the bench measures the OSM ones), and the
   roads gallery draws the layer on `ROADS_TRAM=1`.
 

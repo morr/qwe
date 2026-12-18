@@ -167,9 +167,13 @@ rebuilt from the live knobs while the crowns stay under the snapshot, until the 
 sun is not in the snapshot at all: the lanes read the process global (`sun::apply_sun`,
 `PreUpdate`, no state gate) at mesh time, so a sun that settles mid-load reaches only the lanes
 meshing after it. Side outputs of the thread's road build run at default too: `adopt_road_build`
-re-inserts `TramTracks` and `RutLines` on every full adopt, so the first Playing frame and every
-road rebuild print `tram meshing: hidden` (the tram is off — the crate only counts the tracks)
-and run an empty rut-overlay swap (the Debug toggle is off). The thread writes the
+re-inserts `TramTracks` and `RutLines` unconditionally on world entry and, on a road
+rebuild, only when their value changed (the rut overlay's only entry signal is that
+insert; both readers' meshes are functions of the value), so the first Playing frame
+prints `tram meshing: hidden` (the tram is off — the crate only counts the tracks) and
+runs an empty rut-overlay swap (the Debug toggle is off); a rebuild whose knobs left the
+laid tracks and the rut lines alone does neither (pinned in
+`roads/tests/adopt.rs::a_rebuild_with_the_same_side_outputs_reports_no_change`). The thread writes the
 lane-width global itself (from `MapData::knobs`, the same value `adopt_lane_width` writes at
 entry) and chunks the opaque layers (`into_chunks`) — the old entry-frame cost, split 15.7 s,
 lives here now. The polymesh lane follows the Navmesh panel's toggle and hands its build to
