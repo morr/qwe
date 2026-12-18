@@ -11,6 +11,7 @@
 
 use std::time::Duration;
 
+use bevy::diagnostic::DiagnosticsStore;
 use bevy::ecs::query::{Has, Or, QueryFilter};
 use bevy::prelude::*;
 use rand::RngExt;
@@ -675,6 +676,27 @@ pub fn near_fleer_exists(
     !runners.is_empty()
 }
 
+/// Хвост пропуска: идёт ровно на тиках, когда [`near_fleer_exists`] закрыт и
+/// обе системы не шли, и стирает историю их замеров. `Diagnostic` в Bevy 0.20
+/// не устаревает — последнее значение стоит, пока систему не измерят заново, —
+/// а из тела пропущенной системы не пишется ничего. После сброса читатели
+/// видят «не измерялось»: разрез спайка оставляет части `flee`/`esc` вне
+/// строки, секундный блок журнала — без строки (№132).
+///
+/// Прямая запись, а не `Diagnostics`: тот параметр только добавляет замер и
+/// доезжает отложенно. Стоит после узла применения команд `escape` — замеры
+/// пары этого тика уже в сторе, стирается только прошлое.
+pub fn clear_skipped_near_flee(store: Option<ResMut<DiagnosticsStore>>) {
+    let Some(mut store) = store else {
+        return;
+    };
+    for path in [&SIM_FLEE_MS, &SIM_ESCAPE_MS] {
+        if let Some(diagnostic) = store.get_mut(path) {
+            diagnostic.clear_history();
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::time::Duration;
@@ -955,7 +977,8 @@ mod tests {
     /// [`near_fleer_exists`] есть строка; строка, появившаяся применением
     /// команд `panic` на точке синхронизации, видна гейту того же тика.
     /// «Система шла» видно по истории замера: `SimMeasure` пишет её только
-    /// из тела, пропущенная система не пишет ничего.
+    /// из тела, пропущенная система не пишет ничего, а хвост пропуска
+    /// (№132) стирает историю — читатель не видит прошлого измерения.
     #[test]
     fn near_flee_runs_only_while_a_near_fleer_has_rows() {
         use bevy::diagnostic::{Diagnostic, DiagnosticPath, DiagnosticsStore};
@@ -972,6 +995,7 @@ mod tests {
                     panic,
                     flee.run_if(near_fleer_exists),
                     escape.run_if(near_fleer_exists),
+                    clear_skipped_near_flee.run_if(not(near_fleer_exists)),
                 )
                     .chain(),
             );
@@ -1011,14 +1035,26 @@ mod tests {
             "первый тик паники: escape идёт"
         );
 
-        // единственный беглец ушёл в дальние: ближних строк снова нет
+        // единственный беглец ушёл в дальние: ближних строк снова нет,
+        // хвост стёр историю — читатель видит «не измерялось», не прошлое
         app.world_mut().entity_mut(walker).insert(FarTag);
         tick(&mut app);
-        assert_eq!(
-            runs(&app, &SIM_FLEE_MS),
-            1,
-            "дальний беглец гейт не поднимает"
-        );
+        for path in [&SIM_FLEE_MS, &SIM_ESCAPE_MS] {
+            assert_eq!(runs(&app, path), 0, "тике пропуска: истории нет");
+            assert!(
+                app.world()
+                    .resource::<DiagnosticsStore>()
+                    .get(path)
+                    .and_then(Diagnostic::value)
+                    .is_none(),
+                "прошлое измерение не показывается"
+            );
+        }
+
+        // ближний беглец вернулся: замер пишется заново, с чистой истории
+        app.world_mut().entity_mut(walker).remove::<FarTag>();
+        tick(&mut app);
+        assert_eq!(runs(&app, &SIM_FLEE_MS), 1, "возврат: flee снова идёт");
         assert_eq!(runs(&app, &SIM_ESCAPE_MS), 1);
     }
 

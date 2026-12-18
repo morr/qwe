@@ -96,8 +96,9 @@ pub const SIM_WAIT_PEAK_MS: DiagnosticPath = DiagnosticPath::const_new("sim/wait
 /// диагностики каждой системы, замеряемой `SimMeasure`-ом. Реестр один —
 /// `GameDiagnosticsPlugin` регистрирует по нему все, репортёр спайков
 /// (`sim_time::report_tick_spike`) печатает по нему последнее значение каждой
-/// и дописывает «rest» — то, чем системы не покрыто. Порядок — порядок
-/// строки в логе.
+/// и дописывает «rest» — то, чем системы не покрыто. Части без истории в
+/// строке нет: эту систему её гейт пропустил на тике спайка. Порядок —
+/// порядок строки в логе.
 pub const SPIKE_PARTS: &[(&str, &DiagnosticPath)] = &[
     ("acq", &SIM_ACQUIRE_MS),
     ("spwn", &SIM_SPAWNER_MS),

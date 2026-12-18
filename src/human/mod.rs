@@ -9,7 +9,7 @@ mod systems;
 
 use bevy::prelude::*;
 
-use self::behavior::{escape, flee, near_fleer_exists, panic};
+use self::behavior::{clear_skipped_near_flee, escape, flee, near_fleer_exists, panic};
 pub use self::components::{
     Attire, CorpseTag, FleeRepath, HUMAN_BODY_RADIUS, HUMAN_BODY_RADIUS_MAX, HUMAN_BODY_RADIUS_MIN,
     HUMAN_BODY_RADIUS_STEP, HUMAN_SPEED_SPREAD, HUMAN_SPEED_SPREAD_MAX, HUMAN_SPEED_SPREAD_MIN,
@@ -188,11 +188,15 @@ impl Plugin for HumanPlugin {
                     // стоят ни задачи, ни тела. Условие — у каждой системы и
                     // спрашивается после узла применения команд `panic`:
                     // начавшаяся тем же тиком паника ближнего видна ему.
-                    // Узлы применения — рёбра цепочки, пропуск их не снимает
+                    // Узлы применения — рёбра цепочки, пропуск их не снимает.
+                    // Хвост — только на тиках пропуска: стирает историю
+                    // `sim/flee_ms`/`sim/escape_ms`, чтобы журнал и разрез спайка
+                    // не показывали прошлое измерение как цену этого тика (№132)
                     (
                         panic,
                         flee.run_if(near_fleer_exists),
                         escape.run_if(near_fleer_exists),
+                        clear_skipped_near_flee.run_if(not(near_fleer_exists)),
                     )
                         .chain()
                         .in_set(SimPipeline::BothModes),
@@ -214,8 +218,10 @@ impl Plugin for HumanPlugin {
             // паники дальних делает общий клеточный проход `panic` ближней
             // цепочки, и его команды применяются на sync-пойнтах этой цепочки:
             // срез видит вставленный тем же тиком `FleeRepath` и убегает тем же
-            // тиком, зеркально паре `panic` → `flee` ближних. `.after(escape)`
-            // — порядок против ближней цепочки, sync-пойнта не ставит. Только
+            // тиком, зеркально паре `panic` → `flee` ближних. `.after(escape,
+            // хвост)` — порядок против всей ближней цепочки: хвост пишет
+            // `DiagnosticsStore`, срезы её читают, а «кто первый» без ребра —
+            // скрытое состояние (пин в tests ниже). Sync-пойнта не ставит. Только
             // `SimPipeline::Live`: под тумблером детерминизма дальних не
             // существует вовсе — реплей идёт полным AI (план ×10, решение
             // владельца).
@@ -223,6 +229,7 @@ impl Plugin for HumanPlugin {
                 FixedUpdate,
                 crate::slices::slice_gated!(far_slice, FAR_SLICE_TICKS, [0, 1, 2, 3, 4, 5, 6, 7])
                     .after(escape)
+                    .after(clear_skipped_near_flee)
                     .in_set(TickStage::HumanBehavior)
                     .in_set(SimPipeline::Live),
             )
@@ -388,9 +395,9 @@ mod tests {
 
         assert_eq!(
             systems_in_set(&mut app, FixedUpdate, SimPipeline::BothModes),
-            5,
-            "цепочка panic/flee/escape, rise_souls и насос расселения обязаны \
-             состоять в SimPipeline::BothModes"
+            6,
+            "цепочка panic/flee/escape + хвост пропуска, rise_souls и насос расселения \
+             обязаны состоять в SimPipeline::BothModes"
         );
     }
 }
