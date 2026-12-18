@@ -373,7 +373,7 @@ toggle `FarTag` is never inserted — pinned by
   `LOD_TRANSITION_BATCH` per pass): demote walks the near set (`Without<FarTag>`),
   promote walks the **human grid** rectangle of the frame. The boundary rule is the one
   copy of `waits_for_camera` at `VIEW_MARGIN` — at the city zoom (≥
-  `WANDER_DISPATCH_MAX_ZOOM`) Near empties on the first pass, no dwell. Demote cancels a
+  `CITY_ZOOM`) Near empties on the first pass, no dwell. Demote cancels a
   pending request (`to_idle`) and drops `UrgentPath`; promote mid-flee **restores**
   `UrgentPath`, re-checks passability (a fleeing straight line owes nothing to the tile
   underfoot) and lets the near `flee` file the real request next tick — no rolls are

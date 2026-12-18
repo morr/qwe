@@ -180,7 +180,7 @@ from raw resources, with a comment admitting it.
 `dispatch_pathfinding_requests` turns requests into `AsyncComputeTaskPool` tasks
 (polled with `check_ready`).
 
-**Visibility gating**: at zoom ≥ `WANDER_DISPATCH_MAX_ZOOM` (0.75 m/px) *no*
+**Visibility gating**: at zoom ≥ `CITY_ZOOM` (0.75 m/px) *no*
 wanderer counts as on screen — a pawn is a dot there, and "in view" would otherwise
 mean half the map, flooding the task pool and the per-frame sort with ~17k peaceful
 requests. Demons and fleeing humans are always dispatched at any zoom.

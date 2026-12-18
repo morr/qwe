@@ -189,7 +189,7 @@ inserts the resource instead.
   `dispatch_pathfinding_requests` turns requests into `AsyncComputeTaskPool` tasks.
   **Visibility gating**: peacefully wandering humans OUTSIDE the camera view (past
   `VIEW_MARGIN`) are never dispatched — their requests wait until the camera arrives; at zoom ≥
-  `WANDER_DISPATCH_MAX_ZOOM` *no* wanderer counts as on screen. Demons and
+  `CITY_ZOOM` *no* wanderer counts as on screen. Demons and
   fleeing humans are always dispatched at any zoom. **The live dispatcher stands while
   the player pauses** (`live_dispatch_runs`); the warmup pause is the exception and must
   stay one. **Priority**: demons and fleeing humans (`URGENT`) before wandering humans in

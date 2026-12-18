@@ -1134,7 +1134,7 @@ Summary; the mechanism and the measurements — **navigation-deep skill** (polym
   deterministic run, where `Backend` is frozen.
 - **PathfindingRequest → dispatcher → PathfindingTask** (`movement/`) — requests become
   async tasks with **visibility gating** (peaceful wanderers off-screen or at zoom ≥
-  `WANDER_DISPATCH_MAX_ZOOM` wait; **`UrgentPath` always dispatches**) and **priority**
+  `CITY_ZOOM` wait; **`UrgentPath` always dispatches**) and **priority**
   (urgent first, nearest-to-camera, cap `MAX_PATHFINDING_IN_FLIGHT` 1024); the wanderer
   half is gathered from the queue index below, not scanned. **The live
   dispatcher stands while the player pauses** (`live_dispatch_runs`) — urgent requests
@@ -1171,19 +1171,22 @@ Summary; the mechanism and the measurements — **navigation-deep skill** (polym
   sources the grid rasterizes, ring **holes subtracted** as the grid subtracts them; **the
   default pathfinding backend**, the grid serving as fallback while it builds (0.3–20 s,
   async, cancellable). polyanya is **vendored** (`vendor/polyanya`, edits marked `QWE:`);
-  `bounded_path` is the only door to it, an exhausted budget **panics** by design, and so
-  does a task older than `PATHFINDING_TASK_HANG_SECS`.
+  `bounded_path` is the only door to it, an exhausted budget **panics** by design — on the
+  pool thread, re-raised on whichever receiver polls the task, in both modes. The age limit
+  `PATHFINDING_TASK_HANG_SECS` is the **live** receiver's watchdog alone; the deterministic
+  one waits in `block_on` with no deadline.
 - **Chunk graph** (`polymesh/stitch.rs::stitch_chunks`, `ChunkGraph`) — the level-1 graph of
   the chunked poly navmesh: a **node is a connected component of one chunk**, an edge joins
   components of two *neighbouring* chunks that share a seam **segment** — any segment of the
   seam chain, **its two ends included**: the stretch from a chunk node to the first paired
   seam vertex is stitched at both ends (the node by the grid-node pass), so it carries an
   edge like any inner stretch, and a component is never cut off merely because its whole
-  seam frontage lies in a chunk's corner. `find_path_polymesh` A*s over it and hands polyanya
+  seam frontage lies in a chunk's corner. `search_polymesh` A*s over it and hands polyanya
   the corridor of chunks. It is also **the reachability answer** — polyanya's island check is
   off whenever there is more than one layer, so `astar → None` means "unreachable"; on a flat
   mesh the baked islands answer instead.
-- **Polygonal routing** (`find_path_polymesh`) — paths are **world-space polylines**
+- **Polygonal routing** (`Backend::search` → `search_polymesh`; `find_path_polymesh` is its
+  `.ok()` for the benches and audits) — paths are **world-space polylines**
   (`VecDeque<Vec2>`, start point included); **the goal stays a tile** (identity for
   stale-answer filtering and arrival). A missed goal is `PathfindingError`, not a fallback —
   watch `answers: N/frame, X % failed` on the speed panel. Endpoint tolerance is 0.75 m

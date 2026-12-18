@@ -332,9 +332,11 @@ mesh". Repro over all six cities: `examples/audit/polymesh_empty_layer_repro.rs`
 
 ## Polygonal routing
 
-**Polygonal routing** (`polymesh::find_path_polymesh`, dispatched in
-`movement/pathfinding.rs`) — with the Polymesh backend on, `dispatch_pathfinding_requests`
-routes through the polygonal mesh and the `PathfindingAlgorithm` cycler is bypassed.
+**Polygonal routing** (`Backend::search` → `polymesh::search_polymesh`, the one body both
+dispatchers in `movement/pathfinding.rs` spawn; `find_path_polymesh` is its `.ok()`, called
+by the benches, the audits, the demos and the parity tests) — with the Polymesh backend
+on, both dispatchers route through the polygonal mesh and the `PathfindingAlgorithm` cycler
+is bypassed.
 **While the mesh is still building** (0.3–20 s, the agent-radius modes — the range
 lives in `navigation/mode.rs`) `Pathfinder::polymesh_build()` is `None`
 and the grid serves the request — the same fallback shape HPA* uses while
@@ -551,8 +553,12 @@ game so the geometry (or the degenerate start/goal, or the search spinning its o
 repeats — the Belgorod case above) gets fixed, not
 silently eat the async pool — live symptom of the silent version was demons frozen at
 the portal, an idle-looking pipeline and 400 %+ CPU. A one-way seam (`verify_seams`)
-panics in debug for the same reason. Third layer: `PathfindingTask` carries its spawn
-time, and the receiver panics on a task older than `PATHFINDING_TASK_HANG_SECS` — a
-search hung in any *new* way (a lock, a loop in another backend) surfaces as a crash,
-never as pawns quietly standing still. Measured after the fix: 2000 chunked queries,
+panics in debug for the same reason. Third layer — the **live** receiver's alone:
+`PathfindingTask` carries its spawn time, and `listen_for_pathfinding_tasks` panics on a
+task older than `PATHFINDING_TASK_HANG_SECS` — a search hung in any *new* way (a lock, a
+loop in another backend) surfaces as a crash, never as pawns quietly standing still. The
+deterministic receiver (`apply_pathfinding_results`) has no such deadline on purpose: it
+waits in `block_on`, and a wall-clock assert would make a replay depend on the machine —
+there a hang of that new kind is a stall, not a crash. The budget panic above is
+unaffected: it fires on the pool thread in both modes. Measured after the fix: 2000 chunked queries,
 0.7 % missed, 5.3 ms mean, 42 ms worst, flat memory.
