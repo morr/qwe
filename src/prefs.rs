@@ -1112,4 +1112,49 @@ mod tests {
         assert_eq!(human.body_radius(), HUMAN_BODY_RADIUS_MIN);
         assert_eq!(human.spread(), 0.25);
     }
+
+    /// Восстановление из файла — не поворот ручки. Файл ложится на группы
+    /// при сборке `App`, через `Mut`, без сверки с прежним значением: в кадре
+    /// 1 каждая группа числится и добавленной, и изменённой, дальше — нет.
+    /// `retuned` — гейт пересборок и рестарта по настройке — молчит в каждом
+    /// кадре, иначе первый кадр просил бы рестарт сам себе. Пин статус-кво.
+    #[test]
+    fn a_restored_setting_is_never_retuned() {
+        #[derive(Resource, Default)]
+        struct Seen(Vec<bool>);
+
+        let temp = TempDir::new("retuned");
+        std::fs::write(temp.path().join("settings.toml"), "[demon]\nlunge = 0.5\n")
+            .expect("файл настроек");
+        let mut app = App::new();
+        // ресурс и его тип — раньше плагина: восстановление идёт на его сборке
+        app.add_plugins(MinimalPlugins)
+            .register_pref::<DemonStyle>()
+            .init_resource::<Seen>()
+            .add_plugins(SettingsPlugin::new(
+                temp.path().to_str().expect("путь в UTF-8"),
+            ))
+            .add_systems(
+                Update,
+                |lunge: Option<Res<DemonStyle>>, mut seen: ResMut<Seen>| {
+                    seen.0.push(retuned(lunge));
+                },
+            );
+
+        for _ in 0..3 {
+            app.update();
+        }
+
+        let world = app.world();
+        assert_eq!(
+            world.resource::<DemonStyle>().lunge(),
+            0.5,
+            "файл вообще лёг"
+        );
+        assert_eq!(
+            world.resource::<Seen>().0,
+            vec![false; 3],
+            "восстановленная группа ни в одном кадре не читается как повёрнутая"
+        );
+    }
 }

@@ -777,6 +777,8 @@ fn despawn_loader_ui(mut commands: Commands, roots: Query<Entity, With<LoaderUiR
 
 #[cfg(test)]
 mod tests {
+    use bevy::settings::SettingsPlugin;
+
     use super::*;
 
     /// Сколько фиксированных шагов прошло — счётчик вместо всей симуляции.
@@ -879,6 +881,49 @@ mod tests {
             app.world().resource::<AnnouncedAt>().0,
             Some(0),
             "объявление обязано случиться раньше первого фиксированного шага"
+        );
+    }
+
+    /// Ключ меша поток читает один раз — в `MeshInputs` на входе в
+    /// `Loading`, — и читает уже восстановленную панель: `settings.toml`
+    /// ложится на ресурсы при сборке `App` (`prefs::PrefsPlugin`), до всякого
+    /// расписания. Восстановление потому не второй писатель во время
+    /// загрузки: снимок несёт ровно то, что лежит в файле, а
+    /// `sync_polymesh_build` на входе в мир сверяет с тем же значением
+    /// (сверка — в `polymesh::tests`). Пин статус-кво.
+    #[test]
+    fn the_thread_snapshot_reads_the_panel_restored_from_the_settings_file() {
+        #[derive(Resource, Default)]
+        struct Snapshotted(Option<(f32, bool)>);
+
+        let temp = crate::testing::TempDir::new("thread-snapshot");
+        std::fs::write(
+            temp.path().join("settings.toml"),
+            "[polymesh]\nenabled = true\nagent_radius = 0.5\n",
+        )
+        .expect("файл настроек");
+        let app = &mut boot_app();
+        // ресурс и его тип — раньше плагина: восстановление идёт на его сборке
+        app.init_resource::<PolymeshDebug>()
+            .register_type::<PolymeshDebug>()
+            .add_plugins(SettingsPlugin::new(
+                temp.path().to_str().expect("путь в UTF-8"),
+            ))
+            .init_resource::<City>()
+            .init_resource::<Snapshotted>()
+            .add_systems(
+                Update,
+                |styles: MeshInputs, city: Res<City>, mut taken: ResMut<Snapshotted>| {
+                    taken.0 = styles.snapshot(*city).polymesh;
+                },
+            );
+
+        app.update();
+
+        assert_eq!(
+            app.world().resource::<Snapshotted>().0,
+            Some((0.5, true)),
+            "снимок потока обязан нести ключ восстановленной панели"
         );
     }
 }
