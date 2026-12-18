@@ -43,14 +43,14 @@ const TURN_TAIL_COLOR: Color = Color::srgb(0.55, 1.0, 0.2);
 
 /// Лента, получившая колею полос: её ось (та, по которой лёг асфальт) и
 /// раскладка тела.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct LaneRuts {
     pub axis: Vec<Vec2>,
     pub frame: LaneFrame,
 }
 
 /// Линии колеи карты — из прохода сборки дорог.
-#[derive(Resource, Clone, Debug, Default)]
+#[derive(Resource, Clone, Debug, Default, PartialEq)]
 pub struct RutLines {
     /// Ленты с колеёй полос.
     pub lanes: Vec<LaneRuts>,

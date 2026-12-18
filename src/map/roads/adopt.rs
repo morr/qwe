@@ -10,8 +10,8 @@
 use bevy::prelude::*;
 
 use super::{
-    DrawnPieces, RoadLayerTag, RoadStepsBuild, StepRoadBuild, spawn_road_common_layers,
-    spawn_road_meshes,
+    DrawnPieces, RoadLayerTag, RoadStepsBuild, StepRoadBuild, ruts::RutLines,
+    spawn_road_common_layers, spawn_road_meshes, tram_lay::TramTracks,
 };
 use crate::map::surface::LayerMaterials;
 
@@ -101,8 +101,25 @@ pub fn adopt_road_build(
             // линии колеи — ресурсом: по нему строится оверлей колеи; пути
             // трамвая — по ним пересобирается слой трамвая; отрисованные
             // куски — по ним отвечает семантический индекс
-            commands.insert_resource(ruts);
-            commands.insert_resource(tram);
+            if matches!(handed, RoadHanded::AllSteps) {
+                // вход в мир — безусловно: оверлей колеи входит в мир только
+                // этим сигналом, сцена ушла по `DespawnOnExit`, а значение
+                // может совпасть (тот же город под другим navtile)
+                commands.insert_resource(ruts);
+                commands.insert_resource(tram);
+            } else {
+                // пересборка — только по изменению: оба читателя стоят на
+                // `resource_changed`, их меш — функция значения; равное
+                // значение значило пустую пересборку и строку в лог
+                commands.queue(move |world: &mut World| {
+                    if world.get_resource::<RutLines>() != Some(&ruts) {
+                        world.insert_resource(ruts);
+                    }
+                    if world.get_resource::<TramTracks>() != Some(&tram) {
+                        world.insert_resource(tram);
+                    }
+                });
+            }
             commands.insert_resource(DrawnPieces(pieces));
         }
         spawn_road_meshes(commands, meshes, materials, (layers, report), step, current);

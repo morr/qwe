@@ -78,7 +78,7 @@ pub(super) const CELL: f32 = 32.0;
 /// `RailKind::Tram` карты, в её порядке, с точками по нарисованной улице
 /// ([`lay_tracks`]). Пишет его сборка дорог (`roads::rebuild_roads`,
 /// `spawn::spawn_map`), читает слой трамвая (`tram::rebuild_tram`).
-#[derive(Resource, Clone, Debug, Default)]
+#[derive(Resource, Clone, Debug, Default, PartialEq)]
 pub struct TramTracks(pub Vec<RailLine>);
 
 impl TramTracks {

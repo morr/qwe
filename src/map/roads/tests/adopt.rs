@@ -15,8 +15,10 @@ use crate::map::roads::paint::{PaintLayer, PaintMaterial, PaintTag};
 use crate::map::surface::{
     MaterialSpec, SurfaceMaterial, SurfaceStyle, init_flat_materials, init_surface_materials,
 };
+use crate::map::tram::{TramLayerTag, TramStyle, TramZoomBucket, rebuild_tram, rebuilds_on};
 use crate::map::trees::{CrownMaterial, init_crown_material};
 use crate::map::{RutLines, TramTracks};
+use qwe_osm::RailKind;
 use qwe_osm::fixture;
 
 /// Непустой слой фикстуры: один квадрат, чтобы `spawn_layer` его спавнил.
@@ -264,6 +266,102 @@ fn the_road_enters_the_world_by_one_tail() {
         (3, 2, 3),
         "достройка: побочные выходы сборки выброшены, ресурсы от пересборки"
     );
+}
+
+/// Ступень с трамвайными путями: слой трамвая рисует только `RailKind::Tram`,
+/// а фикстура кладёт действующие пути.
+fn tram_step(curves: usize, rails: usize, pieces: usize) -> StepRoadBuild {
+    let mut build = step(curves, rails, pieces);
+    for rail in &mut build.tram.0 {
+        rail.kind = RailKind::Tram;
+    }
+    build
+}
+
+/// Вход или пересборка на приложении: тик мира продвигается руками, как кадром.
+fn adopt_on(app: &mut App, build: RoadStepsBuild, handed: RoadHanded, replace: RoadReplace) {
+    app.world_mut().increment_change_tick();
+    adopt(app.world_mut(), build, handed, replace, 0);
+}
+
+/// Пин (№146): пересборка дорог кладёт колею и пути трамвая, только если они
+/// изменились. Слой трамвая стоит как в `Update` приложения; зонд колеи — вместо
+/// оверлея (`ui::debug` отсюда недоступен), его вход и есть `RutLines::is_changed`.
+#[test]
+fn a_rebuild_with_the_same_side_outputs_reports_no_change() {
+    #[derive(Resource, Default)]
+    struct RutChanges(u32);
+
+    let mut app = App::new();
+    {
+        let world = app.world_mut();
+        seed_materials(world);
+        world.init_resource::<TramTracks>();
+        world.init_resource::<RutLines>();
+        world.insert_resource(TramStyle { visible: true });
+        world.insert_resource(TramZoomBucket::at(0));
+    }
+    let rut_probe = |ruts: Res<RutLines>, mut seen: ResMut<RutChanges>| {
+        seen.0 += ruts.is_changed() as u32;
+    };
+    app.add_systems(Update, (rebuild_tram.run_if(rebuilds_on()), rut_probe));
+    app.init_resource::<RutChanges>();
+    // прогрев: до первого прогона у условия нет «прошлого», а `init_resource`
+    // помечает ресурс изменённым — этот кадр в счёт не идёт
+    app.update();
+    app.world_mut().resource_mut::<RutChanges>().0 = 0;
+
+    // вход в мир: ресурсы положены безусловно и видны как изменение
+    adopt_on(
+        &mut app,
+        build_of(vec![tram_step(1, 2, 1), tram_step(2, 2, 2)]),
+        RoadHanded::AllSteps,
+        RoadReplace::Nothing,
+    );
+    app.update();
+    let first = app
+        .world_mut()
+        .query_filtered::<Entity, With<TramLayerTag>>()
+        .single(app.world())
+        .expect("слой трамвая в мире один");
+    assert_eq!(
+        app.world().resource::<RutChanges>().0,
+        1,
+        "вход положил колею"
+    );
+
+    // пересборка с теми же путями и колеёй: ни слой, ни ресурс не тронуты
+    adopt_on(
+        &mut app,
+        build_of(vec![tram_step(1, 2, 1)]),
+        RoadHanded::CurrentStep,
+        RoadReplace::AllRoadLayers,
+    );
+    app.update();
+    assert!(
+        app.world().get_entity(first).is_ok(),
+        "пересборка с теми же путями не пересобрала слой трамвая"
+    );
+    assert_eq!(
+        app.world().resource::<RutChanges>().0,
+        1,
+        "пересборка с той же колеёй не переложила ресурс"
+    );
+
+    // контроль: другие пути (фикстура различает их только числом) — сигнал
+    // есть, слой пересобран
+    adopt_on(
+        &mut app,
+        build_of(vec![tram_step(4, 3, 1)]),
+        RoadHanded::CurrentStep,
+        RoadReplace::AllRoadLayers,
+    );
+    app.update();
+    assert!(
+        app.world().get_entity(first).is_err(),
+        "изменившиеся пути переложили ресурс — слой пересобран"
+    );
+    assert_eq!(app.world().resource::<RutChanges>().0, 2);
 }
 
 // TEMP-PROBE снят: проба отделила пустые верги фикстуры от change detection —
