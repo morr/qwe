@@ -1104,6 +1104,11 @@ Summary; the mechanism and the measurements — **navigation-deep skill** (polym
   mesh keeps the world and drops the courtyard. Nothing at load time compares the two; the
   audit's `on mesh exactly` line is the comparison (13 cached cities on the mesh at №77 and
   at №153's re-run at the live radius; the 8 cities without a cache were never measured).
+  **The agent radius does not reach the snap either**: the slider rebuilds the mesh in play
+  without re-snapping, so a portal seated at one radius is not guaranteed a seat at another
+  (a yard gap the grid holds open closes under inflation — №154; on the 13 cached cities the
+  portal stays on the mesh exactly at every step of the slider). A finished build the portal
+  does not seat on only logs `portal … does not sit on the mesh` (`warn_portal_off_mesh`).
 - **PathfindingAlgorithm** (`navigation/astar.rs`) — runtime-switchable: A* / Dijkstra /
   Fringe / BFS / **HPA*** (45× cheaper than flat A* at ~15 % longer paths) / Theta*.
 - **NorthstarGrid** (`navigation/northstar.rs`) — `bevy_northstar` `OrdinalGrid`, built

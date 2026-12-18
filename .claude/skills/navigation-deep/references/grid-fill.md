@@ -333,3 +333,17 @@ Nothing at load time compares the portal with the mesh — the comparison is a m
 is `0.4`): `on mesh exactly = true`, the rim, the probes, and `free by the grid` in the
 thousands (a sealed yard leaves a handful). Status quo, pinned by `snap_portal_position`'s
 tests and `tests/determinism.rs`; a check in the load thread is the owner's word.
+
+**The agent radius does not reach the snap** (№154). The grid does not depend on it, the snap
+reads the grid, and the radius slider rebuilds the mesh in play without re-snapping
+(`poll_polymesh_build`) — so a portal seated at 0.2 is not guaranteed a seat at 0.6: a yard
+whose gap the grid keeps open (a column of tile centres through it) closes under inflation
+(`gap < 2r`), becomes a hole of the obstacle union, and is dropped with the portal inside it
+(`a_yard_gap_the_grid_holds_open_closes_with_the_agent_radius_and_drops_the_portal`). The
+same on a cold entry, where the thread builds the mesh for the radius saved in
+`settings.toml`. On the cached cities it does not happen: `on mesh exactly = true` for all 13
+at 0.3 / 0.5 / 0.6, the demon rim clean — the clearance square leaves the nearest contour
+≥ 20 m from the portal, the rim 19 m. What stands is the trace, not a fix: a finished build
+the portal does not seat on logs `portal … does not sit on the mesh built for agent radius …`
+(`warn_portal_off_mesh`, from the poll and from the world entry) and moves nothing.
+Moving the portal, or a snap over both fills, is the owner's word.

@@ -488,7 +488,10 @@ pub fn sync_polymesh_build(
 
 /// Снятие готового меша с таска; `generation` растёт только здесь, и только
 /// эта запись (не опрос) даёт `resource_changed` оверлею.
-pub fn poll_polymesh_build(mut poly: ResMut<PolyNavmesh>) {
+pub fn poll_polymesh_build(
+    mut poly: ResMut<PolyNavmesh>,
+    portal: Option<Res<crate::portal::PortalPos>>,
+) {
     let silent = poly.bypass_change_detection();
     let Some((_, task)) = silent.task.as_mut() else {
         return;
@@ -504,8 +507,30 @@ pub fn poll_polymesh_build(mut poly: ResMut<PolyNavmesh>) {
     };
     // штамп — артефактный ключ (таск прикрепил свой), не отдельная копия
     poly.built_for = built.built_for;
-    poly.build = Some(Arc::new(built));
+    let built = Arc::new(built);
+    if let Some(portal) = portal.map(|portal| portal.0) {
+        warn_portal_off_mesh(&built, portal);
+    }
+    poly.build = Some(built);
     poly.generation = poly.generation.wrapping_add(1);
+}
+
+/// Строка в логе, если портал не сидит на готовом меше. Только наблюдение:
+/// снап портала идёт по сетке и один раз — в загрузке; меш строится без портала,
+/// и на радиусе, отличном от того, при котором портал попал на меш, точка, на
+/// которой мир уже играет, может уйти в препятствие (пин — в `tests`, двор со
+/// щелью). Демоны рождаются на кромке без проверки, каждый поиск от портала —
+/// `StartOffMesh`. Перенос портала — слово владельца; по городам меряет
+/// `examples/audit/polymesh_start_area`.
+pub fn warn_portal_off_mesh(build: &PolymeshBuild, portal: Vec2) {
+    if build.seat(portal).is_none() {
+        warn!(
+            "portal {portal:?} does not sit on the mesh built for agent radius {:.1}: \
+             every search from the portal is a StartOffMesh; measure with \
+             `cargo run --example polymesh_start_area -- <radius>`",
+            build.built_for.radius()
+        );
+    }
 }
 
 impl PolymeshBuild {

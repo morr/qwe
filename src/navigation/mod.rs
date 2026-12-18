@@ -21,7 +21,7 @@ pub use self::polymesh::{
     POLYMESH_AGENT_RADIUS_MAX, POLYMESH_AGENT_RADIUS_MIN, POLYMESH_AGENT_RADIUS_STEP, PolyNavmesh,
     PolymeshBuild, PolymeshDebug, PolymeshMiss, SEAM_EPSILON, SEAM_QUANTUM, Seat,
     build_polymesh_for, build_polymesh_from_map, find_path_polymesh, poll_polymesh_build,
-    search_polymesh, sync_polymesh_build,
+    search_polymesh, sync_polymesh_build, warn_portal_off_mesh,
 };
 use crate::grid::NavtileBase;
 use crate::loading::{AppState, PlayPhase, WorldInitSet};
@@ -460,6 +460,14 @@ pub fn portal_clearance_tiles(tile_size: f32) -> i32 {
 /// закрывает всё снаружи, если двор закрыт и для сетки; меш такой двор выбрасывает
 /// (`polymesh/build.rs`, дыры объединения). Сверка по городам — только аудит
 /// `examples/audit/polymesh_start_area` (`on mesh exactly`).
+///
+/// Радиус агента снап не касается: сетка от него не зависит, а ползунок радиуса
+/// перестраивает меш в ходе игры без переснапа портала (`poll_polymesh_build`).
+/// Портал, стоявший на меше при 0.2, остаётся на нём и на каждом шаге ползунка
+/// (аудит №154: 13 из 13 городов с кешем на 0.3 / 0.4 / 0.5 / 0.6); механизм
+/// расхождения — `polymesh::tests`, двор со щелью. Готовая постройка, на которой
+/// портал не сидит, пишет строку в лог (`warn_portal_off_mesh`) и ничего не
+/// переносит.
 pub fn snap_portal_position(navmesh: &Navmesh, position: Vec2) -> Option<Vec2> {
     let start = navmesh.to_tile(position);
 

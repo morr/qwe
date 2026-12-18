@@ -582,6 +582,11 @@ fn poll_job(
             // асинхронно с первого кадра мира
             if let Some(build) = meshes.polymesh.take() {
                 poly.set_ready(build);
+                // сверка портала с мешом — только строкой: меш под радиусом из
+                // файла настроек мог закрыть то место, куда портал поставила сетка
+                if let Some(built) = poly.build() {
+                    crate::navigation::warn_portal_off_mesh(&built, portal);
+                }
             }
             commands.insert_resource(PreparedMeshes(meshes));
             *connecting_since = None;
