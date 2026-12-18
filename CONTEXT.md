@@ -1927,7 +1927,13 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   the road shape's four drawing knobs. The first `OnEnter(Loading)` precedes the `Startup` that
   seeds **RoadShapeOnMap**, so the cold-entry snapshot carries the default shape and no road
   rebuild follows (`retuned` is silent on its first run; the panel's first show is no writer
-  either — its knob sync only reads). And the first
+  either — its knob sync only reads). A knob written **during** `Loading` (BRP only) reaches no
+  `retuned`-gated layer either — buildings, trees and fences like the roads: the condition is
+  evaluated on every frame, `Loading` included, so its change window closes in the loading frame
+  the write landed in, and world entry spawns the thread's meshes (for trees the set, the conifer
+  field and the tree-row band are rebuilt from the live knobs, the crowns are not); only the car
+  placement key, the fence zoom bucket and the polymesh key catch up
+  (`loading::tests::a_knob_moved_during_loading_is_not_retuned_in_the_first_playing_frame`). And the first
   frame sees every group as added *and* changed — exactly what `retuned` filters
   (`prefs::tests::a_restored_setting_is_never_retuned`,
   `loading::tests::the_thread_snapshot_reads_the_panel_restored_from_the_settings_file`,

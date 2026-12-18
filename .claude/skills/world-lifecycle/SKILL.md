@@ -143,8 +143,9 @@ bucket the camera will open on) — arrive as a `StyleSnapshot` taken at thread 
 (`loading.rs::MeshInputs` — `OnEnter(Loading)` and Retry); the settings groups are already
 restored by then (`PrefsPlugin` at `App` build), so the snapshot reads the saved values — except
 `RoadShapeOnMap`, seeded in `Startup`, after the first entry: the cold-entry snapshot carries the
-default road shape, and **no road rebuild follows** — `rebuilds_on` stands on `retuned`, which is
-silent on its first run (the first Playing frame), so the road layers keep the default shape until
+default road shape, and **no road rebuild follows** — `rebuilds_on` stands on `retuned`, whose
+change window closes on the loading frames (the condition is evaluated every frame, `Loading`
+included), so the road layers keep the default shape until
 a real retune — and the panel does not supply one: its first show is no writer
 (`shape::tests::the_first_show_of_the_knobs_is_no_retune`; live, a cold start with a saved
 `taper = 15` prints exactly the two thread `road meshing:` lines — a rebuild prints its own) or the next reload (`loading::tests::the_cold_entry_snapshot_carries_the_default_road_shape`,
@@ -152,13 +153,23 @@ a real retune — and the panel does not supply one: its first show is no writer
 (`rebuild_cars` re-places on a key mismatch) and the inspect index (the thread lands its
 base while still `Loading`; the pieces come with `spawn_map` a frame later and are applied as
 the piece pass alone — a full rebuild there built an unchanged base for ≈200 ms); the parse gets the saved lane width off the
-sliders (`ParseInputs`). A knob changed mid-load reaches the layers whose world-entry system
-rebuilds unconditionally — not the regular `rebuilds_on`, which stays silent on its first run —
+sliders (`ParseInputs`). A knob changed mid-load reaches only the world-entry systems that
+compare a key — the car placement (`CarPlacement::refresh`), the fence zoom bucket (`rebuild_fences`),
 the polymesh panel
 included: its key rides with the build (`PolymeshBuild::built_for`, stamped by the lane and
 by the panel task, `set_ready` copies it verbatim), so a radius changed mid-load is stamped
 with the snapshot key and the first Playing frame's `sync_polymesh_build` starts the regular
-async rebuild (pinned in `polymesh::tests`). The thread writes the
+async rebuild (pinned in `polymesh::tests`). Buildings, trees and fences catch nothing
+(`rebuilds_on` on `retuned`, link №145; pinned in
+`loading::tests::a_knob_moved_during_loading_is_not_retuned_in_the_first_playing_frame`): entry
+spawns the thread's meshes, and for trees the set, the conifer field and the tree-row band are
+rebuilt from the live knobs while the crowns stay under the snapshot, until the next retune. The
+sun is not in the snapshot at all: the lanes read the process global (`sun::apply_sun`,
+`PreUpdate`, no state gate) at mesh time, so a sun that settles mid-load reaches only the lanes
+meshing after it. Side outputs of the thread's road build run at default too: `adopt_road_build`
+re-inserts `TramTracks` and `RutLines` on every full adopt, so the first Playing frame and every
+road rebuild print `tram meshing: hidden` (the tram is off — the crate only counts the tracks)
+and run an empty rut-overlay swap (the Debug toggle is off). The thread writes the
 lane-width global itself (from `MapData::knobs`, the same value `adopt_lane_width` writes at
 entry) and chunks the opaque layers (`into_chunks`) — the old entry-frame cost, split 15.7 s,
 lives here now. The polymesh lane follows the Navmesh panel's toggle and hands its build to

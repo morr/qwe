@@ -551,7 +551,10 @@ going through the curb pin tests
   `camera::next_entry_zoom` in the `StyleSnapshot`), and `rebuild_fences` spawns from
   `PreparedMeshes` when its own bucket matches — a drift (the prediction and the camera
   disagree) falls back to the in-frame build, which is the only thing that keeps the
-  camera decision and its copy honest. The paint has no
+  camera decision and its copy honest. The bucket is the fence layer's only catch-up: the sun
+  is not in the snapshot (the lanes read the process global at mesh time), and `rebuilds_on` —
+  `retuned`, evaluated every frame — never sees a sun that settled during `Loading` (link №145).
+  The paint has no
   `LodStep`: its geometry does not depend on the verge step (identical vertex
   counts in both builds' reports), so it is spawned once by whichever build ran
   for the current step and `show_paint` owns its visibility alone — the reason
