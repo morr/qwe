@@ -1809,10 +1809,13 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   yard composition, paving scraps, junction corner pieces — recorded by world entry and
   each full rebuild, at that build's verge zoom step, so a hit answers what the last
   build drew — verge zone included, wide-verge pieces following the rebuild's step,
-  not the current zoom), built once per load, rebuilt when `WorldMap`, the road shape
-  **or the drawn pieces** change — ordered after `roads::rebuild_roads`, so the rebuild
-  that a road shape edit triggers sees the new pieces at once (one full rebuild, not one
-  on the stale pieces and a second one next frame); a
+  not the current zoom), built once per load; a change of `WorldMap` or of the road
+  shape rebuilds it in full, a change of the drawn pieces alone — the base reads nothing
+  else — only applies the piece pass (at world entry the load thread lands the base
+  while still `Loading` and `spawn_map` the pieces a frame later: the piece pass, not
+  the ≈200 ms full rebuild it used to pay), all ordered after `roads::rebuild_roads`, so
+  the rebuild that a road shape edit triggers sees the new pieces at once (one full
+  rebuild, not one on the stale pieces and a second one next frame); a
   hit carries the feature label and the z of the layer it draws in, top layer first; bare
   ground is **not** a hit —
   an empty list reads `-`). **The panel's state is one object**

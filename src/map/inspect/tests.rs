@@ -327,6 +327,45 @@ fn prebuild_with_pieces_applied_answers_like_a_full_rebuild() {
     }
 }
 
+/// Куски догоняются без полной пересборки в двух случаях: база из лоад-потока
+/// ждёт их (с ней приезжает та карта, под которую она собрана, — пометка карты
+/// не повод собирать её заново), или своя база при смене одних кусков (вход в
+/// мир кладёт куски кадром позже базы: ≈200 мс полной пересборки впустую).
+/// Карта или форма у своей базы, база под иной формой или не собрана — полная.
+#[test]
+fn catch_up_applies_pieces_alone_on_a_waiting_or_untouched_base() {
+    use super::{CatchUp, catch_up};
+    for map_changed in [false, true] {
+        for shape_changed in [false, true] {
+            for pieces_changed in [false, true] {
+                for base_waiting in [false, true] {
+                    for base_own in [false, true] {
+                        let changed = map_changed || shape_changed || pieces_changed;
+                        let pieces_alone = base_own && !map_changed && !shape_changed;
+                        let expected = match (changed, base_waiting, pieces_alone) {
+                            (false, ..) => CatchUp::None,
+                            (true, true, ..) | (true, false, true) => CatchUp::Pieces,
+                            (true, false, false) => CatchUp::Full,
+                        };
+                        assert_eq!(
+                            catch_up(
+                                map_changed,
+                                shape_changed,
+                                pieces_changed,
+                                base_waiting,
+                                base_own
+                            ),
+                            expected,
+                            "map {map_changed}, shape {shape_changed}, pieces {pieces_changed}, \
+                             base waiting {base_waiting}, base own {base_own}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Карман у бордюра — находка индекса и подсвечивается: контура в
 /// `MapData` нет, его вывел закон стоянки по тегу `parking:<side>`.
 #[test]

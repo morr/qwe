@@ -274,7 +274,8 @@ impl InspectIndex {
     /// Индексировать карту мира целиком: базовые проходы
     /// ([`InspectIndex::prebuild`]) плюс отрисованные куски
     /// ([`InspectIndex::apply_pieces`]). Полный путь — галерея, дрейф формы,
-    /// пересборка дорог при игре; на входе в мир база едет из лоад-потока
+    /// смена карты; смена одних кусков при готовой базе — догонка (`rebuild_index`),
+    /// на входе в мир база едет из лоад-потока
     /// готовой, и куски догоняются отдельно.
     pub fn rebuild(world: &WorldMap, shape: &RoadShape, pieces: &[DrawnPiece]) -> InspectIndex {
         let mut index = InspectIndex::prebuild(world, shape);
@@ -757,9 +758,14 @@ impl Plugin for InspectPlugin {
 
 /// Пересобрать индекс по карте мира и отрисованным кускам. Ресурс карты
 /// меняется только при вставке разобранной карты и при пересборке набора
-/// деревьев (`PlantedTrees::recompose`). Форма дорог — второй повод: узловая
-/// ось, по которой стоят карманы у бордюра, зависит от неё. Куски — третий: их
-/// записывает каждая пересборка дорог (стиль, форма, ступень обочины).
+/// деревьев (`PlantedTrees::recompose`), форма дорог — при оседании ручки:
+/// узловая ось, по которой стоят карманы у бордюра, зависит от неё. Оба —
+/// повод для полной пересборки. Куски же — пятый, отдельный проход: их
+/// записывает вход в мир и каждая пересборка дорог (стиль, форма, ступень
+/// обочины), и при актуальной базе индекс только догоняет их. На холодном
+/// входе это и случается: лоад-поток кладёт базу ещё в `Loading`, вход в
+/// мир (`spawn_map`) — куски следующим кадром, и полная пересборка там
+/// строила заново базу, которая не менялась (≈200 мс в окне warmup-холда).
 ///
 /// Смену судит сама система, а не `resource_changed` в run-condition: их
 /// окна change-detection расходятся, когда пишущая система идёт в том же
@@ -781,20 +787,62 @@ pub fn rebuild_index(
     if !map.is_changed() && !shape.is_changed() && !pieces.is_changed() {
         return;
     }
-    // База из лоад-потока ждёт куски под той же формой: догнать их — вместо
-    // полной пересборки в первом кадре мира. Порядок кадра гарантирует
-    // свежесть кусков: вставки `poll_job` применяются в конце кадра Done, а
-    // спавн-цепочка (`StateTransition`) кладёт новые `DrawnPieces` до первого
-    // Update следующего кадра — между ними эта система не запустится.
-    if index.pending_shape == Some(shape.shape()) {
-        let started = std::time::Instant::now();
-        index.apply_pieces(&pieces.0);
-        info!("inspect index: pieces applied in {:.1?}", started.elapsed());
-        return;
+    let map_changed = map.is_changed();
+    let shape_changed = shape.is_changed();
+    // база из лоад-потока ждёт куски под той же формой: с ней приезжает та
+    // самая карта, под которую она собрана, так что пометка карты — не повод
+    // собирать её заново
+    let base_waiting = index.pending_shape == Some(shape.shape());
+    // своя база: после догонки или полной пересборки ничего не ждёт
+    let base_own = index.built && index.pending_shape.is_none();
+    match catch_up(
+        map_changed,
+        shape_changed,
+        pieces.is_changed(),
+        base_waiting,
+        base_own,
+    ) {
+        CatchUp::None => {}
+        CatchUp::Pieces => {
+            let started = std::time::Instant::now();
+            index.apply_pieces(&pieces.0);
+            info!("inspect index: pieces applied in {:.1?}", started.elapsed());
+        }
+        CatchUp::Full => {
+            let started = std::time::Instant::now();
+            *index = InspectIndex::rebuild(&map, &shape.shape(), &pieces.0);
+            info!("inspect index: rebuilt in {:.1?}", started.elapsed());
+        }
     }
-    let started = std::time::Instant::now();
-    *index = InspectIndex::rebuild(&map, &shape.shape(), &pieces.0);
-    info!("inspect index: rebuilt in {:.1?}", started.elapsed());
+}
+
+/// Что делать индексу по изменившимся входам (`rebuild_index`). Базовые
+/// проходы читают только карту и форму, куски — пятый, отдельный проход.
+/// База из лоад-потока (`base_waiting`: ждёт куски под формой карты) догоняет
+/// куски всегда — карта при ней та, под которую она собрана; своя база
+/// (`base_own`) — когда менялись только куски. Иначе — полная пересборка:
+/// карта или форма уехали, база ждёт иную форму или не собрана.
+#[derive(Debug, PartialEq)]
+enum CatchUp {
+    None,
+    Pieces,
+    Full,
+}
+
+fn catch_up(
+    map_changed: bool,
+    shape_changed: bool,
+    pieces_changed: bool,
+    base_waiting: bool,
+    base_own: bool,
+) -> CatchUp {
+    if !map_changed && !shape_changed && !pieces_changed {
+        CatchUp::None
+    } else if base_waiting || (base_own && !map_changed && !shape_changed) {
+        CatchUp::Pieces
+    } else {
+        CatchUp::Full
+    }
 }
 
 /// Досягаемость дороги в индексе: полотно плюс полоса тротуара, которую она
