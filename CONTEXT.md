@@ -1295,7 +1295,12 @@ Summary; the mechanism — **determinism skill** (seed derivation, the decision 
   tab's `Algo` row marks it too: its value reads `<Navmesh|Polymesh> (fallback)` while
   `navigation::snapshot_stale` holds — determinism on and the frozen snapshot not the
   selected backend (a restart mid-build, or a switch of `Algo`/`Pathfind` with no restart
-  after it). The row reads the frozen `Backend` and writes nothing. **No
+  after it). The row reads the frozen `Backend` and writes nothing. A radius or `Chunks` step
+  is the same class without the mark: it rebuilds the mesh in place in either mode, orders no
+  restart, and under determinism the frozen snapshot keeps the old-radius mesh until the next
+  restart — `snapshot_stale` sees a mesh as a mesh (pinned by
+  `tests/determinism.rs::a_radius_change_under_determinism_asks_no_restart_and_lights_no_fallback_mark`).
+  **No
   pawn warmup in this mode.** A cold entry and a city switch wait for no polymesh build: the
   load thread builds it (`map/prepare.rs::polymesh_lane`) and `loading::poll_job` hands it to
   `PolyNavmesh::set_ready` in `Loading`, so the seeded and the announced snapshots are both the

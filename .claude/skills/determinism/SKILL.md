@@ -325,6 +325,19 @@ race is a panel key changed mid-load (a BRP write): the ready mesh keeps the old
 `sync_polymesh_build` starts at entry, and the run freezes whichever mesh is ready at the
 first warmup frame — unflagged, since `snapshot_stale` sees a mesh as a mesh.
 
+**The radius slider and `Chunks` ask for no restart, in either mode.**
+`request_restart_on_config_change` reads `WorldSeed` and `Determinism` only; a step rebuilds the
+mesh in place (`sync_polymesh_build` / `poll_polymesh_build` sit in `Update`, in no mode set).
+Live mode picks the rebuilt mesh up through `refresh_backend`; under determinism the frozen
+`Backend` keeps the mesh of the old radius until the next restart, and nothing says so:
+`snapshot_stale` asks "is there a mesh", `freezes_a_fallback` asks `is_building()`, and a rebuild
+in flight over a ready mesh reads as `Mesh(Ready)`. The panel shows the new radius, the overlay
+draws the new mesh, the run walks the old one. The panel is hidden until `Live` (`GameUiRoot`), so
+the mid-*load* window is BRP-only; mid-*run* it is one drag away, and a restart pressed while the
+rebuild flies freezes the old mesh again, unflagged. Status quo, pinned by
+`tests/determinism.rs::a_radius_change_under_determinism_asks_no_restart_and_lights_no_fallback_mark`;
+restart-or-mark is the owner's choice (deepening plan, обзор №73 §4).
+
 But the hold can be lifted by hand — Space or `brp resume` while the loader says "Building
 navigation...". With no `Backend` until the first announcement only the pump works: the whole
 population settles behind the loader, the entry run starts with everyone at tick 1 and will
@@ -461,8 +474,9 @@ place that compares with the past.
 ## The contract
 
 **1:1 replay holds only while `DemonStyle` / `HumanStyle` / `SeparationStyle` / the
-algorithm / the navtile size are left alone mid-run.** Sliders are simulation input. Not
-enforced by code.
+algorithm / the navtile size / the polymesh agent radius and chunk toggle are left alone
+mid-run.** Sliders are simulation input. Not enforced by code. A radius step reaches the run at
+the next restart, so a run replays only under the radius it was recorded with.
 
 **Frame rate does not matter.** `Time<Fixed>`'s step is constant regardless of fps and of
 `SimSpeed`; the answer to a path query waits for its tick; everything left in `Update` only
