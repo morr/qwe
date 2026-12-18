@@ -332,3 +332,11 @@ inserts the resource instead.
   replays that *same* list per algorithm across a shared atomic work cursor, reporting
   the timing spread and the mean path length. Run it after touching
   `successors`, costs, or the navmesh fill.
+- **line_of_sight_bench** (`examples/bench/line_of_sight_bench.rs`) — offline price of the
+  grid ray (`navigation::line_of_sight`) against candidate walks, per ray family (wander,
+  flee, lunge). Every candidate is first compared verdict by verdict with the library
+  function: a variant claimed to be equivalent must give 0 mismatches, or the example exits
+  with 1 — a replacement for the ray keeps that gate, because a different verdict is a
+  different world (more "no direct path" answers mean more pathfinding requests), not a
+  speed-up. The strict variants (`segment`, `supercover`) are in the table to price that
+  difference, not as drops-in.
