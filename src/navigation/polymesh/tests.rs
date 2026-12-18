@@ -505,7 +505,9 @@ fn a_packed_polygon_index_splits_into_layer_and_number() {
 }
 
 /// Чанк, целиком накрытый препятствием, даёт слой без единого полигона — на
-/// Нью-Йорке таких четыре (река, сплошная застройка). `Layer::bake` на нём
+/// Нью-Йорке (радиус 0.2) таких восемь, все — вода (гавань, Ист-Ривер, колонна
+/// Гудзона с пирсами); перепись — `examples/audit/polymesh_empty_layer_repro`.
+/// `Layer::bake` на нём
 /// уходил в бесконечную рекурсию `BVH2d::build`, и процесс умирал с `stack
 /// overflow` в воркере `AsyncComputeTaskPool` (см. `bake_polygon_finder` в
 /// `vendor/polyanya`). Провал этого теста выглядит не как assert, а как

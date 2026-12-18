@@ -507,18 +507,24 @@ fn chunk_layers(
     // флаг не горел — работники вернули все слои
     let layers = layers.into_iter().collect::<Option<Vec<_>>>()?;
     let polygons: usize = layers.iter().map(|layer| layer.polygons.len()).sum();
-    // пустые слои считаются вслух: чанк, целиком накрытый препятствием (река,
-    // сплошная застройка), полигонов не даёт — это законно, но такой слой
-    // раньше убивал процесс в `Layer::bake`, и на Нью-Йорке их четыре
-    let empty = layers
+    // пустые слои считаются вслух — с клетками (столбец, строка): чанк,
+    // целиком накрытый препятствием (вода), полигонов не даёт. Это законно,
+    // но такой слой раньше убивал процесс в `Layer::bake`; на Нью-Йорке
+    // (радиус 0.2) их восемь, все — вода (перепись по клеткам:
+    // `examples/audit/polymesh_empty_layer_repro`)
+    let empty: Vec<String> = layers
         .iter()
-        .filter(|layer| layer.polygons.is_empty())
-        .count();
+        .enumerate()
+        .filter(|(_, layer)| layer.polygons.is_empty())
+        .map(|(index, _)| format!("({}, {})", index % grid.x as usize, index / grid.x as usize))
+        .collect();
     info!(
-        "polymesh chunked into {}x{} layers ({polygons} polygons, {empty} layers fully blocked) \
+        "polymesh chunked into {}x{} layers ({polygons} polygons, {} layers fully blocked [{}]) \
          in {:?}",
         grid.x,
         grid.y,
+        empty.len(),
+        empty.join(", "),
         chunking.elapsed()
     );
     Some(layers)

@@ -89,7 +89,10 @@ it (link 152; the pin says what it does and does not hold). Pinned by
 mesh — 21 of 21 on it: 13 at №77 (both navtiles) and №153's re-run (radius 0.2, 2026-12-18:
 `free by the grid` 519–978 of 1 064 per city, the largest snap move 109 m in Kaluga), the
 other 8 at №157 (radius 0.2, 2026-12-19; `free by the grid` 542–903, the largest snap move
-325 m in London; New York carries 8 empty chunk layers of 234). A city without a cache is
+325 m in London; New York carries 8 empty chunk layers of 234 — water: the harbour south of
+the Battery `[(1, 3), (2, 3)]`, the East River `[(9, 8), (10, 10), (9, 12)]`, the Hudson's
+column with its piers `[(0, 10), (0, 11), (0, 12)]`; the per-cell census of №158 found 0
+grid-free tile centres in all eight, 2026-12-19). A city without a cache is
 fetched without the app: `cargo run --example polymesh_empty_layer_repro -- 0.2 <slug>` from
 the repo root writes the cache and the snapshot through the game's load door (the binary
 does not start directly — dynamic bevy needs cargo's rpath). The precondition exists in the cached set —

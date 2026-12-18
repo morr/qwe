@@ -1197,7 +1197,13 @@ Summary; the mechanism and the measurements — **navigation-deep skill** (polym
   seam frontage lies in a chunk's corner. `search_polymesh` A*s over it and hands polyanya
   the corridor of chunks. It is also **the reachability answer** — polyanya's island check is
   off whenever there is more than one layer, so `astar → None` means "unreachable"; on a flat
-  mesh the baked islands answer instead.
+  mesh the baked islands answer instead. An **empty layer** is a chunk whose every point is
+  covered by obstacles — water, wherever the map has it (New York: 8 of 234 at radius 0.2 —
+  the harbour south of the Battery, the East River, the Hudson's column with its piers); it
+  holds no component and no edge, a point inside it seats nowhere but across a seam, so a
+  search from or to it is `StartOffMesh` / `GoalOffMesh` and the grid ring of *Rescue* is the
+  only way out; `examples/audit/polymesh_empty_layer_repro` censuses each such cell: grid-free
+  tile centres inside it and how deep.
 - **Polygonal routing** (`Backend::search` → `search_polymesh`; `find_path_polymesh` is its
   `.ok()` for the benches and audits) — paths are **world-space polylines**
   (`VecDeque<Vec2>`, start point included); **the goal stays a tile** (identity for
