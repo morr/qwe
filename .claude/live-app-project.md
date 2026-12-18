@@ -152,7 +152,8 @@ them the app is unchanged:
   `tick spike: … for N ticks` with the world context (humans/fleeing/wandering/moving/
   chasing/requests filed this tick) and two dissection lines — `tick spike dissect`
   (the last value of every `sim/*_ms`, minus the ones with no measurement — a system its
-  gate skipped on that tick, the near `flee`/`escape` on an empty near tier, has no part —
+  gate skipped on that tick, the near `flee`/`escape` on an empty near tier or the
+  spawner/horde on a tick outside `PlayPhase::Live`, has no part —
   plus `rest`, what no system's `Instant` covers:
   command flushes, sync points) and `tick spike segments` (the wall time of the chain
   slices between the boundary probes `head` and one per stage, named by

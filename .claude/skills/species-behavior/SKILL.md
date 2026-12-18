@@ -822,7 +822,12 @@ in `SimPipeline::BothModes` (`demon/mod.rs`) — the spawn flush on that edge is
 newborn in the incremental demon grid (the `Add<Demon>` observer), so it is targetable at once. The `Live`-only rule is not covered by the
 warmup hold — that pause belongs to `sim_time` and space unpauses it — which is why the
 `WorldStarted` reset is matched on the precondition **no demon may be alive when a run
-starts** (`demon::on_world_started` says so). A `DemonSpawnPause` staging
+starts** (`demon::on_world_started` says so). On such a tick — outside `Live`, with the
+pause lifted — the spawner writes no `sim/spawner_ms`/`sim/horde_ms` while the other
+`sim/*_ms` are re-measured; the skip's tail `clear_skipped_spawner`
+(`run_if(not(in_state(PlayPhase::Live)))`, in `TickStage::Spawner` after the spawn chain)
+clears both histories, so a warmup tick reads «not measured», never the previous run's
+numbers (pinned by `a_tick_outside_live_leaves_the_spawner_unmeasured`). A `DemonSpawnPause` staging
 existed and was removed on request; staging an entrance again means a new component,
 not reviving that one.
 

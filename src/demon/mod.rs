@@ -35,6 +35,7 @@ use self::systems::{
     sync_demon_speed, tick_spawner,
 };
 use crate::determinism::{DeterminismPlugin, SimPipeline};
+use crate::diagnostics::{SIM_HORDE_MS, SIM_SPAWNER_MS};
 use crate::loading::{PlayPhase, WorldStarted};
 use crate::prefs::PrefsExt;
 use crate::tick_stage::TickStage;
@@ -99,6 +100,19 @@ impl Plugin for DemonPlugin {
                     // `62ea098` «без множества» читается как «вне мира»
                     .in_set(SimPipeline::BothModes)
                     .run_if(in_state(PlayPhase::Live)),
+            )
+            // хвост пропуска спавнера (№133): тик вне `Live` возможен — в прогреве,
+            // где мир стоит на паузе, её снимает пробел или BRP. На таком тике
+            // остальные `sim/*_ms` пишутся заново, а `spawner_ms`/`horde_ms`
+            // стоят на прошлом значении — после R или смены города на числе
+            // прежнего прогона. Хвост идёт ровно на тех тиках и стирает историю
+            .add_systems(
+                FixedUpdate,
+                clear_skipped_spawner
+                    .after(play_waves)
+                    .in_set(TickStage::Spawner)
+                    .in_set(SimPipeline::BothModes)
+                    .run_if(not(in_state(PlayPhase::Live))),
             )
             // выбор цели блуждания — в `FixedUpdate`, а не в `Update`: это
             // решение симуляции, и в `Update` оно шло по разу на кадр, то есть
@@ -204,6 +218,27 @@ fn on_world_started(
     }
     debug_assert_eq!(alive, 0, "сброс спавнера под живыми демонами");
     *spawner = DemonSpawner::default();
+}
+
+/// Хвост пропуска спавнера: не сброс, а честный вид замера. Идёт на тике,
+/// когда гейт `Live` не пустил ни залп, ни волны, и стирает историю их
+/// замеров: `Diagnostic` в Bevy 0.20 не устаревает, и без этого тик в прогреве
+/// с снятой паузой читался бы по числам прежнего прогона. После сброса
+/// читатели видят «не измерялось» — разрез спайка без частей `spwn`/`wave`,
+/// секундный блок журнала без их строк (№133).
+///
+/// Прямая запись, не `Diagnostics`: тот параметр только добавляет замер.
+/// `Option` — стенды без диагностики. Стоит после цепочки спавна: замеры
+/// тика в `Live`, где хвост не идёт, не пересекаются с тиком вне его.
+pub fn clear_skipped_spawner(store: Option<ResMut<bevy::diagnostic::DiagnosticsStore>>) {
+    let Some(mut store) = store else {
+        return;
+    };
+    for path in [&SIM_SPAWNER_MS, &SIM_HORDE_MS] {
+        if let Some(diagnostic) = store.get_mut(path) {
+            diagnostic.clear_history();
+        }
+    }
 }
 
 #[cfg(test)]
@@ -402,6 +437,55 @@ mod tests {
                 .all(|body| *body == crate::movement::BodyScale::DEMON),
             "демон вышел с чужим телом: {bodies:?}"
         );
+    }
+
+    /// Тик вне `Live` (прогрев с снятой паузой) читается как «не измерялось»,
+    /// а не по последнему замеру: `spawner_ms`/`horde_ms` после него без
+    /// истории, в `Live` — со значением (№133).
+    #[test]
+    fn a_tick_outside_live_leaves_the_spawner_unmeasured() {
+        let app = &mut app();
+        app.add_plugins(crate::diagnostics::GameDiagnosticsPlugin);
+        tick_through_a_moving_warmup(app);
+        let store = app.world().resource::<bevy::diagnostic::DiagnosticsStore>();
+        assert_eq!(
+            store.get(&SIM_SPAWNER_MS).and_then(|d| d.value()),
+            None,
+            "в прогреве спавнер не шёл, а замер стоит"
+        );
+
+        app.world_mut()
+            .resource_mut::<NextState<PlayPhase>>()
+            .set(PlayPhase::Live);
+        for _ in 0..4 {
+            app.update();
+        }
+        let store = app.world().resource::<bevy::diagnostic::DiagnosticsStore>();
+        assert!(
+            store
+                .get(&SIM_SPAWNER_MS)
+                .is_some_and(|d| d.value().is_some()),
+            "в `Live` залп обязан быть измерен"
+        );
+
+        app.world_mut()
+            .resource_mut::<NextState<PlayPhase>>()
+            .set(PlayPhase::Warmup);
+        // вход в прогрев ставит паузу — снимаем её тем же способом, каким её
+        // снимает пробел: иначе тиков нет и проверять нечего
+        app.update();
+        app.world_mut().resource_mut::<Time<Virtual>>().unpause();
+        for _ in 0..4 {
+            app.update();
+        }
+        let store = app.world().resource::<bevy::diagnostic::DiagnosticsStore>();
+        for path in [&SIM_SPAWNER_MS, &SIM_HORDE_MS] {
+            assert_eq!(
+                store.get(path).and_then(|d| d.value()),
+                None,
+                "после тика вне `Live` {path} читается прошлым значением"
+            );
+        }
     }
 
     /// Регрессия: гейт на мир демонскому поведению несёт ветка конвейера, не
