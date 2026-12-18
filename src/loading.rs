@@ -623,6 +623,7 @@ fn poll_job(
 #[allow(clippy::too_many_arguments)]
 fn poll_warmup(
     time: Res<Time<Real>>,
+    sim_time: Res<Time<Virtual>>,
     mut progress: ResMut<WarmupProgress>,
     view: Res<Viewport>,
     pending: Query<
@@ -635,6 +636,15 @@ fn poll_warmup(
     pathfinder: Pathfinder,
 ) {
     if determinism.is_some_and(|mode| mode.0) {
+        // Пауза прогрева — та же, что у игрока (`sim_time::toggle_pause`):
+        // пробел или `brp resume` пускают тики до объявления старта. `Backend`
+        // до объявления нет — работает один насос, население встаёт раньше
+        // первого тика, и прогон своего seed не воспроизведёт. Лечится R в `Live`
+        if !sim_time.is_paused() && !std::mem::replace(&mut progress.pause_lifted_warned, true) {
+            warn!(
+                "warmup: the warmup pause was lifted in deterministic mode (Space or brp resume) — the population settles before the announcement and this run will not replay its seed; press R once the world has started"
+            );
+        }
         // Детерминированный прогон идёт на одном бэкенде от начала до конца
         // (`Backend` замораживается на входе в `Live`), поэтому вход в мир
         // ждёт, пока выбранный бэкенд построится. Счётчик `elapsed` при этом
@@ -673,6 +683,7 @@ fn poll_warmup(
     let WarmupProgress {
         elapsed,
         seen_requests,
+        ..
     } = &mut *progress;
     *elapsed += time.delta_secs();
 
@@ -716,6 +727,8 @@ fn poll_warmup(
 struct WarmupProgress {
     elapsed: f32,
     seen_requests: bool,
+    /// предупреждали ли уже о снятой руками паузе (детерминированный режим)
+    pause_lifted_warned: bool,
 }
 
 fn reset_warmup(mut progress: ResMut<WarmupProgress>) {

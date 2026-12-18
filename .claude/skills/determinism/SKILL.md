@@ -314,6 +314,11 @@ history in `navigation/northstar.rs`'s module doc) on first entry into a city on
 deliberately. Restarts do not pay
 it.
 
+But the hold can be lifted by hand — Space or `brp resume` while the loader says "Building
+navigation...". With no `Backend` until the first announcement only the pump works: the whole
+population settles behind the loader, the entry run starts with everyone at tick 1 and will
+not replay its seed (R after it is a clean run; `poll_warmup` warns).
+
 And it is not only the *wait* that is deterministic-only — the build is **started** earlier
 too: `start_northstar_build` is registered a second time, on `OnEnter(PlayPhase::Warmup)` in
 `SimPipeline::Deterministic` (`navigation/mod.rs`; that `OnEnter` is one of the schedules
