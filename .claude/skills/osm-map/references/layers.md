@@ -332,6 +332,10 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
   and on nothing else — the settled sun, never `SunStyle`, like every other rebuild — and
   the system stands on its own rather than in the zoom-bucket chain, because there is no
   zoom bucket here: a cylinder is visible exactly as far as its shadow is.
+  The entry is not the guard's: `rebuild_industry` stands **unconditionally in the `OnEnter(Playing)`
+  chain** (`map/mod.rs`), meshing in the entry frame from the live `BuildingHeightMode` and
+  `IndustryStyle` — no `StyleSnapshot` fields, no thread meshes, so a knob written mid-load reaches
+  it (link №149; the buildings under the same height mode do not catch it — №145). Pinned in `tests/map.rs`.
   **One registration carrying all three conditions, never three registrations** — this
   is the layer the rule is written from; the rule itself lives once, on `roads::rebuilds_on`
   and under **When a layer rebuilds** above.
@@ -454,6 +458,12 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
     `visible`: it comes off by `WagonZoomBucket` — and by **raw OSM's drawing level**
     (`RawOsm::Draw`, `references/parse-seam.md`), since a rake is our placement, not data:
     `mesh_wagons` takes the `RawOsm` and reports the layer `hidden`, the cars' rule.
+    The entry is `rebuild_wagons` itself in the `OnEnter(Playing)` chain, right after
+    `seed_zoom_bucket::<WagonLods>` seeds the bucket off the placed camera (bypassing change detection,
+    so the first `Update` orders no second build): no thread meshes, nothing lost to a mid-load write —
+    except that the `RawOsm` it reads is the parse's (`MapData::knobs`); a level written mid-load is
+    caught by `city::parse_knobs_diverged` as a world reload on the first Playing frame, not by
+    `rebuilds_on` (link №149; pinned in `tests/map.rs`).
   - **No `QUERY_VERSION` bump**: `out geom` returns every tag of the element, so `service`
     has been sitting in every cache since v4.
 - **Fences** (drawing in `crates/qwe_osm/src/layers/fences.rs`, the world side —

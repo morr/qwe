@@ -163,7 +163,14 @@ async rebuild (pinned in `polymesh::tests`). Buildings, trees and fences catch n
 (`rebuilds_on` on `retuned`, link №145; pinned in
 `loading::tests::a_knob_moved_during_loading_is_not_retuned_in_the_first_playing_frame`): entry
 spawns the thread's meshes, and for trees the set, the conifer field and the tree-row band are
-rebuilt from the live knobs while the crowns stay under the snapshot, until the next retune. The
+rebuilt from the live knobs while the crowns stay under the snapshot, until the next retune. Industry
+and standing wagons are in neither list: no snapshot fields, and their entry is their own unconditional
+`rebuild_*` in the `OnEnter(Playing)` chain, meshed in the entry frame from the live resources (the wagon
+bucket seeded right before it by `seed_zoom_bucket`, bypassing change detection), so a mid-load write
+reaches them — a height mode written mid-load tilts the cylinders while the houses stay under the
+snapshot; the raw-OSM level the wagons read is the parse's (`MapData::knobs`), and one written mid-load
+is caught by `city::parse_knobs_diverged` as a world reload on the first Playing frame, not by
+`rebuilds_on` (pinned in `tests/map.rs`, link №149). The
 sun is not in the snapshot at all: the lanes read the process global (`sun::apply_sun`,
 `PreUpdate`, no state gate) at mesh time, so a sun that settles mid-load reaches only the lanes
 meshing after it. Side outputs of the thread's road build run at default too: `adopt_road_build`

@@ -292,6 +292,9 @@ impl ParseInputs<'_> {
 /// кадром загрузки, в который правка легла (пин —
 /// `tests::a_knob_moved_during_loading_is_not_retuned_in_the_first_playing_frame`).
 /// Догоняют только входы со сверкой ключа: машины, ступень заборов, полимеш.
+/// Промзона и вагоны в снимок не входят и не теряют ничего: обе входят в мир
+/// своей безусловной пересборкой из живых ручек (`map/mod.rs`, цепочка
+/// `OnEnter(Playing)`; пин — `tests/map.rs`).
 #[derive(SystemParam)]
 struct MeshInputs<'w, 's> {
     height: Option<Res<'w, BuildingHeightMode>>,

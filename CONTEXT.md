@@ -1939,7 +1939,11 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   the write landed in, and world entry spawns the thread's meshes (for trees the set, the conifer
   field and the tree-row band are rebuilt from the live knobs, the crowns are not); only the car
   placement key, the fence zoom bucket and the polymesh key catch up
-  (`loading::tests::a_knob_moved_during_loading_is_not_retuned_in_the_first_playing_frame`). And the first
+  (`loading::tests::a_knob_moved_during_loading_is_not_retuned_in_the_first_playing_frame`). Industry and
+  standing wagons lose nothing: they have no snapshot fields, and their entry is their own unconditional
+  `rebuild_*` in the `OnEnter(Playing)` chain, meshed in the entry frame from the live resources — so a
+  height mode written mid-load tilts the cylinders while the houses stay under the snapshot, until the next
+  retune (`tests/map.rs`, link №149). And the first
   frame sees every group as added *and* changed — exactly what `retuned` filters
   (`prefs::tests::a_restored_setting_is_never_retuned`,
   `loading::tests::the_thread_snapshot_reads_the_panel_restored_from_the_settings_file`,

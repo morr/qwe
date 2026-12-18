@@ -11,6 +11,10 @@
 //! `rebuilds_on()` возвращает новый экземпляр условия на каждый вызов, так что
 //! сложить условия через `or_else` вместо второй регистрации — договорённость,
 //! а не свойство типа. До этого теста её стерегли только доксы.
+//!
+//! Второе правило — про вход в мир: слой без мешей в потоке загрузки входит
+//! своей безусловной `rebuild_*` в `OnEnter(Playing)` и правку ручки во время
+//! загрузки не теряет (звено №149; здания, деревья и заборы теряют — №145).
 
 use std::collections::BTreeMap;
 
@@ -19,6 +23,7 @@ use bevy::ecs::schedule::NodeId;
 use bevy::ecs::schedule::graph::Direction;
 use bevy::prelude::*;
 
+use qwe::loading::AppState;
 use qwe::map::MapPlugin;
 
 /// Сколько `rebuild_*` слоёв стоит в `Update` сегодня: дороги, дома, машины,
@@ -134,5 +139,54 @@ fn the_inspect_index_rebuilds_after_the_road_rebuild() {
     assert!(
         ordered,
         "rebuild_index не стоит после rebuild_roads: индекс будет строиться на старых кусках",
+    );
+}
+
+/// Слои без мешей в потоке загрузки входят в мир своей безусловной
+/// пересборкой — из живых ручек, не из снимка: правка во время загрузки им
+/// не теряется (№149), в отличие от зданий, деревьев и заборов (№145).
+/// Это промзона и вагоны: обе `rebuild_*` стоят в `OnEnter(Playing)` по
+/// одному разу, а ступень вагонов сеется в той же цепочке прямо перед
+/// пересборкой.
+#[test]
+fn industry_and_wagons_enter_the_world_by_their_own_rebuild() {
+    let app = map_app();
+    let entry = app
+        .get_schedule(OnEnter(AppState::Playing))
+        .expect("MapPlugin ставит системы в OnEnter(Playing)");
+    let graph = entry.graph();
+    // полное имя: посевов ступеней в цепочке входа восемь, вагонный от прочих отличает
+    // только параметр типа — `short_name` здесь не годится
+    let only = |needle: &str| -> NodeId {
+        let found: Vec<NodeId> = graph
+            .systems
+            .iter()
+            .filter(|(_, system, _)| system.name().contains(needle))
+            .map(|(key, _, _)| NodeId::System(key))
+            .collect();
+        assert_eq!(
+            found.len(),
+            1,
+            "в OnEnter(Playing) {needle} стоит не по одному разу"
+        );
+        found[0]
+    };
+
+    only("qwe::map::industry::rebuild_industry");
+    let (wagons, seed) = (
+        only("qwe::map::wagons::rebuild_wagons"),
+        only("qwe::map::zoom::seed_zoom_bucket<qwe::map::wagons::WagonLods>"),
+    );
+
+    // посев раньше пересборки: ребро идёт от посева либо от набора, в котором
+    // он стоит (цепочки входа вложены) — та же проверка, что у индекса пробы
+    let (edges, hierarchy) = (graph.dependency().graph(), graph.hierarchy().graph());
+    let seeded_first = edges
+        .neighbors_directed(wagons, Direction::Incoming)
+        .any(|before| before == seed || hierarchy.contains_edge(before, seed));
+    assert!(
+        seeded_first,
+        "seed_zoom_bucket<WagonLods> не стоит перед rebuild_wagons: \
+         вагоны войдут в мир по ступени прошлого мира"
     );
 }

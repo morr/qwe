@@ -230,6 +230,13 @@ shadow is baked into its mesh**, and that is something you need to know while ed
 `roads.rs`, not while reading the plugin. Before this it was a ten-line comment in
 `map/mod.rs`, a file the layer's author has no reason to open.
 
+**The entry is a separate door from `rebuilds_on`**: a layer enters the world either from the
+thread's meshes under the `StyleSnapshot` (`spawn_map`) — and then `rebuilds_on`, blind to a
+mid-load write (link №145), is its only catch-up — or by its own `rebuild_*` standing
+unconditionally in the `OnEnter(Playing)` chain, meshed in the entry frame from the live
+resources (industry, wagons, tram; the first two pinned in `tests/map.rs`, link №149). Converting
+a layer from the second kind to the first is the moment a mid-load write starts getting lost.
+
 **One layer takes its condition from another module**: `trees::rebuilds_on()` gates
 the whole four-system chain — `recompose_row_trees`, `retune_conifer_field`,
 `spawn::rebuild_tree_row_band` and `rebuild_trees` — so the tree-row band, which
