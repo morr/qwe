@@ -1500,3 +1500,50 @@ fn an_inset_band_with_a_non_finite_vertex_is_not_laid() {
     assert!(laid.is_none());
     assert!(builder.is_empty());
 }
+
+/// Звено в два с половиной потолка шагов — битая геометрия: штрихов на нём не
+/// больше потолка, а не сколько влезет (до №195 — миллион триста тысяч).
+#[test]
+fn an_endless_link_gets_a_bounded_number_of_dashes() {
+    let mut builder = MeshBuilder::default();
+    builder.push_dashes(
+        &[
+            Vec2::ZERO,
+            Vec2::new(2.5 * crate::along::MAX_SAMPLE_STEPS as f32, 0.0),
+        ],
+        2.0,
+        1.0,
+        1.0,
+        LinearRgba::WHITE,
+        RibbonJoin::Miter,
+    );
+    // итерации чередуют штрих и пропуск, вершин на штрих — четыре
+    assert!(
+        builder.positions.len()
+            <= VERTS_PER_STRAIGHT_DASH * (crate::along::MAX_SAMPLE_STEPS / 2 + 1),
+        "{}",
+        builder.positions.len()
+    );
+}
+
+/// То же для шпал: звено в два с половиной потолка шагов даёт не больше
+/// потолка шпал (до №195 — миллион триста тысяч).
+#[test]
+fn an_endless_link_gets_a_bounded_number_of_ticks() {
+    let mut builder = MeshBuilder::default();
+    builder.push_ticks(
+        &[
+            Vec2::ZERO,
+            Vec2::new(2.5 * crate::along::MAX_SAMPLE_STEPS as f32, 0.0),
+        ],
+        4.0,
+        0.7,
+        2.0,
+        LinearRgba::WHITE,
+    );
+    assert!(
+        builder.positions.len() <= 4 * crate::along::MAX_SAMPLE_STEPS,
+        "{}",
+        builder.positions.len()
+    );
+}

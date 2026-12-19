@@ -9,6 +9,7 @@ use bevy_color::{Alpha, ColorToComponents, LinearRgba};
 use glam::Vec2;
 
 use super::{MeshBuilder, PaintStation, RibbonCap, RibbonJoin};
+use crate::along::steps;
 use crate::geometry::miter_offsets;
 
 impl MeshBuilder {
@@ -122,7 +123,13 @@ impl MeshBuilder {
             let mut remaining = from.distance(to);
             let mut cursor = from;
 
-            while remaining > left {
+            // шагов по звену не больше, чем в нём коротких интервалов: каждая
+            // итерация съедает не меньше меньшего из `dash` и `gap`. Звено в
+            // миллиард метров — битая геометрия, его штрихи не считаются до конца
+            for _ in 0..steps(remaining, dash.min(gap)) {
+                if remaining <= left {
+                    break;
+                }
                 cursor += direction * left;
                 remaining -= left;
                 if drawing {
@@ -181,7 +188,11 @@ impl MeshBuilder {
             let mut remaining = from.distance(to);
             let mut cursor = from;
 
-            while remaining > left {
+            // то же, что у штрихов: шагов по звену не больше, чем шпал в его длине
+            for _ in 0..steps(remaining, spacing) {
+                if remaining <= left {
+                    break;
+                }
                 cursor += direction * left;
                 remaining -= left;
                 let arm = direction.perp() * half;
