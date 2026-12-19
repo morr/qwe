@@ -298,6 +298,10 @@ impl Plugin for MapPlugin {
                         // (`show_lod_layers`), а не пересобирает слой
                         rail::spawn_rails,
                         zoom::seed_zoom_bucket::<tram::TramLods>,
+                        // вход мешит слой по путям, что кладёт `spawn_map`
+                        // выше; первым кадром `Update` страж мешит его ещё раз:
+                        // безусловный `TramTracks` — входной сигнал оверлея
+                        // колеи, и `retuned` его не отсеет (`tram::rebuilds_on`)
                         tram::rebuild_tram,
                         spawn::rebuild_tree_row_band,
                         zoom::seed_zoom_bucket::<trees::TreeLods>,

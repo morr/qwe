@@ -84,3 +84,50 @@ fn a_tram_line_builds_one_flat_layer() {
     assert!(!report.hidden);
     assert!(report.vertices > 0);
 }
+
+// --- дубль входа ----------------------------------------------------------
+//
+// Вход в мир мешит слой дважды (пин — `roads/tests/adopt.rs::
+// the_entry_meshes_the_tram_layer_twice`): цепочка входа безусловно, а первым
+// кадром `Update` — страж по безусловно положенному `TramTracks`. Здесь —
+// почему дубль не снимается заменой сырого `resource_changed` на `retuned`.
+
+/// Повторная вставка существующего ресурса (`insert_resource` поверх) помечает
+/// его изменённым, но не добавленным: тик `added` пишется только при первом
+/// появлении ресурса в мире (bevy_ecs 0.20.1, `storage/table/column.rs` —
+/// `Column::replace` трогает один `changed`, `Column::initialize` — оба).
+/// Условие, которое уже гонялось хотя бы раз, читает повторную вставку как
+/// поворот ручки: `retuned` истинен ровно как сырой `resource_changed`. Пин
+/// статус-кво движка (№169).
+#[test]
+fn a_reinserted_resource_is_retuned() {
+    #[derive(Resource, Default, PartialEq, Debug)]
+    struct Probe(u32);
+    #[derive(Resource, Default)]
+    struct Seen(Vec<bool>);
+
+    let mut app = App::new();
+    app.init_resource::<Probe>()
+        .init_resource::<Seen>()
+        .add_systems(
+            Update,
+            |probe: Option<Res<Probe>>, mut seen: ResMut<Seen>| {
+                seen.0.push(retuned(probe));
+            },
+        );
+    // кадр 1: ресурс только появился — добавлен, не покручен
+    app.update();
+    // повторная вставка поверх существующего — новое значение
+    app.world_mut().insert_resource(Probe(7));
+    app.update();
+    // и равное: `insert_resource` значения не сверяет
+    app.world_mut().insert_resource(Probe(7));
+    app.update();
+
+    assert_eq!(
+        app.world().resource::<Seen>().0,
+        vec![false, true, true],
+        "повторная вставка читается `retuned` как поворот ручки: добавленным \
+         ресурс больше не числится"
+    );
+}

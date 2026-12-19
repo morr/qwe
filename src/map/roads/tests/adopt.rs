@@ -368,8 +368,11 @@ fn a_rebuild_with_the_same_side_outputs_reports_no_change() {
 /// безусловной пересборкой в цепочке `OnEnter(Playing)` (здесь — руками, как
 /// звено цепочки) и ещё раз первым кадром `Update`: вход кладёт пути
 /// безусловно, это единственный входной сигнал оверлея колеи, а страж трамвая
-/// слушает их сырым `resource_changed`. Слой в мире после этого один. Пин
-/// держит счёт «два», пока владелец не снимет дубль — тогда меняется с правкой.
+/// слушает их сырым `resource_changed`. Замена на `retuned` дубль не снимает
+/// (№169): повторная вставка помечает ресурс изменённым, но не добавленным, а
+/// условие после прогрева уже имеет «прошлое» — зонд `RetuneSeen` записывает
+/// вердикт `retuned::<TramTracks>` по кадрам. Слой в мире после этого один.
+/// Пин держит счёт «два», пока владелец не снимет дубль — тогда меняется с правкой.
 #[test]
 fn the_entry_meshes_the_tram_layer_twice() {
     let mut app = App::new();
@@ -381,6 +384,18 @@ fn the_entry_meshes_the_tram_layer_twice() {
         world.insert_resource(TramZoomBucket::at(0));
     }
     app.add_systems(Update, rebuild_tram.run_if(rebuilds_on()));
+    // зонд стража: что увидел бы `retuned::<TramTracks>`, замени он сырой
+    // `resource_changed`. Система в `Update`, до прогрева: у fresh-системы
+    // `run_system_once` «прошлого» нет, и она читала бы ресурс добавленным
+    #[derive(Resource, Default)]
+    struct RetuneSeen(Vec<bool>);
+    app.add_systems(
+        Update,
+        |tracks: Res<TramTracks>, mut seen: ResMut<RetuneSeen>| {
+            seen.0.push(crate::prefs::retuned(Some(tracks)));
+        },
+    );
+    app.init_resource::<RetuneSeen>();
     // прогрев: до первого прогона у условия нет «прошлого» — кадр не в счёт
     app.update();
 
@@ -415,6 +430,19 @@ fn the_entry_meshes_the_tram_layer_twice() {
     assert!(
         app.world().get_entity(second).is_ok(),
         "второй кадр Update пересобрал слой трамвая снова"
+    );
+
+    // почему дубль не снимается заменой на `retuned` (№169): повторная вставка
+    // путей помечает ресурс изменённым, но не добавленным — тик `added`
+    // остался от `init_resource` до прогрева. Прогрев, кадр дубля, тишина.
+    // Расходится `retuned` с сырым `resource_changed` только в кадре, где
+    // условие гоняется впервые (пин механики —
+    // `tram::tests::a_reinserted_resource_is_retuned`)
+    assert_eq!(
+        app.world().resource::<RetuneSeen>().0,
+        vec![false, true, false],
+        "retuned::<TramTracks> в кадре дубля не истинен — тогда замена условия \
+         снимает дубль: переворачивать пин и звать владельца"
     );
 }
 
