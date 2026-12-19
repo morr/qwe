@@ -99,10 +99,7 @@ pub fn split_mouths(
             .iter()
             .enumerate()
             .map(|(index, &half)| {
-                let offset = (roads[street].width - roads[half].width) / 2.0;
-                if offset < MOUTH_MIN_OFFSET {
-                    return None;
-                }
+                let offset = mouth_offset(roads[street].width, roads[half].width)?;
                 // въезжающая половина кончается в узле, выезжающая начинается
                 let at_end = index == 0;
                 let other = headings[1 - index];
@@ -181,6 +178,14 @@ pub fn split_mouths(
         split += 1;
     }
     split
+}
+
+/// Смещение устья — полуразность ширин продолжения и половины, м. Меньше
+/// [`MOUTH_MIN_OFFSET`] или не число — устья нет: NaN не меньше порога, и до
+/// проверки он нёс в ось поперечной вершины и узел NaN.
+fn mouth_offset(street: f32, half: f32) -> Option<f32> {
+    let offset = (street - half) / 2.0;
+    (offset >= MOUTH_MIN_OFFSET).then_some(offset)
 }
 
 /// Устье одной половины: куда встаёт её торец и на какой стороне оси
@@ -268,5 +273,13 @@ mod tests {
         ];
         let shifted = shift_half(&path, Vec2::ZERO, Vec2::Y, mouth);
         assert_eq!(shifted.iter().filter(|point| !point.is_finite()).count(), 0);
+    }
+
+    #[test]
+    fn an_offset_that_is_not_a_number_opens_no_mouth() {
+        assert_eq!(mouth_offset(f32::NAN, 10.9), None);
+        assert_eq!(mouth_offset(14.2, f32::NAN), None);
+        assert_eq!(mouth_offset(10.9, 10.9), None);
+        assert!((mouth_offset(14.2, 10.9).unwrap() - 1.65).abs() < 1e-5);
     }
 }

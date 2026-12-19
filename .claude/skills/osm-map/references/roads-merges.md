@@ -45,6 +45,8 @@ paint the merge keeps out of the node is `roads-junction-paint.md`.
     the continuation — that one may meet the pair at an angle, and halves forced parallel
     to it bent past the straight run), on the cross street's axis, where a vertex is
     inserted and `RoadNodes::insert` makes it a node of the half and the cross street.
+    An offset that is not a number opens no mouth (`mouth_offset`): a NaN is not below
+    `MOUTH_MIN_OFFSET`, and before the check it inserted a NaN vertex and a NaN node.
     The half's axis is pushed **outward only**, up to that offset, for `MOUTH_STRAIGHT`
     16 m from the node and fading over `MOUTH_FADE` 20 m (densified at 2 m). The halves
     are then **paired up to the mouths** (`Pairs::join_mouth`, a run of zero gap — no
