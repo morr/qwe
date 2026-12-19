@@ -19,7 +19,9 @@ road exempts in `roads-bridges-wear.md` (**Turn paths**).
     the same rule as the asphalt breaks, stitches included) whose **zones** overlap are one
     junction. A zone
     is the half width of the node's widest road plus `CLUSTER_ZONE` 6 m (the street kerb
-    radius); union-find over `Grid::pairs`. One set of arms, one break per road: two nodes
+    radius); union-find over `FrameGrid::for_each_pair` — raw, repeated pairs, because the
+    root is the smaller index and the clusters do not depend on their order. One set of arms,
+    one break per road: two nodes
     of a cluster on one road get a bridging break between them, so no orphan dash is left
     between (the case: two streets joining from opposite sides 17 m apart).
   - **Corner nodes** (`is_corner`): two ways of **different streets**

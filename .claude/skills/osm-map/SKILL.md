@@ -324,8 +324,10 @@ Every "what is near this point" answer on the map comes from one type.
   pairs come in a fixed order (rows by `y`, `x` first, insertion order inside a cell). A
   frame past `MAX_FRAME_CELLS` — a broken box carried a figure hundreds of kilometres
   away — keeps the hash cells: the dense layout is an optimisation, not a new way to
-  fail. First caller — the shadow cluster search; the price before/after is in the
-  journal entry of this link.
+  fail. **Who may leave `pairs()` for it**: a union-find whose root is the smaller index —
+  the shadow cluster search and the junction paint's cluster grouping
+  (`roads/node_paint.rs::clusters`); its answer depends on neither pair order nor repeats.
+  Prices before/after — the journal entries of links №183 and №185.
 - **`near` sorts because the mesh must not move between runs**; `near_each` is the
   escape hatch for values that are not `Ord` (`layers/water.rs`
   indexes `(Vec2, Vec2)` edges) and for callers that already tolerate duplicates.

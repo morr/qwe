@@ -47,8 +47,6 @@
 //! Всё — точками на **нарисованной** оси улицы (`paths`): зебра и линия
 //! полос лежат на одной кривой.
 
-use std::collections::BTreeMap;
-
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
 
@@ -61,7 +59,7 @@ use super::ruts::RutLines;
 use super::shape::RoadStyle;
 use super::turns::{JunctionWear, Turns};
 use qwe_osm::along::{arclengths, nearest_on_path, place_on_path};
-use qwe_osm::grid::Grid;
+use qwe_osm::grid::{FrameGrid, Grid};
 use qwe_osm::meshing::{Break, MeshBuilder};
 use qwe_osm::model::{point_in_polygon, ring_bounds};
 use qwe_osm::network::{MAX_ANGLE, MIN_ANGLE, node_key};
@@ -823,10 +821,16 @@ fn is_corner(
 /// Узлы, чьи зоны перекрываются, — кластерами, в порядке первого узла.
 fn clusters<'a>(drawn: &[&RoadLine], junctions: &[&'a SharedNode]) -> Vec<Vec<&'a SharedNode>> {
     let zones: Vec<f32> = junctions.iter().map(|node| zone(drawn, node)).collect();
-    let mut grid: Grid<usize> = Grid::new(CLUSTER_CELL);
-    for (index, node) in junctions.iter().enumerate() {
-        grid.insert(node.at - zones[index], node.at + zones[index], index);
-    }
+    // пары — как есть ([`FrameGrid::for_each_pair`]): по разу на каждую общую
+    // ячейку, клетки рамки — по строкам. Корень компоненты — меньший индекс,
+    // поэтому порядок и повторы пар на кластеры не влияют
+    let grid = FrameGrid::from_boxes(
+        CLUSTER_CELL,
+        junctions
+            .iter()
+            .enumerate()
+            .map(|(index, node)| (node.at - zones[index], node.at + zones[index], index)),
+    );
     let mut parent: Vec<usize> = (0..junctions.len()).collect();
     fn root(parent: &mut [usize], mut node: usize) -> usize {
         while parent[node] != node {
@@ -835,20 +839,22 @@ fn clusters<'a>(drawn: &[&RoadLine], junctions: &[&'a SharedNode]) -> Vec<Vec<&'
         }
         node
     }
-    for (a, b) in grid.pairs() {
+    grid.for_each_pair(|a, b| {
         if junctions[a].at.distance(junctions[b].at) < zones[a] + zones[b] {
             let (ra, rb) = (root(&mut parent, a), root(&mut parent, b));
             parent[ra.max(rb)] = ra.min(rb);
         }
-    }
-    let mut groups: BTreeMap<usize, Vec<&'a SharedNode>> = BTreeMap::new();
+    });
+    // группы — вектором по корню: корни идут по возрастанию индекса, как шли
+    // ключи `BTreeMap`, члены — по индексу
+    let mut groups: Vec<Vec<&'a SharedNode>> = vec![Vec::new(); junctions.len()];
     for (index, node) in junctions.iter().enumerate() {
-        groups
-            .entry(root(&mut parent, index))
-            .or_default()
-            .push(node);
+        groups[root(&mut parent, index)].push(node);
     }
-    groups.into_values().collect()
+    groups
+        .into_iter()
+        .filter(|group| !group.is_empty())
+        .collect()
 }
 
 /// Краска узлов и колея траекторий: зебра — из целых звеньев на асфальте

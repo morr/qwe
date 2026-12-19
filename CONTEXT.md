@@ -902,7 +902,9 @@ map's door.
   boxes known up front, the same cells laid out contiguously over their common frame
   (count, then scatter: no hash, no per-cell allocation); `for_each_pair` is its raw
   pair enumeration in a fixed order, and a frame past `MAX_FRAME_CELLS` keeps the hash
-  cells. The shadow cluster search is its one caller. **`spatial.rs` is a different animal** and stays outside; so does
+  cells. Its callers are two union-finds whose root is the smaller index — the shadow
+  cluster search and the junction paint's cluster grouping (`map/roads/node_paint.rs::clusters`) —
+  which is why raw, repeated pairs are enough for them. **`spatial.rs` is a different animal** and stays outside; so does
   the planting's `Occupied` grid (`map/trees/planting/index.rs`), on the opposite convention.
 - **Footprint bands** (`map/footprint.rs`; the fence-gap machinery and the bridge-deck cut
   are the crate's, `crates/qwe_osm/src/fences.rs`, read here through its re-exports) — the
