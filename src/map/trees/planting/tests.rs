@@ -698,3 +698,15 @@ fn raw_draw_keeps_only_the_tree_nodes() {
     );
     assert_eq!(drawn.standalone.len(), 1, "дерево-нода — данные");
 }
+
+/// Дерево за пределами `i32` клеток сидит на насыщенной клетке: соседи `±1` не
+/// переполняют `i32`, и такая клетка держит своё место; NaN — нулевая клетка.
+#[test]
+fn a_tree_beyond_the_i32_cells_keeps_its_own_cell() {
+    let far = Vec2::new(1e30, 0.0);
+    let mut occupied = index::Occupied::default();
+    assert!(!occupied.crowded(far));
+    occupied.insert(far);
+    assert!(occupied.crowded(far));
+    assert!(!occupied.crowded(Vec2::NAN));
+}

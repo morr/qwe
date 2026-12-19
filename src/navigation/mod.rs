@@ -108,7 +108,9 @@ pub fn nearest_tile_where<K: PartialOrd>(
                 if dx.abs() != ring && dy.abs() != ring {
                     continue;
                 }
-                let candidate = tile + IVec2::new(dx, dy);
+                // насыщаем: тайл за пределами `i32` клеток сидит на `i32::MAX`, и
+                // `tile + ring` на этом краю переполнял `i32` (правило №184)
+                let candidate = tile.saturating_add(IVec2::new(dx, dy));
                 let Some(key) = free(candidate) else {
                     continue;
                 };
@@ -489,6 +491,18 @@ pub fn snap_portal_position(navmesh: &Navmesh, position: Vec2) -> Option<Vec2> {
 mod tests {
     use super::*;
     use crate::grid::tile_center;
+
+    /// Тайл за пределами `i32` клеток сидит на насыщенном ключе: кольцо не
+    /// переполняет `i32`, свободного рядом нет; сам тайл ищется как обычно.
+    #[test]
+    fn a_saturated_tile_is_sifted_without_overflow() {
+        let edge = IVec2::new(i32::MAX, 0);
+        assert_eq!(nearest_tile_where(edge, 1, |_| Option::<()>::None), None);
+        assert_eq!(
+            nearest_tile_where(edge, 1, |candidate| (candidate == edge).then_some(())),
+            Some(edge)
+        );
+    }
 
     /// Пустая сетка с одним свободным тайлом — так проверяется, какой именно
     /// тайл выберет кольцевой поиск.

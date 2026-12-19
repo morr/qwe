@@ -234,7 +234,8 @@ pub(super) fn resolve_pushes(state: &mut SeparationState, tuning: Tuning) {
         let cell = fine_cell(a.position, cell_size);
         for dx in -1..=1 {
             for dy in -1..=1 {
-                let Some(&head) = state.heads.get(&(cell + IVec2::new(dx, dy))) else {
+                // насыщаем: пешка за пределами `i32` клеток сидит на краю (правило №184)
+                let Some(&head) = state.heads.get(&cell.saturating_add(IVec2::new(dx, dy))) else {
                     continue;
                 };
                 let mut j = head;

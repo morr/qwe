@@ -95,6 +95,18 @@ fn an_overlapping_pair_is_pushed_apart() {
     assert!((state.pushes[1] - Vec2::new(0.2, 0.0)).length() < 1e-4);
 }
 
+/// Пешки за пределами `i32` клеток сидят на одной насыщенной клетке: обход 3×3 не
+/// переполняет `i32`, и пара в такой клетке всё равно считается перекрытой. На краю
+/// `+1` остаётся в той же клетке, так что пара читается повторно — счёт двойной.
+#[test]
+fn pawns_beyond_the_i32_cells_still_meet_in_their_saturated_cell() {
+    let far = Vec2::new(1e30, 0.0);
+    let mut state = state_with(vec![pawn(1, far, 0.45, 1.0), pawn(2, far, 0.45, 1.0)]);
+    resolve_pushes(&mut state, tuning(1.0));
+
+    assert_eq!(state.contacts, vec![2, 2]);
+}
+
 /// Пара на дистанции суммы радиусов — уже не перекрытие: толчков нет,
 /// разведённая толпа не продолжает расползаться.
 #[test]

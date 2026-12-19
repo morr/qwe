@@ -230,7 +230,9 @@ impl Occupied {
         (-1..=1).any(|dx| {
             (-1..=1).any(|dy| {
                 self.0
-                    .get(&(cell + IVec2::new(dx, dy)))
+                    // насыщаем: дерево за пределами `i32` клеток сидит на краю, и
+                    // `cell + 1` переполнял `i32` (правило №184)
+                    .get(&cell.saturating_add(IVec2::new(dx, dy)))
                     .is_some_and(|others| {
                         others
                             .iter()

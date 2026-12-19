@@ -799,3 +799,19 @@ fn a_second_field_of_aisles_is_striped_along_its_own_aisles() {
     }
     assert!(west > 100 && east > 40, "{west} / {east}");
 }
+
+/// Место за пределами `i32` клеток сидит на насыщенной клетке: соседи `±1` не
+/// переполняют `i32`, и наезд на то же место снимается как обычно.
+#[test]
+fn a_stall_beyond_the_i32_cells_keeps_its_own_cell() {
+    let stall = |at: Vec2| Stall {
+        at,
+        along: Vec2::X,
+        depth: 4.5,
+        parallel: false,
+    };
+    let far = Vec2::new(1e30, 0.0);
+    let mut placed = Placed::default();
+    assert!(placed.push(stall(far)));
+    assert!(!placed.push(stall(far)));
+}

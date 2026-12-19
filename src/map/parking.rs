@@ -492,7 +492,11 @@ impl Placed {
         let cell = Self::cell(stall.at);
         for dx in -1..=1 {
             for dy in -1..=1 {
-                let Some(near) = self.grid.get(&(cell.0 + dx, cell.1 + dy)) else {
+                // насыщаем: место за пределами `i32` клеток сидит на краю (правило №184)
+                let Some(near) = self
+                    .grid
+                    .get(&(cell.0.saturating_add(dx), cell.1.saturating_add(dy)))
+                else {
                     continue;
                 };
                 if near
