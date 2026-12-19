@@ -123,7 +123,15 @@ const NODE_GRID: f32 = 0.05;
 /// Ключ узла — квантованная точка. Один на всех, кто восстанавливает узлы
 /// по совпадению координат: сеть ([`RoadNodes`]) и отрисовка по её узлам
 /// (`roads/junctions.rs`, `roads/corners.rs` игры).
+///
+/// Точка вне мира чисел получает ключ `(i32::MIN, i32::MIN)` — свой: `as i32` от NaN
+/// даёт нуль, и такой конец дороги сидел бы на клетке начала координат (центра окна)
+/// общим узлом с настоящим узлом там. Конечная точка достигает этого ключа лишь за сто
+/// тысяч километров от начала координат.
 pub fn node_key(point: Vec2) -> (i32, i32) {
+    if !point.is_finite() {
+        return (i32::MIN, i32::MIN);
+    }
     (
         (point.x / NODE_GRID).round() as i32,
         (point.y / NODE_GRID).round() as i32,
@@ -747,5 +755,26 @@ mod tests {
             street(vec![Vec2::new(100.0, 0.0), Vec2::new(100.0, 100.0)], 8.0),
         ];
         assert_eq!(RoadNodes::new(&corner).next_way(0, 1), None);
+    }
+
+    /// Торец, ушедший из мира чисел, никого не склеивает: луча у него нет
+    /// (`arm_direction` отвечает `None`), и чужая дорога не становится его улицей.
+    /// Ключ такой точки — свой, не клетка начала координат: настоящий узел в центре
+    /// окна не оказывается общим с битым торцем.
+    #[test]
+    fn a_road_end_that_is_not_a_number_glues_no_street() {
+        let nan = Vec2::splat(f32::NAN);
+        let roads = [
+            street(vec![Vec2::new(-50.0, 0.0), nan], 8.0),
+            street(vec![nan, Vec2::new(50.0, 0.0)], 8.0),
+            // настоящий узел в клетке начала координат
+            street(vec![Vec2::ZERO, Vec2::new(50.0, 0.0)], 8.0),
+            street(vec![Vec2::ZERO, Vec2::new(0.0, 50.0)], 8.0),
+        ];
+        assert_eq!(node_key(nan), (i32::MIN, i32::MIN));
+        let nodes = RoadNodes::new(&roads);
+        assert_eq!(nodes.roads_at(Vec2::ZERO), &[2, 3]);
+        assert_eq!(nodes.next_way(0, 1), None);
+        assert_eq!(nodes.next_way(1, 0), None);
     }
 }
