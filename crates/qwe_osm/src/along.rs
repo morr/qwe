@@ -35,6 +35,21 @@ pub fn arclengths(points: &[Vec2]) -> (Vec<f32>, f32) {
     (along, total)
 }
 
+/// Потолок числа шагов вдоль одного звена ([`steps`]).
+///
+/// Звено в миллиард метров, взятое как `length / step`, даёт миллиард итераций
+/// или такую же аллокацию; звенья настоящего города — десятки тысяч шагов при
+/// самом мелком шаге. Миллион — тот же, что `MAX_INSERT_CELLS` у сетки и
+/// `MAX_WALK_TILES` у навмеша.
+pub const MAX_SAMPLE_STEPS: usize = 1 << 20;
+
+/// Сколько шагов по `step` укладывается в `length`: не меньше одного и не
+/// больше [`MAX_SAMPLE_STEPS`]. Не-числовая длина считается нулём, бесконечная
+/// упирается в потолок.
+pub fn steps(length: f32, step: f32) -> usize {
+    ((length / step).ceil().max(1.0) as usize).min(MAX_SAMPLE_STEPS)
+}
+
 /// Ломаная, догущённая до шага не крупнее `step`: исходные вершины остаются на
 /// месте (как есть, без `lerp` — по их точному месту узел находят соседи),
 /// между ними встают промежуточные. Нужна там, где вдоль линии меняется не
@@ -51,9 +66,9 @@ pub fn densify(points: &[Vec2], step: f32) -> Vec<Vec2> {
     for pair in points.windows(2) {
         let (from, to) = (pair[0], pair[1]);
         dense.push(from);
-        let parts = (from.distance(to) / step).ceil().max(1.0);
-        for part in 1..parts as usize {
-            dense.push(from.lerp(to, part as f32 / parts));
+        let parts = steps(from.distance(to), step);
+        for part in 1..parts {
+            dense.push(from.lerp(to, part as f32 / parts as f32));
         }
     }
     dense.push(*last);

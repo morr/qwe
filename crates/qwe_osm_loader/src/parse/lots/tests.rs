@@ -823,3 +823,26 @@ fn lot_rect(left: f32, bottom: f32, right: f32, top: f32) -> PolyArea {
         )
     }
 }
+
+/// Проезд длиной в три потолка кусков не режется тремя миллионами кусков.
+#[test]
+fn an_endless_drive_is_cut_into_a_bounded_number_of_pieces() {
+    let half = 1.5 * qwe_osm::along::MAX_SAMPLE_STEPS as f32 * ROAD_PIECE;
+    let (from, to) = (Vec2::new(-half, 0.0), Vec2::new(half, 0.0));
+    let lot = qwe_osm::fixture::area(
+        AreaKind::Parking(LotKind::Yard),
+        qwe_osm::fixture::rect(Vec2::splat(-1.0e8), Vec2::splat(1.0e8)),
+    );
+    let piece = RoadPiece {
+        path: vec![from, to],
+        width: 6.0,
+        drive: false,
+    };
+    let runs = sandwiched(&piece, &lot, &[]);
+    assert_eq!(runs.len(), 1);
+    assert!(
+        runs[0].len() <= qwe_osm::along::MAX_SAMPLE_STEPS + 1,
+        "{}",
+        runs[0].len()
+    );
+}

@@ -1011,3 +1011,13 @@ fn a_splitter_gap_reaches_both_asphalt_and_paint() {
         );
     }
 }
+
+/// Улица, уходящая в бесконечность сквозь рамку кольца, не даёт перепонки и не
+/// зависает: до правки `steps` был usize::MAX.
+#[test]
+fn an_endless_street_link_makes_no_web_and_returns() {
+    let (_, rings) = reshaped(&[faceted_ring(16)]);
+    let ring = &rings.list[0];
+    let path = vec![Vec2::new(CENTER.x, 0.0), Vec2::new(CENTER.x, f32::INFINITY)];
+    assert!(webs_along(&path, 3.5, ring, ring.width).is_empty());
+}

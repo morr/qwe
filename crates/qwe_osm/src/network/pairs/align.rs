@@ -11,7 +11,7 @@ use super::{
     ALIGN_TRANSITION, PairRun, Pairs, RUN_BRIDGE, SIMPLIFY_TOLERANCE, facing_half, lay_median,
     point_bits,
 };
-use crate::along::{arclengths, nearest_on_path, place_on_path, simplify};
+use crate::along::{arclengths, nearest_on_path, place_on_path, simplify, steps};
 use crate::ease::smoothstep;
 use crate::model::polyline_length;
 use crate::network::node_key;
@@ -587,7 +587,7 @@ fn densify(path: &[Vec2], step: f32) -> (Vec<Vec2>, Vec<f32>) {
     let mut start = 0.0;
     for pair in path.windows(2) {
         let length = pair[0].distance(pair[1]);
-        let steps = (length / step).ceil().max(1.0) as usize;
+        let steps = steps(length, step);
         for index in 1..=steps {
             let t = index as f32 / steps as f32;
             // исходная вершина — как есть, а не `lerp`: по её точному месту
@@ -602,4 +602,21 @@ fn densify(path: &[Vec2], step: f32) -> (Vec<Vec2>, Vec<f32>) {
         start += length;
     }
     (points, along)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Звено длиной в три потолка шагов не догущается тремя миллионами точек.
+    #[test]
+    fn an_endless_link_is_densified_a_bounded_number_of_times() {
+        let path = vec![
+            Vec2::ZERO,
+            Vec2::new(3.0 * crate::along::MAX_SAMPLE_STEPS as f32, 0.0),
+        ];
+        let (dense, along) = densify(&path, 1.0);
+        assert_eq!(dense.len(), crate::along::MAX_SAMPLE_STEPS + 1);
+        assert_eq!(along.len(), dense.len());
+    }
 }

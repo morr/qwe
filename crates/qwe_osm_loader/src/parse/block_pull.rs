@@ -5,6 +5,7 @@ use glam::Vec2;
 
 use super::verges;
 use super::{LANDUSE_OVERLAP, Link, SIDEWALK_CELL};
+use qwe_osm::along;
 use qwe_osm::grid::Grid;
 use qwe_osm::model::{MapData, RoadClass, RoadLine, closest_on_segment, signed_ring_area};
 
@@ -239,7 +240,7 @@ fn pull_ring(ring: &[Vec2], hole: bool, roads: &Edges, pulled: &mut usize) -> Ve
         {
             continue;
         }
-        let steps = (length / LANDUSE_STEP).ceil() as usize;
+        let steps = along::steps(length, LANDUSE_STEP);
         for step in 1..steps {
             push(point.lerp(next, step as f32 / steps as f32), along, true);
         }

@@ -184,8 +184,8 @@ fn webs_along(path: &[Vec2], half: f32, ring: &Ring, ring_width: f32) -> Vec<Vec
             flush(&mut near, &mut far, &mut open);
             continue;
         }
-        let direction = span.normalize();
-        let steps = (span.length() / SAMPLE_STEP).ceil().max(1.0) as usize;
+        let direction = span.normalize_or_zero();
+        let steps = qwe_osm::along::steps(span.length(), SAMPLE_STEP);
         for step in 0..=steps {
             let point = from + span * (step as f32 / steps as f32);
             let (onto, distance) = nearest_on_path(&ring.path, point)

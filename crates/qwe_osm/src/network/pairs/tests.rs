@@ -2,7 +2,7 @@ use std::borrow::Cow;
 
 use glam::Vec2;
 
-use super::{ALIGN_TRANSITION, PAIR_MIN, PAVED_MIN_GAP, PairRun, Pairs, TRAM_BED_MAX_GAP};
+use super::{ALIGN_TRANSITION, PAIR_MIN, PAVED_MIN_GAP, PairRun, Pairs, TRAM_BED_MAX_GAP, samples};
 use crate::fixture::{rail, street};
 use crate::geometry::distance_to_path;
 use crate::model::RoadShape;
@@ -696,4 +696,14 @@ fn a_run_ending_near_the_end_keeps_the_pair_side_bare_to_the_end() {
             (80.0, 100.0, BOTH)
         ])
     );
+}
+
+/// Звено длиной в три потолка проб не собирает три миллиона проб.
+#[test]
+fn an_endless_link_yields_a_bounded_number_of_probes() {
+    let path = vec![
+        Vec2::ZERO,
+        Vec2::new(3.0 * crate::along::MAX_SAMPLE_STEPS as f32, 0.0),
+    ];
+    assert_eq!(samples(&path).len(), crate::along::MAX_SAMPLE_STEPS + 1);
 }

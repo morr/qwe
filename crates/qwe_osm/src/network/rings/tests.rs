@@ -4,7 +4,7 @@ use std::f32::consts::TAU;
 use glam::Vec2;
 
 use super::super::RoadNodes;
-use super::{Rings, fit_rings};
+use super::{Rings, figure, fit_rings};
 use crate::RoadLine;
 use crate::fixture::street;
 
@@ -176,4 +176,18 @@ fn a_long_loop_is_not_a_ring() {
     let (paths, rings) = fitted(&[loop_road]);
     assert!(rings.list.is_empty(), "прямоугольник — не кольцо");
     assert_eq!(paths[0], points);
+}
+
+/// Звено с бесконечной координатой не заказывает выборку на usize::MAX точек:
+/// до правки `extend` падал `capacity overflow`. Дальше — мусор на входе, мусор
+/// на выходе: кольцо с негодным звеном остаётся кольцом.
+#[test]
+fn a_ring_with_an_endless_link_is_fitted_without_overflow() {
+    let mut points = faceted_ring(8).points;
+    points[2].x = f32::INFINITY;
+    let line = RoadLine {
+        oneway: true,
+        ..street(points, 8.0)
+    };
+    let _ = figure(&[line], &[0]);
 }

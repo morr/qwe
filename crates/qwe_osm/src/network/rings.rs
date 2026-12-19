@@ -25,6 +25,7 @@ use bevy_platform::collections::HashMap;
 use glam::Vec2;
 
 use super::{RoadNodes, node_key};
+use crate::along;
 use crate::geometry::ARC_TOLERANCE;
 use crate::model::polyline_length;
 use crate::shapes::is_ring;
@@ -416,7 +417,7 @@ fn figure(roads: &[RoadLine], chain: &[usize]) -> Option<(Ring, Vec<Vec2>)> {
     }
     let mut samples: Vec<Vec2> = Vec::new();
     for link in outline.windows(2) {
-        let steps = (link[0].distance(link[1]) / SAMPLE_STEP).ceil().max(1.0) as usize;
+        let steps = along::steps(link[0].distance(link[1]), SAMPLE_STEP);
         samples.extend((0..steps).map(|step| link[0].lerp(link[1], step as f32 / steps as f32)));
     }
     let count = samples.len() as f32;

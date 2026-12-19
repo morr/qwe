@@ -32,6 +32,7 @@ use i_overlay::mesh::float::outline::offset::OutlineOffset;
 use i_overlay::mesh::float::style::{LineCap, LineJoin, OutlineStyle};
 
 use super::{LANDUSE_OVERLAP, SIDEWALK_CELL};
+use qwe_osm::along;
 use qwe_osm::grid::Grid;
 use qwe_osm::model::{
     AreaKind, FenceLine, LotKind, MapData, PolyArea, RoadClass, RoadLine, distance_to_area,
@@ -776,7 +777,7 @@ fn sandwiched(piece: &RoadPiece, lot: &PolyArea, kept: &[Shape]) -> Vec<Vec<Vec2
         let Some(normal) = (pair[1] - pair[0]).perp().try_normalize() else {
             continue;
         };
-        let steps = (pair[0].distance(pair[1]) / ROAD_PIECE).ceil().max(1.0) as usize;
+        let steps = along::steps(pair[0].distance(pair[1]), ROAD_PIECE);
         for step in 0..steps {
             let from = pair[0].lerp(pair[1], step as f32 / steps as f32);
             let to = pair[0].lerp(pair[1], (step + 1) as f32 / steps as f32);

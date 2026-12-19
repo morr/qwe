@@ -68,7 +68,7 @@ use super::RoadNodes;
 use glam::Vec2;
 
 use crate::RoadLine;
-use crate::along::{arclengths, nearest_on_path, place_on_path, simplify, tip_of};
+use crate::along::{arclengths, nearest_on_path, place_on_path, simplify, steps, tip_of};
 use crate::model::polyline_length;
 use crate::tapers::{self, Tapers};
 
@@ -745,7 +745,7 @@ pub fn samples(path: &[Vec2]) -> Vec<(f32, Vec2, Vec2)> {
         let Some(heading) = (pair[1] - pair[0]).try_normalize() else {
             continue;
         };
-        let steps = (length / PROBE_STEP).ceil().max(1.0) as usize;
+        let steps = steps(length, PROBE_STEP);
         let from = usize::from(!points.is_empty());
         for step in from..=steps {
             let t = step as f32 / steps as f32;

@@ -475,3 +475,39 @@ fn a_street_in_a_courtyard_shrinks_the_hole_to_its_asphalt() {
         "край дырки не подошёл к полотну: {reach}"
     );
 }
+
+/// Ребро квартала в два потолка шагов рядом с улицей той же длины дотянуто не
+/// двумя миллионами вершин, а потолком: до правки было 2 097 151.
+#[test]
+fn an_endless_block_edge_is_split_a_bounded_number_of_times() {
+    let length = 2.0 * qwe_osm::along::MAX_SAMPLE_STEPS as f32 * LANDUSE_STEP;
+    let (from, to) = (Vec2::new(-length / 2.0, 0.0), Vec2::new(length / 2.0, 0.0));
+    let reach = 3.0;
+    let edges = [Edge {
+        link: Link { from, to, reach },
+        kind: EdgeKind::Carriageway,
+        kerb: reach,
+        bare: [false; 2],
+    }];
+    let mut lines: Grid<usize> = Grid::new(SIDEWALK_CELL);
+    lines.insert_segment(from, to, reach + LANDUSE_CORNER_GAP_MAX, 0);
+    let roads = Edges {
+        edges: &edges,
+        lines: &lines,
+    };
+    let (low, high) = (reach + 1.0, reach + 41.0);
+    let ring = vec![
+        Vec2::new(from.x, low),
+        Vec2::new(to.x, low),
+        Vec2::new(to.x, high),
+        Vec2::new(from.x, high),
+    ];
+    let mut pulled = 0usize;
+    let out = pull_ring(&ring, false, &roads, &mut pulled);
+    assert!(pulled <= qwe_osm::along::MAX_SAMPLE_STEPS + 8, "{pulled}");
+    assert!(
+        out.len() <= qwe_osm::along::MAX_SAMPLE_STEPS + 8,
+        "{}",
+        out.len()
+    );
+}

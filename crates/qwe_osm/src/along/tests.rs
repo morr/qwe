@@ -177,3 +177,15 @@ fn simplify_closes_the_ring_through_the_first_vertex() {
         vec![0, 1, 2, 3, 4]
     );
 }
+
+/// Звено длиной в три потолка не догущается тремя миллионами точек.
+#[test]
+fn an_endless_link_is_sampled_a_bounded_number_of_times() {
+    assert_eq!(steps(f32::INFINITY, 1.0), MAX_SAMPLE_STEPS);
+    assert_eq!(steps(f32::NAN, 1.0), 1);
+    assert_eq!(steps(0.0, 1.0), 1);
+    assert_eq!(steps(1.0, 1.0), 1);
+    assert_eq!(steps(1.5, 1.0), 2);
+    let endless = vec![Vec2::ZERO, Vec2::new(3.0 * MAX_SAMPLE_STEPS as f32, 0.0)];
+    assert_eq!(densify(&endless, 1.0).len(), MAX_SAMPLE_STEPS + 1);
+}
