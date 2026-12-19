@@ -1178,7 +1178,9 @@ Summary; the mechanism and the measurements — **navigation-deep skill** (polym
 - **Rescue** (`movement::rescue_from_impassable`) — a pawn on an impassable tile is moved to
   the nearest passable one. **Trigger is a failed search**, not a clock; what counts as free
   is the *active backend*. A full pass runs only after every completed polymesh build, and
-  it runs **ahead of that frame's target picking and dispatch** (`movement/mod.rs`).
+  it runs **ahead of that frame's target picking and dispatch** (`movement/mod.rs`). The
+  first frame of a world counts as a build, but its pass is empty: the population pump
+  has delivered nothing on that frame yet.
   **A `StartOffMesh` answer at a pawn that still does not seat is a stuck pawn whatever
   `allows` says** (`movement::rescue_unseatable`): `allows` and the search's seating of a
   start are different tests, and a tile centre can pass the first and fail the second — so

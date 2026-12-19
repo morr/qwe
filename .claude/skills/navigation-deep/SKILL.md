@@ -314,7 +314,13 @@ inserts the resource instead.
   Rescued in front of the picker, the pawn files its next request from the new
   position in the same frame instead of standing one frame out.
   There is deliberately **no separate scan on entering the world**, and none is called
-  for: the first frame already is a completed build (above), and its pass is not a
+  for — but the first frame's pass is **empty**, not a scan of the spawn: the population
+  pump (`pump_pending_population`, `SPAWN_BATCH` pawns a frame in `Update`) has no edge
+  to the scan, and the scan runs first (measured on Tula with a saved agent radius of 0.5
+  and 0.6: 0 pawns seen, №166). The population enters by the grid predicate and is never
+  scanned at that build — the first stuck ones are caught by the failed search, a full
+  pass comes with the next build. A radius change mid-run is the pass that moves pawns:
+  Tula, ~200k, 1487 at 0.6, 1620 at 0.4, 590 at 0.3, 80–116 ms (one long frame). Its pass is not a
   re-test of the spawn's predicate — the grid is final by then, `spawn_population`
   picked its tiles with `is_passable` alone, and `allows` adds the mesh's `contains`.
   Without a ready mesh (the panel was off when the load thread started) the backend is
