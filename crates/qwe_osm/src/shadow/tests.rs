@@ -201,7 +201,8 @@ fn the_tiled_union_merges_into_one_body_and_is_deterministic() {
 
 /// Плотная группа делится на квадранты: листьев много, каждый — не больше
 /// `DENSE_MIN`; вырожденный вход (все первые точки в одном квадранте на
-/// каждой глубине) доходит до дна решётки и возвращается одним листом.
+/// каждой глубине) доходит до дна решётки и режется там по счёту — тоже
+/// долями не больше порога.
 #[test]
 fn a_dense_group_splits_into_quadrants() {
     let square_at = |at: Vec2| -> Vec<[f32; 2]> {
@@ -223,13 +224,29 @@ fn a_dense_group_splits_into_quadrants() {
     assert_eq!(leaves.iter().map(Vec::len).sum::<usize>(), 750);
 
     // все первые точки в одном квадранте на каждой глубине: деление доходит
-    // до дна решётки и отдаёт группу целиком, не зацикливаясь
+    // до дна решётки и режет кучу по счёту, не зацикливаясь: доли ровные,
+    // каждая не больше порога, ничего не теряется
     let pile: Vec<Vec<[f32; 2]>> = (0..DENSE_MIN + 10)
         .map(|step| square_at(Vec2::new(step as f32 * 0.001, step as f32 * 0.001)))
         .collect();
     let leaves = split_dense(pile, |contour| Vec2::from_array(contour[0]));
-    assert_eq!(leaves.len(), 1);
-    assert_eq!(leaves[0].len(), DENSE_MIN + 10);
+    assert_eq!(
+        leaves.iter().map(Vec::len).collect::<Vec<_>>(),
+        vec![(DENSE_MIN + 10).div_ceil(2); 2],
+        "куча на дне решётки не разрезана по счёту"
+    );
+
+    // первые точки этой кучи лежат в двух квадрантах (отрицательные до
+    // шага 1000): решётка делит её на 1000 и 636, дно режет каждую пополам
+    let pile: Vec<Vec<[f32; 2]>> = (0..3 * DENSE_MIN + 100)
+        .map(|step| square_at(Vec2::new(step as f32 * 0.001, step as f32 * 0.001)))
+        .collect();
+    let leaves = split_dense(pile, |contour| Vec2::from_array(contour[0]));
+    assert_eq!(
+        leaves.iter().map(Vec::len).collect::<Vec<_>>(),
+        vec![500, 500, 318, 318],
+        "две кучи на дне решётки не разрезаны по счёту"
+    );
 }
 
 /// Дроблёная плотная клетка сливает тот же набор, что и недроблёная:
@@ -298,4 +315,74 @@ fn the_dense_split_unions_the_same_set_and_stays_deterministic() {
         .map(|step| square(Vec2::new(step as f32 * 8.0, 0.0), 5.0))
         .collect();
     assert_eq!(union_of(&spread), union_of_dense(&spread));
+}
+
+/// Разность выше порога с кучей на дне решётки — то же множество, что у
+/// однопроходного оверлея: лист — подмножество свипов, дыра от клипа,
+/// задевшего обе доли, гасится суммой витков NonZero. Париж (№176) — такая
+/// куча: 81 живая изгородь, ~1.9 тыс. свипов в клетке 32 м.
+#[test]
+fn a_lattice_floor_pile_subtracts_the_same_set_as_one_pass() {
+    let _sun = default_sun();
+    let square = |at: Vec2, half: f32| -> Vec<[f32; 2]> {
+        vec![
+            (at + Vec2::new(-half, -half)).to_array(),
+            (at + Vec2::new(half, -half)).to_array(),
+            (at + Vec2::new(half, half)).to_array(),
+            (at + Vec2::new(-half, half)).to_array(),
+        ]
+    };
+    // 700 налегающих квадратов «ёлочкой» из двух половин (x ≈ 2..16 и 16..30):
+    // все первые точки — в одной клетке 32 м, обе половины — в каждой доле
+    let subjects: Vec<Vec<[f32; 2]>> = (0..700)
+        .map(|index| {
+            let along = (index % 2) as f32 * 14.0 + (index / 2) as f32 * 0.04;
+            square(Vec2::new(2.0 + along, 2.0), 0.6)
+        })
+        .collect();
+    // настил внутри полосы, там, где обе доли её перекрывают, и настил в стороне
+    let clips = vec![
+        square(Vec2::new(16.0, 2.0), 0.4),
+        square(Vec2::new(200.0, 200.0), 3.0),
+    ];
+    let tiled = difference_of(&subjects, &clips);
+    assert_eq!(
+        tiled,
+        difference_of(&subjects, &clips),
+        "дроблёная разность недетерминирована"
+    );
+    // однопроходная разность — то, что считает малый вход `difference_of`
+    let single: Vec<Vec<[f32; 2]>> = subjects
+        .to_vec()
+        .overlay(&clips, OverlayRule::Difference, FillRule::NonZero)
+        .into_iter()
+        .flatten()
+        .collect();
+    // покрытая площадь после финального union: наружное кольцо минус дыры
+    let ring_area = |ring: &Vec<[f32; 2]>| -> f32 {
+        let points: Vec<Vec2> = ring.iter().map(|&point| Vec2::from_array(point)).collect();
+        let twice: f32 = points
+            .windows(2)
+            .map(|pair| pair[0].x * pair[1].y - pair[1].x * pair[0].y)
+            .sum();
+        (twice * 0.5).abs()
+    };
+    let covered = |rings: &[Vec<[f32; 2]>]| -> f32 {
+        union_of_dense(rings)
+            .iter()
+            .map(|shape| ring_area(&shape[0]) - shape[1..].iter().map(ring_area).sum::<f32>())
+            .sum()
+    };
+    // дыра 0.64 м² против полосы ~35 м²: залитая или потерянная дыра — 1.8 %
+    let (whole, split) = (covered(&single), covered(&tiled));
+    assert!(
+        (whole - split).abs() <= whole * 1e-3,
+        "{whole} против {split}"
+    );
+    let mut pile = MeshBuilder::default();
+    push_union(&mut pile, &tiled, 1.0);
+    assert!(pile.covers_for_test(Vec2::new(3.0, 2.0)));
+    assert!(pile.covers_for_test(Vec2::new(28.5, 2.0)));
+    assert!(!pile.covers_for_test(Vec2::new(16.0, 6.0)));
+    assert!(!pile.covers_for_test(Vec2::new(200.0, 200.0)));
 }
