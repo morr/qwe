@@ -284,7 +284,46 @@ fn a_value_off_the_scale_is_clamped_on_the_read() {
     assert_eq!(at_default.lane_width(), LANE_WIDTH_DEFAULT);
     assert_eq!(at_default.taper(), 10.0);
     assert_eq!(at_default.median_gap(), 3.0);
-    assert_eq!(at_default.corner_radius(), 1.0);
+    assert_eq!(at_default.corner_radius, 1.0);
+}
+
+/// Не-число в ручке читается значением по умолчанию: `clamp` пропускает NaN как
+/// есть, и `nan` из `settings.toml` ложился шириной NaN во все сечения улиц.
+/// Бесконечность, как и прежде, — край шкалы (те же биты).
+#[test]
+fn a_knob_that_is_not_a_number_reads_as_its_default() {
+    let shape = RoadShape {
+        lane_width: f32::NAN,
+        taper: f32::NAN,
+        curve_tolerance: f32::NAN,
+        median_gap: f32::NAN,
+        corner_radius: f32::NAN,
+    };
+    assert_eq!(shape.lane_width(), RoadShape::DEFAULT.lane_width);
+    assert_eq!(shape.taper(), RoadShape::DEFAULT.taper);
+    assert_eq!(shape.curve_tolerance(), RoadShape::DEFAULT.curve_tolerance);
+    assert_eq!(shape.median_gap(), RoadShape::DEFAULT.median_gap);
+    assert_eq!(shape.corner_radius(), RoadShape::DEFAULT.corner_radius);
+    let edges = RoadShape {
+        lane_width: f32::INFINITY,
+        taper: f32::NEG_INFINITY,
+        ..Default::default()
+    };
+    assert_eq!(
+        (edges.lane_width(), edges.taper()),
+        (LANE_WIDTH_MAX, TAPER_MIN)
+    );
+}
+
+/// Снимок и ручки с одной и той же не-числовой шириной не разошлись: `NaN !=
+/// NaN` гнал мир по перезагрузкам — каждая читала ту же `nan` из файла.
+#[test]
+fn a_lane_width_that_is_not_a_number_never_diverges_from_itself() {
+    let mut knobs = ParseKnobs::DEFAULT;
+    knobs.shape.lane_width = f32::NAN;
+    assert!(!knobs.diverged(&knobs));
+    let default = ParseKnobs::DEFAULT;
+    assert!(!knobs.diverged(&default) && !default.diverged(&knobs));
 }
 
 /// Обочина мостится плиткой ступенью: до 4 м — целиком, шире — только полоса

@@ -446,7 +446,8 @@ pub const CORNER_RADIUS_STEP: f32 = 0.1;
 /// и стоянки), рисование — все пять чисел (оси, пары, узлы, скругления и
 /// ряд машин). Ползунки панели — не здесь: игра держит свой ресурс настроек
 /// и превращает его в эту структуру. Значения вне шкалы (старый
-/// `settings.toml`, BRP) обрезаются на чтении — геттерами.
+/// `settings.toml`, BRP) обрезаются на чтении — геттерами; не-число (`nan` в
+/// `settings.toml`) читается значением по умолчанию.
 #[derive(Clone, Copy, PartialEq, Debug, Serialize, Deserialize)]
 pub struct RoadShape {
     pub lane_width: f32,
@@ -475,25 +476,54 @@ impl RoadShape {
     };
 
     pub fn lane_width(&self) -> f32 {
-        self.lane_width.clamp(LANE_WIDTH_MIN, LANE_WIDTH_MAX)
+        scaled(
+            self.lane_width,
+            LANE_WIDTH_MIN,
+            LANE_WIDTH_MAX,
+            Self::DEFAULT.lane_width,
+        )
     }
 
     pub fn taper(&self) -> f32 {
-        self.taper.clamp(TAPER_MIN, TAPER_MAX)
+        scaled(self.taper, TAPER_MIN, TAPER_MAX, Self::DEFAULT.taper)
     }
 
     pub fn curve_tolerance(&self) -> f32 {
-        self.curve_tolerance
-            .clamp(CURVE_TOLERANCE_MIN, CURVE_TOLERANCE_MAX)
+        scaled(
+            self.curve_tolerance,
+            CURVE_TOLERANCE_MIN,
+            CURVE_TOLERANCE_MAX,
+            Self::DEFAULT.curve_tolerance,
+        )
     }
 
     pub fn median_gap(&self) -> f32 {
-        self.median_gap.clamp(MEDIAN_GAP_MIN, MEDIAN_GAP_MAX)
+        scaled(
+            self.median_gap,
+            MEDIAN_GAP_MIN,
+            MEDIAN_GAP_MAX,
+            Self::DEFAULT.median_gap,
+        )
     }
 
     pub fn corner_radius(&self) -> f32 {
-        self.corner_radius
-            .clamp(CORNER_RADIUS_MIN, CORNER_RADIUS_MAX)
+        scaled(
+            self.corner_radius,
+            CORNER_RADIUS_MIN,
+            CORNER_RADIUS_MAX,
+            Self::DEFAULT.corner_radius,
+        )
+    }
+}
+
+/// Число ручки в шкале `min..=max`: вне шкалы — край, не-число — `fallback`.
+/// `f32::clamp` не-число пропускает как есть, а `nan` из `settings.toml` (TOML
+/// его умеет) ложился шириной NaN во все сечения улиц.
+fn scaled(value: f32, min: f32, max: f32, fallback: f32) -> f32 {
+    if value.is_nan() {
+        fallback
+    } else {
+        value.clamp(min, max)
     }
 }
 

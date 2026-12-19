@@ -536,7 +536,10 @@ map's door.
   `navtile`, `raw`. `parse` **reads no process global**; the map keeps a snapshot
   (`MapData::knobs`) — what the world was parsed with, what the reload compares against
   (`ParseKnobs::diverged`: the lane width, the navtile and the raw level; the other four
-  numbers of the shape redraw the layers and never reload the world).
+  numbers of the shape redraw the layers and never reload the world). **A shape number
+  that is not a number reads as its default** (`RoadShape` getters — `f32::clamp` passes
+  NaN as is): a `nan` in `settings.toml` otherwise gave every street a NaN width and, since
+  `NaN != NaN`, reloaded the world forever.
 - **Building height** (`crates/qwe_osm_loader/src/parse/tags.rs::building_height`) — metres from `height` or
   (`building:levels` + `roof:levels`) × 3 m; outside 2–600 m counts as no tag. `None` is
   normal and common (coverage varies wildly by city, logged on load).

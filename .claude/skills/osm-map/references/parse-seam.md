@@ -36,6 +36,10 @@ world-reload condition (`city.rs::parse_knobs_diverged`, through
 `snapshot.rs` is judged by too: the lane width, the navtile and the raw level, none of
 the other shape numbers), the paint's global
 (`roads::shape::adopt_lane_width`) and the roundabout legs (`roads::leg_sections`) read;
+**A shape number that is not a number reads as its default** — the `RoadShape` getters
+(`f32::clamp` passes NaN as is): a `nan` in `settings.toml` made every street width NaN
+through the sections, and `NaN != NaN` in `diverged` reloaded the world forever. The group
+is not on `prefs::Scale` — the door is the model's getter.
 a map built by hand in a test carries the defaults.
 
 - **`read_elements(response, bounds) -> (MapData, Pending, ReadReport)`** (`crates/qwe_osm_loader/src/parse/elements.rs`) —
