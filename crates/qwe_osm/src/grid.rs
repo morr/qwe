@@ -53,19 +53,27 @@ fn cell_of(size: f32, at: Vec2) -> IVec2 {
 }
 
 /// Рамка в ячейках шага `size` — или ничего, если рамка не из этого мира
-/// (нечисловая или больше [`MAX_INSERT_CELLS`] ячеек): ошибка в лог, значение
-/// пропускается. Правило одно на [`Grid::insert`] и [`FrameGrid::from_boxes`].
+/// (нечисловая, перевёрнутая или больше [`MAX_INSERT_CELLS`] ячеек): ошибка в
+/// лог, значение пропускается. Правило одно на [`Grid::insert`] и
+/// [`FrameGrid::from_boxes`].
 fn cell_span(size: f32, min: Vec2, max: Vec2) -> Option<(IVec2, IVec2)> {
     debug_assert!(
         min.is_finite() && max.is_finite(),
         "рамка {min}..{max} — не числа"
     );
     let (low, high) = (cell_of(size, min), cell_of(size, max));
-    let cells =
-        (i64::from(high.x) - i64::from(low.x) + 1) * (i64::from(high.y) - i64::from(low.y) + 1);
-    if !(min.is_finite() && max.is_finite()) || cells > MAX_INSERT_CELLS {
+    // стороны рамки в ячейках. Насыщенный `as_ivec2` даёт стороне не больше
+    // 2^32, а произведение двух таких сторон — 2^64 — в `i64` не помещается:
+    // обычное умножение оборачивало его в ноль (рамка во весь `i32`) или в
+    // отрицательное число, и рамка проходила мимо лимита
+    let (across, down) = (
+        i64::from(high.x) - i64::from(low.x) + 1,
+        i64::from(high.y) - i64::from(low.y) + 1,
+    );
+    let cells = across.saturating_mul(down);
+    if !(min.is_finite() && max.is_finite()) || across < 1 || down < 1 || cells > MAX_INSERT_CELLS {
         tracing::error!(
-            "grid: box {min}..{max} ({cells} cells) skipped — broken geometry upstream"
+            "grid: box {min}..{max} ({across}×{down} cells) skipped — broken geometry upstream"
         );
         return None;
     }
@@ -155,7 +163,8 @@ impl<T: Copy> Grid<T> {
     /// до `i32::MAX`, и двойной цикл ниже раскладывал одно звено по миллиардам
     /// ячеек, пока не кончалась память (Москва СВ — 12 ГБ и вечная загрузка).
     /// Такое значение пропускается с ошибкой в логе: неполный индекс лучше
-    /// зависания.
+    /// зависания. Перевёрнутая рамка (`min` выше `max` по оси) — под тем же
+    /// правилом: раньше она молча не вставлялась.
     pub fn insert(&mut self, min: Vec2, max: Vec2, value: T) {
         let Some((low, high)) = cell_span(self.size, min, max) else {
             return;

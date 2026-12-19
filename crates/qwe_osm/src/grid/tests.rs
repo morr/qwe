@@ -58,6 +58,25 @@ fn a_box_from_broken_geometry_is_skipped_not_spread() {
     assert_eq!(grid.at(Vec2::new(5.0, 5.0)), [2]);
 }
 
+/// Рамка во весь диапазон `i32` по обеим осям. `as_ivec2` насыщает концы до
+/// `i32::MIN` / `i32::MAX`, сторона такой рамки — 2^32 ячеек, а произведение
+/// двух сторон в `i64` не помещается (2^64): обычное умножение оборачивало его
+/// в ноль, рамка проходила мимо лимита как «ноль ячеек», и двойной цикл
+/// раскладывал одно значение по 2^64 ячеек — без предела в release и с паникой
+/// переполнения в отладочной сборке.
+#[test]
+fn a_box_across_the_whole_cell_range_is_skipped_not_walked() {
+    let mut grid = Grid::new(1.0);
+    // обе стороны насыщены: 2^32 × 2^32 = 2^64 — оборачивалось в ноль
+    grid.insert(Vec2::splat(-8.0e9), Vec2::splat(8.0e9), 1);
+    // x насыщен с двух концов, y — снизу −1, сверху насыщен: 2^32 × 2^31 = 2^63
+    // — оборачивалось в отрицательное
+    grid.insert(Vec2::new(-8.0e9, -0.5), Vec2::new(8.0e9, 8.0e9), 2);
+    assert!(grid.cells.is_empty());
+    grid.insert(Vec2::new(5.0, 5.0), Vec2::new(5.0, 5.0), 3);
+    assert_eq!(grid.at(Vec2::new(5.0, 5.0)), [3]);
+}
+
 /// Главный инвариант: значение лежит во **всех** задетых ячейках, поэтому
 /// спрашивающему хватает одной — своей.
 #[test]
@@ -279,6 +298,30 @@ fn a_broken_box_is_skipped_and_stays_out_of_the_frame() {
     let mut visited = Vec::new();
     frame.for_each_pair(|x, y| visited.push((x.min(y), x.max(y))));
     assert_eq!(visited, [(1, 3)]);
+}
+
+/// Перевёрнутая рамка — угол `min` выше `max` по оси — та же «не из этого
+/// мира». В хеш-сетке она и раньше не вставлялась (пустой диапазон), но в
+/// плотной рамке без прямых рамок её отрицательная сторона проходила проверку
+/// лимита как отрицательное число: `starts` заказывался размером 2^64 — паника
+/// вместо хеш-сетки.
+#[test]
+fn an_inverted_box_is_refused_by_both_layouts() {
+    let (a, b) = (Vec2::new(5.0, 5.0), Vec2::new(45.0, 5.0));
+    let mut grid = Grid::new(10.0);
+    grid.insert(b, a, 1);
+    assert!(grid.cells.is_empty());
+
+    // одна перевёрнутая рамка: стороны −3 × 1 — рамка остаётся хеш-сеткой
+    let frame = FrameGrid::from_boxes(10.0, [(b, a, 1usize)]);
+    assert!(matches!(frame.cells, FrameCells::Hash(_)));
+
+    // среди прямых рамок перевёрнутая рамку не растягивает
+    let frame = FrameGrid::from_boxes(10.0, [(b, a, 1), (a, a, 2), (a, a, 3)]);
+    assert!(matches!(frame.cells, FrameCells::Packed { .. }));
+    let mut visited = Vec::new();
+    frame.for_each_pair(|x, y| visited.push((x.min(y), x.max(y))));
+    assert_eq!(visited, [(2, 3)]);
 }
 
 #[test]

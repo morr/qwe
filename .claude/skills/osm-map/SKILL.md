@@ -303,7 +303,10 @@ Every "what is near this point" answer on the map comes from one type.
   invariant is what makes a one-cell `at` complete rather than approximate. An error
   there returns a silently incomplete answer, which is why it lives in one place.
   **A box that is not of this world is refused**: a non-finite corner is a
-  `debug_assert`, and a box over `MAX_INSERT_CELLS` is skipped with an `error!`.
+  `debug_assert`; an inverted box (`min` above `max` on an axis) or one over `MAX_INSERT_CELLS`
+  is skipped with an `error!`. The cell count is a saturating product: the saturated sides reach
+  2^32 each, and their plain `i64` product is 2^64 — it wrapped to zero in release and let the
+  box through the limit.
   `as_ivec2` saturates a huge coordinate to
   `i32::MAX`, so one broken axis point had the double loop spread a single link over
   billions of cells — 12 GB and a load that never finished. The skip is the net, not the
@@ -338,7 +341,9 @@ Every "what is near this point" answer on the map comes from one type.
   parse's and the reader's tag maps, which serde deserializes into.
 - **`cell_of` is public for one caller**, `entrances::RoadIndex`, which walks cells in
   **rings** outward, stopping when what it found beats anything the next ring could
-  hold — that strategy belongs to the caller, not the grid.
+  hold — that strategy belongs to the caller, not the grid. Its ring bounds are
+  saturating: a point beyond the i32 cells sits at `i32::MAX`, where a plain `centre + ring`
+  overflowed.
 - **`spatial.rs` is not this grid and does not move here.** The pawn grid is a dense `Vec`
   over the whole map with a reverse entity→cell index and a per-tick move of one entity at
   a time; it shares nothing with a `HashMap` of boxes built once per load but the word.
