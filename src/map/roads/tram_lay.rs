@@ -133,7 +133,9 @@ pub fn lay_tracks(
     // звенья нарисованных осей улиц, по которым идёт трамвай
     let mut street_links: Grid<(usize, usize)> = Grid::new(CELL);
     for (index, (road, path)) in roads.iter().zip(paths).enumerate() {
-        let path = path.as_ref();
+        // габарит — по разрезанной оси: звено в бесконечность растянуло бы
+        // рамку до края ячеек, и запрос по ней не кончается
+        let path = up_to_endless(path.as_ref());
         if road.class != RoadClass::Street || road.passage || path.len() < 2 {
             continue;
         }

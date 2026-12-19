@@ -39,7 +39,7 @@ use super::tram_lay::{
     ALONG_MIN, BRIDGE_MAX, CELL, EDGE_SLACK, PROBE_STEP, SIMPLIFY_TOLERANCE, TramTracks, foot_on,
     lay_tracks,
 };
-use qwe_osm::along::simplify;
+use qwe_osm::along::{simplify, up_to_endless};
 use qwe_osm::grid::Grid;
 use qwe_osm::meshing::{MeshBuilder, push_shape};
 use qwe_osm::model::{RailKind, RailLine, distance_to_segment, polyline_length, ring_bounds};
@@ -83,7 +83,9 @@ pub fn tram_bands(
     // звено и полуширина асфальта вокруг него
     let mut links: Grid<(Vec2, Vec2, f32)> = Grid::new(CELL);
     for (road, path) in roads.iter().zip(paths) {
-        let path = path.as_ref();
+        // габарит — по разрезанной оси: звено в бесконечность растянуло бы
+        // рамку до края ячеек, и запрос по ней не кончается
+        let path = up_to_endless(path.as_ref());
         if road.class != RoadClass::Street || road.passage || path.is_empty() {
             continue;
         }
@@ -447,5 +449,32 @@ mod tests {
         let paths = [road.points.clone()];
         let beside = tram(vec![Vec2::new(0.0, 5.0), Vec2::new(200.0, 5.0)]);
         assert!(tram_bands(&[beside], &[&road], &paths, &[]).is_empty());
+    }
+
+    /// Ось улицы со звеном в бесконечность: габарит берётся от разрезанной
+    /// оси, иначе рамка тянулась бы до края ячеек сетки путей и запрос по ней
+    /// не кончался.
+    #[test]
+    fn an_endless_street_link_is_bounded_by_the_cut_axis() {
+        let broken = vec![Vec2::new(0.0, 0.0), Vec2::new(f32::INFINITY, 0.0)];
+        let road = fixture::street(broken.clone(), 14.0);
+        let across = tram(vec![Vec2::new(100.0, -60.0), Vec2::new(100.0, 60.0)]);
+        assert!(
+            tram_bands(
+                std::slice::from_ref(&across),
+                &[&road],
+                std::slice::from_ref(&broken),
+                &[]
+            )
+            .is_empty()
+        );
+        let tracks = lay_tracks(&[across], &[&road], &[broken], &[]);
+        assert!(
+            tracks
+                .0
+                .iter()
+                .all(|track| track.points.iter().all(|p| p.is_finite())),
+            "путь трамвая унесён вне мира чисел"
+        );
     }
 }
