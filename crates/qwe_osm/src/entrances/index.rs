@@ -53,8 +53,10 @@ impl RoadIndex {
         let mut best: Option<(Vec2, f32)> = None;
 
         for ring in 0..=ROAD_SEARCH_RINGS {
-            for x in centre.x - ring..=centre.x + ring {
-                for y in centre.y - ring..=centre.y + ring {
+            // насыщаем: точка за пределами `i32` ячеек сидит на `i32::MAX`, и
+            // `centre + ring` на этом краю переполняло `i32`
+            for x in centre.x.saturating_sub(ring)..=centre.x.saturating_add(ring) {
+                for y in centre.y.saturating_sub(ring)..=centre.y.saturating_add(ring) {
                     // только периметр кольца — внутренние ячейки уже пройдены
                     if (x - centre.x).abs() != ring && (y - centre.y).abs() != ring {
                         continue;

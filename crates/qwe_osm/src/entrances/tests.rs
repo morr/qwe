@@ -853,3 +853,15 @@ fn a_private_house_keeps_its_single_side() {
     let (street, yard) = doors_by_side(12.0, 45.0, BuildingUse::House);
     assert!(street > 0 && yard == 0, "{street} на улицу, {yard} во двор");
 }
+
+/// Точка за пределами `i32` ячеек: `cell_of` насыщает её центр до `i32::MAX`
+/// (или `i32::MIN`), и кольцо `centre + ring` на этом краю переполняло `i32` —
+/// паника в отладочной сборке, в release перевёрнутый диапазон пропускал
+/// кольцо. Ответ и там, и там — «дороги нет», без паники.
+#[test]
+fn a_point_beyond_the_cell_range_finds_no_road_without_panicking() {
+    for far in [1.0e12, -1.0e12] {
+        let index = RoadIndex::build(&[road(vec![Vec2::new(0.0, 0.0), Vec2::new(50.0, 0.0)])]);
+        assert!(index.nearest(Vec2::splat(far)).is_none(), "{far}");
+    }
+}
