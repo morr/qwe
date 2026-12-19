@@ -105,7 +105,7 @@ fn assemble_rings(
         .iter()
         .filter(|member| member.kind == "way" && member.role == role)
         .filter_map(|member| member.geometry.as_ref())
-        .map(|geometry| project_points(geometry, bounds))
+        .filter_map(|geometry| project_points(geometry, bounds))
         .filter(|points| points.len() >= 2)
         .collect();
 

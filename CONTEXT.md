@@ -98,7 +98,8 @@ of them.
   corner → (0,0), f64 math, `MAP_SIZE`-sized bbox derived from the center, with
   `METERS_PER_DEG_LAT` beside `GeoBounds` — that one belongs to the projection, not to a
   city. `GeoBounds::project` is the one door every map coordinate passes, and it
-  `debug_assert`s the metre is finite.
+  `debug_assert`s the metre is finite; in release a way whose point is not a number is
+  no way (`parse::project_points`).
 - **Z-layers** — constants in `map/z.rs` (the ladder is the map's invariant, not a
   shared number — `settings.rs` keeps only what the whole world reads), bottom to top:
   ground → ring islands

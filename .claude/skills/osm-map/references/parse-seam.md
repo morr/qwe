@@ -16,7 +16,7 @@ and the planting puts nothing past that edge — where the map ends is the windo
 say-so, never `settings::MAP_SIZE`, which the parse does not read. `GeoBounds::project` is
 the one door every map coordinate passes, and it `debug_assert`s the metre is finite:
 the JSON carries no NaN or infinity, so a non-finite metre means a latitude or longitude
-past `f32` or a window with a zero scale — and nothing is dropped for it in release. **`ParseKnobs
+past `f32` or a window with a zero scale — in release the metre goes on, but **a way with such a point is no way**: `parse::project_points` (through `GeoBounds::metres`, the projection without the assert) answers `None` and an `error!` names the way; a relation member the same. The four node readers still take the point as is. **`ParseKnobs
 { shape, navtile, raw }`** (`model/knobs.rs` — the model's: `MapData::knobs` stores it and
 the parse only consumes it) are
 the parse's inputs that are not in the Overpass answer: the road shape, of which the parse

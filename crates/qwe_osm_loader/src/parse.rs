@@ -259,11 +259,18 @@ struct Link {
 /// сырым точкам OSM — без запаса на повороте осталась бы щель в сантиметр.
 pub const LANDUSE_OVERLAP: f32 = 0.5;
 
-fn project_points(points: &[LatLon], bounds: &GeoBounds) -> Vec<Vec2> {
-    points
+/// Точки way в метрах окна. Точка вне мира чисел — у way нет геометрии:
+/// дверь [`GeoBounds::project`] в release пропускает такой метр, а не-число в
+/// линии — не-число у каждого потребителя (общий узел, сдвиг соседей, сетки).
+fn project_points(points: &[LatLon], bounds: &GeoBounds) -> Option<Vec<Vec2>> {
+    let projected: Vec<Vec2> = points
         .iter()
-        .map(|point| bounds.project(point.lat, point.lon))
-        .collect()
+        .map(|point| bounds.metres(point.lat, point.lon))
+        .collect();
+    projected
+        .iter()
+        .all(|point| point.is_finite())
+        .then_some(projected)
 }
 
 /// Повторы и возвраты точек кольца ближе этого — игла, м.

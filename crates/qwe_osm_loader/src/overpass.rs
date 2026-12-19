@@ -60,15 +60,23 @@ impl GeoBounds {
         )
     }
 
-    pub fn project(&self, lat: f64, lon: f64) -> Vec2 {
-        let point = Vec2::new(
+    /// Метры точки в окне — сама проекция, без проверки. Проверка — в
+    /// [`Self::project`] (ноды) и в `parse::project_points` (ways): дверь
+    /// `project` в debug рвётся на месте и закрыть её тестом нельзя.
+    pub fn metres(&self, lat: f64, lon: f64) -> Vec2 {
+        Vec2::new(
             ((lon - self.west) * self.lon_scale) as f32,
             ((lat - self.south) * self.lat_scale) as f32,
-        );
+        )
+    }
+
+    pub fn project(&self, lat: f64, lon: f64) -> Vec2 {
+        let point = self.metres(lat, lon);
         // единственная дверь каждой координаты карты: JSON не несёт ни NaN, ни
         // бесконечность, так что не-конечный метр — широта/долгота за пределами
         // `f32` (|lon| ≥ 3e33) или окно с нулевым масштабом долготы. В debug —
-        // ошибка на месте, в release метр едет дальше; ничего не отбрасывается
+        // ошибка на месте, в release метр едет дальше: у ноды — как есть, а way
+        // с такой точкой — не way (`parse::project_points`)
         debug_assert!(
             point.is_finite(),
             "osm: lat {lat}, lon {lon} projects to {point:?} — not of this world"

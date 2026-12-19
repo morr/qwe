@@ -24,7 +24,13 @@ pub(super) fn parse_way(element: &Element, bounds: &GeoBounds, map: &mut MapData
     let Some(geometry) = &element.geometry else {
         return;
     };
-    let points = project_points(geometry, bounds);
+    let Some(points) = project_points(geometry, bounds) else {
+        tracing::error!(
+            "osm: way {} has a node outside the numbers — it is nothing on the map",
+            element.id
+        );
+        return;
+    };
     if points.len() < 2 {
         return;
     }

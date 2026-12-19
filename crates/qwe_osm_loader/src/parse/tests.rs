@@ -411,6 +411,47 @@ fn diverged_notices_every_parse_input_and_no_drawing_knob() {
     }
 }
 
+/// Way с точкой вне мира чисел — не way: дверь `project` в release пропускает такой метр.
+#[test]
+fn a_way_with_a_node_outside_the_numbers_is_no_way() {
+    let bounds = window();
+    let (a, b) = (
+        bounds.unproject(Vec2::ZERO),
+        bounds.unproject(Vec2::new(400.0, 0.0)),
+    );
+    assert_eq!(
+        project_points(&[a, b], &bounds).map(|points| points.len()),
+        Some(2)
+    );
+    // широта за пределами `f32` метров: в debug дверь `project` рвалась тут
+    assert!(
+        project_points(
+            &[
+                a,
+                LatLon {
+                    lat: 1e40,
+                    lon: b.lon
+                }
+            ],
+            &bounds
+        )
+        .is_none()
+    );
+    let json = format!(
+        "{{\"elements\":[\
+         {{\"type\":\"way\",\"id\":1,\"tags\":{{\"highway\":\"residential\"}},\
+         \"geometry\":[{{\"lat\":{},\"lon\":{}}},{{\"lat\":{},\"lon\":{}}}]}},\
+         {{\"type\":\"way\",\"id\":2,\"tags\":{{\"highway\":\"residential\"}},\
+         \"geometry\":[{{\"lat\":1e40,\"lon\":{}}},{{\"lat\":1e40,\"lon\":{}}}\
+         ]}}]}}",
+        a.lat, a.lon, b.lat, b.lon, a.lon, b.lon
+    );
+    let map = parse(&json, &bounds, ParseKnobs::default())
+        .expect("a broken way is dropped, not an error");
+    assert_eq!(map.roads.len(), 1);
+    assert!(map.roads[0].points.iter().all(|point| point.is_finite()));
+}
+
 #[cfg(test)]
 mod areas;
 #[cfg(test)]
