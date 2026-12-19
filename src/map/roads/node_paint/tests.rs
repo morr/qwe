@@ -1495,3 +1495,26 @@ fn a_slight_bend_or_a_one_way_turn_stays_through() {
         );
     }
 }
+
+/// Ось со звеном в бесконечность — битая геометрия: за его началом точка
+/// пути не ищется. До №195 длина такой оси была бесконечной, `at` отвечал
+/// точкой вне дороги, а узел за звеном проецировался в длину `inf`.
+#[test]
+fn a_walk_ends_at_an_endless_link() {
+    let path = [
+        Vec2::ZERO,
+        Vec2::new(30.0, 0.0),
+        Vec2::new(f32::INFINITY, 0.0),
+        Vec2::new(80.0, 0.0),
+    ];
+    let walk = Walk::new(&path);
+    assert_eq!(walk.total, 30.0);
+    assert_eq!(
+        walk.at(30.0).map(|(point, _)| point),
+        Some(Vec2::new(30.0, 0.0))
+    );
+    assert!(walk.at(31.0).is_none());
+    let beyond = walk.project(Vec2::new(80.0, 0.0));
+    assert!(beyond <= walk.total, "{beyond}");
+    assert!(walk.at(beyond).is_some_and(|(point, _)| point.is_finite()));
+}

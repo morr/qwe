@@ -58,7 +58,7 @@ use super::paint::{ArrowMarks, LineBreaks, PaintGround, Painter, trim_stop_line,
 use super::ruts::RutLines;
 use super::shape::RoadStyle;
 use super::turns::{JunctionWear, Turns};
-use qwe_osm::along::{arclengths, nearest_on_path, place_on_path};
+use qwe_osm::along::{arclengths, nearest_on_path, place_on_path, up_to_endless};
 use qwe_osm::grid::{FrameGrid, Grid};
 use qwe_osm::meshing::{Break, MeshBuilder};
 use qwe_osm::model::{point_in_polygon, ring_bounds};
@@ -372,6 +372,10 @@ struct Walk<'a> {
 
 impl<'a> Walk<'a> {
     fn new(path: &'a [Vec2]) -> Self {
+        // звено в бесконечность — битая геометрия: ось кончается на его
+        // начале. Иначе `total` бесконечен, `at` отвечает точкой вне дороги
+        // (а на длине `inf` от узла за звеном — NaN), и краска встаёт вне оси
+        let path = up_to_endless(path);
         let (along, total) = arclengths(path);
         Self { path, along, total }
     }
