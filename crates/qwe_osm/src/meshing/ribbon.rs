@@ -18,6 +18,7 @@ use self::geometry::{
 };
 use self::profile::GapProfile;
 use super::{LaneFrame, MeshBuilder, RibbonBreaks, RibbonCap, RibbonJoin};
+use crate::along::up_to_endless;
 use crate::geometry::{arc_steps, arclengths, miter_offsets, ring_perimeter, signed_area};
 
 /// Кайма контура ([`MeshBuilder::push_inset_band`]) не шире этой доли его
@@ -290,6 +291,12 @@ impl MeshBuilder {
             caps,
             breaks,
         } = shape;
+        // звено в бесконечность — битая геометрия: лента кончается на его
+        // начале, иначе квад стыка уходил вершинами в бесконечность; срезанное
+        // кольцо — уже не кольцо
+        let whole = points.len();
+        let points = up_to_endless(points);
+        let closed = closed && points.len() == whole;
         let mut path = merge_ribbon_points(points, closed, ribbon_merge_distance(width));
         if path.len() < 2 {
             return;

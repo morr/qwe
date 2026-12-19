@@ -911,12 +911,19 @@ map's door.
   `merges/mouths.rs::shift_half`, `tram_lay.rs::lay`, `roads/paint/painter.rs::paint`,
   `roads/corners/gather.rs::road_arms` — its path and the raw axis length together, as
   `roads/verges.rs`, `cars/street.rs::park_along`, `cars/yard.rs::park_drive`,
+  `wagons.rs::stand_along` — and the fan `Fan::new`, `osm/ground_pockets.rs::Scene::of` — its
+  street links and the road covers of `road_covers`, `roads/merges.rs::along_path`,
   `network/pairs/align.rs::densify` — its own copy — and the stitch grid of
-  `network::stitches`); a walk `while step <= total` over such an axis never ends —
+  `network::stitches`); the ribbon itself cuts its axis (`crates/qwe_osm/src/meshing/ribbon.rs::push_ribbon_shaped`,
+  which is where the raw-roads style, `roads/ruts.rs`, `osm/contours_overlay.rs` and the
+  rings of `roads/rings.rs` are closed — a cut ring is no longer closed); a walk
+  `while step <= total` over such an axis never ends —
   `place_on_path` answers every finite `at` — so the axis is cut before its length is
-  taken; `roads/medians.rs::densified` ends
+  taken (the parked rows, the corner arms, the lane lines, the wagon rakes); `roads/medians.rs::densified` ends
   the lawn there, an axis with such a link has no frontage
-  (`roads/pockets.rs::frontage`); `try_normalize` before the count is
+  (`roads/pockets.rs::frontage`), and a parking lot with a vertex that is not a number
+  gets no layout (`parking.rs::ParkingLayout::new` — `aisles::lanes_of` walks to the
+  lot's bound, and an infinite bound never ends); `try_normalize` before the count is
   the door in `tram_bands`, `parallel_rows` and `merlons`. `MeshBuilder::push_convex` skips a
   contour with a non-finite vertex like the earcut door, and `Surroundings::new` indexes no
   house whose centre or area is not finite. `near` is **sorted and deduped** — an invariant, not a
@@ -945,8 +952,9 @@ map's door.
   earcut triangulation, per-vertex colors over the flat `ColorMaterial` or the
   **surface** / **roof** materials; a polygon with a non-finite vertex is skipped and
   counted like a degenerate one (earcutr unwraps a `None` on a ring whose every x is
-  non-finite and otherwise emits NaN triangles or an `Err`; the ribbon doors lay such
-  vertices as they are). Opaque layers (`LayerMesh::into_chunks`, cell
+  non-finite and otherwise emits NaN triangles or an `Err`; the ribbon ends at the
+  start of such a link — `push_ribbon_shaped` cuts its axis; a paint strip has no door
+  of its own, its callers' lines are cut or built finite). Opaque layers (`LayerMesh::into_chunks`, cell
   `MAP_CHUNK` 1000 m) are cut into map-cell chunks so frustum culling works — a whole
   city is no longer one draw call and one AABB. Translucent shadow sweeps (`Blend` —
   the union would double where a cut crosses), **paint** and **crown** layers stay one

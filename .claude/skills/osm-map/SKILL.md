@@ -333,11 +333,17 @@ Every "what is near this point" answer on the map comes from one type.
   in `partition_point`, so the scale's numerator is cut too. The axis is cut before a walk
   takes its length: `place_on_path` answers every finite `at`, so `while step <= total` on an
   endless axis never ends (the parked rows, the corner arms, the lane lines, the pairs' own
-  `densify`, the stitch grid).
+  `densify`, the stitch grid, the wagon rakes — `map/wagons.rs::stand_along`). The street
+  links and the road covers of `osm/ground_pockets.rs::Scene::of` cut the axis too: a raw
+  stroke of an endless link panics in `i_overlay` in any build.
   **The mesh door**: `MeshBuilder::push_polygon` skips a contour with a non-finite vertex
   — earcutr unwraps a `None` on a ring whose every x is non-finite, otherwise emits NaN
   triangles or an `Err`. `push_convex` refuses such a contour the same way, so a fan never
-  carries one.
+  carries one. The ribbon ends at the start of such a link: `push_ribbon_shaped` cuts its
+  axis, so every caller is closed by that one door — the raw-roads style, the ruts and
+  contours overlays, the rings — and a cut ring is no longer closed. A paint strip has no
+  door of its own: its callers' lines are cut or built finite (`roads/merges.rs::along_path`
+  is one of them).
   **The map's own grids keep the same rule**: `osm/ground_pockets.rs::tiles_of` refuses a
   road segment frame past `MAX_SEGMENT_TILES` with an `error!`, and the point grids with a
   `±1` neighbourhood — `Occupied::crowded` (`map/trees/planting/index.rs`), parking's

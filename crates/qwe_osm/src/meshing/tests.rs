@@ -239,6 +239,36 @@ fn dashes_cover_the_path_at_the_given_period() {
     assert_eq!(builder.positions.len(), 9 * VERTS_PER_STRAIGHT_DASH);
 }
 
+/// Звено оси в бесконечность — битая геометрия: лента кончается на его
+/// начале, и ни одна её вершина не уходит в бесконечность.
+#[test]
+fn an_endless_link_ends_a_miter_ribbon_at_its_start() {
+    let path = [
+        Vec2::ZERO,
+        Vec2::new(10.0, 0.0),
+        Vec2::new(f32::INFINITY, 0.0),
+        Vec2::new(40.0, 0.0),
+    ];
+    let mut builder = MeshBuilder::default();
+    builder.push_ribbon(
+        &path,
+        false,
+        2.0,
+        LinearRgba::WHITE,
+        RibbonJoin::Miter,
+        RibbonCap::Butt,
+    );
+    // один квад — звено до бесконечного; звенья за ним не рисуются
+    assert_eq!(builder.positions.len(), 4);
+    assert!(
+        builder
+            .positions
+            .iter()
+            .flatten()
+            .all(|value| value.is_finite())
+    );
+}
+
 #[test]
 fn a_path_shorter_than_one_dash_still_gets_a_dash() {
     // в ж/д развязке коротких ways большинство, и голая лента без штриховки
