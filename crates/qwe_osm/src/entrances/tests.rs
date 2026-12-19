@@ -865,3 +865,32 @@ fn a_point_beyond_the_cell_range_finds_no_road_without_panicking() {
         assert!(index.nearest(Vec2::splat(far)).is_none(), "{far}");
     }
 }
+
+/// План больше любого настоящего дома или не число — битая геометрия: пол по
+/// секциям молчит. До №195 дом 1100 × 1000 м на девяти этажах заказывал
+/// 3666 секций — после потолка когорты, — и `place_along` раскладывал их по граням.
+#[test]
+fn a_broken_plan_asks_for_no_sections() {
+    let tall = Some(27.0);
+    assert_eq!(
+        plan_sections(f32::INFINITY, f32::NAN, tall, BuildingUse::Apartments),
+        0
+    );
+    assert_eq!(
+        plan_sections(f32::NAN, 100.0, tall, BuildingUse::Apartments),
+        0
+    );
+    assert_eq!(
+        plan_sections(1.1e6, 1100.0, tall, BuildingUse::Apartments),
+        0
+    );
+    // настоящий план секции считает как прежде
+    assert!(plan_sections(1000.0, 32.0, tall, BuildingUse::Apartments) >= 3);
+}
+
+/// Дом с планом больше любого настоящего получает не больше дверей, чем
+/// разрешает его когорта: до №195 выходило около ста семидесяти.
+#[test]
+fn a_house_with_a_broken_plan_gets_no_crowd_of_doors() {
+    assert!(doors_of(1000.0, 1100.0, 27.0, BuildingUse::Apartments) <= 16);
+}

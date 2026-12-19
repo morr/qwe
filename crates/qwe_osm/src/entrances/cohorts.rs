@@ -194,6 +194,9 @@ const SECTION_MIN_HEIGHT: f32 = COHORT_TALL_HEIGHT;
 const TOWER_MIN_HEIGHT: f32 = 45.0;
 const TOWER_MAX_PLATE: f32 = 900.0;
 const TOWER_MAX_LENGTH: f32 = 35.0;
+/// План больше этого, м², — битая геометрия, а не дом: километр на километр
+/// крыши не бывает, самый большой план настоящего дома — сотни тысяч.
+const MAX_PLAN_AREA: f32 = 1.0e6;
 
 /// Сколько подъездов требует сам **дом** — пол для числа входов, считаемый по
 /// плану и высоте.
@@ -235,5 +238,11 @@ pub(super) fn plan_sections(
     }
     let storeys = height / STOREY_HEIGHT;
     let by_height = (storeys / SECTION_REFERENCE_STOREYS).sqrt();
+    // план или высота не число, план больше любого настоящего дома — битая
+    // геометрия: пол по секциям молчит. Пол идёт после потолка когорты, и дом
+    // с гранью в миллиард метров получал через него десятки миллионов дверей
+    if !area.is_finite() || !by_height.is_finite() || area > MAX_PLAN_AREA {
+        return 0;
+    }
     (area / ENTRANCE_FLOOR_PLATE * by_height).floor() as usize
 }
