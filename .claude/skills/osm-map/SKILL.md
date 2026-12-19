@@ -378,7 +378,11 @@ Every "what is near this point" answer on the map comes from one type.
   `as_ivec2` saturates a huge coordinate to
   `i32::MAX`, so one broken axis point had the double loop spread a single link over
   billions of cells — 12 GB and a load that never finished. The skip is the net, not the
-  fix; the fix is wherever the geometry broke.
+  fix; the fix is wherever the geometry broke. **A node is quantized through
+  `qwe_osm::network::node_key` alone**, and a point that is not a number gets its own key
+  there, `(i32::MIN, i32::MIN)`: a hand-written `round() as i32` maps every NaN to zero,
+  which seats a broken road end on the origin cell — the window's centre — as a shared
+  node with the real one there.
 - **`insert_segment(from, to, pad, value)` is that insert for a link of a polyline**, and
   the box is the grid's arithmetic too: `from.min(to) - pad, from.max(to) + pad`. `pad` is
   `0.0` where the reach belongs to the query rather than to the value (`layers/water.rs`,
