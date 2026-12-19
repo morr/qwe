@@ -1461,3 +1461,42 @@ fn appending_attributed_part_into_plain_builder_panics() {
     roofed.push_rect(Vec2::ZERO, Vec2::splat(10.0), LinearRgba::WHITE);
     plain.append(&roofed);
 }
+
+/// Звено оси в бесконечность — битая геометрия: клин кончается на его начале, а
+/// не кладёт вершины с NaN (доля пути на таком звене — `inf / inf`).
+#[test]
+fn an_endless_link_ends_the_taper_at_its_start() {
+    let path = [
+        Vec2::ZERO,
+        Vec2::new(10.0, 0.0),
+        Vec2::new(f32::INFINITY, 0.0),
+        Vec2::new(40.0, 0.0),
+    ];
+    let mut builder = MeshBuilder::default();
+    builder.push_taper(&path, [4.0, 2.0], [0.0, 10.0], LinearRgba::WHITE);
+    // два сечения — звено до бесконечного
+    assert_eq!(builder.positions.len(), 4);
+    assert!(
+        builder
+            .positions
+            .iter()
+            .flatten()
+            .all(|value| value.is_finite())
+    );
+}
+
+/// Кольцо с не-конечной вершиной — битая геометрия: кайма не кладётся, как не
+/// кладётся заливка того же полигона (`push_polygon`).
+#[test]
+fn an_inset_band_with_a_non_finite_vertex_is_not_laid() {
+    let ring = [
+        Vec2::ZERO,
+        Vec2::new(f32::INFINITY, 0.0),
+        Vec2::new(f32::INFINITY, 4.0),
+        Vec2::new(0.0, 4.0),
+    ];
+    let mut builder = MeshBuilder::default();
+    let laid = builder.push_inset_band(&ring, 1.0, false, LinearRgba::WHITE, LinearRgba::BLACK);
+    assert!(laid.is_none());
+    assert!(builder.is_empty());
+}

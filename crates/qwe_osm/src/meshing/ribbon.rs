@@ -119,6 +119,9 @@ impl MeshBuilder {
         to_break: [f32; 2],
         color: LinearRgba,
     ) {
+        // звено в бесконечность — битая геометрия: клин кончается на его начале
+        // (как `push_ribbon_shaped`), иначе доля пути на нём — NaN
+        let points = up_to_endless(points);
         let narrowest = halves
             .iter()
             .flatten()
@@ -649,6 +652,11 @@ impl MeshBuilder {
         taper: impl Fn(Vec2) -> f32,
         color: impl Fn(Vec2, Vec2) -> (LinearRgba, LinearRgba),
     ) -> Option<f32> {
+        // кольцо с не-конечной вершиной — битая геометрия: каймы нет, как нет
+        // заливки того же полигона (`push_polygon`); иначе квад уходит в бесконечность
+        if ring.iter().any(|point| !point.is_finite()) {
+            return None;
+        }
         let path = merge_close_points(ring, true, width / 4.0);
         if path.len() < 3 {
             return None;
