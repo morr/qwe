@@ -103,6 +103,13 @@ pub fn penumbra(direction: Vec2) -> f32 {
     direction.dot(shadow_dir()).max(0.0)
 }
 
+/// Сколько фигур разбирает одно задание настила ([`push_union`]) — подряд, так
+/// что порядок вершин от размера задания не зависит. Билдер на фигуру — это три
+/// вектора (аллокации в потоке, освобождения на вызывающем) и дописывание на
+/// каждую, около микросекунды серийного времени на фигуру. 32 держит Туле
+/// (695 фигур на 1.30) по два задания на поток, городу — сотни заданий.
+const MESH_CHUNK: usize = 32;
+
 /// Свипы теней — в меш: объединить и обвести мягким краем.
 ///
 /// **Объединение** (`i_overlay`, NonZero) нужно потому, что слой
@@ -135,26 +142,30 @@ pub fn push_union(builder: &mut MeshBuilder, contours: &[Vec<[f32; 2]>], blur: f
         ..color
     };
     // фигура от фигуры не зависит: заливка и каймы собираются в свои билдеры
-    // по ядрам и дописываются в порядке фигур — последовательность вершин та
-    // же, что у серийного прохода. На городском входе это вторая половина
-    // фазы: earcut и каймы по 13 тыс. фигур (Париж) стоят столько же, сколько
-    // само объединение
-    let parts: Vec<MeshBuilder> = in_parallel(&shapes, |shape| {
+    // и дописываются в порядке фигур — последовательность вершин та же, что у
+    // серийного прохода. Задание — подряд фигур ([`MESH_CHUNK`]), а не одна: на
+    // городском входе это вторая половина фазы (earcut и каймы по тысячам
+    // фигур стоят столько же, сколько объединение), и билдер на фигуру стоил
+    // треть стены union серийным временем (запись 91)
+    let chunks: Vec<_> = shapes.chunks(MESH_CHUNK).collect();
+    let parts: Vec<MeshBuilder> = in_parallel(&chunks, |chunk| {
         let mut part = MeshBuilder::default();
-        let mut rings = shape.iter().map(|contour| {
-            contour
-                .iter()
-                .map(|point| Vec2::from_array(*point))
-                .collect::<Vec<Vec2>>()
-        });
-        let Some(outer) = rings.next() else {
-            return part;
-        };
-        let holes: Vec<Vec<Vec2>> = rings.collect();
-        part.push_polygon(&outer, &holes, color);
-        part.push_inset_band_tapered(&outer, blur, true, penumbra, color, fade);
-        for hole in &holes {
-            part.push_inset_band_tapered(hole, blur, false, penumbra, color, fade);
+        for shape in chunk.iter() {
+            let mut rings = shape.iter().map(|contour| {
+                contour
+                    .iter()
+                    .map(|point| Vec2::from_array(*point))
+                    .collect::<Vec<Vec2>>()
+            });
+            let Some(outer) = rings.next() else {
+                continue;
+            };
+            let holes: Vec<Vec<Vec2>> = rings.collect();
+            part.push_polygon(&outer, &holes, color);
+            part.push_inset_band_tapered(&outer, blur, true, penumbra, color, fade);
+            for hole in &holes {
+                part.push_inset_band_tapered(hole, blur, false, penumbra, color, fade);
+            }
         }
         part
     });

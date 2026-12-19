@@ -151,6 +151,40 @@ fn overlapping_sweeps_are_unioned_into_one_body() {
     );
 }
 
+/// Настил идёт заданиями по несколько фигур, и порядок вершин от размера
+/// задания не зависит: вход шире одного задания даёт тот же меш, что и этот
+/// же вход, настелленный кусками не больше задания и дописанный по порядку.
+#[test]
+fn the_fill_and_band_order_does_not_depend_on_the_job_size() {
+    let _sun = default_sun();
+    let square = |at: Vec2, half: f32| -> Vec<[f32; 2]> {
+        vec![
+            (at + Vec2::new(-half, -half)).to_array(),
+            (at + Vec2::new(half, -half)).to_array(),
+            (at + Vec2::new(half, half)).to_array(),
+            (at + Vec2::new(-half, half)).to_array(),
+        ]
+    };
+    // три задания с неполным хвостом
+    let contours: Vec<_> = (0..80)
+        .map(|index| square(Vec2::new(100.0 * index as f32, 0.0), 5.0))
+        .collect();
+
+    let mut whole = MeshBuilder::default();
+    push_union(&mut whole, &contours, 1.0);
+
+    let mut piecewise = MeshBuilder::default();
+    for piece in contours.chunks(MESH_CHUNK) {
+        let mut part = MeshBuilder::default();
+        push_union(&mut part, piece, 1.0);
+        piecewise.append(&part);
+    }
+
+    assert_eq!(whole.vertex_count(), piecewise.vertex_count());
+    assert_eq!(whole.positions_for_test(), piecewise.positions_for_test());
+    assert_eq!(whole.colors_for_test(), piecewise.colors_for_test());
+}
+
 /// Пустой список свипов — пустой меш, а не фигура нулевой площади: слой без
 /// теней (выключенный, за порогом зума) проходит через ту же дверь.
 #[test]
