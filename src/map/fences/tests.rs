@@ -127,9 +127,10 @@ mod reload {
 
     /// Мир с оградами — то, что положил бы поток загрузки.
     fn fenced_world(fences: Vec<FenceLine>) -> WorldMap {
-        let mut map = WorldMap::default();
-        map.fences = fences;
-        map
+        WorldMap::new(qwe_osm::MapData {
+            fences,
+            ..qwe_osm::MapData::default()
+        })
     }
 
     /// Зум за первой чертой лестницы заборов: вторая ступень, ширина 0.5 —
@@ -196,7 +197,8 @@ mod reload {
                 Update,
                 (
                     // `reload_world` (city.rs) без строки лога: тот же страж, тот же переход
-                    (|mut next: ResMut<NextState<AppState>>, mut departures: ResMut<Departures>| {
+                    (|mut next: ResMut<NextState<AppState>>,
+                      mut departures: ResMut<Departures>| {
                         next.set(AppState::Loading);
                         departures.0 += 1;
                     })
@@ -248,8 +250,27 @@ mod reload {
     /// **результатом**: сборка доспевает в `Loading` и лежит в дескрипторе,
     /// но подмены не бывает ни в `Loading`, ни в новом мире. Отработанные
     /// ядра пину не видны — он про слой.
+    ///
+    /// Гонка стойки: пул может дособрать одну ограду в самом кадре ухода, и
+    /// тогда `apply_fence_rebuild` подменит слой тем же кадром — задачи в
+    /// дескрипторе уже нет, и сценарий «результат лежит неприменённым» не
+    /// случился (мигал примерно раз в девять прогонов). Такая попытка — не
+    /// отказ, а слепая проба: сценарий повторяется.
     #[test]
     fn a_build_queued_in_the_departing_frame_never_swaps_into_the_next_world() {
+        for attempt in 1..=8 {
+            if build_queued_in_the_departing_frame().is_ok() {
+                return;
+            }
+            eprintln!("пул перегнал кадр ухода, попытка {attempt}");
+        }
+        panic!("пул перегнал кадр ухода во всех попытках — проба слепа");
+    }
+
+    /// Пул перегнал кадр ухода: сборка доспела и подменилась в нём же.
+    struct PoolOutranTheFrame;
+
+    fn build_queued_in_the_departing_frame() -> Result<(), PoolOutranTheFrame> {
         let mut app = reload_yard(vec![fence_across(
             Vec2::new(100.0, 100.0),
             Vec2::new(200.0, 100.0),
@@ -259,7 +280,6 @@ mod reload {
         let build = app.world().resource::<FenceBuild>();
         assert_eq!(build.generation, 0);
         assert!(build.task.is_none());
-        drop(build);
 
         // 1. кадр ухода: записан город, камера перешла первую черту тем же кадром
         *app.world_mut().resource_mut::<City>() = City::Ryazan;
@@ -269,7 +289,11 @@ mod reload {
             .unwrap()
             .zoom_factor = past_the_first_step();
         app.update();
-        assert_eq!(departures(&app), 1, "стойка не уехала в Loading — проба слепа");
+        assert_eq!(
+            departures(&app),
+            1,
+            "стойка не уехала в Loading — проба слепа"
+        );
         assert_eq!(
             app.world().resource::<FenceZoomBucket>().index,
             1,
@@ -285,10 +309,9 @@ mod reload {
 
         // 2. сборка старого мира доспела, лежит неприменённой
         wait_for_build(&app);
-        assert!(
-            app.world().resource::<FenceBuild>().task.is_some(),
-            "доспевший результат не лежит в дескрипторе; проба слепа"
-        );
+        if app.world().resource::<FenceBuild>().task.is_none() {
+            return Err(PoolOutranTheFrame);
+        }
 
         // 3. переход вступил, сцена снята
         app.update();
@@ -296,10 +319,11 @@ mod reload {
         assert_eq!(departures(&app), 1, "в Loading мир уехал ещё раз");
 
         // 4. второй мир: вход — настоящей цепочкой, слой по его ограде
-        app.world_mut().insert_resource(fenced_world(vec![fence_across(
-            Vec2::new(900.0, 900.0),
-            Vec2::new(1200.0, 900.0),
-        )]));
+        app.world_mut()
+            .insert_resource(fenced_world(vec![fence_across(
+                Vec2::new(900.0, 900.0),
+                Vec2::new(1200.0, 900.0),
+            )]));
         app.world_mut()
             .resource_mut::<NextState<AppState>>()
             .set(AppState::Playing);
@@ -310,9 +334,12 @@ mod reload {
             "вход нового мира не дропнул задачу кадра ухода"
         );
         assert_eq!(build.generation, 0);
-        drop(build);
         let second = fence_layers(app.world_mut());
-        assert_eq!(second.len(), 1, "вход второго мира не положил слой; проба слепа");
+        assert_eq!(
+            second.len(),
+            1,
+            "вход второго мира не положил слой; проба слепа"
+        );
         assert!(
             rest.is_disjoint(&second),
             "слой первого мира пережил Playing"
@@ -328,6 +355,7 @@ mod reload {
             "сборка кадра ухода подменила слой нового мира"
         );
         assert!(app.world().resource::<FenceBuild>().task.is_none());
+        Ok(())
     }
 
     /// Статус-кво (№174), острее: в новом мире оград нет — слою взяться
@@ -348,7 +376,11 @@ mod reload {
             .unwrap()
             .zoom_factor = past_the_first_step();
         app.update();
-        assert_eq!(departures(&app), 1, "стойка не уехала в Loading — проба слепа");
+        assert_eq!(
+            departures(&app),
+            1,
+            "стойка не уехала в Loading — проба слепа"
+        );
         assert_eq!(
             app.world().resource::<FenceBuild>().generation,
             1,
@@ -366,7 +398,6 @@ mod reload {
         let build = app.world().resource::<FenceBuild>();
         assert!(build.task.is_none(), "задача кадра ушла во второй мир");
         assert_eq!(build.generation, 0);
-        drop(build);
         assert!(
             fence_layers(app.world_mut()).is_empty(),
             "сброшенная сборка положила слой в мир без оград"
