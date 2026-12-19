@@ -114,7 +114,7 @@ pub fn settle_road_shape(
     time: Res<Time<Real>>,
     mut idle: Local<f32>,
 ) {
-    if on_map.0 == *knobs {
+    if settled(&on_map.0, &knobs) {
         *idle = 0.0;
         return;
     }
@@ -126,6 +126,18 @@ pub fn settle_road_shape(
     if *idle >= SHAPE_SETTLE {
         on_map.0 = *knobs;
     }
+}
+
+/// Ручки равны — в том числе не-число с теми же битами: `NaN != NaN`, и ручка
+/// с `nan` из `settings.toml` не оседала бы никогда — копия на карте
+/// перезаписывалась бы каждый кадр, заказывая пересборку слоёв.
+fn settled(on_map: &RoadShapeKnobs, knobs: &RoadShapeKnobs) -> bool {
+    let same = |a: f32, b: f32| a == b || a.to_bits() == b.to_bits();
+    same(on_map.lane_width, knobs.lane_width)
+        && same(on_map.taper, knobs.taper)
+        && same(on_map.curve_tolerance, knobs.curve_tolerance)
+        && same(on_map.median_gap, knobs.median_gap)
+        && same(on_map.corner_radius, knobs.corner_radius)
 }
 
 /// Ширина полосы, с которой разобран текущий мир, в битах `f32`.
@@ -315,6 +327,48 @@ mod tests {
         app.world_mut().resource_mut::<RoadShapeOnMap>().0.taper = 12.0;
         app.update();
         assert_eq!(app.world().resource::<Fired>().0, 1);
+    }
+
+    /// Ручка-не-число (`nan` из `settings.toml`) оседает, как любая другая:
+    /// копия на карте — те же биты, и ни один кадр после первого не заказывает
+    /// пересборку. До правки `NaN != NaN` перезаписывал копию каждый кадр.
+    #[test]
+    fn a_knob_that_is_not_a_number_settles_too() {
+        #[derive(Resource, Default)]
+        struct Fired(usize);
+
+        let mut app = App::new();
+        app.init_resource::<RoadShapeKnobs>()
+            .init_resource::<RoadShapeOnMap>()
+            .init_resource::<Time<Real>>()
+            .init_resource::<Fired>()
+            .add_systems(Update, settle_road_shape)
+            .add_systems(
+                Update,
+                (|mut fired: ResMut<Fired>| fired.0 += 1)
+                    .run_if(crate::prefs::retuned::<RoadShapeOnMap>),
+            );
+        // ручка и её копия на карте — одно и то же не-число, как после посева
+        let knobs = RoadShapeKnobs {
+            lane_width: f32::NAN,
+            ..Default::default()
+        };
+        app.world_mut().insert_resource(knobs);
+        app.world_mut().insert_resource(RoadShapeOnMap(knobs));
+        app.update();
+
+        let step = std::time::Duration::from_secs_f32(SHAPE_SETTLE * 2.0);
+        for _ in 0..4 {
+            app.world_mut()
+                .resource_mut::<Time<Real>>()
+                .advance_by(step);
+            app.update();
+        }
+        assert_eq!(
+            app.world().resource::<Fired>().0,
+            0,
+            "форма на карте не перезаписывается ни в одном кадре после первого"
+        );
     }
 
     /// Первый показ панели — не писатель ручек: подписи и бегунки набор

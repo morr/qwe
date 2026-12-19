@@ -74,7 +74,8 @@ panel** with four tabs (`ui/shell.rs`).
   copies `SunStyle` into `SunOnMap`,
   `settle_road_shape` copies `RoadShapeKnobs` into
   `RoadShapeOnMap`, each after a quiet period — a rebuild per drag step would cost
-  hundreds of ms. The debounce sits between the setting and the map, not inside the
+  hundreds of ms. A knob that is not a number settles too: the copy is compared bit for
+  bit, since `NaN != NaN` rewrote it every frame and ordered a layer rebuild each time. The debounce sits between the setting and the map, not inside the
   panel, precisely so a section stays a section. Ranges and per-knob rules —
   `references/panels.md`.
 - **Vignette** (`post.rs::spawn_vignette`) — a full-screen `Node` with a radial
