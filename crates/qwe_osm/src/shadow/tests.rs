@@ -6,6 +6,8 @@
 //! аргумент.
 
 use super::*;
+use bevy_platform::collections::HashMap;
+
 use crate::sun::{default_sun, sun_at};
 
 /// Длина тени — котангенс высоты солнца, и она общая для всех слоёв: у дома,
@@ -385,4 +387,324 @@ fn a_lattice_floor_pile_subtracts_the_same_set_as_one_pass() {
     assert!(pile.covers_for_test(Vec2::new(28.5, 2.0)));
     assert!(!pile.covers_for_test(Vec2::new(16.0, 6.0)));
     assert!(!pile.covers_for_test(Vec2::new(200.0, 200.0)));
+}
+
+/// Квадрат с центром `at` и полустороной `half`.
+fn square_ring(at: Vec2, half: f32) -> Vec<[f32; 2]> {
+    vec![
+        (at + Vec2::new(-half, -half)).to_array(),
+        (at + Vec2::new(half, -half)).to_array(),
+        (at + Vec2::new(half, half)).to_array(),
+        (at + Vec2::new(-half, half)).to_array(),
+    ]
+}
+
+/// Вход, идущий тайловым путём по-настоящему — 2050 свипов: цепочка 600
+/// налегающих квадратов через 20 клеток, плотная клетка — сетка 30×25 (750),
+/// куча на дне решётки (700 первых точек в одной клетке 32 м, в одном
+/// квадранте на каждой глубине — дно режет по счёту). Порога жёсткие, их дают
+/// генераторы: больше `TILED_MIN` свипов, клетка с больше `DENSE_MIN` первых
+/// точек.
+fn tiled_fixture() -> (Vec<Vec<[f32; 2]>>, Vec<Vec<[f32; 2]>>) {
+    let mut subjects: Vec<Vec<[f32; 2]>> = (0..600)
+        .map(|step| square_ring(Vec2::new(step as f32 * 8.0, 0.0), 5.0))
+        .collect();
+    subjects.extend((0..30).flat_map(|x| {
+        (0..25).map(move |y| {
+            square_ring(
+                Vec2::new(1084.0 + x as f32 * 6.0, 60.0 + y as f32 * 6.0),
+                5.0,
+            )
+        })
+    }));
+    subjects.extend((0..700).map(|index| {
+        let along = (index % 2) as f32 * 14.0 + (index / 2) as f32 * 0.04;
+        square_ring(Vec2::new(1794.0 + along, 62.0), 0.6)
+    }));
+    let clips = vec![
+        square_ring(Vec2::new(345.0, 0.0), 1.0),
+        square_ring(Vec2::new(1152.0, 92.0), 8.0),
+        square_ring(Vec2::new(1808.13, 62.0), 0.4),
+        square_ring(Vec2::new(2500.0, 1500.0), 3.0),
+    ];
+    (subjects, clips)
+}
+
+/// Клетки первой точки по возрастанию ключа — как их строит тайловый путь.
+fn cells_of<T>(items: &[T], first_point: impl Fn(&T) -> Vec2) -> Vec<(IVec2, Vec<usize>)> {
+    let mut by_cell: HashMap<IVec2, Vec<usize>> = HashMap::new();
+    for (index, item) in items.iter().enumerate() {
+        let cell = (first_point(item) / TILE).floor().as_ivec2();
+        by_cell.entry(cell).or_default().push(index);
+    }
+    let mut cells: Vec<(IVec2, Vec<usize>)> = by_cell.into_iter().collect();
+    cells.sort_unstable_by_key(|&(cell, _)| (cell.x, cell.y));
+    cells
+}
+
+/// Шаг группы: рамка по точкам колец, разность с задевающими клипами, без
+/// клипов — union.
+fn group_shapes(
+    rings: Vec<Vec<[f32; 2]>>,
+    clips: &[Vec<[f32; 2]>],
+    clip_boxes: &[[f32; 4]],
+) -> Vec<Vec<Vec<[f32; 2]>>> {
+    let mut bounds = [
+        f32::INFINITY,
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+        f32::NEG_INFINITY,
+    ];
+    for ring in &rings {
+        for &[x, y] in ring {
+            bounds = [
+                bounds[0].min(x),
+                bounds[1].min(y),
+                bounds[2].max(x),
+                bounds[3].max(y),
+            ];
+        }
+    }
+    let touching: Vec<Vec<[f32; 2]>> = clips
+        .iter()
+        .zip(clip_boxes)
+        .filter(|&(_, &box_bounds)| boxes_touch(box_bounds, bounds))
+        .map(|(ring, _)| ring.clone())
+        .collect();
+    if touching.is_empty() {
+        rings.simplify_shape(FillRule::NonZero)
+    } else {
+        rings.overlay(&touching, OverlayRule::Difference, FillRule::NonZero)
+    }
+}
+
+/// Эталон разности свипов: клетки по ключу, плотная — листьями `split_dense`,
+/// группы подряд, однопроходный оверлей.
+fn reference_difference(subjects: &[Vec<[f32; 2]>], clips: &[Vec<[f32; 2]>]) -> Vec<Vec<[f32; 2]>> {
+    let clip_boxes: Vec<[f32; 4]> = clips.iter().map(|ring| ring_box(ring)).collect();
+    let mut out = Vec::new();
+    for (_, indices) in cells_of(subjects, |contour| Vec2::from_array(contour[0])) {
+        for leaf in split_dense(indices, |&i| Vec2::from_array(subjects[i][0])) {
+            let rings = leaf.iter().map(|&i| subjects[i].clone()).collect();
+            out.extend(
+                group_shapes(rings, clips, &clip_boxes)
+                    .into_iter()
+                    .flatten(),
+            );
+        }
+    }
+    out
+}
+
+/// То же фигурами: клетка фигуры целиком, со всеми кольцами, без деления.
+fn reference_shapes_difference(
+    shapes: &[Vec<Vec<[f32; 2]>>],
+    clips: &[Vec<[f32; 2]>],
+) -> Vec<Vec<Vec<[f32; 2]>>> {
+    let clip_boxes: Vec<[f32; 4]> = clips.iter().map(|ring| ring_box(ring)).collect();
+    cells_of(shapes, |shape| Vec2::from_array(shape[0][0]))
+        .into_iter()
+        .flat_map(|(_, indices)| {
+            let rings = indices
+                .iter()
+                .flat_map(|&i| shapes[i].iter().cloned())
+                .collect();
+            group_shapes(rings, clips, &clip_boxes)
+        })
+        .collect()
+}
+
+const REGION_EPS: f32 = 1e-3;
+
+/// Канонический вид кольца: без дублей и точек на прямой между соседями
+/// (T-стыки налегающих полос дают лишние вершины), обход сохранён, старт —
+/// наименьшая (x, y).
+fn canonical_ring(ring: &[[f32; 2]]) -> Vec<Vec2> {
+    let mut points: Vec<Vec2> = ring.iter().map(|&point| Vec2::from_array(point)).collect();
+    loop {
+        let mut kept = Vec::with_capacity(points.len());
+        for index in 0..points.len() {
+            let len = points.len();
+            let (prev, here, next) = (
+                points[(index + len - 1) % len],
+                points[index],
+                points[(index + 1) % len],
+            );
+            let (span, off) = (next - prev, here - prev);
+            let twin = off.x.abs() <= REGION_EPS && off.y.abs() <= REGION_EPS;
+            if !twin && (span.x * off.y - span.y * off.x).abs() > REGION_EPS * span.length() {
+                kept.push(here);
+            }
+        }
+        let done = kept.len() == points.len() || kept.len() < 3;
+        points = kept;
+        if done {
+            break;
+        }
+    }
+    let least = (0..points.len())
+        .min_by(|&a, &b| {
+            points[a]
+                .x
+                .total_cmp(&points[b].x)
+                .then(points[a].y.total_cmp(&points[b].y))
+        })
+        .unwrap_or(0);
+    points.rotate_left(least);
+    points
+}
+
+/// Кольца области: однопроходный union, канонизация, сорт по стартовой
+/// вершине (ячейка 1 мм).
+fn region_rings(rings: &[Vec<[f32; 2]>]) -> Vec<Vec<Vec2>> {
+    let mut set: Vec<Vec<Vec2>> = rings
+        .to_vec()
+        .simplify_shape(FillRule::NonZero)
+        .iter()
+        .flatten()
+        .map(|ring| canonical_ring(ring))
+        .filter(|ring| ring.len() >= 3)
+        .collect();
+    let key = |ring: &[Vec2]| {
+        (
+            (ring[0].x * 1e3).round() as i64,
+            (ring[0].y * 1e3).round() as i64,
+        )
+    };
+    set.sort_by_key(|ring| key(ring));
+    set
+}
+
+/// Две области равны: число колец, число вершин и каждая вершина — в
+/// пределах `REGION_EPS`.
+fn assert_same_region(actual: &[Vec<[f32; 2]>], expected: &[Vec<[f32; 2]>], what: &str) {
+    let (actual, expected) = (region_rings(actual), region_rings(expected));
+    assert_eq!(
+        actual.len(),
+        expected.len(),
+        "{what}: число колец\n{actual:?}\nпротив\n{expected:?}"
+    );
+    for (a, e) in actual.iter().zip(&expected) {
+        assert_eq!(
+            a.len(),
+            e.len(),
+            "{what}: вершины кольца {a:?} против {e:?}"
+        );
+        for (pa, pe) in a.iter().zip(e) {
+            assert!(
+                (pa.x - pe.x).abs() <= REGION_EPS && (pa.y - pe.y).abs() <= REGION_EPS,
+                "{what}: {pa:?} против {pe:?}"
+            );
+        }
+    }
+}
+
+/// Разность выше порога на входе со многими клетками, плотной клеткой и кучей
+/// на дне: то же множество, что у однопроходного оверлея, и байт в байт своё
+/// разложение — клетки по ключу, листья `split_dense`, фильтр клипов.
+#[test]
+fn the_tiled_difference_matches_one_pass_and_its_own_decomposition() {
+    let (subjects, clips) = tiled_fixture();
+    // фикстура — то, чем названа: две плотные клетки делятся, куча — вся в
+    // одной клетке дна
+    let cells = cells_of(&subjects, |contour| Vec2::from_array(contour[0]));
+    let dense: Vec<Vec<usize>> = cells
+        .iter()
+        .filter(|(_, indices)| indices.len() > DENSE_MIN)
+        .map(|(_, indices)| indices.clone())
+        .collect();
+    assert_eq!(dense.len(), 2, "плотные клетки: сетка и куча");
+    for indices in &dense {
+        let leaves = split_dense(indices.clone(), |&i| Vec2::from_array(subjects[i][0]));
+        assert!(leaves.len() > 1 && leaves.iter().all(|leaf| leaf.len() <= DENSE_MIN));
+    }
+    let firsts: Vec<Vec2> = dense[1]
+        .iter()
+        .map(|&i| Vec2::from_array(subjects[i][0]))
+        .collect();
+    let low = firsts
+        .iter()
+        .copied()
+        .fold(Vec2::splat(f32::INFINITY), Vec2::min);
+    let high = firsts
+        .iter()
+        .copied()
+        .fold(Vec2::splat(f32::NEG_INFINITY), Vec2::max);
+    assert!(
+        high.x - low.x < DENSE_MIN_STEP && high.y - low.y < DENSE_MIN_STEP,
+        "куча не в одной клетке дна"
+    );
+
+    let tiled = difference_of(&subjects, &clips);
+    assert_eq!(
+        tiled,
+        difference_of(&subjects, &clips),
+        "дроблёная разность недетерминирована"
+    );
+    assert_eq!(
+        tiled,
+        reference_difference(&subjects, &clips),
+        "порядок групп или состав листьев другой"
+    );
+    // однопроходная разность — то, что считает малый вход `difference_of`
+    let plain: Vec<Vec<[f32; 2]>> = subjects
+        .to_vec()
+        .overlay(&clips, OverlayRule::Difference, FillRule::NonZero)
+        .into_iter()
+        .flatten()
+        .collect();
+    assert_same_region(&tiled, &plain, "difference_of");
+}
+
+/// Разность фигур — клетки по ключу, байт в байт; дыра едет в клетке своего
+/// наружного кольца и остаётся дырой; множество — как у однопроходного оверлея.
+#[test]
+fn the_tiled_shape_difference_keeps_holes_and_matches_one_pass() {
+    let (subjects, clips) = tiled_fixture();
+    // по фигуре на свип; фигура с дырой в чужой клетке: наружное кольцо в
+    // x 768..1024, дыра — в следующей; под дырой ничего нет, иначе настил
+    // закрыл бы её суммой витков NonZero
+    let corner = |x: f32, y: f32| Vec2::new(x, y).to_array();
+    let mut shapes: Vec<Vec<Vec<[f32; 2]>>> =
+        subjects.iter().map(|ring| vec![ring.clone()]).collect();
+    shapes.push(vec![
+        vec![
+            corner(1000.0, 300.0),
+            corner(1300.0, 300.0),
+            corner(1300.0, 320.0),
+            corner(1000.0, 320.0),
+        ],
+        vec![
+            corner(1200.0, 305.0),
+            corner(1200.0, 315.0),
+            corner(1250.0, 315.0),
+            corner(1250.0, 305.0),
+        ],
+    ]);
+    let tiled = difference_of_shapes(&shapes, &clips);
+    assert_eq!(
+        tiled,
+        difference_of_shapes(&shapes, &clips),
+        "тайловая разность недетерминирована"
+    );
+    assert_eq!(
+        tiled,
+        reference_shapes_difference(&shapes, &clips),
+        "порядок клеток другой"
+    );
+    // однопроходная разность — то, что считает малый вход `difference_of_shapes`
+    let flat: Vec<Vec<[f32; 2]>> = shapes.iter().flatten().cloned().collect();
+    let plain: Vec<Vec<[f32; 2]>> = flat
+        .overlay(&clips, OverlayRule::Difference, FillRule::NonZero)
+        .into_iter()
+        .flatten()
+        .collect();
+    let tiled_flat: Vec<Vec<[f32; 2]>> = tiled.into_iter().flatten().collect();
+    assert_same_region(&tiled_flat, &plain, "difference_of_shapes");
+    // дыра в чужой клетке — дыра: её нижний левый угол открывает своё кольцо
+    assert!(
+        region_rings(&plain)
+            .iter()
+            .any(|ring| (ring[0] - Vec2::new(1200.0, 305.0)).length() <= REGION_EPS)
+    );
 }
