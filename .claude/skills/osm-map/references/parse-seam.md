@@ -105,7 +105,8 @@ a map built by hand in a test carries the defaults.
   otherwise, and none under Raw OSM.
 - **A pass never counts steps along an edge by hand** — `qwe_osm::along::steps(length, step)`;
   the ceiling is a million steps, far above any city edge, so a real city is sampled exactly
-  as before. Places that count a bare `.ceil() as usize` (zero allowed) take the cap on the
+  as before. Places that count a bare `.ceil() as usize` (zero allowed) take
+  `along::ceil_count`, a `.floor() as usize` — `along::floor_count`: the cap on the
   cast instead, so a zero-length edge still gives zero.
 - **A narrow pass takes a pass context, not the whole map** (`crates/qwe_osm_loader/src/parse/lots.rs::PaveLotsCtx`,
   the pilot): `pave_lots(PaveLotsCtx)` — a struct of shared references to exactly what the

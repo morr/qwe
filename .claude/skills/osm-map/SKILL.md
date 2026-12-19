@@ -307,10 +307,19 @@ Every "what is near this point" answer on the map comes from one type.
   is skipped with an `error!`. The cell count is a saturating product: the saturated sides reach
   2^32 each, and their plain `i64` product is 2^64 — it wrapped to zero in release and let the
   box through the limit.
-  **A step count along a line is `along::steps`** — the ceiling `MAX_SAMPLE_STEPS` sits
-  beside it in `crates/qwe_osm/src/along.rs`. A hand-written `(length / step).ceil() as usize`
-  is a recurrence of the №184/№187 class; the counters that clamp by hand (`arc_steps`,
-  `Ring::steps`) count angle, not length.
+  **A step count along a line is one of the three in `crates/qwe_osm/src/along.rs`** —
+  `steps` (at least one), `ceil_count` (zero is a legitimate count), `floor_count` (whole
+  steps only); the ceiling `MAX_SAMPLE_STEPS` sits beside them. The choice is two
+  questions: may the count be zero, and which way does it round — `steps` on a
+  zero-allowed site adds a second vertex on a zero-length link, a ceiling on a floor site
+  adds a candidate at the tail of a row. A hand-written `(length / step).ceil() as usize`
+  or `.floor() as usize` is a recurrence of the №184/№187 class; a count that is not a
+  length is capped by its owner, by what bounds it in reality (trees per wood — the map
+  window; lane lines across a body, a merge ramp's vertices — a small constant). The
+  counters that clamp by hand (`arc_steps`,
+  `Ring::steps`) count angle, not length. A bounded count is not the whole guard: a probe
+  placed on an endless link still comes back NaN (`fan_head` in `roads/gores.rs` refuses
+  the link).
   **The map's own grids keep the same rule**: `osm/ground_pockets.rs::tiles_of` refuses a
   road segment frame past `MAX_SEGMENT_TILES` with an `error!`, and the point grids with a
   `±1` neighbourhood — `Occupied::crowded` (`map/trees/planting/index.rs`), parking's
