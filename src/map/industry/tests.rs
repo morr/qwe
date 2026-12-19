@@ -100,6 +100,93 @@ fn the_toggle_off_keeps_the_five_layers_described() {
     assert!(layers.iter().all(|layer| layer.builder.is_empty()));
 }
 
+/// Вход в мир — одна сборка: строка `industry:` на входе одна. Цепочка входа
+/// мешит безусловно, а страж первым кадром `Update` молчит — все три условия
+/// на `retuned`, и на входе ни один из них не пишет (№167; трамвай —
+/// противоположный случай, пин в `roads/tests/adopt.rs`). Счёт — по смене
+/// сущностей: пересборка деспавнит слои и спавнит заново, с другим поколением.
+#[test]
+fn the_entry_meshes_the_industry_layer_once() {
+    use std::collections::BTreeSet;
+
+    use bevy::ecs::system::RunSystemOnce;
+
+    use crate::map::buildings::material::{RoofMaterial, RoofStyle};
+    use crate::map::roads::paint::PaintMaterial;
+    use crate::map::surface::{
+        SurfaceMaterial, SurfaceStyle, init_flat_materials, init_surface_materials,
+    };
+    use crate::map::trees::CrownMaterial;
+
+    let mut app = App::new();
+    {
+        let world = app.world_mut();
+        world.init_resource::<Assets<Mesh>>();
+        world.init_resource::<Assets<ColorMaterial>>();
+        world.init_resource::<Assets<SurfaceMaterial>>();
+        world.init_resource::<Assets<PaintMaterial>>();
+        // полный набор `LayerMaterials`: теневые и кроны — тоже его поля
+        world.init_resource::<Assets<RoofMaterial>>();
+        world.init_resource::<Assets<CrownMaterial>>();
+        world.insert_resource(SurfaceStyle::default());
+        world.insert_resource(RoofStyle::default());
+        world.run_system_once(init_flat_materials).unwrap();
+        world.run_system_once(init_surface_materials).unwrap();
+        world
+            .run_system_once(crate::map::buildings::material::init_roof_material)
+            .unwrap();
+        world
+            .run_system_once(crate::map::trees::init_crown_material)
+            .unwrap();
+        let mut map = WorldMap::default();
+        map.structures.push(chimney());
+        world.insert_resource(map);
+        world.insert_resource(BuildingHeightMode::ExtrusionShadowsTint);
+        world.insert_resource(visible());
+    }
+    app.add_systems(Update, rebuild_industry.run_if(rebuilds_on()));
+    let ids = |world: &mut World| -> BTreeSet<Entity> {
+        world
+            .query_filtered::<Entity, With<IndustryLayerTag>>()
+            .iter(world)
+            .collect()
+    };
+
+    // холодный вход: цепочка входа положила непустые слои (трубы без трубопроводов
+    // пусты и не спавнятся), первый `Update` молчит
+    app.world_mut().run_system_once(rebuild_industry).unwrap();
+    let cold = ids(app.world_mut());
+    assert_eq!(cold.len(), 3, "тень цилиндра, стена и верх; проба слепа");
+    app.update();
+    assert_eq!(
+        ids(app.world_mut()),
+        cold,
+        "первый Update после входа пересобрал слой"
+    );
+
+    // смена города: сцена ушла, вход положил слои заново — и снова молча первым кадром
+    for entity in &cold {
+        app.world_mut().despawn(*entity);
+    }
+    app.world_mut().run_system_once(rebuild_industry).unwrap();
+    let switched = ids(app.world_mut());
+    assert_ne!(switched, cold, "вход не переложил слои — проба слепа");
+    app.update();
+    assert_eq!(
+        ids(app.world_mut()),
+        switched,
+        "первый Update после смены города пересобрал слой"
+    );
+
+    // контроль: правку тумблера страж ловит — слой пересобран и снят
+    app.world_mut().resource_mut::<IndustryStyle>().visible = false;
+    app.update();
+    assert!(
+        ids(app.world_mut()).is_empty(),
+        "выключенный тумблер не снял слой"
+    );
+}
+
 /// Цилиндр рисуется «как дом» во всех пяти режимах: тень у него ровно там, где
 /// у домов длинные тени, стена — там, где дома кренятся, а верх — всегда.
 /// Список режимов — у игры, и оба слоя обязаны спрашивать его одинаково.

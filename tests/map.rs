@@ -15,6 +15,7 @@
 //! Второе правило — про вход в мир: слой без мешей в потоке загрузки входит
 //! своей безусловной `rebuild_*` в `OnEnter(Playing)` и правку ручки во время
 //! загрузки не теряет (звено №149; здания, деревья и заборы теряют — №145).
+//! Так входят промзона, вагоны и трамвай (№167).
 
 use std::collections::BTreeMap;
 
@@ -145,9 +146,9 @@ fn the_inspect_index_rebuilds_after_the_road_rebuild() {
 /// Слои без мешей в потоке загрузки входят в мир своей безусловной
 /// пересборкой — из живых ручек, не из снимка: правка во время загрузки им
 /// не теряется (№149), в отличие от зданий, деревьев и заборов (№145).
-/// Это промзона и вагоны: обе `rebuild_*` стоят в `OnEnter(Playing)` по
-/// одному разу, а ступень вагонов сеется в той же цепочке прямо перед
-/// пересборкой.
+/// Это промзона, вагоны и трамвай (№167): все три `rebuild_*` стоят в
+/// `OnEnter(Playing)` по одному разу, а ступени вагонов и трамвая сеются в
+/// той же цепочке прямо перед своей пересборкой.
 #[test]
 fn industry_and_wagons_enter_the_world_by_their_own_rebuild() {
     let app = map_app();
@@ -173,20 +174,31 @@ fn industry_and_wagons_enter_the_world_by_their_own_rebuild() {
     };
 
     only("qwe::map::industry::rebuild_industry");
-    let (wagons, seed) = (
-        only("qwe::map::wagons::rebuild_wagons"),
-        only("qwe::map::zoom::seed_zoom_bucket<qwe::map::wagons::WagonLods>"),
-    );
+    only("qwe::map::tram::rebuild_tram");
 
     // посев раньше пересборки: ребро идёт от посева либо от набора, в котором
-    // он стоит (цепочки входа вложены) — та же проверка, что у индекса пробы
+    // он стоит (цепочки входа вложены) — та же проверка, что у индекса проба
     let (edges, hierarchy) = (graph.dependency().graph(), graph.hierarchy().graph());
-    let seeded_first = edges
-        .neighbors_directed(wagons, Direction::Incoming)
-        .any(|before| before == seed || hierarchy.contains_edge(before, seed));
+    let seeded_first = |rebuild: &str, seed: &str| {
+        let (rebuild, seed) = (only(rebuild), only(seed));
+        edges
+            .neighbors_directed(rebuild, Direction::Incoming)
+            .any(|before| before == seed || hierarchy.contains_edge(before, seed))
+    };
     assert!(
-        seeded_first,
+        seeded_first(
+            "qwe::map::wagons::rebuild_wagons",
+            "qwe::map::zoom::seed_zoom_bucket<qwe::map::wagons::WagonLods>"
+        ),
         "seed_zoom_bucket<WagonLods> не стоит перед rebuild_wagons: \
          вагоны войдут в мир по ступени прошлого мира"
+    );
+    assert!(
+        seeded_first(
+            "qwe::map::tram::rebuild_tram",
+            "qwe::map::zoom::seed_zoom_bucket<qwe::map::tram::TramLods>"
+        ),
+        "seed_zoom_bucket<TramLods> не стоит перед rebuild_tram: \
+         трамвай войдёт в мир по ступени прошлого мира"
     );
 }

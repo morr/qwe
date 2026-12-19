@@ -364,6 +364,60 @@ fn a_rebuild_with_the_same_side_outputs_reports_no_change() {
     assert_eq!(app.world().resource::<RutChanges>().0, 2);
 }
 
+/// Статус-кво (№167, «Отложено 14»): вход в мир мешит трамвай дважды — своей
+/// безусловной пересборкой в цепочке `OnEnter(Playing)` (здесь — руками, как
+/// звено цепочки) и ещё раз первым кадром `Update`: вход кладёт пути
+/// безусловно, это единственный входной сигнал оверлея колеи, а страж трамвая
+/// слушает их сырым `resource_changed`. Слой в мире после этого один. Пин
+/// держит счёт «два», пока владелец не снимет дубль — тогда меняется с правкой.
+#[test]
+fn the_entry_meshes_the_tram_layer_twice() {
+    let mut app = App::new();
+    {
+        let world = app.world_mut();
+        seed_materials(world);
+        world.init_resource::<TramTracks>();
+        world.insert_resource(TramStyle { visible: true });
+        world.insert_resource(TramZoomBucket::at(0));
+    }
+    app.add_systems(Update, rebuild_tram.run_if(rebuilds_on()));
+    // прогрев: до первого прогона у условия нет «прошлого» — кадр не в счёт
+    app.update();
+
+    // вход в мир: дверь положила пути безусловно, цепочка входа мешит слой
+    adopt_on(
+        &mut app,
+        build_of(vec![tram_step(1, 2, 1), tram_step(2, 2, 2)]),
+        RoadHanded::AllSteps,
+        RoadReplace::Nothing,
+    );
+    app.world_mut().run_system_once(rebuild_tram).unwrap();
+    let entry = app
+        .world_mut()
+        .query_filtered::<Entity, With<TramLayerTag>>()
+        .single(app.world())
+        .expect("цепочка входа положила слой трамвая");
+
+    // первый `Update`: пути на входе изменились — слой мешится второй раз
+    app.update();
+    assert!(
+        app.world().get_entity(entry).is_err(),
+        "первый Update после входа не пересобрал слой трамвая — дубль снят?"
+    );
+    let second = app
+        .world_mut()
+        .query_filtered::<Entity, With<TramLayerTag>>()
+        .single(app.world())
+        .expect("после входа в мире один слой трамвая");
+
+    // дальше тишина: дубль один на вход, не по кадру
+    app.update();
+    assert!(
+        app.world().get_entity(second).is_ok(),
+        "второй кадр Update пересобрал слой трамвая снова"
+    );
+}
+
 // TEMP-PROBE снят: проба отделила пустые верги фикстуры от change detection —
 // ширины обочин задаются руками, достройка гоняется расписанием (ниже)
 
