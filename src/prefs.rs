@@ -681,6 +681,35 @@ mod tests {
         crate::testing::plant_raw(&mut *horde, "wave_len", 1usize << 63);
     }
 
+    /// Не-число во float-поле (`nan` в `settings.toml` — TOML умеет литерал)
+    /// запись выносит обратно литералом и не падает: правка любой другой
+    /// настройки при ручке-`nan` в файле не роняет игру. Файл пишется целиком,
+    /// так что группа уходит в него такой, как стоит, — `nan` в том числе.
+    #[test]
+    fn a_save_carries_a_float_that_is_not_a_number() {
+        let temp = TempDir::new("save-nan");
+        let mut app = App::new();
+        app.init_resource::<crate::map::RoadShapeKnobs>()
+            .register_type::<crate::map::RoadShapeKnobs>()
+            .add_plugins(SettingsPlugin::new(
+                temp.path().to_str().expect("путь в UTF-8"),
+            ));
+        // граница тика — как в `save_yard`: правка тем же тиком записи не ведёт
+        app.world_mut().increment_change_tick();
+        app.world_mut()
+            .resource_mut::<crate::map::RoadShapeKnobs>()
+            .taper = f32::NAN;
+
+        SavePrefs.apply(app.world_mut());
+
+        let file = std::fs::read_to_string(temp.path().join("settings.toml"))
+            .expect("файл настроек записан");
+        assert!(
+            file.contains("taper = nan"),
+            "не-числа нет в файле:\n{file}"
+        );
+    }
+
     /// Настоящая запись в файл. Без подрезки библиотека паникует на первом
     /// же таком значении (`toml::Value::try_from(..).unwrap()`).
     #[test]
