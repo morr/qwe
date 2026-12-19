@@ -457,6 +457,12 @@ fn figure(roads: &[RoadLine], chain: &[usize]) -> Option<(Ring, Vec<Vec2>)> {
         return None;
     }
     let mut radii = Vec2::new(1.0 / a.sqrt(), 1.0 / b.sqrt());
+    // моменты переполнились (петля в десятки километров и шире) — оси не числа,
+    // кольцом такая петля не становится; раньше её отбрасывала только арифметика
+    // проверкой разброса (`NaN.max(1e-4)`)
+    if !radii.is_finite() {
+        return None;
+    }
     if (radii.x - radii.y).abs() < CIRCLE_SHARE * radii.max_element() {
         let radius = samples
             .iter()
