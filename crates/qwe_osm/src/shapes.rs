@@ -20,6 +20,7 @@ use glam::Vec2;
 use i_overlay::mesh::float::stroke::offset::StrokeOffset;
 use i_overlay::mesh::float::style::{LineCap, LineJoin, StrokeStyle};
 
+use crate::along::up_to_endless;
 use crate::model::{PolyArea, point_in_polygon, ring_area, signed_ring_area};
 
 /// Скругление офсетов: длина хорды в долях радиуса (`LineJoin::Round`).
@@ -50,9 +51,20 @@ pub fn oriented(ring: &[Vec2], counterclockwise: bool) -> Contour {
 }
 
 /// Кольца площади в той же закрутке — в OSM порядок точек какой придётся.
+/// Площадь с не-конечной вершиной во внешнем кольце контуров не даёт, дырка
+/// с такой вершиной не входит: булева операция `i_overlay` над такой вершиной
+/// паникует в любой сборке, а заливку этой площади уже пропустил earcut.
 pub fn area_contours(area: &PolyArea) -> Vec<Contour> {
+    if area.outer.iter().any(|point| !point.is_finite()) {
+        return Vec::new();
+    }
     std::iter::once(oriented(&area.outer, true))
-        .chain(area.holes.iter().map(|hole| oriented(hole, false)))
+        .chain(
+            area.holes
+                .iter()
+                .filter(|hole| hole.iter().all(|point| point.is_finite()))
+                .map(|hole| oriented(hole, false)),
+        )
         .collect()
 }
 
@@ -95,7 +107,15 @@ pub fn is_ring(path: &[Vec2]) -> bool {
 /// кусок, случайно сомкнувшийся в кольцо, там обводится открытым, как и всегда
 /// обводился.
 pub fn stroke(path: &[Vec2], width: f32, cap: LineCap<[f32; 2]>, ring: bool) -> Vec<Contour> {
+    // звено в бесконечность — битая геометрия: обводка кончается на его начале,
+    // иначе `i_overlay` паникует в любой сборке; срезанное кольцо — уже не кольцо
+    let whole = path.len();
+    let path = up_to_endless(path);
+    let ring = ring && path.len() == whole;
     let points = if ring { &path[1..] } else { path };
+    if path.len() != whole && points.len() < 2 {
+        return Vec::new();
+    }
     let contour: Contour = points.iter().map(Vec2::to_array).collect();
     let style = StrokeStyle::new(width)
         .line_join(LineJoin::Round(ARC))
@@ -112,3 +132,6 @@ pub fn point_in_shape(point: Vec2, shape: &Shape) -> bool {
         .is_some_and(|outer| point_in_polygon(point, &outer))
         && !rings.any(|hole| point_in_polygon(point, &hole))
 }
+
+#[cfg(test)]
+mod tests;
