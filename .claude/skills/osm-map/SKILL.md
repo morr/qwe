@@ -335,13 +335,27 @@ Every "what is near this point" answer on the map comes from one type.
   endless axis never ends (the parked rows, the corner arms, the lane lines, the pairs' own
   `densify`, the stitch grid, the wagon rakes — `map/wagons.rs::stand_along`). The street
   links and the road covers of `osm/ground_pockets.rs::Scene::of` cut the axis too: a raw
-  stroke of an endless link panics in `i_overlay` in any build.
+  stroke of an endless link panics in `i_overlay` in any build. That is every
+  `i_overlay` entry, not only the stroke: `.overlay` and `.outline` panic the same
+  way (`Invalid adapter bounds` / `Invalid offset bounds` — i_overlay 9.1 on
+  i_float 5.0) on a non-finite coordinate in either operand. The door for a raw
+  axis is the dictionary's `qwe_osm::shapes::stroke`, which cuts its path; a stroke
+  that builds its own `StrokeStyle` cuts its path by hand (`roads/gores/mouths.rs`,
+  the approach strips of `roads/rings.rs::ring_island_cover`), and a loop with
+  such a link is no ring (`network::rings::figure`). The polygon side has one
+  door: `qwe_osm::shapes::area_contours` gives an area with a non-finite vertex
+  no contour.
   **The mesh door**: `MeshBuilder::push_polygon` skips a contour with a non-finite vertex
   — earcutr unwraps a `None` on a ring whose every x is non-finite, otherwise emits NaN
   triangles or an `Err`. `push_convex` refuses such a contour the same way, so a fan never
   carries one. The ribbon ends at the start of such a link: `push_ribbon_shaped` cuts its
   axis, so every caller is closed by that one door — the raw-roads style, the ruts and
-  contours overlays, the rings — and a cut ring is no longer closed. A paint strip has no
+  contours overlays, the rings — and a cut ring is no longer closed. The taper
+  (`push_taper_sided`) cuts its axis the same way; the inset band
+  (`push_inset_band*`) refuses a ring with a non-finite vertex like
+  `push_polygon`; `push_polyline` and `push_rails` need no door of their own
+  (`try_normalize` skips the link, both rail lines go through
+  `push_ribbon_shaped`). A paint strip has no
   door of its own: its callers' lines are cut or built finite (`roads/merges.rs::along_path`
   is one of them).
   **The map's own grids keep the same rule**: `osm/ground_pockets.rs::tiles_of` refuses a

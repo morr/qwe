@@ -916,7 +916,12 @@ map's door.
   `network/pairs/align.rs::densify` — its own copy — and the stitch grid of
   `network::stitches`); the ribbon itself cuts its axis (`crates/qwe_osm/src/meshing/ribbon.rs::push_ribbon_shaped`,
   which is where the raw-roads style, `roads/ruts.rs`, `osm/contours_overlay.rs` and the
-  rings of `roads/rings.rs` are closed — a cut ring is no longer closed); a walk
+  rings of `roads/rings.rs` are closed — a cut ring is no longer closed; the stroke of a raw
+  axis is cut by the dictionary itself — `qwe_osm::shapes::stroke` ends the line at such a
+  link, which is where the inspector's outline of a way, the kerbs of the big lots, the
+  gores' network strokes, the tram bands and the lot pieces of the parse are closed — and a
+  loop with such a link is no ring (`network::rings::figure`), so no island is outlined over
+  a broken loop; a walk
   `while step <= total` over such an axis never ends —
   `place_on_path` answers every finite `at` — so the axis is cut before its length is
   taken (the parked rows, the corner arms, the lane lines, the wagon rakes); `roads/medians.rs::densified` ends
@@ -953,7 +958,11 @@ map's door.
   **surface** / **roof** materials; a polygon with a non-finite vertex is skipped and
   counted like a degenerate one (earcutr unwraps a `None` on a ring whose every x is
   non-finite and otherwise emits NaN triangles or an `Err`; the ribbon ends at the
-  start of such a link — `push_ribbon_shaped` cuts its axis; a paint strip has no door
+  start of such a link — `push_ribbon_shaped` cuts its axis, so does the taper
+  `push_taper_sided`; an inset band (`push_inset_band*`) is not laid on a ring with
+  a non-finite vertex, its fill was already skipped, and
+  `qwe_osm::shapes::area_contours` gives such an area no contour either — every
+  `i_overlay` entry panics in any build on a non-finite coordinate; a paint strip has no door
   of its own, its callers' lines are cut or built finite). Opaque layers (`LayerMesh::into_chunks`, cell
   `MAP_CHUNK` 1000 m) are cut into map-cell chunks so frustum culling works — a whole
   city is no longer one draw call and one AABB. Translucent shadow sweeps (`Blend` —
