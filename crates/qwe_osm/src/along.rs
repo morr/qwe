@@ -50,6 +50,19 @@ pub fn steps(length: f32, step: f32) -> usize {
     ((length / step).ceil().max(1.0) as usize).min(MAX_SAMPLE_STEPS)
 }
 
+/// То же вверх, но ноль — штатный счёт: вызывающий делает одну пробу на торец
+/// (`for step in 0..=count`), и лишняя единица давала бы вторую вершину на
+/// нулевом звене. `steps` — это `ceil_count(..).max(1)`.
+pub fn ceil_count(length: f32, step: f32) -> usize {
+    ((length / step).ceil() as usize).min(MAX_SAMPLE_STEPS)
+}
+
+/// Целые шаги вниз: остаток короче `step` места не получает (зубцы, места
+/// вдоль бордюра, полосы индекса). Ноль разрешён, потолок тот же.
+pub fn floor_count(length: f32, step: f32) -> usize {
+    ((length / step).floor() as usize).min(MAX_SAMPLE_STEPS)
+}
+
 /// Ломаная, догущённая до шага не крупнее `step`: исходные вершины остаются на
 /// месте (как есть, без `lerp` — по их точному месту узел находят соседи),
 /// между ними встают промежуточные. Нужна там, где вдоль линии меняется не

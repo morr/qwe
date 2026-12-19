@@ -189,3 +189,17 @@ fn an_endless_link_is_sampled_a_bounded_number_of_times() {
     let endless = vec![Vec2::ZERO, Vec2::new(3.0 * MAX_SAMPLE_STEPS as f32, 0.0)];
     assert_eq!(densify(&endless, 1.0).len(), MAX_SAMPLE_STEPS + 1);
 }
+
+/// Счёты, где ноль штатный, держат ноль и тот же потолок.
+#[test]
+fn ceil_and_floor_counts_keep_zero_and_hit_the_ceiling() {
+    assert_eq!(ceil_count(f32::INFINITY, 1.0), MAX_SAMPLE_STEPS);
+    assert_eq!(ceil_count(f32::NAN, 1.0), 0);
+    assert_eq!(ceil_count(0.0, 1.0), 0);
+    assert_eq!(ceil_count(1.5, 1.0), 2);
+    assert_eq!(floor_count(f32::INFINITY, 1.0), MAX_SAMPLE_STEPS);
+    assert_eq!(floor_count(f32::NAN, 1.0), 0);
+    assert_eq!(floor_count(-3.0, 1.0), 0);
+    assert_eq!(floor_count(5.9, 6.0), 0);
+    assert_eq!(floor_count(6.0, 6.0), 1);
+}
