@@ -389,3 +389,9 @@ fn ridge_chimney_shadow_stays_on_roof_with_low_sun() {
         }
     }
 }
+
+/// Кровля длиной inf — битая геометрия: решётки на ней нет, а не переполнение.
+#[test]
+fn an_endless_roof_gets_no_skylight_grid() {
+    assert!(grid_pitch(f32::INFINITY, 400.0).is_none());
+}

@@ -1,4 +1,4 @@
-use super::generated::{parallel_rows, row_bands, row_places};
+use super::generated::{parallel_rows, pocket_rows, row_bands, row_places};
 use super::*;
 // полный обход кольца — то, с чем тесты сверяют ответ `Outline`; в самой
 // раскладке его больше нет
@@ -844,4 +844,21 @@ fn an_endless_kerbside_strip_holds_a_bounded_number_of_stalls() {
     );
     let stalls = rows.len();
     assert!(stalls <= qwe_osm::along::MAX_SAMPLE_STEPS, "{stalls}");
+}
+
+/// Сторона кармана в 10^20 метров — битая геометрия: ряд вдоль неё ограничен
+/// потолком, а не `usize::MAX` мест.
+#[test]
+fn an_endless_pocket_side_holds_a_bounded_number_of_stalls() {
+    let strip = lot(rect(3.0, 1e20));
+    let rows = pocket_rows(
+        &Outline::of(&strip),
+        &Surroundings::near(&strip, &[], &[]),
+        5.0,
+    );
+    assert!(
+        rows.len() <= qwe_osm::along::MAX_SAMPLE_STEPS,
+        "{}",
+        rows.len()
+    );
 }

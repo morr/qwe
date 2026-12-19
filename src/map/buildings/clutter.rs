@@ -316,8 +316,8 @@ pub(super) fn flat_roof_items(building: &PolyArea, look: &RoofLook, lift: Vec2) 
 fn grid_pitch(length: f32, width: f32) -> Option<(f32, usize, usize)> {
     let mut pitch = GRID_SKYLIGHT_PITCH;
     for _ in 0..GRID_PITCH_TRIES {
-        let along = (length / pitch).floor() as usize;
-        let across = (width / pitch).floor() as usize;
+        let along = qwe_osm::along::floor_count(length, pitch);
+        let across = qwe_osm::along::floor_count(width, pitch);
         if along == 0 || across == 0 {
             return None;
         }

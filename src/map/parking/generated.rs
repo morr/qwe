@@ -214,7 +214,7 @@ pub(super) fn parallel_rows(
 /// ложится поверх уже стоящего и снимается ([`Placed`]). Носом место стоит к
 /// улице, если она нашлась перед ним ([`Surroundings::paved`]), иначе — от
 /// своей стороны внутрь: с другой стороны кармана и подъезжают.
-fn pocket_rows(outline: &Outline, roads: &Surroundings, depth: f32) -> Vec<Stall> {
+pub(super) fn pocket_rows(outline: &Outline, roads: &Surroundings, depth: f32) -> Vec<Stall> {
     let ring = &outline.area.outer;
     // наружу от заливки — по знаку площади кольца
     let outward = if signed_ring_area(ring) > 0.0 {
@@ -234,7 +234,7 @@ fn pocket_rows(outline: &Outline, roads: &Surroundings, depth: f32) -> Vec<Stall
             continue;
         };
         let inward = along.perp() * -outward;
-        let count = (from.distance(to) / STALL_WIDTH).floor() as usize;
+        let count = qwe_osm::along::floor_count(from.distance(to), STALL_WIDTH);
         let start = (from.distance(to) - count as f32 * STALL_WIDTH) / 2.0;
         // нос один на ряд: по середине стороны, а не по каждому месту, иначе у
         // перекрёстка ряд встал бы вразнобой
