@@ -42,6 +42,7 @@ use glam::Vec2;
 
 pub use self::streets::{MAX_BEND, arm_direction};
 pub use self::streets::{RoadNetwork, Street, StreetWay};
+use crate::along::up_to_endless;
 use crate::grid::Grid;
 use crate::model::{closest_on_segment, point_in_area, polyline_length, ring_bounds};
 use crate::parallel::in_parallel;
@@ -333,7 +334,8 @@ pub fn stitches(
         }
         let half = road.width / 2.0;
         widest = widest.max(drawn.edges[index]);
-        for (segment, pair) in road.points.windows(2).enumerate() {
+        // звено в бесконечность — битое: в сетку стыков не попадает
+        for (segment, pair) in up_to_endless(&road.points).windows(2).enumerate() {
             segments.insert_segment(pair[0], pair[1], half, (index, segment));
         }
     }

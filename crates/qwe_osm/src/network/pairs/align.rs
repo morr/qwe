@@ -11,7 +11,7 @@ use super::{
     ALIGN_TRANSITION, PairRun, Pairs, RUN_BRIDGE, SIMPLIFY_TOLERANCE, facing_half, lay_median,
     point_bits,
 };
-use crate::along::{arclengths, nearest_on_path, place_on_path, simplify, steps};
+use crate::along::{arclengths, nearest_on_path, place_on_path, simplify, steps, up_to_endless};
 use crate::ease::smoothstep;
 use crate::model::polyline_length;
 use crate::network::node_key;
@@ -582,6 +582,8 @@ fn seam_blend(across: f32, own: f32, beyond: f32, wedge: Option<SeamWedge>) -> f
 /// разделительных на всех четырёх проверенных городах (Берлин — +38
 /// вершин дорожных слоёв).
 fn densify(path: &[Vec2], step: f32) -> (Vec<Vec2>, Vec<f32>) {
+    // звено в бесконечность — битое: линия половины кончается на его начале
+    let path = up_to_endless(path);
     let mut points = vec![path[0]];
     let mut along = vec![0.0];
     let mut start = 0.0;
@@ -618,5 +620,21 @@ mod tests {
         let (dense, along) = densify(&path, 1.0);
         assert_eq!(dense.len(), crate::along::MAX_SAMPLE_STEPS + 1);
         assert_eq!(along.len(), dense.len());
+    }
+
+    /// Звено в бесконечность — битое: половина кончается на его начале, а не
+    /// идёт миллионом проб в бесконечность.
+    #[test]
+    fn an_endless_link_ends_the_aligned_half_at_its_start() {
+        let path = vec![
+            Vec2::ZERO,
+            Vec2::new(30.0, 0.0),
+            Vec2::new(f32::INFINITY, 0.0),
+        ];
+        let (dense, along) = densify(&path, 1.0);
+        assert_eq!(dense.len(), 31, "{dense:?}");
+        assert_eq!(along.len(), dense.len());
+        assert_eq!(along[30], 30.0);
+        assert!(dense.iter().all(|point| point.is_finite()));
     }
 }
