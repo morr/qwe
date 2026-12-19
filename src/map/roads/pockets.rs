@@ -103,6 +103,11 @@ impl<'a> KerbLots<'a> {
     fn frontage(&self, path: &[Vec2], side: f32, edge: f32) -> Vec<(f32, f32)> {
         let (along, total) = arclengths(path);
         let mut found: Vec<(f32, f32)> = Vec::new();
+        // ось с бесконечным звеном — битая геометрия: проба за ним идёт по
+        // направлению соседа в никуда, и фронт резал бы карман из такой оси
+        if !total.is_finite() {
+            return found;
+        }
         let steps = qwe_osm::along::ceil_count(total, LOT_STEP);
         for step in 0..=steps {
             let at = (step as f32 * LOT_STEP).min(total);

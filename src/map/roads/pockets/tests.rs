@@ -523,3 +523,18 @@ fn an_endless_axis_is_walked_a_bounded_number_of_times() {
     let frontage = lots.frontage(&[Vec2::ZERO, Vec2::new(1e12, 0.0)], 1.0, 5.0);
     assert!(frontage.is_empty(), "{frontage:?}");
 }
+
+/// Ось уходит в бесконечность рядом со стоянкой — битая геометрия: фронт пуст,
+/// а не кусок, вырезанный из бесконечной оси.
+#[test]
+fn an_endless_axis_has_no_frontage_even_beside_a_lot() {
+    let lots = [lot_on_the_right(20.0, 60.0)];
+    let lots = KerbLots::new(&lots);
+    let path = [
+        Vec2::ZERO,
+        Vec2::new(10.0, 0.0),
+        Vec2::new(f32::INFINITY, 0.0),
+    ];
+    let frontage = lots.frontage(&path, -1.0, 10.0);
+    assert!(frontage.is_empty(), "{frontage:?}");
+}

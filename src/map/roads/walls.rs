@@ -51,6 +51,9 @@ impl<'a> Fortresses<'a> {
     /// проверяется точками через [`WALL_PROBE_STEP`]; кусок начинается и
     /// кончается на такой точке.
     pub(super) fn bare_runs(&self, points: &[Vec2]) -> Vec<Vec<Vec2>> {
+        // звено в бесконечность — битая геометрия: лента стены идёт до него и
+        // кончается; пробы на нём не конечны и уходили в ленту
+        let points = up_to_endless(points);
         if self.areas.is_empty() {
             return vec![points.to_vec()];
         }
@@ -90,6 +93,15 @@ impl<'a> Fortresses<'a> {
         }
         runs
     }
+}
+
+/// Ломаная до первого звена, уходящего в бесконечность (включая его начало).
+fn up_to_endless(points: &[Vec2]) -> &[Vec2] {
+    let end = points
+        .windows(2)
+        .position(|pair| !pair[0].distance(pair[1]).is_finite())
+        .map_or(points.len(), |index| index + 1);
+    &points[..end]
 }
 
 /// Замапленные газоны и скверы (`MapData::parks`, `MapData::grass`) — рядом с

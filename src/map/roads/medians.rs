@@ -974,7 +974,13 @@ fn densified(median: &Median) -> ([Vec<Vec2>; 3], Vec<bool>) {
         if index + 1 == count {
             break;
         }
-        let parts = qwe_osm::along::steps(midline[index].distance(midline[index + 1]), LAWN_STEP);
+        let length = midline[index].distance(midline[index + 1]);
+        // звено в бесконечность — битая геометрия: вставленные точки на нём не
+        // конечны; догущение идёт до такого звена и кончается
+        if !length.is_finite() {
+            break;
+        }
+        let parts = qwe_osm::along::steps(length, LAWN_STEP);
         for part in 1..parts {
             let t = part as f32 / parts as f32;
             for (line, out) in lines.iter().zip(dense.iter_mut()) {

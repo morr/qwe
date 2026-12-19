@@ -920,3 +920,26 @@ fn an_endless_median_link_is_densified_a_bounded_number_of_times() {
         dense.iter().map(Vec::len).collect::<Vec<_>>()
     );
 }
+
+/// Звено середины в бесконечность — битая геометрия: газон кончается до него;
+/// ни точка контура, ни длина куска не NaN и не inf.
+#[test]
+fn an_endless_median_link_ends_the_lawn_with_finite_points() {
+    let line = |y: f32| {
+        vec![
+            Vec2::new(0.0, y),
+            Vec2::new(60.0, y),
+            Vec2::new(f32::INFINITY, y),
+        ]
+    };
+    let median = Median::lawn_for_test(line(0.0), [line(-2.0), line(2.0)]);
+    let outlines = lawn_outlines(&median, &[]);
+    assert!(!outlines.is_empty());
+    for (ring, length) in outlines {
+        assert!(length.is_finite(), "{length}");
+        assert!(
+            ring.iter().all(|point| point.iter().all(|v| v.is_finite())),
+            "{ring:?}"
+        );
+    }
+}

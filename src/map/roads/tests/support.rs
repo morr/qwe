@@ -48,6 +48,31 @@ fn an_endless_city_wall_link_is_probed_a_bounded_number_of_times() {
     assert!(probed <= qwe_osm::along::MAX_SAMPLE_STEPS + 1, "{probed}");
 }
 
+/// Звено стены в бесконечность — битая геометрия: лента кончается на нём, и ни
+/// одна точка кусков не NaN и не inf.
+#[test]
+fn an_endless_city_wall_link_ends_the_ribbon_with_finite_points() {
+    let buildings = [fortress(fixture::rect(
+        Vec2::new(104.0, -5.0),
+        Vec2::new(114.0, 5.0),
+    ))];
+    let endless = [Vec2::ZERO, Vec2::new(f32::INFINITY, 0.0)];
+    let runs = Fortresses::of(&buildings).bare_runs(&endless);
+    assert!(
+        runs.iter()
+            .all(|run| run.iter().all(|point| point.is_finite())),
+        "{runs:?}"
+    );
+    let wall = [
+        Vec2::ZERO,
+        Vec2::new(50.0, 0.0),
+        Vec2::new(f32::INFINITY, 0.0),
+    ];
+    let runs = Fortresses::of(&buildings).bare_runs(&wall);
+    assert_eq!(runs.len(), 1, "{runs:?}");
+    assert!(runs[0].last().unwrap().x == 50.0, "{runs:?}");
+}
+
 pub(super) fn extent_x(builder: &MeshBuilder) -> (f32, f32) {
     builder
         .positions_for_test()

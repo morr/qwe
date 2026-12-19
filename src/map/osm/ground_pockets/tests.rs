@@ -516,3 +516,20 @@ fn an_endless_green_edge_is_probed_a_bounded_number_of_times() {
     let aprons = scene.green_aprons(&[(CENTER, CENTER + Vec2::new(f32::INFINITY, 0.0))]);
     assert!(aprons.is_empty(), "{:?}", aprons.len());
 }
+
+/// Кромка зелени в бесконечность над настоящей улицей — первая проба NaN,
+/// остальные inf; фартук пуст и без паники: не-конечный зазор не попадает в
+/// пределы `band_edge`.
+#[test]
+fn an_endless_green_edge_leaves_no_apron_over_a_street() {
+    let map = MapData {
+        roads: vec![street(
+            vec![Vec2::new(10.0, CENTER.y), Vec2::new(400.0, CENTER.y)],
+            7.6,
+        )],
+        ..MapData::default()
+    };
+    let scene = pockets::Scene::of(&map);
+    let aprons = scene.green_aprons(&[(CENTER, CENTER + Vec2::new(f32::INFINITY, 0.0))]);
+    assert!(aprons.is_empty(), "{:?}", aprons.len());
+}
