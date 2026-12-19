@@ -1990,7 +1990,14 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   (`prefs::tests::a_restored_setting_is_never_retuned`,
   `loading::tests::the_thread_snapshot_reads_the_panel_restored_from_the_settings_file`,
   `loading::tests::the_cold_entry_snapshot_carries_the_default_road_shape`,
-  `shape::tests::the_seed_is_never_a_retune`).
+  `shape::tests::the_seed_is_never_a_retune`). **The frame that orders a reload is still a `Playing`
+  frame**: roads and cars skip their rebuild in it (`rebuilds_on` asks `city::world_reloading` —
+  `RoadShapeOnMap` is both their input and a reload trigger); the other five layers need no guard,
+  and a retune coinciding with that frame costs one mesh, which leaves with the scene
+  (`roads/tests/guard.rs::a_departing_frame_wakes_the_tram_guard_only_on_a_coinciding_retune`). The
+  sun in a condition is an input, never a leftover: a layer with a shadow reads it off the process
+  global (`qwe_osm::sun`), never as a `mesh_*` argument
+  (`wagons::tests::the_wagon_shadow_follows_the_sun`).
   Persistence is one call at the resource's own plugin —
   **`app.register_pref::<T>()`** (`init_resource` + `register_type` + `track_pref` at
   once; a forgotten member of the hand-written trio was a silent failure, and

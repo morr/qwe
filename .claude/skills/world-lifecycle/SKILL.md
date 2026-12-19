@@ -399,6 +399,13 @@ back to `AppState::Loading`:
 **The switch is gated on `in_state(Playing)`** — restarting a load on top of a running one
 would put two threads into one navmesh.
 
+**The frame that ordered the switch was still a `Playing` frame**: roads and cars skip their rebuild
+in it (`rebuilds_on` asks `world_reloading`; the transition itself applies at the next frame's
+`StateTransition`, so what that frame rebuilt lives one render), the other layers need no guard —
+none of their inputs orders a reload; a retune coinciding with that frame costs one mesh, which
+leaves with the scene
+(osm-map, `references/layer-seam.md`, the paragraph on the frame that orders a reload).
+
 The same reload path is taken by the **navtile size** cycler, with one difference: the camera
 stays where it was (same city, same spot under inspection). A settled new **lane width**
 reloads the same way, and so does **Raw OSM** (`RawOsmKnobs`, Debug → World build):

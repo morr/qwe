@@ -261,6 +261,27 @@ once — after a warm-up frame, after any city — reads the entry's insert as a
 per frame — false, true, false). The duplicate leaves only through the entry chain: the deferred Б4
 drops the seed + `rebuild_tram` pair and lets the layer enter by the first `Update`.
 
+**The frame that orders a reload is still a `Playing` frame, and only roads and cars guard against
+it.** `city::reload_world` sets `NextState::Loading` in `Update`; `StateTransition` sits before
+`Update` in `Main`, so the transition applies at the start of the next frame and a layer rebuilt in
+the ordering one lives one render and is thrown away with the scene. `roads::rebuilds_on` and
+`cars::rebuilds_on` end with `.and_then(not(city::world_reloading))` because `RoadShapeOnMap` is both
+their input and — through its lane width — a reload trigger (`city::parse_knobs_diverged`): every
+lane-width reload would otherwise buy a road build for nothing (228.9 ms + inspect 44.9 ms on Tula,
+link №78). No input of the tram, the wagons, the industry layer, the fences, the trees or the
+buildings orders a reload, and the tram's `TramTracks` is laid only by the road adoption
+(`rebuild_roads` guarded, `spawn_map` entry-only), so a departing frame wakes one of them only when a
+retune coincides with it — and that one mesh leaves with the scene under `DespawnOnExit`. A guard on
+the tram would be a runtime change worth at most one tram meshing (1.3 ms at 16 tracks) on a
+coincidental frame; status quo, pinned in
+`src/map/roads/tests/guard.rs::a_departing_frame_wakes_the_tram_guard_only_on_a_coinciding_retune`
+(link №170). In `Loading` itself no `rebuild_*` runs — every layer group in `map/mod.rs` is gated
+`in_state(AppState::Playing)`. The sun disjuncts are inputs for the same reason as on the roads: a
+layer with a shadow reads the sun off the process global (`qwe_osm::sun`, written by `sun::apply_sun`
+from the settled `SunOnMap`) — the wagons through `shadow::offset(WAGON_HEIGHT)` — which is why no
+`mesh_*` takes the sun as an argument (pinned for the wagons in
+`src/map/wagons/tests.rs::the_wagon_shadow_follows_the_sun`, `::a_settled_sun_retunes_the_wagon_guard`).
+
 **One layer takes its condition from another module**: `trees::rebuilds_on()` gates
 the whole four-system chain — `recompose_row_trees`, `retune_conifer_field`,
 `spawn::rebuild_tree_row_band` and `rebuild_trees` — so the tree-row band, which
