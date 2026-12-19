@@ -34,7 +34,8 @@ Noise.
 - **Roads** (`ui/roads.rs`) — the shape of the road first — five sliders on
   `RoadShapeKnobs` (`map/roads/shape.rs`; the data they turn into, `RoadShape`, is the OSM
   model's — `osm-map`): **Lane width** (2.75–3.75 m, printed `3.30 m`), **Taper**
-  (5–20, `10x`), **Curve tolerance** (0–5 m, `3.0 m`, `OSM` at 0), **Median gap**
+  (5–20, `10x`), **Curve tolerance** (0–5 m, `3.0 m`, `OSM` at 0, `NaN` for a value that is not a number — the map reads the
+  default then), **Median gap**
   (1–6 m, `3.0 m`), **Corner radius** (0.5–2, `1.0x`). The table is `pub fn
   shape_knobs()`, re-exported as `qwe::ui::shape_knobs` and shared with the roads
   gallery, so the two panels' scales cannot drift. A drag writes `RoadShapeKnobs` on every

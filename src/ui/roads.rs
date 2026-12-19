@@ -162,9 +162,12 @@ pub fn shape_knobs() -> [(&'static str, SliderBinding<RoadShapeKnobs>); 5] {
                     CURVE_TOLERANCE_MAX,
                     CURVE_TOLERANCE_STEP,
                 ),
-                // ноль — ось по точкам OSM, и это стоит сказать словом
+                // ноль — ось по точкам OSM, и это стоит сказать словом;
+                // не-число — не ноль: карта читает через него умолчание
                 text: |value| {
-                    if value > 0.0 {
+                    if value.is_nan() {
+                        "NaN".to_string()
+                    } else if value > 0.0 {
                         format!("{value:.1} m")
                     } else {
                         "OSM".to_string()
@@ -210,5 +213,26 @@ fn sync_occupancy_row_visibility(
         if node.display != display {
             node.display = display;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Не-число в ручке (`nan` из `settings.toml`) ни одна строка не печатает
+    /// нулём: «OSM» у допуска оси значит «ось по точкам OSM», а карта через
+    /// не-число читает умолчание. Остальные четыре печатают само поле — `NaN`.
+    #[test]
+    fn a_knob_that_is_not_a_number_is_not_printed_as_zero() {
+        for (label, binding) in shape_knobs() {
+            assert!(
+                (binding.text)(f32::NAN).contains("NaN"),
+                "{label}: не-число печатается как ноль"
+            );
+        }
+        let (_, tolerance) = shape_knobs()[2];
+        assert_eq!((tolerance.text)(0.0), "OSM");
+        assert_eq!((tolerance.text)(3.0), "3.0 m");
     }
 }
