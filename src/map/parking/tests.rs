@@ -862,3 +862,26 @@ fn an_endless_pocket_side_holds_a_bounded_number_of_stalls() {
         rows.len()
     );
 }
+
+/// Площадка с вершиной вне чисел — «не из этого мира»: раскладка её не
+/// берёт, и сетка полос по бесконечному габариту не строится вечно.
+#[test]
+fn a_lot_with_a_vertex_outside_the_numbers_gets_no_stalls() {
+    let tall = lot(vec![
+        Vec2::new(0.0, 0.0),
+        Vec2::new(120.0, 0.0),
+        Vec2::new(120.0, f32::INFINITY),
+        Vec2::new(0.0, f32::INFINITY),
+    ]);
+    let map = MapData {
+        parking: vec![tall],
+        roads: vec![fixture::parking_aisle(vec![
+            Vec2::new(2.0, 11.0),
+            Vec2::new(118.0, 11.0),
+        ])],
+        ..MapData::default()
+    };
+    let layout = ParkingLayout::new(&map);
+    assert_eq!(layout.0.len(), 1);
+    assert!(layout.0[0].is_empty());
+}

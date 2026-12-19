@@ -2,7 +2,7 @@ use std::borrow::Cow;
 
 use bevy::prelude::*;
 
-use super::{MedianEnd, Merge, Merges, merge_axis, merge_bands, merge_ramps, merges};
+use super::{MedianEnd, Merge, Merges, along_path, merge_axis, merge_bands, merge_ramps, merges};
 use crate::map::roads::VergeZoomBucket;
 use crate::map::roads::corners::kerb_returns;
 use crate::map::roads::drawn::{Axis, Drawn};
@@ -701,4 +701,19 @@ fn a_pure_fork_gets_no_rule_zebra_or_stop_line() {
     let zebra = zebras[0];
     let middle = (zebra.from + zebra.to) / 2.0;
     assert!(zebra.osm && middle.y < -1.0, "{zebra:?}");
+}
+
+/// Звено пути в бесконечность — битая геометрия: проба за его началом
+/// отвечает «нет», а не NaN (`inf · 0` в `lerp`).
+#[test]
+fn an_endless_link_ends_the_walked_path_at_its_start() {
+    let path = [
+        Vec2::ZERO,
+        Vec2::new(100.0, 0.0),
+        Vec2::new(f32::INFINITY, 0.0),
+        Vec2::new(200.0, 0.0),
+    ];
+    let inside = along_path(&path, 50.0).expect("до звена");
+    assert!(inside.is_finite());
+    assert_eq!(along_path(&path, 150.0), None);
 }

@@ -31,6 +31,7 @@ use super::drawn::Drawn;
 use super::paint::{MergeRamp, lane_frame};
 use super::shape::lane_width;
 use super::{ROAD_COLOR, SIDEWALK_COLOR, is_carriageway, lane_count};
+use qwe_osm::along::up_to_endless;
 use qwe_osm::ease::smoothstep;
 use qwe_osm::geometry::miter_offsets;
 use qwe_osm::meshing::{LaneFrame, MeshBuilder};
@@ -800,6 +801,9 @@ pub fn merge_axis(
 
 /// Точка пути в `at` метрах от начала; путь короче — `None`.
 fn along_path(path: &[Vec2], at: f32) -> Option<Vec2> {
+    // звено в бесконечность — битая геометрия: путь кончается на его начале,
+    // иначе проба на нём давала NaN (`inf · 0` в `lerp`)
+    let path = up_to_endless(path);
     (path.len() >= 2 && at <= polyline_length(path)).then(|| point_at_arc_length(path, at))
 }
 

@@ -249,6 +249,13 @@ impl ParkingLayout {
         let mut layout: Vec<Vec<Stall>> = lots.iter().map(|_| Vec::new()).collect();
         for index in order {
             let lot = &lots[index];
+            // площадка «не из этого мира» — с вершиной вне чисел: габариты
+            // бесконечны, и сетка полос от них (`aisles::lanes_of`) не
+            // кончается; раскладка её не берёт — как сетка отказывает такой
+            // рамке, а `Surroundings` — такому дому
+            if lot.outer.iter().any(|point| !point.is_finite()) {
+                continue;
+            }
             let (lot_low, lot_high) = ring_bounds(&lot.outer);
             let reach = Vec2::splat(AISLE);
             let ground = lot.is_ground_lot();
