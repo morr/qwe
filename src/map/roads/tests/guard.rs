@@ -69,18 +69,21 @@ fn a_rebuild_runs_when_the_width_moves_without_a_reload() {
     );
 }
 
-/// Статус-кво (№170): у стража трамвая нет `not(world_reloading)` — и не нужно:
+/// Статус-кво (№170, №172): у стража трамвая нет `not(world_reloading)` — и не нужно:
 /// ни один его вход не триггер перезагрузки, а пути (`TramTracks`) кладёт только
 /// дорожная дверь, сама под стражем. Кадр ухода с одной записью города стража не
-/// будит. Совпавшая с уходом правка тумблера стоит один меш — он уходит со сценой
-/// тем же `DespawnOnExit(Playing)` и ничего не переживает.
+/// будит. Совпавшая с уходом правка тумблера или переход ступени (шаг 4: камера
+/// перешла порог тем же кадром) стоит один меш — он уходит со сценой тем же
+/// `DespawnOnExit(Playing)` и ничего не переживает (№172).
 #[test]
 fn a_departing_frame_wakes_the_tram_guard_only_on_a_coinciding_retune() {
     use std::collections::BTreeSet;
 
+    use bevy::camera_controller::pan_camera::PanCamera;
     use bevy::ecs::system::RunSystemOnce;
     use bevy::state::app::StatesPlugin;
 
+    use crate::camera::pan_controller;
     use crate::city::world_reloading;
     use crate::loading::AppState;
     use crate::map::TramTracks;
@@ -91,6 +94,7 @@ fn a_departing_frame_wakes_the_tram_guard_only_on_a_coinciding_retune() {
     };
     use crate::map::tram;
     use crate::map::trees::{CrownMaterial, init_crown_material};
+    use crate::map::zoom::ZoomLods;
     use qwe_osm::{RailKind, RailLine, fixture};
 
     /// Поколение слоя на конец каждого кадра `Playing`.
@@ -131,6 +135,10 @@ fn a_departing_frame_wakes_the_tram_guard_only_on_a_coinciding_retune() {
         }]));
         world.insert_resource(tram::TramStyle { visible: true });
         world.insert_resource(tram::TramZoomBucket::at(0));
+        // камера стойки: зум внутри ближней ступени (половина её верхней
+        // границы) — писатель ступени в прогреве и на входе молчит
+        let near = tram::TramLods::max_zooms().next().unwrap() / 2.0;
+        world.spawn((pan_controller(near), Camera2d));
     }
     app.add_plugins((MinimalPlugins, StatesPlugin))
         .insert_state(AppState::Playing)
@@ -145,13 +153,17 @@ fn a_departing_frame_wakes_the_tram_guard_only_on_a_coinciding_retune() {
                 .run_if(in_state(AppState::Playing))
                 .run_if(world_reloading),
                 (
+                    // как в `map/mod.rs`: писатель ступени — голова цепочки, страж
+                    // пересборки читает ступень того же кадра
+                    crate::map::zoom::update_zoom_bucket::<tram::TramLods>,
                     tram::rebuild_tram.run_if(tram::rebuilds_on()),
-                    |query: Query<Entity, With<tram::TramLayerTag>>, mut seen: ResMut<LayersSeen>| {
+                    |query: Query<Entity, With<tram::TramLayerTag>>,
+                     mut seen: ResMut<LayersSeen>| {
                         seen.0.push(query.iter().collect());
                     },
                 )
-                .chain()
-                .run_if(in_state(AppState::Playing)),
+                    .chain()
+                    .run_if(in_state(AppState::Playing)),
             ),
         )
         .init_resource::<LayersSeen>()
@@ -233,6 +245,68 @@ fn a_departing_frame_wakes_the_tram_guard_only_on_a_coinciding_retune() {
     assert!(
         ids(app.world_mut()).is_empty(),
         "меш кадра ухода пережил Playing"
+    );
+
+    // 4. кадр ухода, совпавший с переходом ступени: камера перешла порог тем же
+    //    кадром, что записан город. Настоящий `update_zoom_bucket` пишет ступень,
+    //    страж трамвая мешит один раз (стража перезагрузки у него нет), меш
+    //    уходит со сценой; ступень — ресурс, она переживает `Loading`
+    app.world_mut()
+        .resource_mut::<NextState<AppState>>()
+        .set(AppState::Playing);
+    app.update();
+    assert_eq!(
+        app.world().resource::<Departures>().0,
+        2,
+        "возврат в Playing снова уехал в Loading"
+    );
+    app.world_mut().run_system_once(tram::rebuild_tram).unwrap();
+    app.update();
+    let rest = ids(app.world_mut());
+    assert_eq!(
+        rest.len(),
+        1,
+        "вход третьего мира не положил слой; проба слепа"
+    );
+    *app.world_mut().resource_mut::<City>() = City::Tula;
+    // вторая ступень трамвая: линия и шпалы, один плоский слой
+    let far = tram::TramLods::max_zooms().next().unwrap() * 2.0;
+    let mut cameras = app
+        .world_mut()
+        .query_filtered::<&mut PanCamera, With<Camera2d>>();
+    cameras.single_mut(app.world_mut()).unwrap().zoom_factor = far;
+    app.update();
+    assert_eq!(
+        app.world().resource::<tram::TramZoomBucket>().index,
+        1,
+        "писатель ступени не увидел камеру — проверь стойку"
+    );
+    let last = app.world().resource::<LayersSeen>().0.last().cloned();
+    assert_eq!(
+        last.as_ref().map(|layer| layer.len()),
+        Some(1),
+        "совпавший с уходом переход ступени не мешит слой — у стража трамвая появился \
+         `not(world_reloading)`: переворачивать пин и звать владельца"
+    );
+    assert_ne!(
+        last,
+        Some(rest),
+        "меш кадра ухода — прежний: пересборки не было"
+    );
+    assert_eq!(
+        app.world().resource::<Departures>().0,
+        3,
+        "кадр не уехал в Loading — проба слепа"
+    );
+    app.update();
+    assert!(
+        ids(app.world_mut()).is_empty(),
+        "меш кадра ухода пережил Playing"
+    );
+    assert_eq!(
+        app.world().resource::<tram::TramZoomBucket>().index,
+        1,
+        "ступень — ресурс; она переживает Loading, её пересеет вход нового мира"
     );
     // ничего с `Transform` не пережило `Playing` — запрос `warn_leftover_world_entities`
     let mut leftovers = app

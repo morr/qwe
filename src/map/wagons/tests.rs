@@ -321,11 +321,13 @@ fn a_settled_sun_retunes_the_wagon_guard() {
 mod reload {
     use std::collections::BTreeSet;
 
+    use bevy::camera_controller::pan_camera::PanCamera;
     use bevy::ecs::system::RunSystemOnce;
     use bevy::prelude::*;
     use bevy::state::app::StatesPlugin;
 
     use super::*;
+    use crate::camera::pan_controller;
     use crate::city::{City, world_reloading};
     use crate::grid::NavtileBase;
     use crate::loading::AppState;
@@ -336,6 +338,7 @@ mod reload {
         SurfaceMaterial, SurfaceStyle, init_flat_materials, init_surface_materials,
     };
     use crate::map::trees::{CrownMaterial, init_crown_material};
+    use crate::settings::WAGON_MAX_ZOOM;
 
     /// Сколько кадров мир уезжал в `Loading`.
     #[derive(Resource, Default)]
@@ -397,6 +400,8 @@ mod reload {
             world.init_resource::<NavtileBase>();
             world.insert_resource(RawOsmKnobs::Off);
             world.insert_resource(WagonZoomBucket::at(0));
+            // камера стойки: ближняя ступень вагонов (зум < WAGON_MAX_ZOOM)
+            world.spawn((pan_controller(1.0), Camera2d));
         }
         parsed_world(&mut app, RawOsm::Off);
         app.add_plugins((MinimalPlugins, StatesPlugin))
@@ -412,8 +417,12 @@ mod reload {
                     })
                     .run_if(in_state(AppState::Playing))
                     .run_if(world_reloading),
-                    rebuild_wagons
-                        .run_if(rebuilds_on())
+                    // как в `map/mod.rs`: писатель ступени — голова цепочки слоя
+                    (
+                        crate::map::zoom::update_zoom_bucket::<WagonLods>,
+                        rebuild_wagons.run_if(rebuilds_on()),
+                    )
+                        .chain()
                         .run_if(in_state(AppState::Playing)),
                 ),
             )
@@ -519,6 +528,59 @@ mod reload {
         assert!(
             wagon_layers(app.world_mut()).is_empty(),
             "вход мешит вагоны по живой ручке, а по снимку разбора"
+        );
+    }
+
+    /// Статус-кво (№172): переход ступени зума, совпавший с кадром ухода, будит
+    /// страж вагонов (`retuned::<WagonZoomBucket>`, стража перезагрузки у него
+    /// нет). Дальняя ступень вагонов пустая — пересборка только снимает слой за
+    /// кадр до ухода сцены. Ступень — ресурс, она переживает `Loading`; в игре
+    /// вход нового мира пересеет её по своей камере (`seed_zoom_bucket`).
+    #[test]
+    fn a_zoom_step_in_the_departing_frame_remeshes_once_and_leaves_with_the_scene() {
+        let mut app = reload_yard();
+        assert_eq!(
+            wagon_layers(app.world_mut()).len(),
+            1,
+            "парк первого мира без вагонов; проба слепа"
+        );
+        assert_eq!(
+            app.world().resource::<WagonZoomBucket>().index,
+            0,
+            "стойка вошла не на ближней ступени"
+        );
+
+        // кадр ухода: камера перешла порог вагонов тем же кадром, что записан город
+        *app.world_mut().resource_mut::<City>() = City::Ryazan;
+        let mut cameras = app
+            .world_mut()
+            .query_filtered::<&mut PanCamera, With<Camera2d>>();
+        cameras.single_mut(app.world_mut()).unwrap().zoom_factor = WAGON_MAX_ZOOM * 2.0;
+        app.update();
+        assert_eq!(departures(&app), 1, "кадр не уехал в Loading — проба слепа");
+        assert_eq!(
+            app.world().resource::<WagonZoomBucket>().index,
+            1,
+            "писатель ступени не увидел камеру — проверь стойку"
+        );
+        assert!(
+            wagon_layers(app.world_mut()).is_empty(),
+            "совпавший с уходом переход ступени не разбудил страж вагонов — у него появился \
+             `not(world_reloading)`: переворачивать пин и звать владельца"
+        );
+        assert_eq!(
+            app.world().resource::<WagonZoomBucket>().index,
+            1,
+            "ступень — ресурс; она переживает Loading"
+        );
+        app.update();
+        // ничего с `Transform` не пережило `Playing` — запрос `warn_leftover_world_entities`
+        let mut leftovers = app
+            .world_mut()
+            .query_filtered::<Entity, (With<Transform>, Without<Camera>, Without<Node>)>();
+        assert!(
+            leftovers.iter(app.world()).next().is_none(),
+            "сцена пережила Playing"
         );
     }
 }
