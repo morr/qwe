@@ -330,10 +330,14 @@ Every "what is near this point" answer on the map comes from one type.
   length is not finite — its closest point is NaN and no distance beats it; `densify` and
   `cut` end the line there, and `up_to_endless` is the slice for sites drawing from raw
   points. A raw length beside a cut line is the trap: `verge_at` on a NaN arclength panics
-  in `partition_point`, so the scale's numerator is cut too.
+  in `partition_point`, so the scale's numerator is cut too. The axis is cut before a walk
+  takes its length: `place_on_path` answers every finite `at`, so `while step <= total` on an
+  endless axis never ends (the parked rows, the corner arms, the lane lines, the pairs' own
+  `densify`, the stitch grid).
   **The mesh door**: `MeshBuilder::push_polygon` skips a contour with a non-finite vertex
   — earcutr unwraps a `None` on a ring whose every x is non-finite, otherwise emits NaN
-  triangles or an `Err`.
+  triangles or an `Err`. `push_convex` refuses such a contour the same way, so a fan never
+  carries one.
   **The map's own grids keep the same rule**: `osm/ground_pockets.rs::tiles_of` refuses a
   road segment frame past `MAX_SEGMENT_TILES` with an `error!`, and the point grids with a
   `±1` neighbourhood — `Occupied::crowded` (`map/trees/planting/index.rs`), parking's

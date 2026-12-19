@@ -908,10 +908,18 @@ map's door.
   skips the link (its closest point would be NaN), and `along::up_to_endless` is the slice
   for the sites that draw from raw points (`roads/walls.rs::bare_runs`,
   `roads/verges.rs::push_verges`, `parse/verges.rs::verge_rings`,
-  `merges/mouths.rs::shift_half`, `tram_lay.rs::lay`); `roads/medians.rs::densified` ends
+  `merges/mouths.rs::shift_half`, `tram_lay.rs::lay`, `roads/paint/painter.rs::paint`,
+  `roads/corners/gather.rs::road_arms` — its path and the raw axis length together, as
+  `roads/verges.rs`, `cars/street.rs::park_along`, `cars/yard.rs::park_drive`,
+  `network/pairs/align.rs::densify` — its own copy — and the stitch grid of
+  `network::stitches`); a walk `while step <= total` over such an axis never ends —
+  `place_on_path` answers every finite `at` — so the axis is cut before its length is
+  taken; `roads/medians.rs::densified` ends
   the lawn there, an axis with such a link has no frontage
   (`roads/pockets.rs::frontage`); `try_normalize` before the count is
-  the door in `tram_bands`, `parallel_rows` and `merlons`. `near` is **sorted and deduped** — an invariant, not a
+  the door in `tram_bands`, `parallel_rows` and `merlons`. `MeshBuilder::push_convex` skips a
+  contour with a non-finite vertex like the earcut door, and `Surroundings::new` indexes no
+  house whose centre or area is not finite. `near` is **sorted and deduped** — an invariant, not a
   convenience: `HashMap` iteration order must not reach the geometry. `near_each` is the
   raw form; `pairs()` the candidate enumeration; `cell_of` the escape hatch for the one
   ring-walking caller. **`FrameGrid` is the packed twin for a one-shot build** — all
