@@ -287,3 +287,26 @@ pub fn ring_bounds(ring: &[Vec2]) -> (Vec2, Vec2) {
     }
     (min, max)
 }
+
+/// Габарит кольца — или ничего, если вершина унесла его вне мира чисел: и
+/// `NaN`, и бесконечность остаются в свёртке габарита. Рамка не из этого мира
+/// не кладётся в сетку и у неё не спрашивается — запрос по ней не кончается
+/// ([`crate::grid::Grid::near_each`] двери не имеет).
+pub fn finite_bounds(ring: &[Vec2]) -> Option<(Vec2, Vec2)> {
+    let bounds = ring_bounds(ring);
+    (bounds.0.is_finite() && bounds.1.is_finite()).then_some(bounds)
+}
+
+#[cfg(test)]
+mod finite_bounds_tests {
+    use super::{finite_bounds, ring_bounds};
+    use glam::Vec2;
+
+    #[test]
+    fn finite_bounds_refuses_a_vertex_outside_the_numbers() {
+        let sound = [Vec2::new(0.0, 0.0), Vec2::new(10.0, 5.0)];
+        assert_eq!(finite_bounds(&sound), Some(ring_bounds(&sound)));
+        assert_eq!(finite_bounds(&[Vec2::ZERO, Vec2::INFINITY]), None);
+        assert_eq!(finite_bounds(&[Vec2::ZERO, Vec2::NAN]), None);
+    }
+}

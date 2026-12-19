@@ -26,9 +26,9 @@ pub use features::{
 };
 pub use geometry::{
     BIG_BOX_AREA_MIN, BIG_BOX_MAX_HEIGHT, BIG_BOX_MAX_LEVELS, closest_on_segment, distance_to_area,
-    distance_to_outline, distance_to_segment, is_big_box, is_big_box_shape, is_fortress_tower,
-    point_at_arc_length, point_in_area, point_in_polygon, polyline_length, ring_area, ring_bounds,
-    ring_vertex_mean, signed_ring_area,
+    distance_to_outline, distance_to_segment, finite_bounds, is_big_box, is_big_box_shape,
+    is_fortress_tower, point_at_arc_length, point_in_area, point_in_polygon, polyline_length,
+    ring_area, ring_bounds, ring_vertex_mean, signed_ring_area,
 };
 pub use knobs::{NOMINAL_NAVTILE_SIZE, ParseKnobs, RawOsm};
 pub use roads::{
