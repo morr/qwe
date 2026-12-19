@@ -259,6 +259,46 @@ fn split_dense<T>(items: Vec<T>, point_of: impl Fn(&T) -> Vec2) -> Vec<Vec<T>> {
     leaves
 }
 
+/// Каркас тайлового пути — общий для union и обеих разностей: группы по клетке
+/// первой точки ([`TILE`]), клетки по возрастанию ключа, плотная клетка (выше
+/// [`DENSE_MIN`], когда `dense`) — листьями [`split_dense`], все группы — в
+/// один параллельный проход. Группа — индексы во входном порядке; результаты
+/// в порядке групп, шаг получает срез индексов.
+fn tiled_groups<T, R>(
+    items: &[T],
+    first_point: impl Fn(&T) -> Vec2,
+    dense: bool,
+    step: impl Fn(&[usize]) -> R + Sync,
+) -> Vec<R>
+where
+    T: Sync,
+    R: Send,
+{
+    use bevy_platform::collections::HashMap;
+
+    use crate::parallel::in_parallel;
+
+    let mut by_cell: HashMap<IVec2, Vec<usize>> = HashMap::new();
+    for (index, item) in items.iter().enumerate() {
+        let cell = (first_point(item) / TILE).floor().as_ivec2();
+        by_cell.entry(cell).or_default().push(index);
+    }
+    let mut cells: Vec<(IVec2, Vec<usize>)> = by_cell.into_iter().collect();
+    cells.sort_unstable_by_key(|&(cell, _)| (cell.x, cell.y));
+
+    let groups: Vec<Vec<usize>> = cells
+        .into_iter()
+        .flat_map(|(_, indices)| {
+            if dense {
+                split_dense(indices, |&i| first_point(&items[i]))
+            } else {
+                vec![indices]
+            }
+        })
+        .collect();
+    in_parallel(&groups, |indices| step(indices))
+}
+
 /// Объединённые свипы: один проход на малом входе, тайлами на городском.
 ///
 /// Группировка детерминирована дважды: порядок контуров внутри клетки —
@@ -298,35 +338,24 @@ fn union_tiled(contours: &[Vec<[f32; 2]>], dense: bool) -> Vec<Vec<Vec<[f32; 2]>
     if contours.len() <= TILED_MIN {
         return contours.simplify_shape(FillRule::NonZero);
     }
-    use bevy_platform::collections::HashMap;
-
-    use crate::parallel::in_parallel;
-
-    let mut by_cell: HashMap<IVec2, Vec<Vec<[f32; 2]>>> = HashMap::new();
-    for contour in contours {
-        let cell = (Vec2::from_array(contour[0]) / TILE).floor().as_ivec2();
-        by_cell.entry(cell).or_default().push(contour.clone());
-    }
-    let mut cells: Vec<(IVec2, Vec<Vec<[f32; 2]>>)> = by_cell.into_iter().collect();
-    cells.sort_unstable_by_key(|&(cell, _)| (cell.x, cell.y));
 
     // клетки — по одной группе на клетку; плотные клетки в теневом варианте
     // едут квадрантами, и все группы — в один общий параллельный проход
-    let groups: Vec<Vec<Vec<[f32; 2]>>> = cells
-        .into_iter()
-        .flat_map(|(_, cell_contours)| {
-            if dense {
-                split_dense(cell_contours, |contour| Vec2::from_array(contour[0]))
-            } else {
-                vec![cell_contours]
-            }
-        })
-        .collect();
-    let tiled: Vec<Vec<Vec<[f32; 2]>>> =
-        in_parallel(&groups, |group| group.simplify_shape(FillRule::NonZero))
-            .into_iter()
-            .flatten()
-            .collect();
+    let tiled: Vec<Vec<Vec<[f32; 2]>>> = tiled_groups(
+        contours,
+        |contour| Vec2::from_array(contour[0]),
+        dense,
+        |indices| {
+            indices
+                .iter()
+                .map(|&i| contours[i].clone())
+                .collect::<Vec<Vec<[f32; 2]>>>()
+                .simplify_shape(FillRule::NonZero)
+        },
+    )
+    .into_iter()
+    .flatten()
+    .collect();
     if !dense {
         // полимеш держит однопроходное слияние: его union — вход CDT, и
         // перестановка вершин от порядка слияния доезжала бы до навмеша
@@ -345,6 +374,10 @@ fn union_tiled(contours: &[Vec<[f32; 2]>], dense: bool) -> Vec<Vec<Vec<[f32; 2]>
     // там, где есть что снимать. Порядок фигур результата — входной,
     // у кластера — место его первой фигуры; для теней это контракт
     // картинки, как и для самой группировки по клеткам.
+    use bevy_platform::collections::HashMap;
+
+    use crate::parallel::in_parallel;
+
     let boxes: Vec<[f32; 4]> = tiled.iter().map(|shape| ring_box(&shape[0])).collect();
     use crate::grid::Grid;
     let mut grid: Grid<usize> = Grid::new(COMPONENT_GRID);
@@ -448,90 +481,27 @@ pub fn difference_of(subjects: &[Vec<[f32; 2]>], clips: &[Vec<[f32; 2]>]) -> Vec
             .flatten()
             .collect();
     }
-    use bevy_platform::collections::HashMap;
 
-    use crate::parallel::in_parallel;
-
+    // клетка — одна группа, плотная клетка едет квадрантами, каждый со своей
+    // рамкой — фильтр клипов по ней уже, и разностей с непересекающимися
+    // клипами меньше
     let clip_boxes: Vec<[f32; 4]> = clips.iter().map(|ring| ring_box(ring)).collect();
-    // клетка свипов и рамка их общей геометрии: накапливается по ходу группировки
-    let mut by_cell: HashMap<IVec2, (Vec<usize>, [f32; 4])> = HashMap::new();
-    for (index, contour) in subjects.iter().enumerate() {
-        let cell = (Vec2::from_array(contour[0]) / TILE).floor().as_ivec2();
-        let (indices, bounds) = by_cell.entry(cell).or_insert_with(|| {
-            (
-                Vec::new(),
-                [
-                    f32::INFINITY,
-                    f32::INFINITY,
-                    f32::NEG_INFINITY,
-                    f32::NEG_INFINITY,
-                ],
-            )
-        });
-        indices.push(index);
-        for &[x, y] in contour {
-            bounds[0] = bounds[0].min(x);
-            bounds[1] = bounds[1].min(y);
-            bounds[2] = bounds[2].max(x);
-            bounds[3] = bounds[3].max(y);
-        }
-    }
-    let mut cells: Vec<(IVec2, Vec<usize>, [f32; 4])> = by_cell
-        .into_iter()
-        .map(|(cell, (indices, bounds))| (cell, indices, bounds))
-        .collect();
-    cells.sort_unstable_by_key(|&(cell, _, _)| (cell.x, cell.y));
-
-    // клетка — одна группа с рамкой всей клетки; плотная клетка едет
-    // квадрантами, каждый со своей рамкой — фильтр клипов по ней уже, и
-    // разности с непересекающимися клипами меньше
-    let mut groups: Vec<(Vec<usize>, [f32; 4])> = Vec::new();
-    for (_, indices, bounds) in cells {
-        if indices.len() <= DENSE_MIN {
-            groups.push((indices, bounds));
-            continue;
-        }
-        for leaf in split_dense(indices, |&i| Vec2::from_array(subjects[i][0])) {
-            let mut leaf_bounds = [
-                f32::INFINITY,
-                f32::INFINITY,
-                f32::NEG_INFINITY,
-                f32::NEG_INFINITY,
-            ];
-            for &i in &leaf {
-                for &[x, y] in &subjects[i] {
-                    leaf_bounds[0] = leaf_bounds[0].min(x);
-                    leaf_bounds[1] = leaf_bounds[1].min(y);
-                    leaf_bounds[2] = leaf_bounds[2].max(x);
-                    leaf_bounds[3] = leaf_bounds[3].max(y);
-                }
-            }
-            groups.push((leaf, leaf_bounds));
-        }
-    }
-
-    let tiled: Vec<Vec<Vec<[f32; 2]>>> = in_parallel(&groups, |(indices, bounds)| {
-        let subject: Vec<Vec<[f32; 2]>> = indices.iter().map(|&i| subjects[i].clone()).collect();
-        let clips: Vec<Vec<[f32; 2]>> = clips
-            .iter()
-            .zip(&clip_boxes)
-            .filter(|&(_, &box_bounds)| boxes_touch(box_bounds, *bounds))
-            .map(|(ring, _)| ring.clone())
-            .collect();
-        if clips.is_empty() {
-            return subject
-                .simplify_shape(FillRule::NonZero)
+    tiled_groups(
+        subjects,
+        |contour| Vec2::from_array(contour[0]),
+        true,
+        |indices| {
+            let bounds = rings_box(indices.iter().map(|&i| subjects[i].as_slice()));
+            let subject = indices.iter().map(|&i| subjects[i].clone()).collect();
+            clip_group(subject, clips, &clip_boxes, bounds)
                 .into_iter()
                 .flatten()
-                .collect();
-        }
-        subject
-            .overlay(&clips, OverlayRule::Difference, FillRule::NonZero)
-            .into_iter()
-            .flatten()
-            .collect()
-    });
-    tiled.into_iter().flatten().collect()
+                .collect::<Vec<Vec<[f32; 2]>>>()
+        },
+    )
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
 /// Вычитание `clips` из `subjects`-**фигур** (внешнее кольцо, за ним дыры) —
@@ -556,61 +526,30 @@ pub fn difference_of_shapes(
         let flat: Vec<Vec<[f32; 2]>> = subjects.iter().flatten().cloned().collect();
         return flat.overlay(&clips, OverlayRule::Difference, FillRule::NonZero);
     }
-    use bevy_platform::collections::HashMap;
-
-    use crate::parallel::in_parallel;
 
     let clip_boxes: Vec<[f32; 4]> = clips.iter().map(|ring| ring_box(ring)).collect();
-    // клетка фигуры и рамка всей её геометрии: рамка — по всем контурам
-    // фигуры, наружным и дырам, — вырез может задевать только дыру
-    let mut by_cell: HashMap<IVec2, (Vec<usize>, [f32; 4])> = HashMap::new();
-    for (index, shape) in subjects.iter().enumerate() {
-        let cell = (Vec2::from_array(shape[0][0]) / TILE).floor().as_ivec2();
-        let (indices, bounds) = by_cell.entry(cell).or_insert_with(|| {
-            (
-                Vec::new(),
-                [
-                    f32::INFINITY,
-                    f32::INFINITY,
-                    f32::NEG_INFINITY,
-                    f32::NEG_INFINITY,
-                ],
-            )
-        });
-        indices.push(index);
-        for contour in shape {
-            for &[x, y] in contour {
-                bounds[0] = bounds[0].min(x);
-                bounds[1] = bounds[1].min(y);
-                bounds[2] = bounds[2].max(x);
-                bounds[3] = bounds[3].max(y);
-            }
-        }
-    }
-    let mut cells: Vec<(IVec2, Vec<usize>, [f32; 4])> = by_cell
-        .into_iter()
-        .map(|(cell, (indices, bounds))| (cell, indices, bounds))
-        .collect();
-    cells.sort_unstable_by_key(|&(cell, _, _)| (cell.x, cell.y));
-
-    let tiled: Vec<Vec<Vec<Vec<[f32; 2]>>>> = in_parallel(&cells, |(_, indices, bounds)| {
-        let subject: Vec<Vec<[f32; 2]>> = indices
-            .iter()
-            .flat_map(|&i| subjects[i].iter().cloned())
-            .collect();
-        let clips: Vec<Vec<[f32; 2]>> = clips
-            .iter()
-            .zip(&clip_boxes)
-            .filter(|&(_, &box_bounds)| boxes_touch(box_bounds, *bounds))
-            .map(|(ring, _)| ring.clone())
-            .collect();
-        if clips.is_empty() {
-            subject.simplify_shape(FillRule::NonZero)
-        } else {
-            subject.overlay(&clips, OverlayRule::Difference, FillRule::NonZero)
-        }
-    });
-    tiled.into_iter().flatten().collect()
+    // рамка клетки фигуры — по всем кольцам, наружным и дырам: вырез может
+    // задевать только дыру. Плотных клеток не делит: фигура едет целиком
+    tiled_groups(
+        subjects,
+        |shape| Vec2::from_array(shape[0][0]),
+        false,
+        |indices| {
+            let bounds = rings_box(
+                indices
+                    .iter()
+                    .flat_map(|&i| subjects[i].iter().map(|ring| ring.as_slice())),
+            );
+            let subject = indices
+                .iter()
+                .flat_map(|&i| subjects[i].iter().cloned())
+                .collect();
+            clip_group(subject, clips, &clip_boxes, bounds)
+        },
+    )
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
 /// Рамка контура: `[min_x, min_y, max_x, max_y]`.
@@ -628,6 +567,44 @@ fn ring_box(ring: &[[f32; 2]]) -> [f32; 4] {
         bounds[3] = bounds[3].max(y);
     }
     bounds
+}
+
+/// Рамка набора контуров — рамки каждого ([`ring_box`]), слитые в одну.
+fn rings_box<'a>(rings: impl IntoIterator<Item = &'a [[f32; 2]]>) -> [f32; 4] {
+    let mut bounds = [
+        f32::INFINITY,
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+        f32::NEG_INFINITY,
+    ];
+    for ring in rings {
+        let [min_x, min_y, max_x, max_y] = ring_box(ring);
+        bounds[0] = bounds[0].min(min_x);
+        bounds[1] = bounds[1].min(min_y);
+        bounds[2] = bounds[2].max(max_x);
+        bounds[3] = bounds[3].max(max_y);
+    }
+    bounds
+}
+
+/// Разность группы с задевающими её рамку клипами; без них — union группы.
+fn clip_group(
+    subject: Vec<Vec<[f32; 2]>>,
+    clips: &[Vec<[f32; 2]>],
+    clip_boxes: &[[f32; 4]],
+    bounds: [f32; 4],
+) -> Vec<Vec<Vec<[f32; 2]>>> {
+    let clips: Vec<Vec<[f32; 2]>> = clips
+        .iter()
+        .zip(clip_boxes)
+        .filter(|&(_, &box_bounds)| boxes_touch(box_bounds, bounds))
+        .map(|(ring, _)| ring.clone())
+        .collect();
+    if clips.is_empty() {
+        subject.simplify_shape(FillRule::NonZero)
+    } else {
+        subject.overlay(&clips, OverlayRule::Difference, FillRule::NonZero)
+    }
 }
 
 /// Пересекаются ли рамки — прикосновение тоже «да»: лишний оверлей дешевле
