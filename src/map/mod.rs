@@ -139,7 +139,7 @@ impl Plugin for MapPlugin {
             .add_plugins(Material2dPlugin::<buildings::material::RoofMaterial>::default())
             .add_plugins(Material2dPlugin::<trees::CrownMaterial>::default())
             .add_plugins(Material2dPlugin::<roads::paint::PaintMaterial>::default())
-            // сырой OSM — вход разбора (`loading::parse_knobs`); смена
+            // сырой OSM — вход разбора (`loading::ParseInputs`); смена
             // перезагружает мир (`city::parse_knobs_diverged`)
             .register_pref::<osm::raw_osm::RawOsmKnobs>()
             // линии колеи кладёт сборка дорог (`roads::rebuild_roads`,
@@ -264,7 +264,9 @@ impl Plugin for MapPlugin {
                 // Вагоны и промзона стоят здесь же по другой, трамвай — по обеим
                 // причинам: мешей потока у них нет, входят своей пересборкой из
                 // живых ручек — правка во время загрузки им не теряется (пин —
-                // `tests/map.rs`). Рестарт по R (`restart.rs`) мимо них
+                // `tests/map.rs`; у вагонов уровень сырого OSM — со снимка
+                // разбора, правка кадром ухода доезжает через саму перезагрузку —
+                // `wagons::tests::reload`). Рестарт по R (`restart.rs`) мимо них
                 // проходит: состояния он не меняет, `OnEnter` для него не
                 // стреляет — все три слоя остаются в мире как есть (пин —
                 // `industry::tests::a_restart_keeps_the_layers_that_enter_by_their_own_rebuild`)

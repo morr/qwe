@@ -170,7 +170,10 @@ bucket seeded right before it by `seed_zoom_bucket`, bypassing change detection)
 reaches them — a height mode written mid-load tilts the cylinders while the houses stay under the
 snapshot; the raw-OSM level the wagons read is the parse's (`MapData::knobs`), and one written mid-load
 is caught by `city::parse_knobs_diverged` as a world reload on the first Playing frame, not by
-`rebuilds_on` (pinned in `tests/map.rs`, link №149). The
+`rebuilds_on` — while a flip in the frame that orders the reload is read by `ParseInputs` on the
+next frame's `OnEnter(Loading)` and so reaches the new world's parse with no second reload (both
+stand-pinned in `src/map/wagons/tests.rs`, module `reload`, link №171; the entry itself — `tests/map.rs`,
+link №149). The
 sun is not in the snapshot at all: the lanes read the process global (`sun::apply_sun`,
 `PreUpdate`, no state gate) at mesh time, so a sun that settles mid-load reaches only the lanes
 meshing after it. Side outputs of the thread's road build run at default too: `adopt_road_build`

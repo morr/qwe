@@ -146,7 +146,11 @@ struct Wagon {
 /// так что первый `Update` второй пересборки не заказывает. Мешей потока у
 /// слоя нет — правка во время загрузки теряться нечему. Единственный вход со
 /// снимка — уровень сырого OSM (`map.knobs.raw`, значение разбора): правка
-/// во время загрузки ловит не страж, а перезагрузка мира (`city::parse_knobs_diverged`).
+/// во время загрузки ловит не страж, а перезагрузка мира (`city::parse_knobs_diverged`),
+/// а правка кадром ухода доезжает сама: вход в `Loading` читает живую ручку
+/// (`loading::ParseInputs`), и новый мир разобран уже с ней (пины —
+/// `tests::reload::a_raw_osm_flip_in_the_departing_frame_reaches_the_next_world`,
+/// `tests::reload::a_raw_osm_flip_mid_load_enters_by_the_snapshot_and_reloads`).
 pub fn rebuilds_on() -> impl SystemCondition<()> {
     retuned::<WagonZoomBucket>.or_else(retuned::<SunOnMap>)
 }

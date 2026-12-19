@@ -271,7 +271,11 @@ lane-width reload would otherwise buy a road build for nothing (228.9 ms + inspe
 link №78). No input of the tram, the wagons, the industry layer, the fences, the trees or the
 buildings orders a reload, and the tram's `TramTracks` is laid only by the road adoption
 (`rebuild_roads` guarded, `spawn_map` entry-only), so a departing frame wakes one of them only when a
-retune coincides with it — and that one mesh leaves with the scene under `DespawnOnExit`. A guard on
+retune coincides with it — and that one mesh leaves with the scene under `DespawnOnExit`. (The
+wagons are meshed at entry with a level that is a reload trigger — `MapData::knobs.raw` — but it
+reaches them through the reload, never through `rebuilds_on`: a Raw OSM flip in the ordering frame
+is read by `ParseInputs` on entering `Loading`, so the next world's entry is already on it; pinned
+in `src/map/wagons/tests.rs`, module `reload`, link №171.) A guard on
 the tram would be a runtime change worth at most one tram meshing (1.3 ms at 16 tracks) on a
 coincidental frame; status quo, pinned in
 `src/map/roads/tests/guard.rs::a_departing_frame_wakes_the_tram_guard_only_on_a_coinciding_retune`

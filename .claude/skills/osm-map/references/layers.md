@@ -469,7 +469,10 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
     so the first `Update` orders no second build): no thread meshes, nothing lost to a mid-load write —
     except that the `RawOsm` it reads is the parse's (`MapData::knobs`); a level written mid-load is
     caught by `city::parse_knobs_diverged` as a world reload on the first Playing frame, not by
-    `rebuilds_on` (link №149; pinned in `tests/map.rs`).
+    `rebuilds_on`; a level flipped in the frame that orders the reload needs no catch-up — the knob
+    is a resource that lives through `Loading` and `OnEnter(Loading)` reads it into the new parse,
+    so the next world's entry finds no wagons and no divergence (link №171; both stand-pinned in
+    `src/map/wagons/tests.rs`, module `reload`; the entry's registration — `tests/map.rs`).
   - **No `QUERY_VERSION` bump**: `out geom` returns every tag of the element, so `service`
     has been sitting in every cache since v4.
 - **Fences** (drawing in `crates/qwe_osm/src/layers/fences.rs`, the world side —

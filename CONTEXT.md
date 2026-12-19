@@ -230,7 +230,8 @@ Summary; the mechanism — **world-lifecycle skill** (states and the warmup hold
   `AppState::Loading`; the scene is torn down, the new extract downloaded and parsed, the
   same navmesh refilled, the camera reset. Gated on `in_state(Playing)`: restarting a load
   on top of a running one would put two threads into one navmesh. A settled new navtile
-  size or **lane width** (the `RoadShapeKnobs` slider) reloads the same way, same city,
+  size, **lane width** (the `RoadShapeKnobs` slider) or a new **Raw OSM** level reload the
+  same way, same city,
   camera kept.
 - **`DespawnOnExit(AppState::Playing)`** — the *only* thing that clears the old city. Every
   world entity must carry it; the rule and the list of spawn sites live in **CLAUDE.md**
@@ -1985,7 +1986,13 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   height mode written mid-load tilts the cylinders while the houses stay under the snapshot, until the next
   retune (`tests/map.rs`, links №149 and №167; the tram is then meshed once more by the first `Update` —
   the entry lays its `TramTracks` unconditionally for the rut overlay, and `retuned` would not filter that
-  frame: the re-insert marks it changed, never added, link №169 — `layer-seam.md`). And the first
+  frame: the re-insert marks it changed, never added, link №169 — `layer-seam.md`). One wagon
+  input is not live, though: the raw OSM level is read off the parse's snapshot
+  (`MapData::knobs`), so a flip reaches the wagons through the reload it orders and never
+  through `rebuilds_on` — one made in the frame that orders the reload needs no catch-up
+  (the knob is a resource that lives through `Loading`, and `OnEnter(Loading)` reads it into
+  the new parse), one made mid-load orders one more reload on the first `Playing` frame
+  (`wagons::tests::reload`, link №171). And the first
   frame sees every group as added *and* changed — exactly what `retuned` filters
   (`prefs::tests::a_restored_setting_is_never_retuned`,
   `loading::tests::the_thread_snapshot_reads_the_panel_restored_from_the_settings_file`,
