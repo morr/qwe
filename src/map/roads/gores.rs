@@ -1274,4 +1274,32 @@ mod tests {
             "итоговый union клиньев зависит от порядка входа"
         );
     }
+
+    /// Звено оси полотна в бесконечность — битая геометрия: лента кончается на
+    /// его начале; до правки её обводка паниковала в `i_overlay` в любой сборке.
+    #[test]
+    fn an_endless_carriageway_link_ends_its_ribbon_at_its_start() {
+        let upper = [
+            Vec2::new(100.0, 3.0),
+            Vec2::new(40.0, 3.0),
+            Vec2::new(f32::INFINITY, 9.0),
+        ];
+        let lower = [
+            Vec2::new(100.0, -3.0),
+            Vec2::new(40.0, -3.0),
+            Vec2::new(0.0, -9.0),
+        ];
+        let link = [Vec2::new(0.0, 12.0), Vec2::new(0.0, -12.0)];
+        let roads: Vec<(&[Vec2], f32)> = vec![(&upper, 6.0), (&lower, 6.0), (&link, 6.0)];
+        let found = mouths(&roads, &[], &[], &[]);
+        assert!(
+            found
+                .iter()
+                .flatten()
+                .flatten()
+                .flatten()
+                .all(|value| value.is_finite()),
+            "{found:?}"
+        );
+    }
 }

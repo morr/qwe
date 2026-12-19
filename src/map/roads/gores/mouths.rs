@@ -119,6 +119,14 @@ pub(in crate::map::roads) fn mouths(
             if path.len() >= 2 {
                 let ring = is_ring(path);
                 let path = &path[usize::from(ring)..];
+                // звено в бесконечность — битая геометрия: лента кончается на его
+                // начале, иначе обводка паникует в `i_overlay` в любой сборке
+                let whole = path.len();
+                let path = qwe_osm::along::up_to_endless(path);
+                let ring = ring && path.len() == whole;
+                if path.len() < 2 {
+                    continue;
+                }
                 // и нарисованная ось — гладкая, с вершиной на каждые полметра
                 // дуги: спрямлённая на [`MOUTH_SIMPLIFY`], она вдесятеро короче
                 let points: Contour =
