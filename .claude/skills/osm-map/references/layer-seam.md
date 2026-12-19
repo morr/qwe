@@ -242,6 +242,10 @@ thread's meshes under the `StyleSnapshot` (`spawn_map`) — and then `rebuilds_o
 mid-load write (link №145), is its only catch-up — or by its own `rebuild_*` standing
 unconditionally in the `OnEnter(Playing)` chain, meshed in the entry frame from the live
 resources (industry, wagons, tram — all three pinned in `tests/map.rs`, links №149 and №167).
+That chain is also why a restart leaves these three alone: `OnEnter` never refires for R and
+no `RestartEvent`/`WorldStarted` observer touches a layer, so their entities and meshes
+survive it as they are (pinned in
+`src/map/industry/tests.rs::a_restart_keeps_the_layers_that_enter_by_their_own_rebuild`).
 Converting a layer from the second kind to the first is the moment a mid-load write starts
 getting lost. **The tram's entry is meshed twice**: the road adoption `spawn_map` runs lays
 `TramTracks` unconditionally — the rut overlay's only entry signal — and `tram::rebuilds_on`

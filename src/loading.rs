@@ -105,6 +105,10 @@ pub enum PlayPhase {
 /// `determinism::tests::the_frozen_backend_is_snapped_at_the_announcement_not_at_world_entry`
 /// (двор повтора пинит плоский A*, поэтому посевной и объявленный снимки в нём
 /// совпадают по построению — сброс бэкенда снаружи не проверяется вовсе).
+/// И слоёв карты: двор повтора собран без `MapPlugin`, их сущностей в нём нет
+/// вовсе. Что рестарт по R оставляет в мире слои, вошедшие своей пересборкой
+/// (вагоны, промзона, трамвай), держит
+/// `map/industry/tests.rs::a_restart_keeps_the_layers_that_enter_by_their_own_rebuild`.
 #[derive(Event, Debug)]
 pub struct WorldStarted;
 

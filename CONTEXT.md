@@ -199,7 +199,13 @@ Summary; the mechanism — **world-lifecycle skill** (states and the warmup hold
   cleared with the scene on leaving `Playing`, like the far crowd field, which describes the
   live scene rather than the run.
 - **RestartEvent** (`restart.rs`, R key or BRP) — despawns pawns and corpses, fires
-  **WorldStarted**, respawns the population; the navmesh persists. Under **Deterministic**
+  **WorldStarted**, respawns the population; the navmesh persists, and so does every
+  map layer — the three that enter by their own rebuild in the `OnEnter(Playing)` chain
+  (wagons, industry, tram) are neither despawned nor remeshed: `OnEnter` never refires
+  for a restart and no observer of it reads a layer. Pinned by
+  `src/map/industry/tests.rs::a_restart_keeps_the_layers_that_enter_by_their_own_rebuild`
+  (the replay world of `a_restart_rebuilds_the_same_world` has no `MapPlugin` and never
+  sees a layer). Under **Deterministic**
   this replays the previous run tick for tick. It passes through no state: the phase stays
   `Live`, `Time<Virtual>` is not paused, there is no loader and no routing hold, and ticks
   run while the pump settles the population — tick 1 holds the first batch exactly as at

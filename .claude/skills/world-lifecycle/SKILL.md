@@ -290,7 +290,15 @@ skill.
 
 **Map-derived state is not run state.** `NorthstarGrid` and `PolyNavmesh` are cleared by the
 city switch alone — a restart keeps the map, and with it the northstar hierarchy (tens of
-seconds of every core to rebuild; the numbers are in `northstar.rs`'s module doc). **State
+seconds of every core to rebuild; the numbers are in `northstar.rs`'s module doc).
+**The map layers are not either**: the three that enter the world by their own
+rebuild in the `OnEnter(Playing)` chain (wagons, industry, tram — no thread meshes)
+survive a restart untouched — `OnEnter` never refires for it, no `RestartEvent` or
+`WorldStarted` observer reads a layer, and none of their inputs moves. This needs
+its own pin because the replay world has no `MapPlugin`:
+`src/map/industry/tests.rs::a_restart_keeps_the_layers_that_enter_by_their_own_rebuild`.
+The one remesh an R can bring is the camera's (below): the view returns to the start
+one, and a zoom-bucket crossing rebuilds like any zoom. **State
 that describes the live scene leaves with the scene** — on `OnExit(AppState::Playing)`, in
 the owner's plugin, the slot `navigation::clear_map_backends` set: the far crowd field is
 cleared there (`far::clear_far_field`; its chunk entities go by `DespawnOnExit`). A scene

@@ -4,6 +4,16 @@
 //! дальнего слоя забирают их обсерверы `WorldStarted` (`silhouette/bake.rs`,
 //! `silhouette/far.rs`): рестарт идёт мимо `Loading`, и `DespawnOnExit` на
 //! них не срабатывает.
+//!
+//! Карта — не состояние прогона, и рестарт её не трогает. Слои, вошедшие в
+//! мир своей пересборкой в `OnEnter(Playing)` (`map/mod.rs`: вагоны, промзона,
+//! трамвай — мешей потока у них нет), переживают рестарт как есть: ни деспавна,
+//! ни пересборки — `OnEnter` для рестарта не стреляет, ни один обсервер
+//! `WorldStarted` карту не читает, и ни один вход их меша рестарт не пишет.
+//! Пин — `map/industry/tests.rs::a_restart_keeps_the_layers_that_enter_by_their_own_rebuild`
+//! (№168). Пересборка после R возможна одна — камера: обсервер
+//! `camera.rs::on_restart_place_camera` возвращает стартовый вид, и переход
+//! порога зума пересобирает слой как всякий зум.
 
 use bevy::input::common_conditions::input_just_pressed;
 use bevy::prelude::*;
