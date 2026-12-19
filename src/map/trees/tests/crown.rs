@@ -478,3 +478,21 @@ fn a_lower_sun_lengthens_the_tree_shadow() {
     // стороны, поэтому границы широкие
     assert!(low > high * 5.0 && low < high * 7.0, "{high} -> {low}");
 }
+
+/// Офсеты крон — числа на параметрах города: у всех трёх форм конечны и контур,
+/// и кольца штриховки (база — радиус ≤ 1, `lobe` при 12/16 вершинах положителен).
+#[test]
+fn the_default_crown_offsets_are_numbers_for_every_shape() {
+    let shapes = [TreeShape::Cotton, TreeShape::Conifer, TreeShape::Palm];
+    for (index, shape) in shapes.into_iter().enumerate() {
+        let crown = crown_geometry(shape, &mut Lcg::new(5), &params());
+        assert!(crown.outer.iter().all(|point| point.is_finite()), "{index}");
+        assert!(
+            crown
+                .bands
+                .iter()
+                .all(|(ring, _)| ring.iter().all(|point| point.is_finite())),
+            "{index}"
+        );
+    }
+}
