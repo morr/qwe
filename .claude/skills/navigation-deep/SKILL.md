@@ -292,11 +292,15 @@ inserts the resource instead.
   7.4 m and 23.8 m — and only 0 and 2 of them on a spot `allows` calls free.
   Pinned by `accept::tests::a_pawn_the_search_cannot_start_from_is_moved_to_where_it_can`
   and `a_start_miss_at_a_pawn_already_on_the_mesh_changes_nothing`.
-  `rescue_trapped_entities` is the same check as a full pass, and it runs in exactly one
-  place: **every completed mesh build** (`polymesh_rebuilt` watches
-  `PolyNavmesh::generation` — `resource_changed` would also fire when a build merely
-  starts). That is the only moment passability changes under pawns already standing. It
-  logs `rescued N entities` with its own duration when it moves anyone. It arms nothing
+  `rescue_trapped_entities` is `rescue_from_impassable` as a full pass — `allows` and
+  `nearest_free_point`, **not** the seating test above, so a pawn on a tile centre that
+  passes `allows` without seating is not its customer. It runs in exactly one place:
+  **every completed mesh build** (`polymesh_rebuilt` watches `PolyNavmesh::generation` —
+  `resource_changed` would also fire when a build merely starts) — and the first frame
+  of a world is one whenever the load thread built the mesh (the default): its handover
+  `PolyNavmesh::set_ready` bumps the generation before `Playing`. That is the only
+  moment passability changes under pawns already standing. It logs `rescued N entities`
+  with its own duration when it moves anyone. It arms nothing
   for the far slice's lift (`Movable::ground_stale`, `species-behavior`): `allows` is
   stricter than the grid-only `coast_allows`, so whoever the scan leaves in place passes
   that check too.
@@ -309,11 +313,12 @@ inserts the resource instead.
   budget slot per rescued pawn, on the one frame per city where they appear en masse.
   Rescued in front of the picker, the pawn files its next request from the new
   position in the same frame instead of standing one frame out.
-  There is deliberately **no scan on entering the world**, though it looks called for: by
-  then the grid is final and `spawn_population` picked its tiles with the very same
-  `is_passable`, so the pass would re-test the predicate the spawn had just applied and
-  could not find anyone. No mesh exists at that
-  moment either — its build is async and starts in the same `OnEnter`.
+  There is deliberately **no separate scan on entering the world**, and none is called
+  for: the first frame already is a completed build (above), and its pass is not a
+  re-test of the spawn's predicate — the grid is final by then, `spawn_population`
+  picked its tiles with `is_passable` alone, and `allows` adds the mesh's `contains`.
+  Without a ready mesh (the panel was off when the load thread started) the backend is
+  seeded grid-only and no pass runs until a build completes.
 - **tiny_city / parity tests** (`map/world_fixtures.rs`, `navigation/parity_tests.rs`) —
   one `MapData` fixture with a zone per fill-rule class (river + only bridge, culvert,
   full-height wall building with an arch wider than `PASSAGE_MAX_WIDTH`, dry-span
