@@ -141,9 +141,16 @@ fn on_knob_dragged<R: Knobbed>(
     };
     let binding = *binding;
     let stepped = apply_step(&change, &mut commands, binding.range);
-    if ((binding.get)(&resource) - stepped).abs() > f32::EPSILON {
+    if drag_writes((binding.get)(&resource), stepped) {
         (binding.set)(&mut resource, stepped);
     }
+}
+
+/// Пишет ли протяжка: текущее значение — не этот шаг или не число вовсе. `NaN - x`
+/// с `EPSILON` не сравнивается, и без второго дизъюнкта ползунок над ручкой-`nan`
+/// из `settings.toml` стоял мёртвым, пока файл не правили руками.
+fn drag_writes(current: f32, stepped: f32) -> bool {
+    current.is_nan() || (current - stepped).abs() > f32::EPSILON
 }
 
 /// Подписи и бегунки вслед за ресурсом: его правят не только эти ползунки
@@ -272,5 +279,22 @@ impl AddKnobsExt for App {
             (sync_knob_values::<R>, sync_cycle_values::<R>)
                 .run_if(resource_exists_and_changed::<R>),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Ручка-не-число (`nan` из `settings.toml`) — не мёртвый ползунок: первая
+    /// протяжка пишет в поле шаг, и не-число уходит из ресурса. До правки
+    /// `NaN - stepped` — не-число, сравнение с `EPSILON` ложно, сеттер не зван:
+    /// бегунок ехал, ресурс стоял на `nan`, подпись оставалась прежней.
+    /// Конечное значение на своём шаге не пишется — как и раньше.
+    #[test]
+    fn a_drag_writes_over_a_knob_that_is_not_a_number() {
+        assert!(drag_writes(f32::NAN, 4.5));
+        assert!(drag_writes(3.0, 4.5));
+        assert!(!drag_writes(4.5, 4.5));
     }
 }

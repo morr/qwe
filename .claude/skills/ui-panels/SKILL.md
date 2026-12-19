@@ -75,7 +75,9 @@ panel** with four tabs (`ui/shell.rs`).
   `settle_road_shape` copies `RoadShapeKnobs` into
   `RoadShapeOnMap`, each after a quiet period — a rebuild per drag step would cost
   hundreds of ms. A knob that is not a number settles too: the copy is compared bit for
-  bit, since `NaN != NaN` rewrote it every frame and ordered a layer rebuild each time. The debounce sits between the setting and the map, not inside the
+  bit, since `NaN != NaN` rewrote it every frame and ordered a layer rebuild each time. And it is not a dead slider: `on_knob_dragged` (`drag_writes`) treats a current value that is not
+  a number as different from the dragged step (`NaN - x > EPSILON` is false, and the setter was
+  never called), so the first drag writes a number over it. The debounce sits between the setting and the map, not inside the
   panel, precisely so a section stays a section. Ranges and per-knob rules —
   `references/panels.md`.
 - **Vignette** (`post.rs::spawn_vignette`) — a full-screen `Node` with a radial
