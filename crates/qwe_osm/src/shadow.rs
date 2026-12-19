@@ -348,7 +348,7 @@ pub(crate) fn union_of_dense(contours: &[Vec<[f32; 2]>]) -> Vec<Vec<Vec<[f32; 2]
 /// Объединение-поиск по индексам фигур. Корень компоненты — **меньший её
 /// индекс**, и на этом держится контракт [`Self::clusters`]: члены — по
 /// возрастанию, кластеры — по первой фигуре, как бы пары ни шли. Поэтому
-/// кормить его может [`crate::grid::Grid::for_each_pair`] — пары как есть,
+/// кормить его может [`crate::grid::FrameGrid::for_each_pair`] — пары как есть,
 /// с повторами.
 struct Components {
     parent: Vec<usize>,
@@ -445,14 +445,19 @@ fn union_tiled(contours: &[Vec<[f32; 2]>], dense: bool) -> Vec<Vec<Vec<[f32; 2]>
     use crate::parallel::in_parallel;
 
     let boxes: Vec<[f32; 4]> = tiled.iter().map(|shape| ring_box(&shape[0])).collect();
-    use crate::grid::Grid;
-    let mut grid: Grid<usize> = Grid::new(COMPONENT_GRID);
-    for (index, &[min_x, min_y, max_x, max_y]) in boxes.iter().enumerate() {
-        grid.insert(Vec2::new(min_x, min_y), Vec2::new(max_x, max_y), index);
-    }
-    // пары — как есть ([`Grid::for_each_pair`]): в порядке хеша ячеек и по
-    // разу на каждую общую ячейку. Корень компоненты — меньший индекс, поэтому
-    // порядок и повторы пар на кластеры не влияют
+    use crate::grid::FrameGrid;
+    let grid = FrameGrid::from_boxes(
+        COMPONENT_GRID,
+        boxes
+            .iter()
+            .enumerate()
+            .map(|(index, &[min_x, min_y, max_x, max_y])| {
+                (Vec2::new(min_x, min_y), Vec2::new(max_x, max_y), index)
+            }),
+    );
+    // пары — как есть ([`FrameGrid::for_each_pair`]): по разу на каждую общую
+    // ячейку, клетки рамки — по строкам. Корень компоненты — меньший индекс,
+    // поэтому порядок и повторы пар на кластеры не влияют
     let mut components = Components::new(tiled.len());
     grid.for_each_pair(|a, b| {
         if boxes_touch(boxes[a], boxes[b]) {

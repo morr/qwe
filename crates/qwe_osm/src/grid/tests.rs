@@ -198,24 +198,87 @@ fn a_pair_sharing_two_cells_is_reported_once() {
     assert_eq!(grid.pairs(), [(1, 2)]);
 }
 
-/// Пары «как есть» — тот же набор, что у [`Grid::pairs`], только без списка,
-/// сортировки и `dedup`: двое в двух общих ячейках приходят дважды.
+/// Пары из плотной рамки — тот же набор, что у [`Grid::pairs`], с теми же
+/// повторами: трое в двух общих ячейках дают шесть пар, а не три.
 #[test]
-fn for_each_pair_gives_the_pairs_of_pairs_unsorted_and_with_repeats() {
+fn frame_pairs_give_the_pairs_of_pairs_with_the_same_repeats() {
+    let far = Vec2::new(45.0, 5.0);
+    let boxes = [
+        (Vec2::new(5.0, 5.0), Vec2::new(15.0, 5.0), 2),
+        (Vec2::new(5.0, 5.0), Vec2::new(15.0, 5.0), 1),
+        (Vec2::new(5.0, 5.0), Vec2::new(15.0, 5.0), 3),
+        (far, far, 9),
+    ];
     let mut grid = Grid::new(10.0);
-    for value in [2, 1, 3] {
-        grid.insert(Vec2::new(5.0, 5.0), Vec2::new(15.0, 5.0), value);
+    for &(min, max, value) in &boxes {
+        grid.insert(min, max, value);
     }
-    let apart = Vec2::new(45.0, 5.0);
-    grid.insert(apart, apart, 9);
+    let frame = FrameGrid::from_boxes(10.0, boxes);
 
     let mut visited = Vec::new();
-    grid.for_each_pair(|a, b| visited.push((a.min(b), a.max(b))));
+    frame.for_each_pair(|a, b| visited.push((a.min(b), a.max(b))));
     assert_eq!(visited.len(), 6);
     visited.sort_unstable();
     visited.dedup();
     assert_eq!(visited, [(1, 2), (1, 3), (2, 3)]);
     assert_eq!(visited, grid.pairs());
+}
+
+/// Порядок пар фиксирован и от хеша не зависит: клетки — по строкам (`x`
+/// первым), внутри клетки — по порядку вставки, а не по значению.
+#[test]
+fn frame_pairs_walk_the_frame_in_rows_and_the_cell_in_insertion_order() {
+    let (a, b) = (Vec2::new(5.0, 5.0), Vec2::new(15.0, 5.0));
+    let (c, d) = (Vec2::new(5.0, 15.0), Vec2::new(15.0, 15.0));
+    // 6 и 5 лежат в обеих ячейках нижней строки, 6 вставлен раньше; 4 вставлен
+    // раньше 2, хотя значение у него больше
+    let frame = FrameGrid::from_boxes(
+        10.0,
+        [
+            (d, d, 4),
+            (b, b, 3),
+            (c, d, 2),
+            (a, a, 1),
+            (a, b, 6),
+            (a, b, 5),
+        ],
+    );
+    let mut visited = Vec::new();
+    frame.for_each_pair(|x, y| visited.push((x, y)));
+    assert_eq!(
+        visited,
+        [(1, 6), (1, 5), (6, 5), (3, 6), (3, 5), (6, 5), (4, 2)]
+    );
+}
+
+/// Рамка шире [`MAX_FRAME_CELLS`] не раскладывается в массив (миллиарды
+/// ячеек), пустой вход — та же ветка: сетка остаётся хеш-сеткой и отвечает те
+/// же пары.
+#[test]
+fn a_frame_over_the_cap_keeps_the_hash_cells() {
+    let (a, far) = (Vec2::new(0.5, 0.5), Vec2::new(1.0e9, 1.0e9));
+    let frame = FrameGrid::from_boxes(1.0, [(a, a, 1), (a, a, 2), (far, far, 3)]);
+    assert!(matches!(frame.cells, FrameCells::Hash(_)));
+    let mut visited = Vec::new();
+    frame.for_each_pair(|x, y| visited.push((x.min(y), x.max(y))));
+    assert_eq!(visited, [(1, 2)]);
+    let none: [(Vec2, Vec2, usize); 0] = [];
+    assert!(matches!(
+        FrameGrid::from_boxes(1.0, none).cells,
+        FrameCells::Hash(_)
+    ));
+}
+
+/// Битая рамка пропускается тем же правилом, что у [`Grid::insert`], и рамку
+/// не растягивает: остальные пары на месте, сетка плотная.
+#[test]
+fn a_broken_box_is_skipped_and_stays_out_of_the_frame() {
+    let (a, huge) = (Vec2::new(5.0, 5.0), Vec2::new(1.0e5, 1.0e5));
+    let frame = FrameGrid::from_boxes(10.0, [(a, a, 1), (-huge, huge, 2), (a, a, 3)]);
+    assert!(matches!(frame.cells, FrameCells::Packed { .. }));
+    let mut visited = Vec::new();
+    frame.for_each_pair(|x, y| visited.push((x.min(y), x.max(y))));
+    assert_eq!(visited, [(1, 3)]);
 }
 
 #[test]

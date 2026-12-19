@@ -27,9 +27,10 @@
 //! потоке хеш и есть цена индекса, а криптостойкость ключа `IVec2` тут ни к
 //! чему. Обход `HashMap` наружу не протекает ни у одного метода — ячейки
 //! перебираются по координатам ([`Grid::near_each`]), а [`Grid::pairs`]
-//! сортирует; исключение одно — [`Grid::for_each_pair`], и его потребитель
-//! (объединение-поиск теней) от порядка не зависит, так что смена хешера
-//! по-прежнему ничего не сдвигает.
+//! сортирует. Сборке, которой нужны пары «как есть» и все рамки известны
+//! заранее, служит [`FrameGrid`] — та же сетка, плотная по рамке, без
+//! хеша; её потребитель (объединение-поиск теней) идёт по ячейкам подряд,
+//! так что смена хешера по-прежнему ничего не сдвигает.
 //!
 //! И это **не `grid.rs` игры**, с которым модуль делит имя: тот владеет
 //! навигационным тайлом — его живым размером, размером сетки в тайлах,
@@ -45,12 +46,38 @@ use glam::{IVec2, Vec2};
 /// любого города.
 pub(crate) const MAX_INSERT_CELLS: i64 = 1 << 20;
 
+/// Ячейка шага `size`, в которую попадает точка, — одна арифметика на все
+/// сетки модуля ([`Grid::cell_of`], [`cell_span`], [`FrameGrid`]).
+fn cell_of(size: f32, at: Vec2) -> IVec2 {
+    (at / size).floor().as_ivec2()
+}
+
+/// Рамка в ячейках шага `size` — или ничего, если рамка не из этого мира
+/// (нечисловая или больше [`MAX_INSERT_CELLS`] ячеек): ошибка в лог, значение
+/// пропускается. Правило одно на [`Grid::insert`] и [`FrameGrid::from_boxes`].
+fn cell_span(size: f32, min: Vec2, max: Vec2) -> Option<(IVec2, IVec2)> {
+    debug_assert!(
+        min.is_finite() && max.is_finite(),
+        "рамка {min}..{max} — не числа"
+    );
+    let (low, high) = (cell_of(size, min), cell_of(size, max));
+    let cells =
+        (i64::from(high.x) - i64::from(low.x) + 1) * (i64::from(high.y) - i64::from(low.y) + 1);
+    if !(min.is_finite() && max.is_finite()) || cells > MAX_INSERT_CELLS {
+        tracing::error!(
+            "grid: box {min}..{max} ({cells} cells) skipped — broken geometry upstream"
+        );
+        return None;
+    }
+    Some((low, high))
+}
+
 /// Равномерная сетка значений с шагом `size`.
 ///
-/// Три примитива и три удобства над ними. Примитивы — [`Grid::cell`] (одна
-/// ячейка по её координате), [`Grid::near_each`] (всё, что лежит в задетых
-/// рамкой ячейках, как есть) и [`Grid::for_each_pair`] (пары одной ячейки, как
-/// есть); удобства — [`Grid::at`], [`Grid::near`] и [`Grid::pairs`].
+/// Два примитива и три удобства над ними. Примитивы — [`Grid::cell`] (одна
+/// ячейка по её координате) и [`Grid::near_each`] (всё, что лежит в задетых
+/// рамкой ячейках, как есть); удобства — [`Grid::at`], [`Grid::near`] и
+/// [`Grid::pairs`].
 pub struct Grid<T> {
     size: f32,
     cells: HashMap<IVec2, Vec<T>>,
@@ -74,7 +101,7 @@ impl<T> Grid<T> {
     /// стратегия принадлежит ему, а не сетке, и заводить ради неё метод
     /// `rings` значило бы перенести сюда его алгоритм целиком.
     pub fn cell_of(&self, at: Vec2) -> IVec2 {
-        (at / self.size).floor().as_ivec2()
+        cell_of(self.size, at)
     }
 
     /// Что лежит в этой ячейке. Пустая ячейка — пустой срез, а не `None`:
@@ -130,19 +157,9 @@ impl<T: Copy> Grid<T> {
     /// Такое значение пропускается с ошибкой в логе: неполный индекс лучше
     /// зависания.
     pub fn insert(&mut self, min: Vec2, max: Vec2, value: T) {
-        debug_assert!(
-            min.is_finite() && max.is_finite(),
-            "рамка {min}..{max} — не числа"
-        );
-        let (low, high) = (self.cell_of(min), self.cell_of(max));
-        let cells =
-            (i64::from(high.x) - i64::from(low.x) + 1) * (i64::from(high.y) - i64::from(low.y) + 1);
-        if !(min.is_finite() && max.is_finite()) || cells > MAX_INSERT_CELLS {
-            tracing::error!(
-                "grid: box {min}..{max} ({cells} cells) skipped — broken geometry upstream"
-            );
+        let Some((low, high)) = cell_span(self.size, min, max) else {
             return;
-        }
+        };
         for x in low.x..=high.x {
             for y in low.y..=high.y {
                 self.cells.entry(IVec2::new(x, y)).or_default().push(value);
@@ -162,23 +179,6 @@ impl<T: Copy> Grid<T> {
     /// `pad = 0.0` там, где радиус знает не вставка, а запрос.
     pub fn insert_segment(&mut self, from: Vec2, to: Vec2, pad: f32, value: T) {
         self.insert(from.min(to) - pad, from.max(to) + pad, value);
-    }
-
-    /// Все пары значений, встретившихся в одной ячейке, — **как есть**: в
-    /// порядке хеша ячеек, по порядку вставки и с повторами (двое в нескольких
-    /// общих ячейках придут несколько раз), а пара — в порядке вставки, не
-    /// упорядоченная внутри себя. Это [`Grid::pairs`] без списка, сортировки и
-    /// `dedup` — для потребителя, чей ответ не зависит ни от порядка, ни от
-    /// повторов; сегодня он один — кластеры пересекающихся фигур в
-    /// `shadow.rs`, и детерминизм его ответа даёт его собственное правило.
-    pub fn for_each_pair(&self, mut visit: impl FnMut(T, T)) {
-        for bucket in self.cells.values() {
-            for (offset, &a) in bucket.iter().enumerate() {
-                for &b in &bucket[offset + 1..] {
-                    visit(a, b);
-                }
-            }
-        }
     }
 }
 
@@ -205,8 +205,8 @@ impl<T: Copy + Ord> Grid<T> {
     /// (`buildings::garages`), дома сравниваются попарно на перекрытие
     /// (`buildings::order`), узлы перекрёстков группируются по зонам
     /// (`roads::node_paint`), и порядок обхода `HashMap` не должен решать ни
-    /// то, ни другое, ни третье. Кому детерминизм списка не нужен —
-    /// [`Grid::for_each_pair`].
+    /// то, ни другое, ни третье. Кому детерминизм списка не нужен и все рамки
+    /// известны заранее — [`FrameGrid::for_each_pair`].
     ///
     /// **Пара упорядочена внутри себя** (`(min, max)`), и это не косметика:
     /// без этого одни и те же двое, попавшие в разные ячейки в разном
@@ -225,6 +225,149 @@ impl<T: Copy + Ord> Grid<T> {
         pairs.sort_unstable();
         pairs.dedup();
         pairs
+    }
+}
+
+/// Больше ячеек рамка [`FrameGrid`] не занимает, и сетка остаётся хеш-сеткой:
+/// 4 млн — квадрат 61 × 61 км при самом мелком шаге сеток карты (30 м), рамка
+/// настоящего города — десятки тысяч ячеек.
+pub(crate) const MAX_FRAME_CELLS: i64 = 1 << 22;
+
+/// Сетка значений с шагом `size`, **плотная по рамке**: те же ячейки, что у
+/// [`Grid`], но подряд в одном `Vec` — без хеша и без аллокации на ячейку.
+///
+/// Для сборки одним заходом, когда все рамки известны заранее, а спроса по
+/// точке нет: здесь один спрос — [`Self::for_each_pair`]. Рамка — общая рамка
+/// всех рамок; значение ложится во все задетые ячейки (правило [`Grid::insert`])
+/// двумя проходами — счёт, потом раскладка, — так что вставка стоит две записи
+/// в память вместо хеша, пробы и `Vec` на ячейку. Порядок пар — часть
+/// договора: клетки по строкам (`x` растёт первым, строки — по `y`), внутри
+/// клетки — по порядку вставки.
+pub(crate) struct FrameGrid<T> {
+    cells: FrameCells<T>,
+}
+
+enum FrameCells<T> {
+    /// `starts[клетка]..starts[клетка + 1]` — позиции значений клетки в `values`
+    Packed {
+        starts: Vec<u32>,
+        entries: Vec<u32>,
+        values: Vec<T>,
+    },
+    /// рамка не влезла в [`MAX_FRAME_CELLS`] — битая геометрия унесла рамку за
+    /// сотни километров; хеш-сетке всё равно, где лежат ячейки
+    Hash(Grid<T>),
+}
+
+impl<T: Copy> FrameGrid<T> {
+    /// По рамкам с их значениями — одним заходом.
+    pub fn from_boxes(size: f32, boxes: impl IntoIterator<Item = (Vec2, Vec2, T)>) -> Self {
+        debug_assert!(size > 0.0, "шаг сетки {size} — не длина");
+        // проход нулевой: целые рамки, их ячейки и общая рамка
+        let (mut items, mut spans) = (Vec::new(), Vec::new());
+        let (mut low, mut high) = (IVec2::MAX, IVec2::MIN);
+        for (min, max, value) in boxes {
+            if let Some((from, to)) = cell_span(size, min, max) {
+                low = low.min(from);
+                high = high.max(to);
+                items.push((min, max, value));
+                spans.push((from, to));
+            }
+        }
+        let (width, rows) = (
+            i64::from(high.x) - i64::from(low.x) + 1,
+            i64::from(high.y) - i64::from(low.y) + 1,
+        );
+        let Some(cells) = width
+            .checked_mul(rows)
+            .filter(|&cells| cells <= MAX_FRAME_CELLS)
+        else {
+            // целой рамки не осталось — или рамку унесла битая геометрия: тогда
+            // хеш-сетка, ей всё равно, где лежат ячейки
+            let mut grid = Grid::new(size);
+            if !items.is_empty() {
+                tracing::error!(
+                    "grid: frame {low:?}..{high:?} ({width}×{rows} cells) over {MAX_FRAME_CELLS} kept as hash cells — broken geometry upstream"
+                );
+                for &(min, max, value) in &items {
+                    grid.insert(min, max, value);
+                }
+            }
+            return Self {
+                cells: FrameCells::Hash(grid),
+            };
+        };
+        let (cells, width) = (cells as usize, width as usize);
+        let at = |x: i32, y: i32| (y - low.y) as usize * width + (x - low.x) as usize;
+        // проход первый — счёт: starts[клетка + 1] получает число значений клетки
+        let mut starts = vec![0u32; cells + 1];
+        for &(from, to) in &spans {
+            for x in from.x..=to.x {
+                for y in from.y..=to.y {
+                    starts[at(x, y) + 1] += 1;
+                }
+            }
+        }
+        // нарастающий итог: starts[клетка + 1] — где кончаются значения клетки,
+        // последний — сколько их всего
+        let mut total = 0u32;
+        for count in &mut starts {
+            total += *count;
+            *count = total;
+        }
+        // проход второй — раскладка: внутри клетки — по порядку вставки
+        let mut entries = vec![0u32; total as usize];
+        let mut next = starts.clone();
+        for (position, &(from, to)) in spans.iter().enumerate() {
+            for x in from.x..=to.x {
+                for y in from.y..=to.y {
+                    let cell = at(x, y);
+                    entries[next[cell] as usize] = position as u32;
+                    next[cell] += 1;
+                }
+            }
+        }
+        let values = items.iter().map(|&(_, _, value)| value).collect();
+        Self {
+            cells: FrameCells::Packed {
+                starts,
+                entries,
+                values,
+            },
+        }
+    }
+
+    /// Все пары значений, встретившихся в одной ячейке, — **как есть**: без
+    /// списка, сортировки и `dedup`, с повторами (двое в нескольких общих
+    /// ячейках придут несколько раз). Это [`Grid::pairs`] без обработки — для
+    /// потребителя, чей ответ не зависит ни от порядка, ни от повторов;
+    /// сегодня он один — кластеры пересекающихся фигур в `shadow.rs`.
+    pub fn for_each_pair(&self, mut visit: impl FnMut(T, T)) {
+        match &self.cells {
+            FrameCells::Packed {
+                starts,
+                entries,
+                values,
+            } => {
+                for window in starts.windows(2) {
+                    let (from, to) = (window[0] as usize, window[1] as usize);
+                    for (offset, &a) in entries[from..to].iter().enumerate() {
+                        for &b in &entries[from + offset + 1..to] {
+                            visit(values[a as usize], values[b as usize]);
+                        }
+                    }
+                }
+            }
+            FrameCells::Hash(grid) => {
+                for bucket in grid.cells.values() {
+                    for (offset, &a) in bucket.iter().enumerate() {
+                        for &b in &bucket[offset + 1..] {
+                            visit(a, b);
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
