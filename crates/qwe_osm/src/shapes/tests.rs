@@ -1,7 +1,11 @@
 use glam::Vec2;
+use i_overlay::core::fill_rule::FillRule;
+use i_overlay::core::overlay_rule::OverlayRule;
+use i_overlay::float::single::SingleFloatOverlay;
+use i_overlay::i_float::adapter::FloatPointAdapter;
 use i_overlay::mesh::float::style::LineCap;
 
-use super::{Contour, area_contours, stroke};
+use super::{Contour, Shape, area_contours, stroke};
 
 /// Звено оси в бесконечность — битая геометрия: обводка кончается на его
 /// начале; до правки `i_overlay` паниковал (`Invalid offset bounds`).
@@ -79,4 +83,46 @@ fn an_area_with_a_non_finite_vertex_has_no_contours() {
         vec![hole],
     );
     assert_eq!(area_contours(&holed).len(), 1, "a broken hole is left out");
+}
+
+/// `.overlay` строит адаптер этим конструктором (`with_iter_conservative` →
+/// `with_iter_and_coordinate_bits`, 29 бит): не-числовая вершина — паника в любой
+/// сборке (i_float 5.0: `is_in_safe_range` — это `|x| <= 2^60`, NaN ему не равен).
+#[test]
+#[should_panic(expected = "Invalid adapter bounds")]
+fn an_adapter_over_a_non_finite_vertex_panics_in_any_build() {
+    let points = [[0.0, 0.0], [10.0, 0.0], [f32::NAN, 4.0]];
+    let _ = FloatPointAdapter::<[f32; 2], i32>::with_iter_and_coordinate_bits(
+        points.iter(),
+        FloatPointAdapter::<[f32; 2], i32>::CONSERVATIVE_COORDINATE_BITS,
+    );
+}
+
+/// Конечная вершина за миром адаптера (2^60 м) паникует как не-число — сырого
+/// `.overlay` без двери на ней не вызывать.
+#[test]
+#[should_panic(expected = "Invalid adapter bounds")]
+fn an_overlay_over_a_vertex_past_the_adapter_world_panics() {
+    let broken: Shape = vec![vec![[0.0, 0.0], [1.0e19, 0.0], [1.0e19, 10.0], [0.0, 10.0]]];
+    let other: Shape = vec![vec![[5.0, 5.0], [15.0, 5.0], [15.0, 15.0], [5.0, 15.0]]];
+    let _ = broken.overlay(&other, OverlayRule::Intersect, FillRule::NonZero);
+}
+
+/// Конечная фигура в миллиарде метров от начала координат — внутри мира адаптера:
+/// не паника, фигура лишь квантуется крупнее (`R/2^28` м на единицу).
+#[test]
+fn an_overlay_far_from_the_origin_does_not_panic() {
+    let far = 1.0e9;
+    let square = |half: f32| -> Shape {
+        vec![vec![
+            [far - half, far - half],
+            [far + half, far - half],
+            [far + half, far + half],
+            [far - half, far + half],
+        ]]
+    };
+    let subject = square(1.0e6);
+    let clip = square(5.0e5);
+    let shapes = subject.overlay(&clip, OverlayRule::Intersect, FillRule::NonZero);
+    assert!(shapes.iter().flatten().any(|contour| contour.len() >= 3));
 }
