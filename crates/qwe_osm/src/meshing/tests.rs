@@ -77,6 +77,32 @@ fn degenerate_polygon_is_skipped() {
     assert_eq!(builder.skipped_polygons(), 1);
 }
 
+/// Не-конечная вершина — битая геометрия: многоугольник пропускается со
+/// счётчиком, а не падает в earcut и не кладёт треугольники с NaN и inf.
+#[test]
+fn a_polygon_with_a_non_finite_vertex_is_skipped() {
+    let mut builder = MeshBuilder::default();
+    let off_world = [
+        Vec2::new(f32::INFINITY, 0.0),
+        Vec2::new(f32::INFINITY, 2.0),
+        Vec2::new(f32::INFINITY, -2.0),
+    ];
+    builder.push_polygon(&off_world, &[], LinearRgba::WHITE);
+    assert!(builder.is_empty());
+    assert_eq!(builder.skipped_polygons(), 1);
+
+    let mut builder = MeshBuilder::default();
+    let quad = [
+        Vec2::ZERO,
+        Vec2::new(f32::INFINITY, 0.0),
+        Vec2::new(f32::INFINITY, 4.0),
+        Vec2::new(0.0, 4.0),
+    ];
+    builder.push_polygon(&quad, &[], LinearRgba::WHITE);
+    assert!(builder.is_empty());
+    assert_eq!(builder.skipped_polygons(), 1);
+}
+
 #[test]
 fn convex_contour_is_a_fan_from_its_first_vertex() {
     let mut builder = MeshBuilder::default();

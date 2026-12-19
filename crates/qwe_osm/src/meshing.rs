@@ -507,8 +507,9 @@ impl MeshBuilder {
         self.ribbon.as_deref().unwrap_or(&[])
     }
 
-    /// Полигон с дырками через earcut. Вырожденный/кривой — пропуск со
-    /// счётчиком, один плохой контур OSM не должен ронять всю карту.
+    /// Полигон с дырками через earcut. Вырожденный/кривой и с не-конечной
+    /// вершиной — пропуск со счётчиком, один плохой контур OSM не должен
+    /// ронять всю карту.
     pub fn push_polygon(&mut self, outer: &[Vec2], holes: &[Vec<Vec2>], color: LinearRgba) {
         let holes: Vec<(&[Vec2], LinearRgba)> =
             holes.iter().map(|hole| (hole.as_slice(), color)).collect();
@@ -550,6 +551,13 @@ impl MeshBuilder {
             }
         }
 
+        // не-конечная вершина — битая геометрия: earcut на ней либо падает
+        // (все x не конечны — `unwrap` в его `linked_list`), либо режет
+        // треугольники с NaN и inf; фигура пропускается, как вырожденная
+        if coordinates.iter().any(|value| !value.is_finite()) {
+            self.skipped_polygons += 1;
+            return;
+        }
         let Ok(triangles) = earcutr::earcut(&coordinates, &hole_starts, 2) else {
             self.skipped_polygons += 1;
             return;
