@@ -314,6 +314,15 @@ Every "what is near this point" answer on the map comes from one type.
   `entrances::RoadIndex`, the parse's sidewalk grid, `footprint::StreetEdges`), and it is
   a **scalar**: `Vec2 - f32` is glam's own, so no caller writes a `Vec2::splat` any
   more.
+- **`FrameGrid::from_boxes` is the packed twin for a one-shot build** — every box known
+  before the first pair is asked, no point queries. Its cells are the grid's own, laid
+  out contiguously over the frame of all boxes and built in two passes (count, scatter),
+  so an insertion is two memory writes instead of a hash probe plus a `Vec` per cell;
+  pairs come in a fixed order (rows by `y`, `x` first, insertion order inside a cell). A
+  frame past `MAX_FRAME_CELLS` — a broken box carried a figure hundreds of kilometres
+  away — keeps the hash cells: the dense layout is an optimisation, not a new way to
+  fail. First caller — the shadow cluster search; the price before/after is in the
+  journal entry of this link.
 - **`near` sorts because the mesh must not move between runs**; `near_each` is the
   escape hatch for values that are not `Ord` (`layers/water.rs`
   indexes `(Vec2, Vec2)` edges) and for callers that already tolerate duplicates.

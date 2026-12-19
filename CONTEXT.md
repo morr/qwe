@@ -897,7 +897,11 @@ map's door.
   rather than approximate. `near` is **sorted and deduped** — an invariant, not a
   convenience: `HashMap` iteration order must not reach the geometry. `near_each` is the
   raw form; `pairs()` the candidate enumeration; `cell_of` the escape hatch for the one
-  ring-walking caller. **`spatial.rs` is a different animal** and stays outside; so does
+  ring-walking caller. **`FrameGrid` is the packed twin for a one-shot build** — all
+  boxes known up front, the same cells laid out contiguously over their common frame
+  (count, then scatter: no hash, no per-cell allocation); `for_each_pair` is its raw
+  pair enumeration in a fixed order, and a frame past `MAX_FRAME_CELLS` keeps the hash
+  cells. The shadow cluster search is its one caller. **`spatial.rs` is a different animal** and stays outside; so does
   the planting's `Occupied` grid (`map/trees/planting/index.rs`), on the opposite convention.
 - **Footprint bands** (`map/footprint.rs`; the fence-gap machinery and the bridge-deck cut
   are the crate's, `crates/qwe_osm/src/fences.rs`, read here through its re-exports) — the
