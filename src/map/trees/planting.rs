@@ -162,6 +162,15 @@ fn inside(pos: Vec2, window: Vec2) -> bool {
     pos.x >= 0.0 && pos.y >= 0.0 && pos.x <= window.x && pos.y <= window.y
 }
 
+/// Сколько деревьев попросил бы лес размером в целое окно карты — вдвое с
+/// запасом на округление площади у настоящего такого леса. Потолок счёта
+/// леса: контур с бесконечной координатой давал `usize::MAX`, и
+/// `count * ATTEMPTS_PER_TREE` переполнялся. Окно режет выгрузку
+/// (`qwe_osm_loader::crop`), поэтому настоящему лесу потолок не встречается.
+fn asked_by_window(window: Vec2) -> usize {
+    (2.0 * window.x * window.y * TREE_PLANTING_DENSITY / TREE_AREA_PER_TREE) as usize
+}
+
 /// Лесные деревья: сажаются **только в лесных полигонах** (`natural=wood` /
 /// `landuse=forest`) — в OSM именно они, а не парк целиком, несут деревья;
 /// открытая часть парка обязана остаться полем. Аллеи вдоль улиц приходят
@@ -203,7 +212,9 @@ fn plant_woods(
             continue;
         }
         let area = ring_area(&wood.outer);
-        let count = ((area * TREE_PLANTING_DENSITY / TREE_AREA_PER_TREE) as usize).max(3);
+        let count = ((area * TREE_PLANTING_DENSITY / TREE_AREA_PER_TREE) as usize)
+            .max(3)
+            .min(asked_by_window(window));
 
         let mut next = lcg_seeded_by(wood.outer[0]);
 

@@ -898,22 +898,28 @@ fn fan_head(arm: &[Vec2], others: &[&[Vec2]]) -> Vec<Vec2> {
         })
         .copied()
         .collect();
-    let steps = (length / FAN_PROBE).floor() as usize;
-    let gaps: Vec<f32> = (0..=steps)
-        .map(|step| {
-            let at =
-                place_on_path(arm, &along, step as f32 * FAN_PROBE).map_or(arm[0], |(at, _)| at);
-            near.iter()
-                .flat_map(|other| other.windows(2))
-                .map(|link| distance_to_segment(at, link[0], link[1]))
-                .fold(FAN_GAP_MAX, f32::min)
-        })
-        .collect();
-    let window = (FAN_WINDOW / FAN_PROBE).round() as usize;
-    let end = (0..gaps.len().saturating_sub(window))
-        .filter(|&step| gaps[step] - gaps[step + window] >= FAN_SLOPE * FAN_WINDOW)
-        .map(|step| (step + window) as f32 * FAN_PROBE)
-        .fold(0.0, f32::max);
+    let steps = qwe_osm::along::floor_count(length, FAN_PROBE);
+    // бесконечная дуга — битое звено: проба на нём даёт NaN, и голова веера
+    // была бы точкой NaN; веера на таком подъезде нет
+    let end = if steps == 0 || !length.is_finite() {
+        0.0
+    } else {
+        let gaps: Vec<f32> = (0..=steps)
+            .map(|step| {
+                let at = place_on_path(arm, &along, step as f32 * FAN_PROBE)
+                    .map_or(arm[0], |(at, _)| at);
+                near.iter()
+                    .flat_map(|other| other.windows(2))
+                    .map(|link| distance_to_segment(at, link[0], link[1]))
+                    .fold(FAN_GAP_MAX, f32::min)
+            })
+            .collect();
+        let window = (FAN_WINDOW / FAN_PROBE).round() as usize;
+        (0..gaps.len().saturating_sub(window))
+            .filter(|&step| gaps[step] - gaps[step + window] >= FAN_SLOPE * FAN_WINDOW)
+            .map(|step| (step + window) as f32 * FAN_PROBE)
+            .fold(0.0, f32::max)
+    };
     cut_head(arm, end.min(length))
 }
 
@@ -928,7 +934,14 @@ fn cut_head(points: &[Vec2], reach: f32) -> Vec<Vec2> {
         };
         let step = last.distance(point);
         if step >= left {
-            path.push(last.lerp(point, left / step.max(f32::EPSILON)));
+            // нулевая доля звена — его начало: на бесконечном звене `lerp`
+            // даёт `inf · 0 = NaN`
+            let share = left / step.max(f32::EPSILON);
+            path.push(if share == 0.0 {
+                last
+            } else {
+                last.lerp(point, share)
+            });
             break;
         }
         left -= step;
@@ -948,6 +961,15 @@ mod tests {
     use super::*;
     use qwe_osm::shapes::oriented;
     use qwe_osm::shapes::shape_area;
+
+    /// Подъезд с бесконечной длиной дуги — битая геометрия: голова веера
+    /// строится из конечного числа конечных точек, а не падает на сборе.
+    #[test]
+    fn an_endless_approach_is_probed_a_bounded_number_of_times() {
+        let arm = [Vec2::new(0.0, 6.0), Vec2::new(f32::INFINITY, 2.6)];
+        let head = fan_head(&arm, &[]);
+        assert!(head.iter().all(|point| point.is_finite()), "{head:?}");
+    }
 
     /// Полоса вокруг пути с прямым изломом — одна фигура без пилы: всё, что
     /// ближе полуширины к пути (снаружи излома тоже), внутри, и ни одна

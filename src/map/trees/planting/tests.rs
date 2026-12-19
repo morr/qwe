@@ -740,3 +740,21 @@ fn a_tree_beyond_the_i32_cells_keeps_its_own_cell() {
     assert!(occupied.crowded(far));
     assert!(!occupied.crowded(Vec2::NAN));
 }
+
+/// Лес размером с континент — битая геометрия: он просит не больше деревьев,
+/// чем лес на целое окно карты, и попытки посадки не переполняются.
+#[test]
+fn an_endless_wood_asks_a_bounded_number_of_trees() {
+    let map = MapData {
+        woods: vec![wood(rect(Vec2::new(1e11, 1e11), Vec2::new(1.5e11, 1.5e11)))],
+        ..MapData::default()
+    };
+    let window = Vec2::new(800.0, 800.0);
+    let (_, asked) = plant_woods(
+        &map,
+        &Obstacles::build(&map),
+        &mut Occupied::default(),
+        window,
+    );
+    assert!(asked <= asked_by_window(window), "{asked}");
+}

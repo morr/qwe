@@ -1,4 +1,4 @@
-use super::generated::{row_bands, row_places};
+use super::generated::{parallel_rows, row_bands, row_places};
 use super::*;
 // полный обход кольца — то, с чем тесты сверяют ответ `Outline`; в самой
 // раскладке его больше нет
@@ -814,4 +814,34 @@ fn a_stall_beyond_the_i32_cells_keeps_its_own_cell() {
     let mut placed = Placed::default();
     assert!(placed.push(stall(far)));
     assert!(!placed.push(stall(far)));
+}
+
+/// Площадка высотой в десять миллиардов километров — битая геометрия: полосы
+/// обводки ограничены, а не `usize::MAX` вёкторов.
+#[test]
+fn an_endless_lot_gets_a_bounded_number_of_outline_bands() {
+    let tall = lot(vec![
+        Vec2::new(0.0, 0.0),
+        Vec2::new(40.0, 0.0),
+        Vec2::new(40.0, 1e19),
+        Vec2::new(0.0, 1e19),
+    ]);
+    let outline = Outline::of(&tall);
+    let bands = outline.bands.len();
+    assert!(bands <= qwe_osm::along::MAX_SAMPLE_STEPS + 1, "{bands}");
+}
+
+/// Полоса у бордюра в три потолка машиномест — битая геометрия: ряд вдоль неё
+/// ограничен потолком, а не тремя миллионами мест.
+#[test]
+fn an_endless_kerbside_strip_holds_a_bounded_number_of_stalls() {
+    let endless = 3.0 * qwe_osm::along::MAX_SAMPLE_STEPS as f32 * PARALLEL_LENGTH;
+    let strip = lot(rect(3.0, endless));
+    let rows = parallel_rows(
+        &Outline::of(&strip),
+        &Surroundings::near(&strip, &[], &[]),
+        TrafficSide::Right,
+    );
+    let stalls = rows.len();
+    assert!(stalls <= qwe_osm::along::MAX_SAMPLE_STEPS, "{stalls}");
 }

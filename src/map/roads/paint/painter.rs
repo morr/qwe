@@ -17,8 +17,8 @@ use super::{
     APPROACH, ARROW_BRANCH, ARROW_BRANCH_REACH, ARROW_HEAD, ARROW_HEAD_WIDTH, ARROW_LENGTH,
     ARROW_MARK_REACH, ARROW_REPEAT, ARROW_REPEAT_CLEAR, ARROW_SETBACK, ARROW_STEM, AXIS_STRIP,
     ArrowMarks, BIRTH_FADE, DOUBLE_AXIS_LANES, EDGE_WIDTH, HOOK_OVERLAP, LANE_STRIP, LINE_SLACK,
-    LineBreaks, LineKind, MergeRamp, PAINT_COLOR, PaintPass, PaintTag, RAMP_STEP, RUT_OFFSET,
-    RUT_SIGMA, Station, ZEBRA_PERIOD, axis_offset,
+    LineBreaks, LineKind, MergeRamp, PAINT_COLOR, PaintPass, PaintTag, RUT_OFFSET, RUT_SIGMA,
+    Station, ZEBRA_PERIOD, axis_offset,
 };
 use crate::map::roads::node_paint::{Pocket, StopLine, ZEBRA_LENGTH, Zebra};
 use crate::map::roads::shape::lane_width;
@@ -153,6 +153,11 @@ pub const PAINT_ISLANDS: &str = "road_paint_islands";
 pub const BRIDGE_PAINT_LANES: &str = "bridge_paint_lanes";
 pub const BRIDGE_PAINT_AXES: &str = "bridge_paint_axes";
 
+/// Границ полос поперёк тела — не больше: линии идут по каждому целому индексу
+/// между крайними рамами, и рама с не-конечной шириной (`width=inf` в теге)
+/// разворачивала цикл на все `i32`. Настоящее тело — десятки полос.
+pub(super) const MAX_BODY_LANES: i32 = 1 << 10;
+
 impl Painter {
     /// Линии проезжей части `road`, нарисованной по `points` (ось улицы со
     /// стежками), с разрывами краски и узлами насквозь `breaks`
@@ -242,7 +247,7 @@ impl Painter {
             }
             // и по клину слияния — часто: раскладка там по кривой
             if let Some(ramp) = ramp {
-                let steps = (ramp.length / RAMP_STEP).ceil() as usize;
+                let steps = ramp.steps();
                 for step in 0..=steps {
                     let at = ramp.along(ramp.length * step as f32 / steps.max(1) as f32);
                     insert_at(&mut path, &mut along, &mut to_break, at);
@@ -376,7 +381,9 @@ impl Painter {
             .iter()
             .map(|frame| (frame.high - frame.origin) / lane_width())
             .fold(f32::NEG_INFINITY, f32::max);
-        for k in lowest.floor() as i32..=highest.ceil() as i32 {
+        let first = lowest.floor() as i32;
+        let last = (highest.ceil() as i32).min(first.saturating_add(MAX_BODY_LANES));
+        for k in first..=last {
             let step = k as f32 * lane_width();
             let axis = axis_at.is_some_and(|at| (body.origin + step - at).abs() < 1e-3);
             let kind = match (axis, lanes >= DOUBLE_AXIS_LANES) {

@@ -600,7 +600,7 @@ impl Scene {
         let mut run: Vec<(Vec2, Vec2)> = Vec::new();
         for &(from, to) in edges {
             let length = from.distance(to);
-            let steps = (length / APRON_STEP).ceil() as usize;
+            let steps = qwe_osm::along::ceil_count(length, APRON_STEP);
             for step in 0..=steps {
                 let point = if step == steps {
                     to

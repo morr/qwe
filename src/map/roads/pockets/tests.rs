@@ -514,3 +514,12 @@ fn a_zebra_at_a_way_end_breaks_the_kerb_pockets_of_both_ways() {
     // карманы те же четыре: зебра их укорачивает, а не делит
     assert_eq!(timeless(&map).kerb_pockets, 4);
 }
+
+/// Осевая в миллиард метров — битая геометрия: без стоянок рядом фронт
+/// пустой, и прогулка по ней ограничена, а не пятьсот миллиардов проб.
+#[test]
+fn an_endless_axis_is_walked_a_bounded_number_of_times() {
+    let lots = KerbLots::new(&[]);
+    let frontage = lots.frontage(&[Vec2::ZERO, Vec2::new(1e12, 0.0)], 1.0, 5.0);
+    assert!(frontage.is_empty(), "{frontage:?}");
+}

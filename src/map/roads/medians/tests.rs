@@ -899,3 +899,24 @@ fn the_median_base_keeps_the_break_a_leading_road_lost() {
         "двойная сплошная через перекрёсток: {nearest}"
     );
 }
+
+/// Звено газона в три потолка шага догущается потолком точек, не тремя
+/// миллионами на каждой из трёх линий.
+#[test]
+fn an_endless_median_link_is_densified_a_bounded_number_of_times() {
+    let long = |y: f32| {
+        vec![
+            Vec2::new(0.0, y),
+            Vec2::new(3.0 * qwe_osm::along::MAX_SAMPLE_STEPS as f32, y),
+        ]
+    };
+    let median = Median::lawn_for_test(long(0.0), [long(-2.0), long(2.0)]);
+    let (dense, _) = densified(&median);
+    assert!(
+        dense
+            .iter()
+            .all(|line| line.len() <= qwe_osm::along::MAX_SAMPLE_STEPS + 1),
+        "{:?}",
+        dense.iter().map(Vec::len).collect::<Vec<_>>()
+    );
+}

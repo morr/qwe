@@ -389,7 +389,19 @@ pub struct MergeRamp {
     pub away: bool,
 }
 
+/// Вершин раскладки одного клина — не больше. Страховка от данных: длина клина —
+/// `per_meter` умножить на сдвиг рамы от ширин улиц, сотни метров; сломанная
+/// ширина (`width=inf`) разворачивала счёт в `usize::MAX`.
+const RAMP_MAX_STEPS: usize = 1 << 12;
+
 impl MergeRamp {
+    /// Точек раскладки клина по [`RAMP_STEP`] — не больше [`RAMP_MAX_STEPS`]:
+    /// каждая вставляет вершину в путь (`Painter::paint`), вставка — O(n), и
+    /// общего потолка в миллион здесь мало (квадрат на 4·10^12 действий).
+    pub fn steps(self) -> usize {
+        qwe_osm::along::ceil_count(self.length, RAMP_STEP).min(RAMP_MAX_STEPS)
+    }
+
     /// Метров от узла у точки way в `along` метрах от его начала.
     fn distance(self, along: f32) -> f32 {
         if self.away {

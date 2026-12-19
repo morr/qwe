@@ -334,7 +334,7 @@ struct Outline<'a> {
 impl<'a> Outline<'a> {
     fn of(area: &'a PolyArea) -> Self {
         let (low, high) = ring_bounds(&area.outer);
-        let count = ((high.y - low.y) / OUTLINE_BAND).floor().max(0.0) as usize + 1;
+        let count = qwe_osm::along::floor_count(high.y - low.y, OUTLINE_BAND) + 1;
         let mut bands: Vec<Vec<(Vec2, Vec2)>> = vec![Vec::new(); count];
         for ring in std::iter::once(&area.outer).chain(&area.holes) {
             for index in 0..ring.len() {

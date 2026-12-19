@@ -69,9 +69,7 @@ impl<'a> Fortresses<'a> {
             }
         };
         for (index, pair) in points.windows(2).enumerate() {
-            let steps = (pair[0].distance(pair[1]) / WALL_PROBE_STEP)
-                .ceil()
-                .max(1.0) as usize;
+            let steps = qwe_osm::along::steps(pair[0].distance(pair[1]), WALL_PROBE_STEP);
             // первая точка отрезка — только у первого, дальше она уже была
             // концом предыдущего
             let from = usize::from(index > 0);

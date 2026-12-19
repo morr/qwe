@@ -974,11 +974,9 @@ fn densified(median: &Median) -> ([Vec<Vec2>; 3], Vec<bool>) {
         if index + 1 == count {
             break;
         }
-        let parts = (midline[index].distance(midline[index + 1]) / LAWN_STEP)
-            .ceil()
-            .max(1.0);
-        for part in 1..parts as usize {
-            let t = part as f32 / parts;
+        let parts = qwe_osm::along::steps(midline[index].distance(midline[index + 1]), LAWN_STEP);
+        for part in 1..parts {
+            let t = part as f32 / parts as f32;
             for (line, out) in lines.iter().zip(dense.iter_mut()) {
                 out.push(line[index].lerp(line[index + 1], t));
             }

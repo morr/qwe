@@ -103,7 +103,7 @@ impl<'a> KerbLots<'a> {
     fn frontage(&self, path: &[Vec2], side: f32, edge: f32) -> Vec<(f32, f32)> {
         let (along, total) = arclengths(path);
         let mut found: Vec<(f32, f32)> = Vec::new();
-        let steps = (total / LOT_STEP).ceil() as usize;
+        let steps = qwe_osm::along::ceil_count(total, LOT_STEP);
         for step in 0..=steps {
             let at = (step as f32 * LOT_STEP).min(total);
             let Some((point, direction)) = place_on_path(path, &along, at) else {

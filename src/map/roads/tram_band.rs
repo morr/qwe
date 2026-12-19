@@ -147,7 +147,7 @@ pub fn tram_bands(
             let Some(heading) = (pair[1] - pair[0]).try_normalize() else {
                 continue;
             };
-            let steps = (pair[0].distance(pair[1]) / PROBE_STEP).ceil().max(1.0) as usize;
+            let steps = qwe_osm::along::steps(pair[0].distance(pair[1]), PROBE_STEP);
             let from = usize::from(!run.is_empty());
             for step in from..=steps {
                 let at = pair[0].lerp(pair[1], step as f32 / steps as f32);
@@ -382,6 +382,17 @@ mod tests {
         let roads = [&west, &east];
         let paths: Vec<_> = roads.iter().map(|road| road.points.clone()).collect();
         assert_eq!(tram_bands(&[track], &roads, &paths, &[]).len(), 2);
+    }
+
+    /// Путь в миллиард метров — битая геометрия: проб по нему ограниченное
+    /// число, и в улицу длиной 200 м попадает одна — ленты нет.
+    #[test]
+    fn an_endless_tram_link_is_probed_a_bounded_number_of_times() {
+        let track = tram(vec![Vec2::new(0.0, 1.5), Vec2::new(1e12, 1.5)]);
+        let road = fixture::street(vec![Vec2::ZERO, Vec2::new(200.0, 0.0)], 14.0);
+        let paths = vec![road.points.clone()];
+        let bands = tram_bands(&[track], &[&road], &paths, &[]);
+        assert!(bands.is_empty(), "{bands:?}");
     }
 
     /// Путь идёт с улицы на её мост: покрытие одно через шов, и разрезано

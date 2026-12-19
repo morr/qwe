@@ -183,7 +183,7 @@ pub(super) fn parallel_rows(
         // улица слева от машины при правостороннем движении: `kerb()` там -1
         let heading = street.perp() * traffic.kerb();
         let length = from.distance(to) - 2.0 * STRIP_MARGIN;
-        let count = (length / PARALLEL_LENGTH).floor() as usize;
+        let count = qwe_osm::along::floor_count(length, PARALLEL_LENGTH);
         let start = STRIP_MARGIN + (length - count as f32 * PARALLEL_LENGTH) / 2.0;
         for index in 0..count {
             let place = start + (index as f32 + 0.5) * PARALLEL_LENGTH;

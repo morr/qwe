@@ -471,7 +471,7 @@ pub(super) fn merlons(building: &PolyArea, lift: Vec2) -> Vec<RoofItem> {
         // внутрь контура — левый перпендикуляр у CCW-кольца
         let left = Vec2::new(-along.y, along.x);
         let inward = left * orientation;
-        let count = (length / MERLON_PITCH).floor() as usize;
+        let count = qwe_osm::along::floor_count(length, MERLON_PITCH);
         if count == 0 {
             continue;
         }

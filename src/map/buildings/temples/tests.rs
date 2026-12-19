@@ -67,6 +67,20 @@ fn a_fortress_tower_is_tented_and_its_wall_crenellated() {
     assert!(merlons(&tower, lift).is_empty());
 }
 
+/// Прясло стены в три потолка шага — битая геометрия: зубцов по потолку на
+/// длинный бок, а не по три миллиона.
+#[test]
+fn an_endless_fortress_wall_edge_grows_a_bounded_number_of_merlons() {
+    let _sun = crate::map::default_sun();
+    let wall = building(
+        oblong(3.0, 3.0 * qwe_osm::along::MAX_SAMPLE_STEPS as f32 * 2.6),
+        Some(12.0),
+        AreaKind::Kremlin,
+    );
+    let count = merlons(&wall, lift_of(&wall)).len();
+    assert!(count <= 2 * qwe_osm::along::MAX_SAMPLE_STEPS + 2, "{count}");
+}
+
 /// Над храмом стоит венец его веры: у православного главы-луковицы, у
 /// западного — башня со шпилем, у мечети — купол и минареты, а у восточного
 /// — ничего сверх вальмы.

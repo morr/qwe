@@ -5,7 +5,7 @@ use i_overlay::mesh::float::style::{LineJoin, OutlineStyle};
 
 use super::frames::{mirrored, narrow_frame, wedge_drift, wedge_frame};
 use super::ground::{FIT_STEP, ZEBRA_BAR};
-use super::painter::{ZEBRA_FIRST_BAR, island_band};
+use super::painter::{MAX_BODY_LANES, ZEBRA_FIRST_BAR, island_band};
 use super::spans::{approach_spans, near_spans, split_at_spans};
 use crate::map::roads::turns::{JunctionWear, LaneArrow};
 use crate::map::roads::{CrossingMode, RoadStyle, VergeZoomBucket, mesh_roads};
@@ -1186,6 +1186,61 @@ fn an_island_outline_stays_inside_and_does_not_overlap_the_hatching() {
     assert!(
         (parts - whole).abs() < 0.01 * whole,
         "обводка и штриховка вместе {parts}, островок {whole}"
+    );
+}
+
+/// Клин с бесконечной длиной — битая геометрия (ширина улицы `inf`): раскладка
+/// упирается в потолок вершин, а не в `usize::MAX` вставок в путь.
+#[test]
+fn an_endless_merge_ramp_inserts_a_bounded_number_of_vertices() {
+    let endless = MergeRamp {
+        frame: lane_frame(2),
+        length: f32::INFINITY,
+        start: 30.0,
+        away: false,
+    };
+    assert_eq!(endless.steps(), RAMP_MAX_STEPS);
+    let normal = MergeRamp {
+        length: 20.0,
+        ..endless
+    };
+    assert_eq!(normal.steps(), 10);
+}
+
+/// Рама с бесконечной шириной — битая геометрия: линии полос идут по
+/// ограниченному числу индексов поперёк тела, а не по всему `i32`.
+#[test]
+fn an_endless_lane_frame_paints_a_bounded_number_of_lines() {
+    let points = vec![Vec2::ZERO, Vec2::new(100.0, 0.0)];
+    let road = with_lanes(street(points.clone(), 14.2), 4, false);
+    let ramp = MergeRamp {
+        frame: LaneFrame {
+            origin: 0.0,
+            low: f32::NEG_INFINITY,
+            high: f32::INFINITY,
+        },
+        length: 20.0,
+        start: 0.0,
+        away: true,
+    };
+    let mut painter = Painter::new(TrafficSide::Right);
+    painter.paint(
+        &road,
+        &points,
+        LineBreaks::default(),
+        [None; 2],
+        [None; 2],
+        Some(ramp),
+        Station {
+            start: 0.0,
+            reversed: false,
+        },
+    );
+    let coords = painter.lanes.ribbon_coords_for_test().unwrap();
+    let lines = coords.len();
+    assert!(
+        lines <= 8 * (MAX_BODY_LANES as usize + 1),
+        "lines across the body: {lines}"
     );
 }
 

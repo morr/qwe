@@ -35,6 +35,19 @@ fn the_city_wall_ribbon_stays_off_fortress_buildings() {
     assert_eq!(Fortresses::of(&buildings).bare_runs(&short).len(), 1);
 }
 
+/// Звено стены в миллиард метров — битая геометрия: руны опрашиваются
+/// ограниченное число раз, а не по два метра до конца.
+#[test]
+fn an_endless_city_wall_link_is_probed_a_bounded_number_of_times() {
+    let wall = [
+        Vec2::ZERO,
+        Vec2::new(6.0 * qwe_osm::along::MAX_SAMPLE_STEPS as f32, 0.0),
+    ];
+    let runs = Fortresses::of(&[]).bare_runs(&wall);
+    let probed: usize = runs.iter().map(Vec::len).sum();
+    assert!(probed <= qwe_osm::along::MAX_SAMPLE_STEPS + 1, "{probed}");
+}
+
 pub(super) fn extent_x(builder: &MeshBuilder) -> (f32, f32) {
     builder
         .positions_for_test()

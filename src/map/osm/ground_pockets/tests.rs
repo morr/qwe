@@ -506,3 +506,13 @@ fn a_segment_to_nowhere_is_refused_not_tiled() {
     // короткое звено уцелело: его рамка (70..=330 м) лежит в одной плитке 400 м
     assert_eq!(pockets::tiles_of(&roads).len(), 1);
 }
+
+/// Кромка зелени, уходящая в бесконечность, — битая геометрия: фартук идёт по
+/// ней ограниченным числом проб и без улиц остаётся пустым.
+#[test]
+fn an_endless_green_edge_is_probed_a_bounded_number_of_times() {
+    let map = MapData::default();
+    let scene = pockets::Scene::of(&map);
+    let aprons = scene.green_aprons(&[(CENTER, CENTER + Vec2::new(f32::INFINITY, 0.0))]);
+    assert!(aprons.is_empty(), "{:?}", aprons.len());
+}
