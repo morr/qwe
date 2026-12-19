@@ -97,7 +97,8 @@ of them.
   around a city is `City::extract().bounds()`, `Extract` in the same file): bbox SW
   corner → (0,0), f64 math, `MAP_SIZE`-sized bbox derived from the center, with
   `METERS_PER_DEG_LAT` beside `GeoBounds` — that one belongs to the projection, not to a
-  city.
+  city. `GeoBounds::project` is the one door every map coordinate passes, and it
+  `debug_assert`s the metre is finite.
 - **Z-layers** — constants in `map/z.rs` (the ladder is the map's invariant, not a
   shared number — `settings.rs` keeps only what the whole world reads), bottom to top:
   ground → ring islands
@@ -1093,7 +1094,8 @@ Summary; the mechanism and the measurements — **navigation-deep skill** (polym
 - **A rasterized polyline is a 4-connected chain, by construction** — `set_polyline` walks
   the centerline tile by tile on top of the capsule test, because a thin slanted band
   otherwise degenerates into corner-touching tiles that northstar and `line_of_sight` slip
-  through. Pinned by `tests/navigation.rs`.
+  through. Pinned by `tests/navigation.rs`. The walk adds its steps saturating and refuses
+  one longer than `MAX_WALK_TILES` with an `error!` — the saturating grid rule.
 - **Ordinary roads do not touch the navmesh** — the grid starts all-passable and the fill
   only subtracts; roads enter it solely through the `bridge`/`passage` carves. **Rails do
   not touch it either, deliberately** (pinned): blocking an unbroken cross-city line would
