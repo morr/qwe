@@ -39,6 +39,23 @@ fn on_x(x: f32) -> Vec2 {
     Vec2::new(x, 0.0)
 }
 
+/// Звено настила в бесконечность — битая геометрия: теневая осевая кончается
+/// на его начале; догущение ставило на нём до потолка точек `inf`.
+#[test]
+fn an_endless_deck_link_ends_the_bridge_shadow_with_finite_points() {
+    let points = vec![
+        Vec2::ZERO,
+        Vec2::new(60.0, 0.0),
+        Vec2::new(f32::INFINITY, 0.0),
+    ];
+    let path = bridge_shadow_path(&points, &lone(&points[..2]));
+    assert!(!path.is_empty());
+    assert!(
+        path.iter()
+            .all(|point| point.at.is_finite() && point.normal.is_finite())
+    );
+}
+
 /// Карта из одних мостовых ways — вход [`Bridges`].
 fn bridge_map(decks: Vec<RoadLine>) -> MapData {
     MapData {

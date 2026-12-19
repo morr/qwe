@@ -206,6 +206,8 @@ fn shift_half(path: &[Vec2], node: Vec2, normal: Vec2, mouth: Mouth) -> Vec<Vec2
     if mouth.at_end {
         walk.reverse();
     }
+    // звено в бесконечность — битая геометрия: ось кончается на его начале
+    let walk = qwe_osm::along::up_to_endless(&walk);
     // догущается только участок сдвига: дальше вершины как были
     let reach = MOUTH_STRAIGHT + MOUTH_FADE;
     let mut travelled = 0.0;
@@ -239,4 +241,32 @@ fn shift_half(path: &[Vec2], node: Vec2, normal: Vec2, mouth: Mouth) -> Vec<Vec2
         out.reverse();
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Звено оси половины в бесконечность — битая геометрия: сдвинутая ось
+    /// кончается на его начале; догущение ставило на нём до потолка точек NaN.
+    #[test]
+    fn an_endless_half_link_ends_the_shifted_axis_with_finite_points() {
+        let mouth = Mouth {
+            half: 0,
+            at_end: false,
+            side: 1.0,
+            offset: 3.0,
+            road: 0,
+            vertex: 0,
+            next: 1,
+            at: Vec2::new(0.0, 3.0),
+        };
+        let path = vec![
+            Vec2::ZERO,
+            Vec2::new(60.0, 0.0),
+            Vec2::new(f32::INFINITY, 0.0),
+        ];
+        let shifted = shift_half(&path, Vec2::ZERO, Vec2::Y, mouth);
+        assert_eq!(shifted.iter().filter(|point| !point.is_finite()).count(), 0);
+    }
 }

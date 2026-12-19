@@ -191,3 +191,23 @@ fn a_mapped_sidewalk_beside_an_untagged_street_replaces_its_band() {
         [SidewalkSide::None, SidewalkSide::Inferred]
     );
 }
+
+/// Звено улицы в бесконечность — битая геометрия: кольца обочины кончаются на
+/// его начале. Бесконечная длина оси делала масштаб `inf`, и `verge_at`
+/// спрашивался на NaN — паника в `partition_point`.
+#[test]
+fn an_endless_street_link_ends_the_verge_rings_with_finite_points() {
+    let mut road = street(
+        vec![
+            Vec2::ZERO,
+            Vec2::new(60.0, 0.0),
+            Vec2::new(f32::INFINITY, 0.0),
+        ],
+        6.0,
+    );
+    road.verges = [3.0, 0.0];
+    road.verge_profile = [vec![(0.0, 3.0), (500.0, 3.0)], Vec::new()];
+    let rings = verge_rings(&road, |verge| verge);
+    assert!(!rings.is_empty());
+    assert!(rings[0].iter().all(|point| point.is_finite()), "{rings:?}");
+}

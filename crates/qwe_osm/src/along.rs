@@ -63,6 +63,17 @@ pub fn floor_count(length: f32, step: f32) -> usize {
     ((length / step).floor() as usize).min(MAX_SAMPLE_STEPS)
 }
 
+/// Ломаная до первого звена, уходящего в бесконечность (включая его начало):
+/// не-конечная длина звена — битая геометрия, и линия, идущая по ней, кончается
+/// там. Так обрывают обочину, кольца обочины разбора, ось устья и путь трамвая.
+pub fn up_to_endless(points: &[Vec2]) -> &[Vec2] {
+    let end = points
+        .windows(2)
+        .position(|pair| !pair[0].distance(pair[1]).is_finite())
+        .map_or(points.len(), |index| index + 1);
+    &points[..end]
+}
+
 /// Ломаная, догущённая до шага не крупнее `step`: исходные вершины остаются на
 /// месте (как есть, без `lerp` — по их точному месту узел находят соседи),
 /// между ними встают промежуточные. Нужна там, где вдоль линии меняется не
@@ -70,8 +81,10 @@ pub fn floor_count(length: f32, step: f32) -> usize {
 /// (`roads/bridges.rs` игры), пробы этажности вдоль улицы
 /// (`parse::infer_sidewalks`). У выравнивания половин пары
 /// (`network::pairs`) своя копия — с длиной дуги, считанной по
-/// звеньям OSM; почему она не эта, сказано там.
+/// звеньям OSM; почему она не эта, сказано там. Звено в бесконечность
+/// ([`up_to_endless`]) — битое: линия кончается на его начале.
 pub fn densify(points: &[Vec2], step: f32) -> Vec<Vec2> {
+    let points = up_to_endless(points);
     let Some((last, rest)) = points.split_last() else {
         return Vec::new();
     };
@@ -138,17 +151,23 @@ pub fn tip_of(line: &[Vec2], end: bool) -> Option<(Vec2, Vec2)> {
 }
 
 /// Ближайшая к `point` точка ломаной и её дуговая координата; при равных
-/// расстояниях — на первом из звеньев. `None` — у ломаной нет ни одного звена.
+/// расстояниях — на первом из звеньев. `None` — у ломаной нет ни одного звена
+/// с конечной длиной: на звене в бесконечность ближайшей точки нет.
 pub fn nearest_on_path(points: &[Vec2], point: Vec2) -> Option<(Vec2, f32)> {
     let mut best: Option<(f32, Vec2, f32)> = None;
     let mut run = 0.0;
     for link in points.windows(2) {
-        let onto = closest_on_segment(point, link[0], link[1]);
-        let distance = onto.distance(point);
-        if best.is_none_or(|(closest, ..)| distance < closest) {
-            best = Some((distance, onto, run + link[0].distance(onto)));
+        let length = link[0].distance(link[1]);
+        // звено в бесконечность — битое: проба на нём даёт NaN, а NaN не
+        // перебивает ничьё расстояние и сам остаётся лучшим
+        if length.is_finite() {
+            let onto = closest_on_segment(point, link[0], link[1]);
+            let distance = onto.distance(point);
+            if best.is_none_or(|(closest, ..)| distance < closest) {
+                best = Some((distance, onto, run + link[0].distance(onto)));
+            }
         }
-        run += link[0].distance(link[1]);
+        run += length;
     }
     best.map(|(_, onto, along)| (onto, along))
 }
@@ -165,6 +184,14 @@ pub fn cut(path: &[Vec2], from: f32, to: f32) -> Vec<Vec2> {
         run = end;
         if end < from || start > to || length <= 0.0 {
             continue;
+        }
+        // звено в бесконечность — битое: кусок кончается на его начале, и
+        // `lerp` с нулевой долей (`inf · 0 = NaN`) не зовётся
+        if !length.is_finite() {
+            if piece.is_empty() && from <= start {
+                piece.push(segment[0]);
+            }
+            break;
         }
         let at =
             |along: f32| segment[0].lerp(segment[1], ((along - start) / length).clamp(0.0, 1.0));

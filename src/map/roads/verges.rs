@@ -228,7 +228,14 @@ pub(super) fn push_verges(
     let width = road.width;
     let [tile_color, grass_color, yard_color] =
         [SIDEWALK_COLOR, GRASS_COLOR, VERGE_YARD_COLOR].map(|color| color.to_linear());
-    let raw = polyline_length(&road.points);
+    // звено в бесконечность — битая геометрия: обочина кончается на его начале;
+    // длина оси — по тому же срезу, иначе масштаб `inf` спрашивал `verge_at`
+    // на NaN (паника в `partition_point`)
+    let points = qwe_osm::along::up_to_endless(points);
+    if points.len() < 2 {
+        return;
+    }
+    let raw = polyline_length(points);
     for (side, verge) in verges.into_iter().enumerate() {
         if verge <= 0.0 {
             continue;

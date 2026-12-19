@@ -7,6 +7,7 @@ use bevy::prelude::*;
 use super::ribbons::push_ribbon;
 use super::verges::{MEADOW_PROBE_BEYOND, MEADOW_PROBES};
 use super::{ROAD_JOIN, WALL_COLOR};
+use qwe_osm::along::up_to_endless;
 use qwe_osm::grid::Grid;
 use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::model::{point_in_area, polyline_length, ring_bounds};
@@ -93,15 +94,6 @@ impl<'a> Fortresses<'a> {
         }
         runs
     }
-}
-
-/// Ломаная до первого звена, уходящего в бесконечность (включая его начало).
-fn up_to_endless(points: &[Vec2]) -> &[Vec2] {
-    let end = points
-        .windows(2)
-        .position(|pair| !pair[0].distance(pair[1]).is_finite())
-        .map_or(points.len(), |index| index + 1);
-    &points[..end]
 }
 
 /// Замапленные газоны и скверы (`MapData::parks`, `MapData::grass`) — рядом с

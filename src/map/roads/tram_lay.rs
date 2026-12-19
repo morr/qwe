@@ -31,7 +31,7 @@
 
 use bevy::prelude::*;
 
-use qwe_osm::along::{arclengths, densify, nearest_on_path, simplify};
+use qwe_osm::along::{arclengths, densify, nearest_on_path, simplify, up_to_endless};
 use qwe_osm::ease::smoothstep;
 use qwe_osm::grid::Grid;
 use qwe_osm::model::{RailKind, RailLine, closest_on_segment};
@@ -184,9 +184,12 @@ impl<P: AsRef<[Vec2]>> Layer<'_, P> {
     /// Точки пути `index`, уложенные по улице.
     fn lay(&self, index: usize) -> Vec<Vec2> {
         let rail = self.trams[index];
-        let dense = densify(&rail.points, PROBE_STEP);
+        // звено в бесконечность — битая геометрия: путь кончается на его
+        // начале и не возвращается как был — с вершиной `inf`
+        let points = up_to_endless(&rail.points);
+        let dense = densify(points, PROBE_STEP);
         if dense.len() < 2 {
-            return rail.points.clone();
+            return points.to_vec();
         }
         let shifts: Vec<Option<Vec2>> = (0..dense.len())
             .map(|probe| {
@@ -197,7 +200,7 @@ impl<P: AsRef<[Vec2]>> Layer<'_, P> {
             })
             .collect();
         if shifts.iter().all(Option::is_none) {
-            return rail.points.clone();
+            return points.to_vec();
         }
         let (along, _) = arclengths(&dense);
         let shifts = fill_gaps(&shifts, &along);
@@ -366,5 +369,31 @@ mod tests {
         );
         assert!(filled[12].y < 2.0 && filled[12].y > 0.0);
         assert_eq!(filled[filled.len() - 1], Vec2::ZERO);
+    }
+
+    /// Звено пути в бесконечность — битая геометрия: уложенный путь кончается на
+    /// его начале. Без сдвигов путь возвращался как был — с вершиной `inf`.
+    #[test]
+    fn an_endless_tram_link_ends_the_laid_track_with_finite_points() {
+        let rail = qwe_osm::fixture::rail(
+            vec![
+                Vec2::ZERO,
+                Vec2::new(60.0, 0.0),
+                Vec2::new(f32::INFINITY, 0.0),
+            ],
+            1.5,
+        );
+        let (tracks, bed_links, street_links) = (Grid::new(CELL), Grid::new(CELL), Grid::new(CELL));
+        let layer: Layer<Vec<Vec2>> = Layer {
+            trams: &[&rail],
+            tracks: &tracks,
+            beds: &[],
+            bed_links: &bed_links,
+            roads: &[],
+            paths: &[],
+            street_links: &street_links,
+        };
+        let laid = layer.lay(0);
+        assert_eq!(laid, rail.points[..2].to_vec(), "{laid:?}");
     }
 }

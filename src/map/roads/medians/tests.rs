@@ -943,3 +943,31 @@ fn an_endless_median_link_ends_the_lawn_with_finite_points() {
         );
     }
 }
+
+/// Проход по зебре на оси с бесконечным звеном — битая геометрия: ближайшая
+/// точка на таком звене — NaN, и квадрат прохода был весь из NaN (в `overlay`
+/// такая фигура — паника адаптера).
+#[test]
+fn an_endless_median_link_gives_the_passage_no_nan_points() {
+    let midline = vec![
+        Vec2::ZERO,
+        Vec2::new(f32::INFINITY, 0.0),
+        Vec2::new(0.0, 10.0),
+        Vec2::new(20.0, 10.0),
+    ];
+    let line = |dy: f32| midline.iter().map(|&point| point + Vec2::Y * dy).collect();
+    let median = Median::lawn_for_test(midline.clone(), [line(-2.0), line(2.0)]);
+    let crossings = [Break {
+        at: Vec2::new(5.0, 10.0),
+        reach: 2.0,
+    }];
+    let shapes = passages(&median, &crossings);
+    assert_eq!(shapes.len(), 1);
+    assert!(
+        shapes[0][0]
+            .iter()
+            .all(|point| point.iter().all(|value| value.is_finite())),
+        "{:?}",
+        shapes[0][0]
+    );
+}

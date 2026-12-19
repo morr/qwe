@@ -26,7 +26,7 @@ use i_overlay::core::overlay_rule::OverlayRule;
 use i_overlay::float::single::SingleFloatOverlay;
 
 use super::LANDUSE_OVERLAP;
-use qwe_osm::along::{arclengths, densify, place_on_path};
+use qwe_osm::along::{arclengths, densify, place_on_path, up_to_endless};
 use qwe_osm::geometry::{miter_offsets, ring_perimeter};
 use qwe_osm::grid::Grid;
 use qwe_osm::model::{
@@ -410,13 +410,17 @@ fn footway_probes(
 /// кварталов (плитка обочины, [`cut_reach`]).
 pub fn verge_rings(road: &RoadLine, reach: impl Fn(f32) -> f32) -> Vec<Vec<Vec2>> {
     let half = road.width / 2.0;
-    let raw = arclengths(&road.points).1;
+    // звено в бесконечность — битая геометрия: кольца обочины кончаются на его
+    // начале, и длина оси считается по срезу — иначе масштаб `inf` спрашивал
+    // `verge_at` на NaN
+    let points = up_to_endless(&road.points);
+    let raw = arclengths(points).1;
     let mut rings = Vec::new();
     for side in 0..2 {
         if road.verges[side] <= 0.0 {
             continue;
         }
-        let dense = densify(&road.points, VERGE_STEP);
+        let dense = densify(points, VERGE_STEP);
         if dense.len() < 2 {
             continue;
         }

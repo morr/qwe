@@ -449,3 +449,48 @@ fn the_drawn_verge_bands_are_collected_as_pieces() {
         );
     }
 }
+
+/// Звено улицы в бесконечность — битая геометрия: обочина кончается на его
+/// начале. С профилем обочины масштаб оси был `inf`, и `verge_at` спрашивался
+/// на NaN — паника в `partition_point`.
+#[test]
+fn an_endless_street_link_ends_the_verges_with_finite_points() {
+    let mut road = fixture::street(
+        vec![
+            Vec2::ZERO,
+            Vec2::new(60.0, 0.0),
+            Vec2::new(f32::INFINITY, 0.0),
+        ],
+        6.0,
+    );
+    road.verges = [6.0, 0.0];
+    road.verge_profile = [vec![(0.0, 3.0), (500.0, 3.0)], Vec::new()];
+    let meadows = super::super::Meadows::of(&[], &[]);
+    let mut scraps = super::super::scraps::Scraps::default();
+    let (mut tiles, mut lawns, mut yards) = (
+        MeshBuilder::default(),
+        MeshBuilder::default(),
+        MeshBuilder::default(),
+    );
+    let mut pieces = Vec::new();
+    super::push_verges(
+        [&mut tiles, &mut lawns, &mut yards],
+        &meadows,
+        0,
+        &road,
+        &road.points,
+        [false, false],
+        &[],
+        [6.0, 0.0],
+        &mut scraps,
+        &mut pieces,
+    );
+    for builder in [&tiles, &lawns, &yards] {
+        assert!(
+            builder
+                .positions_for_test()
+                .iter()
+                .all(|at| at.iter().all(|value| value.is_finite()))
+        );
+    }
+}

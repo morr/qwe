@@ -203,3 +203,43 @@ fn ceil_and_floor_counts_keep_zero_and_hit_the_ceiling() {
     assert_eq!(floor_count(5.9, 6.0), 0);
     assert_eq!(floor_count(6.0, 6.0), 1);
 }
+
+/// Ломаная со звеном в бесконечность — битая геометрия: линия кончается на
+/// начале звена; догущение ставило на нём до потолка точек `inf`, а `cut`
+/// оставлял на нём вершину NaN.
+#[test]
+fn an_endless_link_ends_the_line_at_its_start() {
+    let broken = [
+        Vec2::new(0.0, 0.0),
+        Vec2::new(60.0, 0.0),
+        Vec2::new(f32::INFINITY, 0.0),
+    ];
+    let whole = [Vec2::ZERO, Vec2::new(60.0, 0.0)];
+    assert_eq!(up_to_endless(&broken), &whole[..]);
+    assert_eq!(up_to_endless(&broken[..2]), &broken[..2]);
+    assert_eq!(up_to_endless(&whole), &whole[..]);
+    assert_eq!(densify(&broken, 10.0), densify(&whole, 10.0));
+    let single = [Vec2::ZERO, Vec2::new(f32::INFINITY, 0.0)];
+    assert_eq!(up_to_endless(&single), &single[..1]);
+    assert_eq!(densify(&single, 10.0), vec![Vec2::ZERO]);
+    let piece = cut(&broken, 50.0, 70.0);
+    assert_eq!(piece.len(), 2);
+    assert_close(piece[0], Vec2::new(50.0, 0.0), "начало куска");
+    assert_close(piece[1], Vec2::new(60.0, 0.0), "конец куска");
+    assert_eq!(cut(&single, 0.0, 70.0), vec![Vec2::ZERO]);
+}
+
+/// Ближайшая точка на звене в бесконечность — NaN, и его не перебивает ничьё
+/// расстояние: такое звено в поиске не участвует.
+#[test]
+fn an_endless_link_is_never_the_nearest() {
+    let broken = [
+        Vec2::new(0.0, 0.0),
+        Vec2::new(f32::INFINITY, 0.0),
+        Vec2::new(0.0, 10.0),
+        Vec2::new(20.0, 10.0),
+    ];
+    let (onto, _) = nearest_on_path(&broken, Vec2::new(5.0, 3.0)).unwrap();
+    assert_eq!(onto, Vec2::new(5.0, 10.0));
+    assert!(nearest_on_path(&broken[..2], Vec2::new(5.0, 3.0)).is_none());
+}
