@@ -238,7 +238,9 @@ inserts the resource instead.
   snap. Only when the snap misses — the pawn is not against a wall but deep inside a
   house — does the shared `nearest_tile_where` ring search run, capped at
   `RESCUE_SEARCH_TILES`; its ring candidates are added saturating, so a tile beyond
-  the i32 cells cannot overflow the ring. On the bare grid it is the only step. So the
+  the i32 cells cannot overflow the ring. The centerline walk (`raster.rs::visit_segment_tiles`)
+  keeps the same rule and refuses a walk past `MAX_WALK_TILES` with an `error!`
+  (`references/grid-fill.md`). On the bare grid it is the only step. So the
   landing point is a mesh point, not necessarily a tile centre.
   Ways in exist by construction: the
   spawn sifts tiles but stands the pawn on a tile centre whose own corner may already be

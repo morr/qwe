@@ -248,7 +248,12 @@ also walks the centerline tile by tile (Amanatides–Woo; each step crosses one 
 line, so consecutive tiles share an *edge*). Raising narrow widths to a minimum
 instead was tried and rejected: the threshold depends on the line's angle and on its
 offset against the grid, and even 3 m still left a gap. Pinned by
-`tests/navigation.rs`.
+`tests/navigation.rs`. The walk's arithmetic is the №184 rule: the step across a
+boundary is added saturating, and a walk longer than `MAX_WALK_TILES` (far past the
+map's diagonal — broken geometry upstream) is refused with an `error!` before it
+starts, instead of billions of steps on the load thread. `line_of_sight` needs no
+such cap: its probe steps a quarter tile and the ray leaves the grid within one
+map diagonal.
 
 ## Building passage (арка)
 

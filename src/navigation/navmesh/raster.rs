@@ -11,6 +11,12 @@ use bevy::prelude::*;
 use super::Navmesh;
 use qwe_osm::model::{PolyArea, distance_to_segment, ring_bounds};
 
+/// Потолок обхода осевой по клеткам: ходов ровно столько, сколько тайлов по
+/// обеим осям вместе, настоящему отрезку хватает 6 650 (диагональ карты при
+/// тайле 2 м). Длиннее 2^20 тайлов — битая геометрия: цепочка отказывается с
+/// записью в лог, как рамка `tiles_of` (№186), вместо миллиардов шагов.
+const MAX_WALK_TILES: u64 = 1 << 20;
+
 impl Navmesh {
     /// Тайлы, чей центр внутри полигона (с учётом дырок) — построчной
     /// заливкой (см. `row_spans`).
@@ -179,6 +185,19 @@ impl Navmesh {
         let end = self.to_tile(to);
         let delta = to - from;
 
+        // ходов ровно столько, сколько тайлов по обеим осям вместе; стороны и
+        // сумма — в `u64`: насыщенный конец даёт стороне до 2^32, сумма двух —
+        // до 2^33, а в `i32` переполняли и разность, и сумма (№184)
+        let limit = u64::from(end.x.abs_diff(tile.x)) + u64::from(end.y.abs_diff(tile.y));
+        if limit > MAX_WALK_TILES {
+            bevy::log::error!(
+                "navmesh fill: segment {}..{} walks {limit} tiles, past MAX_WALK_TILES \
+                 ({MAX_WALK_TILES}) — centerline chain skipped, broken geometry upstream",
+                from,
+                to
+            );
+            return;
+        }
         // t — доля отрезка; t_max — до следующей границы по оси, t_delta — шаг
         // между границами. Нулевая проекция даёт бесконечность: по этой оси
         // граница не пересекается никогда.
@@ -188,22 +207,21 @@ impl Navmesh {
                 return (f32::INFINITY, f32::INFINITY, 0);
             }
             let step = if d > 0.0 { 1 } else { -1 };
-            let boundary = (tile + step.max(0)) as f32 * tile_size;
+            // насыщаем: тайл на `i32::MAX` (координата за 2^31 тайлов) и
+            // `tile + 1` переполняли `i32` (правило №184)
+            let boundary = tile.saturating_add(step.max(0)) as f32 * tile_size;
             ((boundary - origin) / d, tile_size / d.abs(), step)
         };
         let (mut t_max_x, t_delta_x, step_x) = axis(delta.x, from.x, tile.x);
         let (mut t_max_y, t_delta_y, step_y) = axis(delta.y, from.y, tile.y);
 
         visit(self, tile.x, tile.y);
-        // потолок шагов — страховка от вырожденного отрезка: ходов не больше,
-        // чем тайлов по обеим осям вместе
-        let limit = (end.x - tile.x).abs() + (end.y - tile.y).abs();
         for _ in 0..limit {
             if t_max_x < t_max_y {
-                tile.x += step_x;
+                tile.x = tile.x.saturating_add(step_x);
                 t_max_x += t_delta_x;
             } else {
-                tile.y += step_y;
+                tile.y = tile.y.saturating_add(step_y);
                 t_max_y += t_delta_y;
             }
             visit(self, tile.x, tile.y);

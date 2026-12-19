@@ -146,3 +146,47 @@ fn set_polyline_rasterises_by_the_navmesh_own_tile_size() {
         );
     }
 }
+
+/// Сетка с тайлом ровно 2 м: пороги трёх пинов ниже посчитаны под него, а
+/// `Navmesh::default` берёт процессный атомик.
+fn two_metre_navmesh() -> Navmesh {
+    Navmesh {
+        tile_size: 2.0,
+        ..Navmesh::default()
+    }
+}
+
+/// Точка за 2^31 тайлов насыщается в `i32::MAX`, и `tile + 1` на границе
+/// переполнял `i32` (правило №184).
+#[test]
+fn a_walk_from_the_saturated_edge_does_not_overflow() {
+    let mut navmesh = two_metre_navmesh();
+    let from = Vec2::new(4.4e9, 0.0);
+    let mut seen = 0;
+    navmesh.visit_segment_tiles(from, from + Vec2::new(1.0e8, 0.0), &mut |_, _, _| seen += 1);
+    assert_eq!(seen, 1);
+}
+
+/// Пролёт через весь диапазон `i32` переполнял разность тайлов.
+#[test]
+fn a_walk_across_the_whole_i32_range_is_refused() {
+    let mut navmesh = two_metre_navmesh();
+    let far = 4.4e9;
+    let mut seen = Vec::new();
+    navmesh.visit_segment_tiles(
+        Vec2::new(-far, -far),
+        Vec2::new(far, far),
+        &mut |_, x, y| seen.push((x, y)),
+    );
+    assert!(seen.is_empty());
+}
+
+/// Отрезок длиннее `MAX_WALK_TILES` — битая геометрия: цепочка отказывается
+/// до первого шага, вместо миллионов посещений на загрузке.
+#[test]
+fn a_walk_past_the_cap_is_refused_before_it_starts() {
+    let mut navmesh = two_metre_navmesh();
+    let mut seen = 0;
+    navmesh.visit_segment_tiles(Vec2::ZERO, Vec2::new(6.0e6, 0.0), &mut |_, _, _| seen += 1);
+    assert_eq!(seen, 0);
+}
