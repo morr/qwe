@@ -241,3 +241,61 @@ fn raw_osm_draw_stands_no_wagons() {
     assert!(!parse.hidden);
     assert_eq!(parse.standing, stable_wagons(&rails).len());
 }
+
+/// `SunOnMap` в [`rebuilds_on`] — вход, а не остаток (№170): тень вагона — функция
+/// солнца, и слой читает его через процессную глобаль (`qwe_osm::sun`, её пишет
+/// `apply_sun` по осевшему `SunOnMap`): `mesh_bodies` сдвигает тень на
+/// `shadow::offset(WAGON_HEIGHT)`. Два солнца, один парк: кузова те же, тени уехали.
+#[test]
+fn the_wagon_shadow_follows_the_sun() {
+    let rails = yard(Some(ServiceTrack::Siding), Vec2::new(100.0, 100.0), 600.0, 5);
+    let near = WagonZoomBucket::for_zoom(MIN_ZOOM);
+    fn build(near: WagonZoomBucket, rails: &[RailLine]) -> (usize, Vec<[Vec2; 3]>) {
+        let (layers, report) = mesh_wagons(near, RawOsm::Off, rails);
+        (report.standing, layers[0].builder.triangles().collect())
+    }
+    // два гарда сразу не берутся: `SunGuard` держит замок солнца
+    let (noon, at_noon) = {
+        let _sun = crate::map::default_sun();
+        build(near, &rails)
+    };
+    let (evening, at_evening) = {
+        let _sun = crate::map::sun_at(135.0, 15.0);
+        build(near, &rails)
+    };
+    assert!(
+        noon > 0 && noon == evening,
+        "пустой парк или расстановка — функция солнца"
+    );
+    assert_eq!(at_noon.len(), at_evening.len());
+    // все тени, потом все кузова (`mesh_bodies`): первый треугольник — тень, последний — кузов
+    assert_ne!(at_noon[0], at_evening[0], "тень вагона не поехала за солнцем");
+    let last = at_noon.len() - 1;
+    assert_eq!(at_noon[last], at_evening[last], "кузова уехали за солнцем");
+}
+
+/// Осевшее солнце будит страж вагонов — стоит из `rebuilds_on` снять `SunOnMap`,
+/// тени вагонов встанут на солнце входа.
+#[test]
+fn a_settled_sun_retunes_the_wagon_guard() {
+    #[derive(Resource, Default)]
+    struct Ran(u32);
+
+    let mut app = App::new();
+    app.init_resource::<SunOnMap>()
+        .init_resource::<Ran>()
+        .add_systems(Update, (|mut ran: ResMut<Ran>| ran.0 += 1).run_if(rebuilds_on()));
+    // прогрев: у `retuned` появляется «прошлое»; кадр не в счёт
+    app.update();
+    app.world_mut().resource_mut::<Ran>().0 = 0;
+    app.update();
+    assert_eq!(app.world().resource::<Ran>().0, 0, "тишина после прогрева");
+    // солнце осело: `settle_sun` пишет `SunOnMap.0` целиком
+    app.world_mut().resource_mut::<SunOnMap>().0.elevation = 20.0;
+    app.update();
+    assert_eq!(
+        app.world().resource::<Ran>().0,
+        1,
+        "осевшее солнце не разбудило страж вагонов — `SunOnMap` снят из `rebuilds_on`?"
+    );
+}
