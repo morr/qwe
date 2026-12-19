@@ -236,6 +236,56 @@ fn pulling_houses_off_the_sidewalks_runs_on_its_own() {
     );
 }
 
+/// Дом, у которого вершина унесена вне мира чисел, не тянется и не мешает
+/// тянуть соседа: рамка от такой вершины не из этого мира, и запрос по ней не
+/// кончается.
+#[test]
+fn a_house_with_a_vertex_outside_the_numbers_is_left_alone() {
+    let reach = residential_half(ParseKnobs::DEFAULT)
+        + sidewalk_band(2.0 * residential_half(ParseKnobs::DEFAULT))
+        + SIDEWALK_CLEARANCE;
+    let on_sidewalk = rect(
+        CENTER + Vec2::new(-20.0, 4.7),
+        CENTER + Vec2::new(-8.0, 14.7),
+    );
+    let broken = vec![
+        CENTER + Vec2::new(20.0, 4.7),
+        CENTER + Vec2::new(f32::INFINITY, 4.7),
+        CENTER + Vec2::new(f32::INFINITY, 14.7),
+        CENTER + Vec2::new(20.0, 14.7),
+    ];
+    let mut map = MapData {
+        roads: vec![street(
+            vec![
+                CENTER - Vec2::new(300.0, 0.0),
+                CENTER + Vec2::new(300.0, 0.0),
+            ],
+            2.0 * residential_half(ParseKnobs::DEFAULT),
+        )],
+        buildings: vec![
+            building(on_sidewalk.clone(), Vec::new()),
+            building(broken.clone(), Vec::new()),
+        ],
+        ..MapData::default()
+    };
+
+    let pulled = pull_houses_off_sidewalks(&mut map);
+    assert_eq!(pulled.moved, 1, "наезжающий дом не сдвинут");
+    let gap = map.buildings[0]
+        .outer
+        .iter()
+        .map(|vertex| vertex.y - CENTER.y)
+        .fold(f32::INFINITY, f32::min);
+    assert!(
+        gap >= reach - 0.06,
+        "дом остался на тротуаре: {gap} м от оси"
+    );
+    assert_eq!(
+        map.buildings[1].outer, broken,
+        "дом с вершиной вне мира чисел тронут"
+    );
+}
+
 /// Ближайшая пара точек двух отрезков: у пересекающихся её нет, у
 /// параллельных она поперёк, у разминувшихся торцами — концы.
 #[test]

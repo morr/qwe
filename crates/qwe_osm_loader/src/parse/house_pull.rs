@@ -9,7 +9,8 @@ use bevy_platform::collections::HashMap;
 use super::{Link, SIDEWALK_CELL, vertex_key, vertex_uses};
 use qwe_osm::grid::Grid;
 use qwe_osm::model::{
-    AreaKind, BuildingUse, MapData, closest_on_segment, point_in_polygon, ring_bounds,
+    AreaKind, BuildingUse, MapData, closest_on_segment, finite_bounds, point_in_polygon,
+    ring_bounds,
 };
 
 /// Зазор между стеной и внешним краем нарисованного тротуара, м. Треть метра
@@ -110,7 +111,11 @@ pub(super) fn pull_houses_off_sidewalks(map: &mut MapData) -> PulledHouses {
         {
             continue;
         }
-        let (min, max) = ring_bounds(&building.outer);
+        // дом с вершиной вне мира чисел — рамка не отсюда: запрос по ней не
+        // кончается. Такой дом не тянется
+        let Some((min, max)) = finite_bounds(&building.outer) else {
+            continue;
+        };
         let margin = Vec2::splat(widest + SIDEWALK_SHIFT_MAX);
         let nearby = lines.near(min - margin, max + margin);
         if nearby.is_empty() {
@@ -271,8 +276,11 @@ impl Obstacles {
         let mut buildings = Grid::new(SIDEWALK_CELL);
         let grow = Vec2::splat(SIDEWALK_SHIFT_MAX + SHIFT_CLEARANCE);
         for (index, ring) in original.iter().enumerate() {
-            let (min, max) = ring_bounds(ring);
-            buildings.insert(min - grow, max + grow, index);
+            // дом с вершиной вне мира чисел не индексируется: его рамку сетка
+            // не принимает (паника в отладке), а проход его и так не тянет
+            if let Some((min, max)) = finite_bounds(ring) {
+                buildings.insert(min - grow, max + grow, index);
+            }
         }
 
         let mut segments = Vec::new();
@@ -328,7 +336,10 @@ impl Obstacles {
     fn blocks(&self, map: &MapData, house: usize, shift: Vec2) -> bool {
         let before = &self.original[house];
         let after: Vec<Vec2> = before.iter().map(|vertex| *vertex + shift).collect();
-        let (min, max) = ring_bounds(&after);
+        // рамка не из этого мира — куда бы дом ни шёл, он упрётся: не двигается
+        let Some((min, max)) = finite_bounds(&after) else {
+            return true;
+        };
         // стало ближе запрета и ближе, чем было
         let closer = |now: f32, reach: f32, was: f32| now < reach && now < was - 0.01;
 
