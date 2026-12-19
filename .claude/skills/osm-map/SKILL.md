@@ -307,6 +307,12 @@ Every "what is near this point" answer on the map comes from one type.
   is skipped with an `error!`. The cell count is a saturating product: the saturated sides reach
   2^32 each, and their plain `i64` product is 2^64 — it wrapped to zero in release and let the
   box through the limit.
+  **The map's own grids keep the same rule**: `osm/ground_pockets.rs::tiles_of` refuses a
+  road segment frame past `MAX_SEGMENT_TILES` with an `error!`, and the point grids with a
+  `±1` neighbourhood — `Occupied::crowded` (`map/trees/planting/index.rs`), parking's
+  `Placed`, the separation's fine grid and `navigation::nearest_tile_where` — add their
+  neighbours saturating: a point beyond the i32 cells sits on a saturated key, where a plain
+  `cell + 1` overflowed.
   `as_ivec2` saturates a huge coordinate to
   `i32::MAX`, so one broken axis point had the double loop spread a single link over
   billions of cells — 12 GB and a load that never finished. The skip is the net, not the

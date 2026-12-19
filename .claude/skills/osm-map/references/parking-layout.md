@@ -54,7 +54,8 @@ the outline it produced.
     - **`Placed` stays** — a grid at `OVERLAP_CELL` and a separating-axis test with
       `OVERLAP_SLACK` 5 cm of give (without the give the fp error between two
       neighbours touching exactly would drop every second stall). Pockets do not
-      overlap by construction, so it only guards odd data.
+      overlap by construction, so it only guards odd data. Its neighbours are added
+      saturating (the grid rule in `SKILL.md`).
     - The row otherwise ends where the outline ends it. **Spurs and perimeter loops
       that `rows_of` throws away never become corridors** — taking them was measured
       and rejected; `the_elbow_that_leads_to_an_aisle_gets_no_rows` pins it.

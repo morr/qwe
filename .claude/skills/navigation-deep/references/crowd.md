@@ -42,7 +42,9 @@ pawn is 1–2 px and overlap does not read). Candidates come from both coarse gr
 (`separation_cell()` — twice the demon radius, floored at `SEPARATION_CELL` 2.4 m, so
 3.6 m at the default radius: the cell must not be smaller than the largest sum
 demon+demon or an overlapping pair falls outside the 3 × 3 scan, and with the radius on a
-slider a plain constant would sooner or later be too small; head+next linked lists in
+slider a plain constant would sooner or later be too small; the 3 × 3 neighbourhood is
+added saturating — a pawn beyond the i32 cells sits on a saturated key and must not
+overflow; head+next linked lists in
 `Local` buffers — no steady-state
 allocations) resolves pairs: each pair's overlap decays as `exp(-SEPARATION_RATE · t)`
 (8/s) of virtual time, capped at `SEPARATION_MAX_SPEED · dt` per run, with

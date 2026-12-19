@@ -237,7 +237,8 @@ inserts the resource instead.
   and a ring of tiles with a BVH query per candidate would cost three orders more than one
   snap. Only when the snap misses — the pawn is not against a wall but deep inside a
   house — does the shared `nearest_tile_where` ring search run, capped at
-  `RESCUE_SEARCH_TILES`; on the bare grid it is the only step. So the
+  `RESCUE_SEARCH_TILES`; its ring candidates are added saturating, so a tile beyond
+  the i32 cells cannot overflow the ring. On the bare grid it is the only step. So the
   landing point is a mesh point, not necessarily a tile centre.
   Ways in exist by construction: the
   spawn sifts tiles but stands the pawn on a tile centre whose own corner may already be
