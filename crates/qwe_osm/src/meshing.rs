@@ -681,7 +681,9 @@ impl MeshBuilder {
     /// Выпуклость здесь — обязанность вызывающего: на невыпуклом контуре веер
     /// заедет за его собственный край.
     pub fn push_convex(&mut self, outline: &[Vec2], color: LinearRgba) {
-        if outline.len() < 3 {
+        // не-конечная вершина — битая геометрия: контур пропускается со
+        // счётчиком, как `push_polygon` (там его бракует earcut)
+        if outline.len() < 3 || outline.iter().any(|point| !point.is_finite()) {
             self.skipped_polygons += 1;
             return;
         }

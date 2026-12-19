@@ -79,7 +79,9 @@ impl Surroundings {
                 continue;
             };
             let weight = signed_ring_area(&building.outer).abs();
-            if weight <= 0.0 {
+            // дом вне мира — битая геометрия (не-конечная вершина пятна): в индекс
+            // не попадает, иначе рамка NaN роняла сетку в отладочной сборке
+            if !(weight > 0.0 && weight.is_finite()) || !at.is_finite() {
                 continue;
             }
             let index = indexed.len() as u32;
@@ -177,5 +179,30 @@ mod tests {
             .storeys_at(Vec2::ZERO)
             .expect("дом рядом есть");
         assert!((storeys - 1.0).abs() < 1e-3, "{storeys} этажей");
+    }
+
+    /// Дом с не-конечной вершиной пятна — вне мира: в индекс не попадает и
+    /// сетку не роняет.
+    #[test]
+    fn a_house_with_a_non_finite_vertex_is_no_neighbourhood() {
+        let off_world = PolyArea {
+            height: Some(9.0),
+            ..building(
+                vec![
+                    Vec2::new(f32::INFINITY, 0.0),
+                    Vec2::new(20.0, 0.0),
+                    Vec2::new(0.0, 20.0),
+                ],
+                Vec::new(),
+            )
+        };
+        let scene = vec![off_world, house(Vec2::new(40.0, 0.0), 10.0, 3.0)];
+        let storeys = Surroundings::new(&scene)
+            .storeys_at(Vec2::new(40.0, 0.0))
+            .expect("целый дом рядом есть");
+        assert!(
+            (storeys - 1.0).abs() < 1e-3,
+            "{storeys} этажей — только целый дом"
+        );
     }
 }

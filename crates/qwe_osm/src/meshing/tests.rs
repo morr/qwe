@@ -134,6 +134,22 @@ fn degenerate_convex_contour_is_skipped() {
     assert_eq!(builder.skipped_polygons(), 1);
 }
 
+/// Веер вне двери earcut не-конечную вершину тоже не кладёт.
+#[test]
+fn a_convex_contour_with_a_non_finite_vertex_is_skipped() {
+    let mut builder = MeshBuilder::default();
+    builder.push_convex(
+        &[
+            Vec2::ZERO,
+            Vec2::new(f32::INFINITY, 0.0),
+            Vec2::new(0.0, 4.0),
+        ],
+        LinearRgba::WHITE,
+    );
+    assert!(builder.is_empty());
+    assert_eq!(builder.skipped_polygons(), 1);
+}
+
 #[test]
 fn closed_stroke_wraps_around_and_keeps_width() {
     let square = [
