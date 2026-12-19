@@ -51,7 +51,7 @@ use crate::map::z::{Z_ROAD_VERGE, Z_SIDEWALK};
 use qwe_osm::geometry::{miter_offsets, ring_perimeter};
 use qwe_osm::grid::Grid;
 use qwe_osm::meshing::{MeshBuilder, push_shape};
-use qwe_osm::model::{RoadLine, distance_to_segment, ring_bounds};
+use qwe_osm::model::{RoadLine, distance_to_segment, finite_bounds, ring_bounds};
 use qwe_osm::network::RoadNodes;
 use qwe_osm::network::node_key;
 use qwe_osm::parallel::in_parallel;
@@ -186,7 +186,11 @@ impl Scraps {
             }
             grid
         });
-        let (low, high) = ring_bounds(path);
+        // рамка не из этого мира — под такой ломаной газона не спрашивают:
+        // запрос по ней не кончается
+        let Some((low, high)) = finite_bounds(path) else {
+            return false;
+        };
         let (low, high) = (low - reach, high + reach);
         grid.near_each(low, high).any(|&index| {
             let (from, to) = ring_bounds(&lawns[index].ring);
@@ -875,6 +879,15 @@ mod tests {
             }
         }
         scraps.find().into_iter().map(|(shape, _)| shape).collect()
+    }
+
+    /// Ломаная с вершиной вне мира чисел — рамка от неё не из этого мира, и
+    /// запрос по ней не кончается; газона под ней нет.
+    #[test]
+    fn a_path_with_a_vertex_outside_the_numbers_is_over_no_lawn() {
+        let scraps = Scraps::default();
+        assert!(!scraps.near_lawn(&[Vec2::ZERO, Vec2::INFINITY], 0.0));
+        assert!(!scraps.near_lawn(&[Vec2::ZERO, Vec2::NAN], 0.0));
     }
 
     #[test]
