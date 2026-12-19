@@ -39,7 +39,9 @@ the other shape numbers), the paint's global
 **A shape number that is not a number reads as its default** — the `RoadShape` getters
 (`f32::clamp` passes NaN as is): a `nan` in `settings.toml` made every street width NaN
 through the sections, and `NaN != NaN` in `diverged` reloaded the world forever. The group
-is not on `prefs::Scale` — the door is the model's getter.
+is not on `prefs::Scale` — the door is the model's getter, and the snapshot file is named by
+that same getter: a width that is not a number names the snapshot like the default, and each
+is accepted for the other (pinned by `snapshot::a_lane_width_that_is_not_a_number_names_the_snapshot_like_the_default`).
 a map built by hand in a test carries the defaults.
 
 - **`read_elements(response, bounds) -> (MapData, Pending, ReadReport)`** (`crates/qwe_osm_loader/src/parse/elements.rs`) —

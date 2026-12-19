@@ -305,4 +305,29 @@ mod tests {
         // и входы разбора — свои
         assert!(path.ends_with("_s7_k3.3_2_off.bin"), "{path}");
     }
+
+    /// Ширина-не-число читается значением по умолчанию — им же снимок назван, и им же
+    /// признан годным: под `nan` и под умолчанием разбор даёт одну карту, и файл у них один.
+    /// Пин статус-кво.
+    #[test]
+    fn a_lane_width_that_is_not_a_number_names_the_snapshot_like_the_default() {
+        let not_a_number = ParseKnobs {
+            shape: RoadShape {
+                lane_width: f32::NAN,
+                ..RoadShape::default()
+            },
+            ..ParseKnobs::DEFAULT
+        };
+        assert_eq!(
+            file_name(&tula(), not_a_number),
+            file_name(&tula(), ParseKnobs::DEFAULT)
+        );
+        // заголовок с `nan` во входах не устаревает под умолчанием: bincode несёт биты
+        // не-числа как есть, а разбор сравнивает геттером
+        let parsed = scene().parse_with(ParseKnobs::DEFAULT);
+        let mut bytes = Vec::new();
+        encode(&mut bytes, not_a_number, stamp(), &parsed).unwrap();
+        let decoded = decode(&mut bytes.as_slice(), ParseKnobs::DEFAULT, stamp()).unwrap();
+        assert_eq!(decoded, parsed);
+    }
 }
