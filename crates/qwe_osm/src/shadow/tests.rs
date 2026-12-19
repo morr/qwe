@@ -237,14 +237,14 @@ fn a_dense_group_splits_into_quadrants() {
     );
 
     // первые точки этой кучи лежат в двух квадрантах (отрицательные до
-    // шага 1000): решётка делит её на 1000 и 636, дно режет каждую пополам
+    // шага 500): решётка делит её на 500 и 368, дно режет каждую пополам
     let pile: Vec<Vec<[f32; 2]>> = (0..3 * DENSE_MIN + 100)
-        .map(|step| square_at(Vec2::new(step as f32 * 0.001, step as f32 * 0.001)))
+        .map(|step| square_at(Vec2::new(step as f32 * 0.002, step as f32 * 0.002)))
         .collect();
     let leaves = split_dense(pile, |contour| Vec2::from_array(contour[0]));
     assert_eq!(
         leaves.iter().map(Vec::len).collect::<Vec<_>>(),
-        vec![500, 500, 318, 318],
+        vec![250, 250, 184, 184],
         "две кучи на дне решётки не разрезаны по счёту"
     );
 }
