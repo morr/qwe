@@ -707,3 +707,39 @@ fn an_endless_link_yields_a_bounded_number_of_probes() {
     ];
     assert_eq!(samples(&path).len(), crate::along::MAX_SAMPLE_STEPS + 1);
 }
+
+/// Узел, уехавший в не-число, не тянет соседей: пока все не-числа сидели в одном
+/// ведре `RoadNodes`, дороги «общего узла» получали NaN в каждую конечную вершину.
+/// `Pairs` собран по конечным двойникам: его сетка в debug рвётся на не-конечной рамке.
+#[test]
+fn a_moved_node_that_is_not_a_number_drags_no_neighbour() {
+    let nan = Vec2::splat(f32::NAN);
+    let broken = [
+        street(vec![Vec2::new(-50.0, 0.0), nan], 8.0),
+        street(
+            vec![
+                nan,
+                Vec2::new(0.0, -10.0),
+                Vec2::new(0.0, 10.0),
+                Vec2::new(0.0, 50.0),
+            ],
+            8.0,
+        ),
+    ];
+    let whole = [
+        street(vec![Vec2::new(-50.0, 0.0), Vec2::new(50.0, 0.0)], 8.0),
+        street(vec![Vec2::new(0.0, -50.0), Vec2::new(0.0, 50.0)], 8.0),
+    ];
+    let plain: Vec<Cow<[Vec2]>> = whole
+        .iter()
+        .map(|road| Cow::Borrowed(road.points.as_slice()))
+        .collect();
+    let pairs = Pairs::new(&whole, &plain, median_gap(), &[]);
+    let nodes = RoadNodes::new(&broken);
+    let mut paths: Vec<Cow<[Vec2]>> = broken
+        .iter()
+        .map(|road| Cow::Borrowed(road.points.as_slice()))
+        .collect();
+    pairs.follow_moved_nodes(&mut paths, &nodes, &[(nan, nan)]);
+    assert!(paths.iter().all(|path| matches!(path, Cow::Borrowed(_))));
+}

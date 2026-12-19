@@ -149,6 +149,11 @@ pub fn node_key(point: Vec2) -> (i32, i32) {
 /// Там же — **соседство way'ев по узлу** ([`Self::next_way`]): какой way
 /// продолжает каждый торец. Одно правило на всех, кто спрашивает «что за
 /// торцом» (карманы, переливы зебр), — то же, что склеивает улицы.
+///
+/// **Не-число — не узел вовсе**: не попадает в `new`, `is_shared` / `roads_at`
+/// отвечают «нет», `alias` / `insert` отказывают — иначе все битые торцы
+/// сидят в одном ведре [`node_key`], и `Pairs::follow_moved_nodes` ведёт
+/// дороги «общего узла» на NaN.
 pub struct RoadNodes {
     shared: HashMap<(i32, i32), Vec<usize>>,
     /// `[начало, конец]` каждой дороги — [`Self::next_way`].
@@ -164,6 +169,7 @@ impl RoadNodes {
             .flat_map(|(index, road)| {
                 road.points
                     .iter()
+                    .filter(|point| point.is_finite())
                     .map(move |&point| (node_key(point), index))
             })
             .collect();
@@ -194,17 +200,23 @@ impl RoadNodes {
 
     /// Через узел проходят две дороги и больше.
     pub fn is_shared(&self, point: Vec2) -> bool {
-        self.shared.contains_key(&node_key(point))
+        point.is_finite() && self.shared.contains_key(&node_key(point))
     }
 
     /// Дороги общего узла по возрастанию индекса; у необщего — пусто.
     pub fn roads_at(&self, point: Vec2) -> &[usize] {
+        if !point.is_finite() {
+            return &[];
+        }
         self.shared.get(&node_key(point)).map_or(&[], Vec::as_slice)
     }
 
     /// Узел `from` нарисован в `to` (разводка пар, `roads/axis.rs` игры): по
     /// вершине нарисованной оси он находится там же, где по точке OSM.
     pub fn alias(&mut self, from: Vec2, to: Vec2) {
+        if !from.is_finite() || !to.is_finite() {
+            return;
+        }
         if let Some(roads) = self.shared.get(&node_key(from)).cloned() {
             self.shared.entry(node_key(to)).or_insert(roads);
         }
@@ -214,6 +226,9 @@ impl RoadNodes {
     /// устье половины, разведённое с узла нечистого слияния на поперечную
     /// улицу (`merges::split_mouths`).
     pub fn insert(&mut self, at: Vec2, mut roads: Vec<usize>) {
+        if !at.is_finite() {
+            return;
+        }
         roads.sort_unstable();
         roads.dedup();
         self.shared.insert(node_key(at), roads);
@@ -776,5 +791,32 @@ mod tests {
         assert_eq!(nodes.roads_at(Vec2::ZERO), &[2, 3]);
         assert_eq!(nodes.next_way(0, 1), None);
         assert_eq!(nodes.next_way(1, 0), None);
+    }
+
+    /// Не-число — не узел вовсе: дороги с не-числовыми торцами оно не склеивает,
+    /// переезд на битых торцах не начинается, `alias` / `insert` его не берут.
+    #[test]
+    fn a_point_that_is_not_a_number_is_no_node_at_all() {
+        let (nan, far) = (Vec2::splat(f32::NAN), Vec2::new(30.0, 30.0));
+        let roads = [
+            street(vec![Vec2::new(-50.0, 0.0), nan], 8.0),
+            street(vec![nan, Vec2::new(50.0, 0.0)], 8.0),
+            street(vec![Vec2::ZERO, Vec2::new(50.0, 0.0)], 8.0),
+            street(vec![Vec2::ZERO, Vec2::new(0.0, 50.0)], 8.0),
+        ];
+        let mut nodes = RoadNodes::new(&roads);
+        assert!(nodes.roads_at(nan).is_empty());
+        assert!(!nodes.is_shared(nan));
+        let broken = [
+            street(vec![Vec2::new(-50.0, 0.0), nan], 5.0),
+            street(vec![nan, Vec2::new(0.0, 50.0)], 5.0),
+            footway(vec![nan, nan]),
+        ];
+        assert!(driveway_crossings(&broken, &RoadNodes::new(&broken)).is_empty());
+        nodes.alias(Vec2::ZERO, nan);
+        nodes.alias(nan, far);
+        nodes.insert(nan, vec![0, 1]);
+        assert!(nodes.roads_at(nan).is_empty());
+        assert!(nodes.roads_at(far).is_empty());
     }
 }

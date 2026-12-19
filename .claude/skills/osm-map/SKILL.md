@@ -382,7 +382,11 @@ Every "what is near this point" answer on the map comes from one type.
   `qwe_osm::network::node_key` alone**, and a point that is not a number gets its own key
   there, `(i32::MIN, i32::MIN)`: a hand-written `round() as i32` maps every NaN to zero,
   which seats a broken road end on the origin cell — the window's centre — as a shared
-  node with the real one there.
+  node with the real one there. **A point that is not a number is no node at all** in
+  `RoadNodes`: `new` skips it, `is_shared` / `roads_at` answer no, `alias` / `insert`
+  refuse it. Every broken end shares that one key, and a shared bucket there let
+  `Pairs::follow_moved_nodes` walk the roads of a broken node and write NaN into its
+  finite neighbours — a walk by length never ends on NaN.
 - **`insert_segment(from, to, pad, value)` is that insert for a link of a polyline**, and
   the box is the grid's arithmetic too: `from.min(to) - pad, from.max(to) + pad`. `pad` is
   `0.0` where the reach belongs to the query rather than to the value (`layers/water.rs`,

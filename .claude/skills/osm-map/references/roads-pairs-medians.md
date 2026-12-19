@@ -73,7 +73,8 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
     node. **A node shared with another road moves with the half**: `align` returns each
     such node as `(OSM point, drawn point)`, `Pairs::follow_moved_nodes` moves that
     vertex of every other road there to the same place (its neighbours follow, fading
-    over `FOLLOW_FADE` 12 m, up to the next node), and `RoadNodes::alias` makes the new
+    over `FOLLOW_FADE` 12 m, up to the next node; a node that is not a number is no
+    node — `RoadNodes` answers nothing there, so a broken end drags no neighbour), and `RoadNodes::alias` makes the new
     place find the same roads — kerb returns, breaks, stitches and rings look nodes up by
     a vertex of the drawn axis. (Pinning every node with a carriageway instead let the
     axis fall back to OSM at each yard exit, and the kerb waved by a metre and a half.)
