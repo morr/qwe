@@ -249,7 +249,12 @@ would say something different about them, so they call the sun directly.
   on its own thread (`crates/qwe_osm/src/parallel.rs::in_parallel`), the cell results
   merged by clusters of touching shapes, each on its own thread (perf journal 67 —
   city-size inputs (buildings, fences) pay seconds, not tens of seconds; the geometry
-  is the same union, the vertex order is not the single-shot one. A cell that is itself
+  is the same union, the vertex order is not the single-shot one. The fill and band
+  stage that follows takes **runs of figures per job** (`push_union`, `MESH_CHUNK`
+  32), not one builder per figure: a builder per figure is three vectors allocated
+  in the worker and freed on the calling thread plus one append each — about a
+  microsecond of serial time per figure, a third of the union wall on a city input
+  (perf journal 91); the vertex order does not depend on the run size. A cell that is itself
   dense (above `DENSE_MIN`) is split into quadrants by first point,
   recursively down to a 32 m lattice (`shadow.rs::split_dense`): the union cost over
   raw overlapping sweeps is superlinear, and one dense cell in its own thread was the
