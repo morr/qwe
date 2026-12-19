@@ -894,3 +894,25 @@ fn a_broken_plan_asks_for_no_sections() {
 fn a_house_with_a_broken_plan_gets_no_crowd_of_doors() {
     assert!(doors_of(1000.0, 1100.0, 27.0, BuildingUse::Apartments) <= 16);
 }
+
+/// Грань при вершине вне мира чисел не оценивается вовсе, а счёт, ставший NaN,
+/// в ранжировании идёт последним: `total_cmp` — полный порядок, паники нет, и
+/// худшая грань не становится лучшей.
+#[test]
+fn a_facade_that_is_not_a_number_ranks_last_and_never_panics() {
+    let roads = RoadIndex::build(&[]);
+    let ring = [
+        Vec2::new(0.0, 0.0),
+        Vec2::new(40.0, 0.0),
+        Vec2::splat(f32::NAN),
+        Vec2::new(0.0, 20.0),
+    ];
+    let mut facades = score_facades(&ring, &roads);
+    // две грани при сломанной вершине — не фасад
+    assert_eq!(facades.len(), 2);
+    assert!(facades.iter().all(|facade| facade.score.is_finite()));
+    facades[0].score = f32::NAN;
+    facades.sort_by(|a, b| a.score.total_cmp(&b.score));
+    assert!(facades[0].score.is_finite(), "NaN встал первым");
+    assert!(facades[1].score.is_nan());
+}

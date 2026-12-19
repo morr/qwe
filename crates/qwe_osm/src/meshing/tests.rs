@@ -1547,3 +1547,38 @@ fn an_endless_link_gets_a_bounded_number_of_ticks() {
         builder.positions.len()
     );
 }
+
+/// Вершина за 10^30 метров — число, но огромное: ключ её клетки насыщается
+/// (`as i32`), не переполняется и не паникует — треугольник уходит целиком в один
+/// угловой кусок, обычная геометрия остаётся по своим клеткам.
+#[test]
+fn a_triangle_with_a_far_out_vertex_lands_in_one_chunk_without_a_panic() {
+    let mut builder = MeshBuilder::default();
+    builder.push_polygon(
+        &[
+            Vec2::new(110.0, 110.0),
+            Vec2::new(190.0, 110.0),
+            Vec2::new(110.0, 190.0),
+        ],
+        &[],
+        LinearRgba::WHITE,
+    );
+    builder.push_triangle(
+        [
+            Vec2::new(1.0e30, 1.0e30),
+            Vec2::new(100.0, 0.0),
+            Vec2::new(0.0, 100.0),
+        ],
+        LinearRgba::WHITE,
+    );
+    let triangles = triangles_of(&builder).len();
+    let chunks = builder.into_chunks(1000.0);
+    assert_eq!(chunks.len(), 2, "обычный кусок и угловой");
+    assert_eq!(
+        chunks[1].indices.len(),
+        3,
+        "дальний треугольник — целиком в угловом"
+    );
+    let kept: usize = chunks.iter().map(|chunk| triangles_of(chunk).len()).sum();
+    assert_eq!(kept, triangles);
+}

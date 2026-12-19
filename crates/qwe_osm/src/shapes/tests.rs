@@ -3,9 +3,10 @@ use i_overlay::core::fill_rule::FillRule;
 use i_overlay::core::overlay_rule::OverlayRule;
 use i_overlay::float::single::SingleFloatOverlay;
 use i_overlay::i_float::adapter::FloatPointAdapter;
-use i_overlay::mesh::float::style::LineCap;
+use i_overlay::mesh::float::outline::offset::OutlineOffset;
+use i_overlay::mesh::float::style::{LineCap, LineJoin, OutlineStyle};
 
-use super::{Contour, Shape, area_contours, stroke};
+use super::{Contour, Shape, area_contours, contour_area, stroke};
 
 /// Звено оси в бесконечность — битая геометрия: обводка кончается на его
 /// начале; до правки `i_overlay` паниковал (`Invalid offset bounds`).
@@ -125,4 +126,19 @@ fn an_overlay_far_from_the_origin_does_not_panic() {
     let clip = square(5.0e5);
     let shapes = subject.overlay(&clip, OverlayRule::Intersect, FillRule::NonZero);
     assert!(shapes.iter().flatten().any(|contour| contour.len() >= 3));
+}
+
+/// Фигура меньше своего офсета — не ошибка: `prepare` расширяет её рамку на офсет и
+/// под расширенную подбирает адаптер, так что обводка двадцатисантиметрового
+/// треугольника на пять метров наружу — числа, а не паника `Invalid offset bounds`.
+#[test]
+fn a_figure_smaller_than_its_outline_offset_is_outlined() {
+    let tiny: Shape = vec![vec![[0.0, 0.0], [0.2, 0.0], [0.0, 0.2]]];
+    let grown: Vec<Shape> = tiny.outline(&OutlineStyle::new(5.0).line_join(LineJoin::Bevel));
+    let outer = grown
+        .first()
+        .and_then(|shape| shape.first())
+        .expect("обводка есть");
+    assert!(outer.len() >= 3, "{outer:?}");
+    assert!(contour_area(outer) > contour_area(&tiny[0]));
 }
