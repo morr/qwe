@@ -317,9 +317,15 @@ Every "what is near this point" answer on the map comes from one type.
   length is capped by its owner, by what bounds it in reality (trees per wood — the map
   window; lane lines across a body, a merge ramp's vertices — a small constant). The
   counters that clamp by hand (`arc_steps`,
-  `Ring::steps`) count angle, not length. A bounded count is not the whole guard: a probe
-  placed on an endless link still comes back NaN (`fan_head` in `roads/gores.rs` refuses
-  the link).
+  `Ring::steps`) count angle, not length. A bounded count is not the whole guard —
+  the probe site refuses a non-finite link itself, in the form №189 gave `fan_head`: the
+  line ends at the link (or the whole has none, as `KerbLots::frontage`). What a probe
+  does there follows from three facts, not from reading each site: `lerp` is
+  `a·(1−s) + b·s`, so the first share on an endless link is `inf·0`; `try_normalize`
+  answers `None` on a non-finite link, which is a door where the count is never reached;
+  `place_on_path` returns `None` or a finite point off the path — never NaN for a finite
+  `at`. A NaN probe is dropped only where a range test meets it (`band_edge`); a negated
+  test (`covers`) lets it through.
   **The map's own grids keep the same rule**: `osm/ground_pockets.rs::tiles_of` refuses a
   road segment frame past `MAX_SEGMENT_TILES` with an `error!`, and the point grids with a
   `±1` neighbourhood — `Occupied::crowded` (`map/trees/planting/index.rs`), parking's

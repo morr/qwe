@@ -903,7 +903,11 @@ map's door.
   `MAX_SAMPLE_STEPS`, so an endless edge costs a million iterations, not the load. A count
   that is not a length — trees asked by one wood, lane lines across a body, a merge ramp's
   vertices — is capped by its owner (`trees/planting.rs`, `roads/paint/painter.rs`,
-  `roads/paint.rs`). `near` is **sorted and deduped** — an invariant, not a
+  `roads/paint.rs`). The probe the count places is guarded at its own site: a link
+  whose length is not finite ends the line there (`roads/walls.rs::bare_runs`,
+  `roads/medians.rs::densified`), an axis with one
+  has no frontage (`roads/pockets.rs::frontage`); `try_normalize` before the count is
+  the door in `tram_bands`, `parallel_rows` and `merlons`. `near` is **sorted and deduped** — an invariant, not a
   convenience: `HashMap` iteration order must not reach the geometry. `near_each` is the
   raw form; `pairs()` the candidate enumeration; `cell_of` the escape hatch for the one
   ring-walking caller. **`FrameGrid` is the packed twin for a one-shot build** — all
