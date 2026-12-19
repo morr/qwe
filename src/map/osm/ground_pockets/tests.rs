@@ -494,3 +494,15 @@ fn a_mouth_pocket_follows_the_verge_law_not_the_block() {
     assert_eq!(kind, AreaKind::Residential, "вне горла квартал выигрывает");
     assert!(absorb.is_none());
 }
+
+/// Звено в миллиард метров — битая геометрия, а не улица: рамка отказывается,
+/// а не раскладывается по миллионам плиток и работ `in_parallel`.
+#[test]
+fn a_segment_to_nowhere_is_refused_not_tiled() {
+    let roads = [
+        street(vec![Vec2::new(100.0, 100.0), Vec2::new(1e9, 100.0)], 7.6),
+        street(vec![Vec2::new(100.0, 100.0), Vec2::new(300.0, 100.0)], 7.6),
+    ];
+    // короткое звено уцелело: его рамка (70..=330 м) лежит в одной плитке 400 м
+    assert_eq!(pockets::tiles_of(&roads).len(), 1);
+}

@@ -319,6 +319,13 @@ fn merge_into_green(map: &mut MapData, green: Green, pocket: &[Vec2]) -> bool {
 /// Плитки, которых касается хоть одно звено дороги (с запасом [`MARGIN`]:
 /// середина кармана у дороги — не дальше), — по возрастанию: карман без
 /// дороги на краю не засевается, и считать там нечего.
+///
+/// Больше плиток одно звено дороги не занимает: 65 536 — звено в 26 000 км
+/// (⅔ длины экватора) при шаге [`TILE`]. Звено длиннее — не улица, а битая
+/// геометрия: рамка отказывается с записью в лог, как рамка `Grid::insert`
+/// сверх лимита (`qwe_osm::grid`), вместо раскладки по миллионам плиток.
+const MAX_SEGMENT_TILES: i64 = 1 << 16;
+
 fn tiles_of(roads: &[RoadLine]) -> Vec<IVec2> {
     let cell = |point: Vec2| (point / TILE).floor().as_ivec2();
     let mut tiles: Vec<IVec2> = Vec::new();
@@ -327,6 +334,21 @@ fn tiles_of(roads: &[RoadLine]) -> Vec<IVec2> {
             cell(pair[0].min(pair[1]) - MARGIN),
             cell(pair[0].max(pair[1]) + MARGIN),
         );
+        // стороны в `i64`: насыщенный конец даёт стороне до 2^32, произведение
+        // насыщающее — та же арифметика, что `cell_span` в крейте (№184)
+        let (across, down) = (
+            i64::from(high.x) - i64::from(low.x) + 1,
+            i64::from(high.y) - i64::from(low.y) + 1,
+        );
+        if across.saturating_mul(down) > MAX_SEGMENT_TILES {
+            bevy::log::error!(
+                "ground pockets: road segment {}..{} ({across}×{down} tiles) skipped — \
+                 broken geometry upstream",
+                pair[0],
+                pair[1]
+            );
+            continue;
+        }
         for x in low.x..=high.x {
             for y in low.y..=high.y {
                 tiles.push(IVec2::new(x, y));
