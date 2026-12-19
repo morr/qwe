@@ -246,7 +246,8 @@ would say something different about them, so they call the sun directly.
   translucent layer must never double on itself) and lay the tapered band outward from
   the outer ring and inward from each hole. Above a threshold the union runs **tiled**
   (`TILE` 256 m): contours grouped by the cell of their first point, each cell unioned
-  on its own thread (`crates/qwe_osm/src/parallel.rs::in_parallel`), the cell results unioned once —
+  on its own thread (`crates/qwe_osm/src/parallel.rs::in_parallel`), the cell results
+  merged by clusters of touching shapes, each on its own thread (perf journal 67 —
   city-size inputs (buildings, fences) pay seconds, not tens of seconds; the geometry
   is the same union, the vertex order is not the single-shot one. A cell that is itself
   dense (above `DENSE_MIN`, the same 512) is split into quadrants by first point,
