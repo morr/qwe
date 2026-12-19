@@ -148,7 +148,7 @@ fn audit(city: City, mut map: MapData, radius: f32) {
     for offset in PROBES {
         let target = portal + offset;
         let verdict = match build.nearest_free_point(target) {
-            None => "off the mesh".to_string(),
+            None => "off the mesh: the probe seats nowhere, no path searched".to_string(),
             Some(probe) => match find_path_polymesh(&build, portal, probe) {
                 Some(path) => format!("reachable, {} waypoints", path.len()),
                 None => "NO PATH".to_string(),

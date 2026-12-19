@@ -97,9 +97,11 @@ fetched without the app: `cargo run --example polymesh_empty_layer_repro -- 0.2 
 the repo root writes the cache and the snapshot through the game's load door (the binary
 does not start directly — dynamic bevy needs cargo's rpath). The precondition exists in the cached set —
 Belgorod's yard behind a 0.30–0.40 m passage holds 1 490 grid-free tile centres — so what
-keeps the portal out of such yards is where the hints fall, not a check. A probe line
-`off the mesh` means the probe point itself is off it (inside an obstacle), not that the
-portal cannot reach it: Berlin's four probes all read so while 742 lattice points reach.
+keeps the portal out of such yards is where the hints fall, not a check. The probe lines
+are two verdicts: `off the mesh: the probe seats nowhere, no path searched` — the probe
+point itself is off the mesh, reachability untested — and `NO PATH` — seated on the mesh,
+cut off from the portal. Berlin's four probes all read the former while 742 lattice
+points reach.
 
 Deliberate deltas from the grid: the **diagonal seal pass has no analogue** (patches
 raster corner-contact only), and deck/joining widths are **verbatim** — the grid's
