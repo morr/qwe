@@ -356,6 +356,28 @@ fn a_street_across_a_track_gets_a_crossing_deck() {
     assert!((max - 304.0).abs() < 1e-3, "правая кромка без него: {max}");
 }
 
+/// Звено оси улицы в бесконечность — битая ось: рамка от него тянулась бы
+/// до края ячеек сетки пути, и запрос по ней не кончался бы. Такое звено
+/// переезда не даёт, целое — даёт как раньше.
+#[test]
+fn a_street_axis_with_an_endless_link_gets_no_deck_from_that_link() {
+    let rails = [fixture::rail(straight_track(), NOMINAL_BED)];
+    let broken: [Vec2; 4] = [
+        Vec2::new(300.0, 0.0),
+        Vec2::new(300.0, f32::INFINITY),
+        Vec2::new(500.0, 0.0),
+        Vec2::new(500.0, 200.0),
+    ];
+    let street = CrossedStreet {
+        axis: &broken,
+        reach: [6.0, 4.0],
+    };
+    let (deck, count) = mesh_level_crossings(&rails, &[street]);
+    assert_eq!(count, 1, "переезд осталось только от целого звена");
+    let xs: Vec<f32> = deck.positions_for_test().iter().map(|p| p[0]).collect();
+    assert!(xs.iter().all(|&x| x > 490.0), "{xs:?}");
+}
+
 /// Нет переезда там, где путь не пересекает улицу в одном уровне:
 /// путепровод над ней, трамвай (он на асфальте и так), улица вдоль пути и
 /// улица, до пути не доходящая. Мост улицы над путём и пешеходную дорожку

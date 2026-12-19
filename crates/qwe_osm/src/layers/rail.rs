@@ -526,6 +526,11 @@ pub fn mesh_level_crossings(rails: &[RailLine], streets: &[CrossedStreet]) -> (M
     for street in streets {
         for pair in street.axis.windows(2) {
             let (from, to) = (pair[0], pair[1]);
+            // звено в бесконечность — битая ось улицы: рамка от него тянется
+            // до края ячеек, и запрос по ней не кончается
+            if !from.distance(to).is_finite() {
+                continue;
+            }
             for (track, link) in links.near(from.min(to), from.max(to)) {
                 let (points, half) = &tracks[track];
                 let Some(quad) = crossing_deck(
