@@ -77,6 +77,7 @@ use i_overlay::mesh::float::outline::offset::OutlineOffset;
 use i_overlay::mesh::float::stroke::offset::StrokeOffset;
 use i_overlay::mesh::float::style::{LineCap, LineJoin, OutlineStyle, StrokeStyle};
 
+use qwe_osm::along::up_to_endless;
 use qwe_osm::grid::Grid;
 use qwe_osm::model::{
     AreaKind, BuildingUse, MapData, PolyArea, RoadClass, RoadLine, closest_on_segment,
@@ -386,7 +387,10 @@ impl Scene {
                 (streets.len() - 1) as u32
             });
             let mut at = 0.0;
-            for pair in road.points.windows(2) {
+            // звено в бесконечность — битая геометрия: улица кончается на его
+            // начале — ни само звено, ни звенья за ним (метры по точкам за ним
+            // `inf`/NaN, и `verge_at` на NaN падал в `partition_point`)
+            for pair in up_to_endless(&road.points).windows(2) {
                 links.push(Link {
                     from: pair[0],
                     to: pair[1],
@@ -795,15 +799,13 @@ impl<T: Copy> Rim<T> {
 /// операции.
 fn road_covers(road: &RoadLine) -> Vec<Cover> {
     let reach = road.sidewalk().mapped_edge(road.width / 2.0);
-    let last = road.points.len() - 1;
+    // звено в бесконечность — битая геометрия: ось кончается на его начале,
+    // иначе обводка бесконечного звена паниковала в `i_overlay` в любой сборке
+    let points = up_to_endless(&road.points);
+    let last = points.len().saturating_sub(1);
     let mut covers: Vec<Cover> = (0..last)
         .step_by(RUN)
-        .map(|start| {
-            Cover::of(band(
-                &road.points[start..=(start + RUN).min(last)],
-                2.0 * reach,
-            ))
-        })
+        .map(|start| Cover::of(band(&points[start..=(start + RUN).min(last)], 2.0 * reach)))
         .collect();
     verge_covers(road, &mut covers);
     if covers.len() <= 1 {

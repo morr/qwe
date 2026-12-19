@@ -517,6 +517,38 @@ fn an_endless_green_edge_is_probed_a_bounded_number_of_times() {
     assert!(aprons.is_empty(), "{:?}", aprons.len());
 }
 
+/// Звено улицы в бесконечность — битая геометрия: фартук зелени не получает
+/// ни его, ни звеньев за его началом; метры по улицам у них конечны.
+#[test]
+fn an_endless_street_link_gives_the_apron_no_links_beyond_its_start() {
+    let map = MapData {
+        roads: vec![street(
+            vec![
+                Vec2::new(10.0, CENTER.y),
+                Vec2::new(400.0, CENTER.y),
+                Vec2::new(f32::INFINITY, CENTER.y),
+                Vec2::new(900.0, CENTER.y),
+            ],
+            7.6,
+        )],
+        ..MapData::default()
+    };
+    let scene = pockets::Scene::of(&map);
+    assert!(scene.links.iter().all(|link| {
+        link.from.is_finite()
+            && link.to.is_finite()
+            && link.street.is_none_or(|(_, at)| at.is_finite())
+    }));
+    assert_eq!(
+        scene
+            .links
+            .iter()
+            .filter(|link| link.street.is_some())
+            .count(),
+        1
+    );
+}
+
 /// Кромка зелени в бесконечность над настоящей улицей — первая проба NaN,
 /// остальные inf; фартук пуст и без паники: не-конечный зазор не попадает в
 /// пределы `band_edge`.
