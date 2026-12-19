@@ -329,7 +329,11 @@ axis prepares straight edges for in `roads-corners.md`.
     steps a metre off a node and the next way of the street comes straight back, and
     `tan(π/2)` in `f32` is *negative* (−2.3·10⁷) — the arc's reach went to −4.6·10⁸ m and
     the axis end flew half a billion metres off (pinned by
-    `roads/axis/tests.rs::a_spike_that_doubles_back_keeps_the_axis_finite`);
+    `roads/axis/tests.rs::a_spike_that_doubles_back_keeps_the_axis_finite`). **A bend just
+    short of π is rounded and stays by its points**: `tan(bend/2)` there is a large positive
+    number (up to 1.3·10⁷), and it only multiplies a radius the half-width has already
+    floored, before `reach` cuts the arc to half the link (pinned by
+    `roads/axis/tests.rs::a_corner_just_short_of_a_full_reversal_rounds_into_numbers`);
   - a **pinned node** — one a third **carriageway** touches (a street or a drive,
     `axis::pins`) — stays exactly in place: the kerb
     returns, the marking breaks, the stitches and the tapers all find each other by it.

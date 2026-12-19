@@ -282,3 +282,39 @@ fn a_spike_that_doubles_back_keeps_the_axis_finite() {
         }
     }
 }
+
+/// Излом чуть меньше π — не шип ровно в π (тот остаётся углом, тест выше):
+/// дуга есть, и её вынос срезан половиной звена, а не произведением на `tan(bend/2)` — под π
+/// это десятки миллионов, и радиус, поставленный в полуширину, умножался бы
+/// на них. Пин статус-кво.
+#[test]
+fn a_corner_just_short_of_a_full_reversal_rounds_into_numbers() {
+    let at = Vec2::new(1.3, 0.0);
+    let corner = Corner {
+        before: Vec2::ZERO,
+        at,
+        after: Vec2::new(0.0, 0.05),
+        pinned: [false; 2],
+        half: 5.5,
+        curve: Curve::of(3.0).unwrap(),
+    };
+    let (_, _, bend) = corner.bend().expect("a bend just short of π is rounded");
+    let mut out = Vec::new();
+    corner.fillet(&mut out);
+    assert!(out.iter().all(|point| point.is_finite()), "{out:?}");
+    let reach = corner.reach(corner.radius(bend), bend);
+    assert!(reach <= at.length() / 2.0 + 1e-6, "reach {reach}");
+    for point in &out {
+        assert!(point.distance(at) <= reach + 1e-3, "{point:?}");
+    }
+
+    // ровно π — касательной у дуги нет: ось остаётся в вершине
+    let spike = Corner {
+        after: Vec2::ZERO,
+        ..corner
+    };
+    assert!(spike.bend().is_none());
+    let mut out = Vec::new();
+    assert!(!spike.fillet(&mut out));
+    assert_eq!(out, vec![at]);
+}
