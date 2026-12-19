@@ -846,7 +846,10 @@ map's door.
   over ten thousand pieces), so a threshold crossing builds the new step in a background
   task and swaps it in atomically — the old layer stays on screen until the new one
   lands (`fences::FenceBuild`); only the world-entry build runs inline, under the
-  loader. Detail — `layers.md`.
+  loader. A task thrown away — by a newer crossing or by the next world's entry — loses its
+  **result**, not its build: the build has no `await`, so it runs to the end on its pool thread
+  (fanning out over all cores in the shadow stages) and is dropped silently, since only the swap
+  prints the report. Detail — `layers.md`.
 - **Bridge shadow** (`map/roads/bridges.rs`, `Z_BRIDGE_SHADOW` 2.05) — a bridge deck
   throws the same shadow every other object does, drawn under the bridge and over
   whatever it crosses — except what the z ladder draws above bridges. The invariants,

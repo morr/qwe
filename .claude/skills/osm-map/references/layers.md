@@ -541,8 +541,8 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
     same way as its `highway=*`; below the road branch that `return` ate the fence whole.
     The industry cylinder is the
     opposite case and sits lower, where its own `return` is what is wanted.
-  - **The shadow is cast by the map's own sun**, so `rebuild_fences` is gated on
-    `retuned::<FenceZoomBucket>.or_else(retuned::<SunOnMap>)` — the general Sun rule
+  - **The shadow is cast by the map's own sun**, so the crossing's build (`queue_fence_rebuild`) is gated on
+    `rebuilds_on()` — `retuned::<FenceZoomBucket>.or_else(retuned::<SunOnMap>)` — the general Sun rule
     (**The slider is not the map's sun**, under **Height modes** in `buildings-heights.md`), not an
     exception to it. Heights are constants of the kind (`FENCE_HEIGHT` 2 m,
     `HEDGE_HEIGHT` 1.4 m) run through the same `shadow_dir()` / `shadow_length_scale()`

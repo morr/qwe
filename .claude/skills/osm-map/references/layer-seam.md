@@ -285,13 +285,18 @@ coincidental frame; status quo, pinned in
 `update_zoom_bucket` runs in the ordering frame as in any other `Playing` one, so
 `retuned::<TramZoomBucket>` and `retuned::<WagonZoomBucket>` open: one tram mesh, and for the
 wagons a bare despawn (their far step is empty), both leaving with the scene; the cars sit behind
-the same `not(world_reloading)`; a fence crossing only queues a background build, which the next
-world's entry throws away (`rebuild_fences` starts with `*build = FenceBuild::default()`); a tree
+the same `not(world_reloading)`; a fence crossing only queues a background build, whose **result**
+the next world's entry throws away (`rebuild_fences` starts with `*build = FenceBuild::default()`)
+— the build itself has no `await`: dropping the `Task` closes it and frees the result, but the
+pool thread runs `mesh_fences` to the end, fanning out through `in_parallel` in the shadow stages,
+with nothing in the log (only the swap prints the report) — seconds on Paris across the load
+window, milliseconds on Tula still inside the old world; a tree
 crossing costs one crown batch. The buckets are resources and survive `Loading`, re-seeded from the
 re-placed camera on entry (`seed_zoom_bucket`) — the camera moves only on the new world's entry, so
 a city switch never crosses a step by itself: it takes a wheel event in the very frame of the
 `City` write, which the panel rules out and only BRP can arrange. Pinned in the same test (step 4,
-the real `update_zoom_bucket` in the rig) and in `src/map/wagons/tests.rs`, module `reload` (link №172).
+the real `update_zoom_bucket` in the rig) and in `src/map/wagons/tests.rs`, module `reload` (link №172);
+the discarded fence build is pinned in `src/map/fences/tests.rs`, module `reload` (link №174).
 
 In `Loading` itself no `rebuild_*` runs — every layer group in `map/mod.rs` is gated
 `in_state(AppState::Playing)`. The sun disjuncts are inputs for the same reason as on the roads: a
