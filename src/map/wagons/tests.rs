@@ -69,6 +69,51 @@ fn wagons_stand_on_service_track_only() {
     assert!(stable_wagons(&yards(None, 600.0)).is_empty());
 }
 
+/// Звено пути в бесконечность — битая геометрия: состава на нём и за его
+/// началом нет; веер не падает на рамке сетки.
+#[test]
+fn an_endless_track_link_ends_the_rakes_at_its_start() {
+    let mut rails = yard(
+        Some(ServiceTrack::Siding),
+        Vec2::new(100.0, 100.0),
+        300.0,
+        3,
+    );
+    rails[1].points.extend([
+        Vec2::new(f32::INFINITY, 100.0 + SPACING),
+        Vec2::new(900.0, 100.0 + SPACING),
+    ]);
+    let wagons = stable_wagons(&rails);
+    assert!(!wagons.is_empty());
+    assert!(
+        wagons
+            .iter()
+            .all(|wagon| wagon.at.is_finite() && wagon.at.x <= 400.0)
+    );
+}
+
+/// Тот же обход без веера: до правки цикл `while at + WAGON_LENGTH <= total`
+/// не кончался (`total = inf`).
+#[test]
+fn an_endless_track_link_ends_the_walk_along_it() {
+    let mut rail = track(Some(ServiceTrack::Siding), Vec2::new(100.0, 100.0), 300.0);
+    rail.points.push(Vec2::new(f32::INFINITY, 100.0));
+    let fan = Fan::new(&[]);
+    let track = Track {
+        rail: &rail,
+        index: 0,
+        fill: 1.0,
+    };
+    let mut wagons = Vec::new();
+    stand_along(
+        &mut wagons,
+        &track,
+        &fan,
+        &mut Lcg::new(seed_from_point(Vec2::ZERO)),
+    );
+    assert!(wagons.iter().all(|wagon| wagon.at.x <= 400.0));
+}
+
 /// Станцию выдаёт веер: одиночный путь той же длины и того же класса
 /// держит в разы меньше вагонов, чем путь в парке.
 #[test]

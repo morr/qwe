@@ -33,7 +33,7 @@ use crate::map::zoom::{ZoomBucket, ZoomLods};
 use crate::map::{SHADOW_COLOR, SunOnMap};
 use crate::prefs::retuned;
 use crate::settings::WAGON_MAX_ZOOM;
-use qwe_osm::along::{arclengths, place_on_path};
+use qwe_osm::along::{arclengths, place_on_path, up_to_endless};
 use qwe_osm::grid::Grid;
 use qwe_osm::meshing::MeshBuilder;
 use qwe_osm::model::RawOsm;
@@ -328,7 +328,8 @@ impl<'a> Fan<'a> {
             if !holds_stock(rail) {
                 continue;
             }
-            for (segment, pair) in rail.points.windows(2).enumerate() {
+            // звено в бесконечность — битая геометрия: сетке оно не нужно
+            for (segment, pair) in up_to_endless(&rail.points).windows(2).enumerate() {
                 segments.insert_segment(pair[0], pair[1], FAN_REACH, (index, segment));
             }
         }
@@ -368,7 +369,10 @@ impl<'a> Fan<'a> {
 /// этого длинные, а фаза сцепов вдоль пути не зависит от того, какие встали.
 fn stand_along(wagons: &mut Vec<Wagon>, track: &Track, fan: &Fan, rng: &mut Lcg) {
     let rail = track.rail;
-    let (along, total) = arclengths(&rail.points);
+    // звено в бесконечность — битая геометрия: путь кончается на его начале,
+    // иначе `total = inf` и обход по дуговой координате не кончается
+    let points = up_to_endless(&rail.points);
+    let (along, total) = arclengths(points);
     if total < TRACK_MIN {
         return;
     }
@@ -385,7 +389,7 @@ fn stand_along(wagons: &mut Vec<Wagon>, track: &Track, fan: &Fan, rng: &mut Lcg)
         let rake = (rng.range(RAKE_MIN as f32, RAKE_MAX as f32 + 1.0) as u32).min(RAKE_MAX);
         let span = rake as f32 * pitch;
         let middle = (at + span / 2.0).min(total - END_MARGIN);
-        let width = place_on_path(&rail.points, &along, middle)
+        let width = place_on_path(points, &along, middle)
             .map_or(0, |(point, _)| fan.width_at(point, track.index));
         let fill = track.fill * FAN_FILL[width.min(FAN_FILL.len() - 1)];
         if rng.next_f32() >= fill {
@@ -398,7 +402,7 @@ fn stand_along(wagons: &mut Vec<Wagon>, track: &Track, fan: &Fan, rng: &mut Lcg)
             }
             let centre = at + WAGON_LENGTH / 2.0;
             at += pitch;
-            let Some((point, direction)) = place_on_path(&rail.points, &along, centre) else {
+            let Some((point, direction)) = place_on_path(points, &along, centre) else {
                 continue;
             };
             if last.is_some_and(|previous| previous.distance(point) < WAGON_LENGTH) {
