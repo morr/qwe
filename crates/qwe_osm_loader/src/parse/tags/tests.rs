@@ -29,6 +29,18 @@ fn measures_parse_with_units_commas_and_feet() {
     assert_eq!(parse_measure(""), None);
 }
 
+/// Число из тега вне мира чисел — не число: футы читает прямой `parse`, префикс переполняется.
+#[test]
+fn a_measure_that_is_not_a_number_is_no_measure() {
+    assert_eq!(parse_measure("inf'"), None);
+    assert_eq!(parse_measure("NaN'6\""), None);
+    assert_eq!(
+        parse_measure("99999999999999999999999999999999999999999999"),
+        None
+    );
+    assert_eq!(parse_measure("40'"), Some(12.192));
+}
+
 /// Ширина дорожки — по тегу `width` (зажатому, с отбраковкой пометок), без
 /// него — по виду и покрытию; мостик держит ширину класса (Тула, витрина 19:
 /// тропинка `width=1 surface=mud` была 3.5-метровым бульваром).

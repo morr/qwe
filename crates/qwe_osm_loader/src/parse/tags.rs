@@ -154,12 +154,18 @@ pub(super) fn parse_measure(value: &str) -> Option<f32> {
     let value = value.split(';').next()?.trim();
 
     if let Some((feet, inches)) = value.split_once('\'') {
-        let feet: f32 = feet.trim().parse().ok()?;
+        let feet: f32 = feet
+            .trim()
+            .parse::<f32>()
+            .ok()
+            .filter(|feet| feet.is_finite())?;
         let inches: f32 = inches
             .trim()
             .trim_end_matches('"')
             .trim()
-            .parse()
+            .parse::<f32>()
+            .ok()
+            .filter(|inches| inches.is_finite())
             .unwrap_or(0.0);
         return Some(feet * 0.3048 + inches * 0.0254);
     }
@@ -171,7 +177,10 @@ pub(super) fn parse_measure(value: &str) -> Option<f32> {
             !(character.is_ascii_digit() || character == '.' || character == '-')
         })
         .unwrap_or(cleaned.len());
-    cleaned[..end].parse().ok()
+    cleaned[..end]
+        .parse::<f32>()
+        .ok()
+        .filter(|meters| meters.is_finite())
 }
 
 /// Ширина по классу, род ленты и класс по значению highway; `None` — дорогу
