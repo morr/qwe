@@ -107,10 +107,10 @@ fn link_at(along: &[f32], at: f32) -> Option<(usize, f32)> {
     let index = along
         .windows(2)
         .position(|pair| pair[0] < at && at < pair[1])?;
-    Some((
-        index,
-        (at - along[index]) / (along[index + 1] - along[index]),
-    ))
+    let share = (at - along[index]) / (along[index + 1] - along[index]);
+    // звено в бесконечность — битое: доля на нём нулевая, и `lerp` с нулевой
+    // долей даёт `inf · 0 = NaN`; вставки на таком звене нет
+    (share.is_finite() && share > 0.0).then_some((index, share))
 }
 
 /// Где на звене `index` линейная между вершинами величина — `a` в первой, `b`

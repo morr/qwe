@@ -6,7 +6,7 @@ use i_overlay::mesh::float::style::{LineJoin, OutlineStyle};
 use super::frames::{mirrored, narrow_frame, wedge_drift, wedge_frame};
 use super::ground::{FIT_STEP, ZEBRA_BAR};
 use super::painter::{MAX_BODY_LANES, ZEBRA_FIRST_BAR, island_band};
-use super::spans::{approach_spans, near_spans, split_at_spans};
+use super::spans::{approach_spans, insert_at, near_spans, split_at_spans};
 use crate::map::roads::turns::{JunctionWear, LaneArrow};
 use crate::map::roads::{CrossingMode, RoadStyle, VergeZoomBucket, mesh_roads};
 use crate::map::surface::{LayerMesh, MaterialSpec};
@@ -966,6 +966,32 @@ fn the_approach_splits_the_line_into_dashed_and_solid_links() {
     );
     assert_eq!(stations[1].to_break, 25.0);
     assert_eq!(solid, vec![false, true]);
+}
+
+/// Звено оси в бесконечность — битое: доля на нём нулевая, и `lerp` с нулевой
+/// долей давал `inf · 0 = NaN` — вершину NaN в линии полос. Вставки нет.
+#[test]
+fn an_endless_lane_link_gets_no_nan_vertex() {
+    let mut line = vec![Vec2::ZERO, Vec2::new(f32::INFINITY, 0.0)];
+    let mut along = vec![0.0, f32::INFINITY];
+    let mut to_break = vec![10.0, 0.0];
+    insert_at(&mut line, &mut along, &mut to_break, 5.0);
+    assert_eq!(line.len(), 2, "{line:?}");
+    let stations = vec![
+        PaintStation {
+            along: 0.0,
+            to_break: 10.0,
+            alpha: 1.0,
+        },
+        PaintStation {
+            along: f32::INFINITY,
+            to_break: 0.0,
+            alpha: 1.0,
+        },
+    ];
+    let (line, _, solid) = split_at_spans(line, stations, &along, &[(5.0, 8.0)]);
+    assert_eq!(line.len(), 2, "{line:?}");
+    assert_eq!(solid, vec![false]);
 }
 
 /// Второй ряд стрелок — в 20 м за первым, если полоса длинная и чистая; не
