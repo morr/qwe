@@ -903,10 +903,14 @@ map's door.
   `MAX_SAMPLE_STEPS`, so an endless edge costs a million iterations, not the load. A count
   that is not a length — trees asked by one wood, lane lines across a body, a merge ramp's
   vertices — is capped by its owner (`trees/planting.rs`, `roads/paint/painter.rs`,
-  `roads/paint.rs`). The probe the count places is guarded at its own site: a link
-  whose length is not finite ends the line there (`roads/walls.rs::bare_runs`,
-  `roads/medians.rs::densified`), an axis with one
-  has no frontage (`roads/pockets.rs::frontage`); `try_normalize` before the count is
+  `roads/paint.rs`). The primitives refuse a link whose length is not finite themselves:
+  `along::densify` and `along::cut` end the line at the link's start, `along::nearest_on_path`
+  skips the link (its closest point would be NaN), and `along::up_to_endless` is the slice
+  for the sites that draw from raw points (`roads/walls.rs::bare_runs`,
+  `roads/verges.rs::push_verges`, `parse/verges.rs::verge_rings`,
+  `merges/mouths.rs::shift_half`, `tram_lay.rs::lay`); `roads/medians.rs::densified` ends
+  the lawn there, an axis with such a link has no frontage
+  (`roads/pockets.rs::frontage`); `try_normalize` before the count is
   the door in `tram_bands`, `parallel_rows` and `merlons`. `near` is **sorted and deduped** — an invariant, not a
   convenience: `HashMap` iteration order must not reach the geometry. `near_each` is the
   raw form; `pairs()` the candidate enumeration; `cell_of` the escape hatch for the one
@@ -931,7 +935,10 @@ map's door.
   construction, not by discipline.**
 - **Merged meshes** — one merged mesh per layer, then **chunked by what it is made of**:
   earcut triangulation, per-vertex colors over the flat `ColorMaterial` or the
-  **surface** / **roof** materials. Opaque layers (`LayerMesh::into_chunks`, cell
+  **surface** / **roof** materials; a polygon with a non-finite vertex is skipped and
+  counted like a degenerate one (earcutr unwraps a `None` on a ring whose every x is
+  non-finite and otherwise emits NaN triangles or an `Err`; the ribbon doors lay such
+  vertices as they are). Opaque layers (`LayerMesh::into_chunks`, cell
   `MAP_CHUNK` 1000 m) are cut into map-cell chunks so frustum culling works — a whole
   city is no longer one draw call and one AABB. Translucent shadow sweeps (`Blend` —
   the union would double where a cut crosses), **paint** and **crown** layers stay one

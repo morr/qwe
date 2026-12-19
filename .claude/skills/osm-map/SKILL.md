@@ -326,6 +326,14 @@ Every "what is near this point" answer on the map comes from one type.
   `place_on_path` returns `None` or a finite point off the path — never NaN for a finite
   `at`. A NaN probe is dropped only where a range test meets it (`band_edge`); a negated
   test (`covers`) lets it through.
+  **The primitives refuse such a link themselves**: `nearest_on_path` skips a link whose
+  length is not finite — its closest point is NaN and no distance beats it; `densify` and
+  `cut` end the line there, and `up_to_endless` is the slice for sites drawing from raw
+  points. A raw length beside a cut line is the trap: `verge_at` on a NaN arclength panics
+  in `partition_point`, so the scale's numerator is cut too.
+  **The mesh door**: `MeshBuilder::push_polygon` skips a contour with a non-finite vertex
+  — earcutr unwraps a `None` on a ring whose every x is non-finite, otherwise emits NaN
+  triangles or an `Err`.
   **The map's own grids keep the same rule**: `osm/ground_pockets.rs::tiles_of` refuses a
   road segment frame past `MAX_SEGMENT_TILES` with an `error!`, and the point grids with a
   `±1` neighbourhood — `Occupied::crowded` (`map/trees/planting/index.rs`), parking's
@@ -475,8 +483,9 @@ going through the curb pin tests
   half that wraps the builder's buffers in a `Mesh` — the three vertex attributes
   and `build_mesh`; per-layer geometry lives in the layer's own module) — **one
   merged mesh per layer**: `MeshBuilder`
-  triangulates polygons via `earcutr` (holes supported, degenerate contours skipped +
-  counted) and emits per-vertex colors. Which layers ride the flat `ColorMaterial`, the
+  triangulates polygons via `earcutr` (holes supported, degenerate contours and contours
+  with a non-finite vertex skipped + counted) and emits per-vertex colors. Which layers
+  ride the flat `ColorMaterial`, the
   roof material or the surface material is in `CONTEXT.md`; the parking **markings** are
   the exception that proves the rule — paint over asphalt, so that layer stays on the
   flat `ColorMaterial`, while the parking asphalt itself is `SurfaceKind::Street` (it
