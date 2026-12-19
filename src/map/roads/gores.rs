@@ -156,9 +156,12 @@ impl Gores {
             knot_grid.insert(*knot, *knot, *knot);
         }
         let at_ring = |point: Vec2| {
-            knot_grid
-                .near_each(point - Vec2::splat(ARM_SNAP), point + Vec2::splat(ARM_SNAP))
-                .any(|&knot| knot.distance(point) <= ARM_SNAP)
+            // точка вне мира чисел — не узел кольца: рамка от неё тянется до
+            // края ячеек, и запрос по ней не кончается
+            point.is_finite()
+                && knot_grid
+                    .near_each(point - Vec2::splat(ARM_SNAP), point + Vec2::splat(ARM_SNAP))
+                    .any(|&knot| knot.distance(point) <= ARM_SNAP)
         };
         // подход — кусок одностороннего полотна от кольца на [`ARM_REACH`]
         let mut owners: Vec<usize> = Vec::new();
@@ -1050,6 +1053,24 @@ mod tests {
             gores.contains(outside),
             "веер снаружи кольца не заштрихован"
         );
+    }
+
+    /// Торец подхода вне мира чисел — не узел кольца: рамка от такой точки
+    /// тянулась бы до края ячеек сетки узлов, и запрос по ней не кончался бы.
+    #[test]
+    fn an_approach_ending_outside_the_numbers_is_no_arm_of_a_ring() {
+        let approach = |path: Vec<Vec2>| GoreRoad {
+            path,
+            width: 10.0,
+            oneway: true,
+            roundabout: false,
+        };
+        let roads = [
+            approach(vec![Vec2::new(52.0, 0.0), Vec2::new(f32::INFINITY, 0.0)]),
+            approach(vec![Vec2::new(0.0, f32::NAN), Vec2::new(0.0, 52.0)]),
+        ];
+        let gores = Gores::of(&roads, &[]);
+        assert!(gores.hatched.is_empty(), "из битых торцов вырос веер");
     }
 
     /// Штриховка прямоугольником `min`–`max`.
