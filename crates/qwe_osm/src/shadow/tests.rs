@@ -742,3 +742,68 @@ fn the_tiled_shape_difference_keeps_holes_and_matches_one_pass() {
             .any(|ring| (ring[0] - Vec2::new(1200.0, 305.0)).length() <= REGION_EPS)
     );
 }
+
+/// Кластеры не зависят ни от порядка пар, ни от их повторов — свойство, на
+/// котором стоит кормление [`Components`] парами сетки «как есть».
+#[test]
+fn clusters_do_not_depend_on_the_order_or_the_repeats_of_the_pairs() {
+    // конгруэнтный генератор: 300 рамок в поле 600 × 600 м, налегания не у всех
+    let mut state = 0x2545_F491_4F6C_DD1Du64;
+    let mut next = move || {
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        (state >> 33) as u32
+    };
+    let boxes: Vec<[f32; 4]> = (0..300)
+        .map(|_| {
+            let (x, y) = (next() % 600, next() % 600);
+            let half = 2.0 + (next() % 8) as f32;
+            [
+                x as f32 - half,
+                y as f32 - half,
+                x as f32 + half,
+                y as f32 + half,
+            ]
+        })
+        .collect();
+    let straight: Vec<(usize, usize)> = (0..boxes.len())
+        .flat_map(|a| (a + 1..boxes.len()).map(move |b| (a, b)))
+        .filter(|&(a, b)| boxes_touch(boxes[a], boxes[b]))
+        .collect();
+    let clusters_of = |pairs: &[(usize, usize)]| {
+        let mut components = Components::new(boxes.len());
+        for &(a, b) in pairs {
+            components.unite(a, b);
+        }
+        components.clusters()
+    };
+    let reference = clusters_of(&straight);
+    assert!(reference.len() > 1);
+    assert!(
+        reference.iter().any(|members| members.len() >= 3),
+        "фикстура без тройного налегания ничего не держит"
+    );
+    assert!(
+        reference
+            .iter()
+            .all(|members| members.windows(2).all(|pair| pair[0] < pair[1]))
+    );
+
+    let reversed: Vec<(usize, usize)> = straight.iter().rev().copied().collect();
+    assert_eq!(clusters_of(&reversed), reference);
+    let mut shuffled = straight.clone();
+    let mut state = 0x9E37_79B9_7F4A_7C15u64;
+    for index in (1..shuffled.len()).rev() {
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        shuffled.swap(index, (state >> 33) as usize % (index + 1));
+    }
+    assert_eq!(clusters_of(&shuffled), reference);
+    let tripled: Vec<(usize, usize)> = straight
+        .iter()
+        .flat_map(|&(a, b)| [(a, b), (b, a), (a, b)])
+        .collect();
+    assert_eq!(clusters_of(&tripled), reference);
+}

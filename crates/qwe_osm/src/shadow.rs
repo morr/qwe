@@ -307,7 +307,7 @@ where
             }
         })
         .collect();
-    in_parallel(&groups, |indices| step(indices))
+    in_parallel(&groups, |group| step(group))
 }
 
 /// Объединённые свипы: один проход на малом входе, тайлами на городском.
@@ -343,6 +343,61 @@ pub fn union_of(contours: &[Vec<[f32; 2]>]) -> Vec<Vec<Vec<[f32; 2]>>> {
 /// и №35) выигрыша не показали.
 pub(crate) fn union_of_dense(contours: &[Vec<[f32; 2]>]) -> Vec<Vec<Vec<[f32; 2]>>> {
     union_tiled(contours, true)
+}
+
+/// Объединение-поиск по индексам фигур. Корень компоненты — **меньший её
+/// индекс**, и на этом держится контракт [`Self::clusters`]: члены — по
+/// возрастанию, кластеры — по первой фигуре, как бы пары ни шли. Поэтому
+/// кормить его может [`crate::grid::Grid::for_each_pair`] — пары как есть,
+/// с повторами.
+struct Components {
+    parent: Vec<usize>,
+}
+
+impl Components {
+    fn new(count: usize) -> Self {
+        Self {
+            parent: (0..count).collect(),
+        }
+    }
+
+    /// Корень `start`; пройденный путь прижимается к корню.
+    fn root_of(&mut self, start: usize) -> usize {
+        let mut root = start;
+        while self.parent[root] != root {
+            root = self.parent[root];
+        }
+        let mut node = start;
+        while self.parent[node] != root {
+            let next = self.parent[node];
+            self.parent[node] = root;
+            node = next;
+        }
+        root
+    }
+
+    /// Сливает компоненты `a` и `b`; повтор и обратный порядок — то же самое.
+    fn unite(&mut self, a: usize, b: usize) {
+        let (root_a, root_b) = (self.root_of(a), self.root_of(b));
+        if root_a != root_b {
+            self.parent[root_a.max(root_b)] = root_a.min(root_b);
+        }
+    }
+
+    /// Кластеры из двух и более фигур — по возрастанию первой фигуры: корень
+    /// и есть первая фигура, а ячейки обходятся по индексу.
+    fn clusters(mut self) -> Vec<Vec<usize>> {
+        let count = self.parent.len();
+        let mut by_root = vec![Vec::new(); count];
+        for index in 0..count {
+            let root = self.root_of(index);
+            by_root[root].push(index);
+        }
+        by_root
+            .into_iter()
+            .filter(|members| members.len() > 1)
+            .collect()
+    }
 }
 
 fn union_tiled(contours: &[Vec<[f32; 2]>], dense: bool) -> Vec<Vec<Vec<[f32; 2]>>> {
@@ -395,45 +450,21 @@ fn union_tiled(contours: &[Vec<[f32; 2]>], dense: bool) -> Vec<Vec<Vec<[f32; 2]>
     for (index, &[min_x, min_y, max_x, max_y]) in boxes.iter().enumerate() {
         grid.insert(Vec2::new(min_x, min_y), Vec2::new(max_x, max_y), index);
     }
-    // объединение-поиск: пары, чьи рамки правда пересекаются, в один кластер
-    fn root_of(parent: &mut [usize], start: usize) -> usize {
-        let mut root = start;
-        while parent[root] != root {
-            root = parent[root];
-        }
-        let mut node = start;
-        while parent[node] != root {
-            let next = parent[node];
-            parent[node] = root;
-            node = next;
-        }
-        root
-    }
-    let mut parent: Vec<usize> = (0..tiled.len()).collect();
-    for (a, b) in grid.pairs() {
+    // пары — как есть ([`Grid::for_each_pair`]): в порядке хеша ячеек и по
+    // разу на каждую общую ячейку. Корень компоненты — меньший индекс, поэтому
+    // порядок и повторы пар на кластеры не влияют
+    let mut components = Components::new(tiled.len());
+    grid.for_each_pair(|a, b| {
         if boxes_touch(boxes[a], boxes[b]) {
-            let (root_a, root_b) = (root_of(&mut parent, a), root_of(&mut parent, b));
-            if root_a != root_b {
-                parent[root_a.max(root_b)] = root_a.min(root_b);
-            }
+            components.unite(a, b);
         }
-    }
-    let mut by_root: HashMap<usize, Vec<usize>> = HashMap::new();
-    for index in 0..tiled.len() {
-        let root = root_of(&mut parent, index);
-        by_root.entry(root).or_default().push(index);
-    }
-    // кластеры из двух и более фигур; сортировка по первой фигуре делает
-    // порядок независимым от порядка хеша
-    let mut clusters: Vec<Vec<usize>> = by_root
-        .into_values()
-        .filter(|members| members.len() > 1)
-        .collect();
-    clusters.sort_unstable_by_key(|members| members[0]);
-    let merged_parts: Vec<(usize, Vec<Vec<Vec<[f32; 2]>>>)> = in_parallel(&clusters, |members| {
+    });
+    let clusters = components.clusters();
+    let merge = |members: &Vec<usize>| {
         let shapes: Vec<Vec<Vec<[f32; 2]>>> = members.iter().map(|&i| tiled[i].clone()).collect();
         (members[0], shapes.simplify_shape(FillRule::NonZero))
-    });
+    };
+    let merged_parts: Vec<(usize, Vec<Vec<Vec<[f32; 2]>>>)> = in_parallel(&clusters, merge);
     let mut results: HashMap<usize, Vec<Vec<Vec<[f32; 2]>>>> = merged_parts.into_iter().collect();
     let mut member = vec![false; tiled.len()];
     for members in &clusters {

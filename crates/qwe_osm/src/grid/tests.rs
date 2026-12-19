@@ -198,6 +198,26 @@ fn a_pair_sharing_two_cells_is_reported_once() {
     assert_eq!(grid.pairs(), [(1, 2)]);
 }
 
+/// Пары «как есть» — тот же набор, что у [`Grid::pairs`], только без списка,
+/// сортировки и `dedup`: двое в двух общих ячейках приходят дважды.
+#[test]
+fn for_each_pair_gives_the_pairs_of_pairs_unsorted_and_with_repeats() {
+    let mut grid = Grid::new(10.0);
+    for value in [2, 1, 3] {
+        grid.insert(Vec2::new(5.0, 5.0), Vec2::new(15.0, 5.0), value);
+    }
+    let apart = Vec2::new(45.0, 5.0);
+    grid.insert(apart, apart, 9);
+
+    let mut visited = Vec::new();
+    grid.for_each_pair(|a, b| visited.push((a.min(b), a.max(b))));
+    assert_eq!(visited.len(), 6);
+    visited.sort_unstable();
+    visited.dedup();
+    assert_eq!(visited, [(1, 2), (1, 3), (2, 3)]);
+    assert_eq!(visited, grid.pairs());
+}
+
 #[test]
 fn an_empty_grid_answers_nothing() {
     let grid = Grid::<usize>::new(10.0);
