@@ -108,7 +108,9 @@ pub enum PlayPhase {
 /// И слоёв карты: двор повтора собран без `MapPlugin`, их сущностей в нём нет
 /// вовсе. Что рестарт по R оставляет в мире слои, вошедшие своей пересборкой
 /// (вагоны, промзона, трамвай), держит
-/// `map/industry/tests.rs::a_restart_keeps_the_layers_that_enter_by_their_own_rebuild`.
+/// `map/industry/tests.rs::a_restart_keeps_the_layers_that_enter_by_their_own_rebuild`
+/// — стойка без единого владельца сбросов; со всеми владельцами (список `replay_app`
+/// плюс `SimTimePlugin`) и на обоих объявлениях — `resets` там же.
 #[derive(Event, Debug)]
 pub struct WorldStarted;
 

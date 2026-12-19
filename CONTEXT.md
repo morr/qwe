@@ -205,7 +205,9 @@ Summary; the mechanism — **world-lifecycle skill** (states and the warmup hold
   for a restart and no observer of it reads a layer. Pinned by
   `src/map/industry/tests.rs::a_restart_keeps_the_layers_that_enter_by_their_own_rebuild`
   (the replay world of `a_restart_rebuilds_the_same_world` has no `MapPlugin` and never
-  sees a layer). Under **Deterministic**
+  sees a layer; that stand registers no reset owner either — with all of them, the replay
+  plugin list plus `SimTimePlugin`, on both announcements, it is `mod resets` in the same
+  file). Under **Deterministic**
   this replays the previous run tick for tick. It passes through no state: the phase stays
   `Live`, `Time<Virtual>` is not paused, there is no loader and no routing hold, and ticks
   run while the pump settles the population — tick 1 holds the first batch exactly as at

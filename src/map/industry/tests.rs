@@ -192,6 +192,8 @@ fn the_entry_meshes_the_industry_layer_once() {
 /// `OnEnter(Playing)` для него не стреляет, — а ни один обсервер `WorldStarted`
 /// карту не читает. Стойка — как у пина входа выше, плюс вагоны, трамвай и
 /// настоящий `RestartPlugin`: пешка в стойке доказывает, что рестарт случился.
+/// Владельцев обсерверов `WorldStarted` в стойке нет — событие уходит в пустоту;
+/// «обсерверы слоёв не читают» со всеми владельцами держит `resets` ниже.
 /// Отсчёт ведётся после первого кадра `Update` — дубль трамвая на входе
 /// (`roads/tests/adopt.rs::the_entry_meshes_the_tram_layer_twice`) не рестарт.
 /// Камеры в стойке нет: ступени зума стоят, как при рестарте со стартовым
@@ -339,6 +341,252 @@ fn a_restart_keeps_the_layers_that_enter_by_their_own_rebuild() {
         at_rest,
         "второй кадр после рестарта пересобрал слой"
     );
+}
+
+// ── угол №120: все сбросы прогона и слои карты ──────────────────────────────
+
+/// Пин выше не несёт ни одного владельца обсервера `WorldStarted` — событие уходит
+/// в пустоту. Здесь оно доходит до всех девяти: двор повтора несёт плагины всех
+/// владельцев, кроме `SimTimePlugin` (исключение из `determinism/replay.rs`), его
+/// стойка добавляет сама; в мире — три слоя своей пересборкой; переходы состояний
+/// и объявление старта настоящие (`SimBootPlugin`). Двор повтора к возврату уже
+/// в `Live`, так что мир со слоями входит полным кругом `Loading → Playing → Live`.
+mod resets {
+    use std::collections::BTreeSet;
+
+    use bevy::ecs::query::QueryFilter;
+    use bevy::ecs::system::RunSystemOnce;
+
+    use super::*;
+    use crate::determinism::SimTick;
+    use crate::loading::{AppState, PlayPhase, WorldStarted};
+    use crate::map::TramTracks;
+    use crate::map::buildings::material::{RoofMaterial, RoofStyle};
+    use crate::map::roads::paint::PaintMaterial;
+    use crate::map::surface::{
+        SurfaceMaterial, SurfaceStyle, init_flat_materials, init_surface_materials,
+    };
+    use crate::map::tram::{TramLayerTag, TramStyle, TramZoomBucket, rebuild_tram};
+    use crate::map::trees::CrownMaterial;
+    use crate::map::wagons::{WagonLayerTag, WagonZoomBucket, rebuild_wagons};
+    use crate::navigation::Navmesh;
+    use crate::restart::RestartEvent;
+    use crate::sim_time::SimClock;
+    use crate::telemetry::Telemetry;
+    use qwe_osm::{RailKind, RailLine, ServiceTrack, fixture};
+
+    /// Сколько раз мир объявлял старт — проба слепоты: событие обязано дойти.
+    #[derive(Resource, Default)]
+    struct Announcements(u32);
+
+    /// Сущности слоя по фильтру: пересборка меняет их все (`swap_layers`).
+    fn ids<F: QueryFilter>(world: &mut World) -> BTreeSet<Entity> {
+        world.query_filtered::<Entity, F>().iter(world).collect()
+    }
+
+    type Layers = (BTreeSet<Entity>, BTreeSet<Entity>, BTreeSet<Entity>);
+
+    fn layers(world: &mut World) -> Layers {
+        (
+            ids::<With<IndustryLayerTag>>(world),
+            ids::<With<WagonLayerTag>>(world),
+            ids::<With<TramLayerTag>>(world),
+        )
+    }
+
+    fn layers_are_there(app: &mut App) -> Layers {
+        let at_rest = layers(app.world_mut());
+        assert_eq!(at_rest.0.len(), 3, "тень, стена и верх; проба слепа");
+        assert!(!at_rest.1.is_empty(), "вагонов нет; проба слепа");
+        assert!(!at_rest.2.is_empty(), "трамвая нет; проба слепа");
+        at_rest
+    }
+
+    /// Прогон «пожил»: тики, счётчики и часы несут прошлое.
+    fn lived_in(app: &mut App) {
+        let world = app.world_mut();
+        world.resource_mut::<SimTick>().0 = 100_000;
+        world.resource_mut::<Telemetry>().killed = 1_000_000;
+        world.resource_mut::<SimClock>().elapsed = 1.0e6;
+    }
+
+    /// Прошлого нет: сбросы сработали — в том числе обсервер `SimTimePlugin`.
+    fn past_is_gone(app: &App) {
+        let tick = app.world().resource::<SimTick>().0;
+        let killed = app.world().resource::<Telemetry>().killed;
+        let elapsed = app.world().resource::<SimClock>().elapsed;
+        assert!(
+            tick < 1_000 && killed < 1_000 && elapsed < 60.0,
+            "прошлое пережило сброс: {tick} {killed} {elapsed}"
+        );
+    }
+
+    fn announced(app: &App) -> u32 {
+        app.world().resource::<Announcements>().0
+    }
+
+    fn go(app: &mut App, state: AppState) {
+        app.world_mut()
+            .resource_mut::<NextState<AppState>>()
+            .set(state);
+        app.update();
+    }
+
+    /// Прогрев → `Live`: объявление старта — `SimBootPlugin`.
+    fn to_live(app: &mut App) {
+        app.world_mut()
+            .resource_mut::<NextState<PlayPhase>>()
+            .set(PlayPhase::Warmup);
+        app.update();
+        app.world_mut()
+            .resource_mut::<NextState<PlayPhase>>()
+            .set(PlayPhase::Live);
+        app.update();
+    }
+
+    /// Стойка: двор повтора (детерминированный прогон, плоский A*), `SimTimePlugin`,
+    /// материалы слоёв и вход цепочкой `OnEnter(Playing)`. Возврат — мир со слоями
+    /// в `Live`, старт объявлен один раз.
+    fn reset_yard() -> App {
+        let yard = crate::map::world_fixtures::crowded_yard();
+        let mut navmesh = Navmesh::default();
+        navmesh.fill_from_mapdata(&yard.map);
+        let mut app = crate::determinism::replay::replay_app(yard.map, navmesh, yard.portal, 7, 16);
+        {
+            let world = app.world_mut();
+            world.init_resource::<Assets<Mesh>>();
+            world.init_resource::<Assets<ColorMaterial>>();
+            world.init_resource::<Assets<SurfaceMaterial>>();
+            world.init_resource::<Assets<PaintMaterial>>();
+            world.init_resource::<Assets<RoofMaterial>>();
+            world.init_resource::<Assets<CrownMaterial>>();
+            world.insert_resource(SurfaceStyle::default());
+            world.insert_resource(RoofStyle::default());
+            world.run_system_once(init_flat_materials).unwrap();
+            world.run_system_once(init_surface_materials).unwrap();
+            world
+                .run_system_once(crate::map::buildings::material::init_roof_material)
+                .unwrap();
+            world
+                .run_system_once(crate::map::trees::init_crown_material)
+                .unwrap();
+            {
+                // парк из пяти станционных путей — как в пине рестарта выше
+                let map = &mut *world.resource_mut::<WorldMap>();
+                map.structures.push(chimney());
+                map.rails = (0..5)
+                    .map(|index| RailLine {
+                        points: vec![
+                            Vec2::new(100.0, 100.0 + 5.3 * index as f32),
+                            Vec2::new(700.0, 100.0 + 5.3 * index as f32),
+                        ],
+                        width: 5.0,
+                        kind: RailKind::Active,
+                        service: Some(ServiceTrack::Siding),
+                        bridge: false,
+                        osm_id: None,
+                    })
+                    .collect();
+            }
+            world.insert_resource(BuildingHeightMode::ExtrusionShadowsTint);
+            world.insert_resource(visible());
+            world.insert_resource(WagonZoomBucket::at(0));
+            world.insert_resource(TramStyle { visible: true });
+            world.insert_resource(TramZoomBucket::at(0));
+            // трамвайный путь — иначе трамвайного слоя нет
+            world.insert_resource(TramTracks(vec![RailLine {
+                kind: RailKind::Tram,
+                ..fixture::rail(vec![Vec2::new(100.0, 100.0), Vec2::new(600.0, 100.0)], 1.2)
+            }]));
+            world.init_resource::<Announcements>();
+            world.add_observer(|_: On<WorldStarted>, mut told: ResMut<Announcements>| told.0 += 1);
+        }
+        app.add_plugins(crate::sim_time::SimTimePlugin).add_systems(
+            OnEnter(AppState::Playing),
+            (rebuild_industry, rebuild_wagons, rebuild_tram).chain(),
+        );
+        go(&mut app, AppState::Loading);
+        go(&mut app, AppState::Playing);
+        to_live(&mut app);
+        app
+    }
+
+    /// Рестарт по R при всех сбросах прогона: событие доходит до девяти
+    /// обсерверов, и ни один не трогает слой, вошедший своей пересборкой.
+    #[test]
+    fn a_restart_with_every_run_reset_present_keeps_the_layers() {
+        let mut app = reset_yard();
+        assert_eq!(
+            announced(&app),
+            1,
+            "мир со слоями не объявил старт — стойка слепа"
+        );
+        let at_rest = layers_are_there(&mut app);
+        lived_in(&mut app);
+
+        app.world_mut().trigger(RestartEvent::default());
+        app.update();
+        app.update();
+
+        assert_eq!(announced(&app), 2, "рестарт не объявил старт — проба слепа");
+        assert_eq!(
+            layers(app.world_mut()),
+            at_rest,
+            "рестарт при всех сбросах снял слой"
+        );
+        past_is_gone(&app);
+    }
+
+    /// Смена города: слои нового мира входят цепочкой `OnEnter(Playing)`, а старт
+    /// объявляется позже, на входе в `Live`, — обсерверы видят готовый новый мир,
+    /// и ни один его слой не трогает.
+    #[test]
+    fn a_live_entry_with_every_run_reset_present_keeps_the_layers_of_the_new_world() {
+        let mut app = reset_yard();
+        let first = layers_are_there(&mut app);
+        lived_in(&mut app);
+
+        // уход: сцену снимает `DespawnOnExit`
+        go(&mut app, AppState::Loading);
+        let gone = layers(app.world_mut());
+        assert!(
+            gone.0.is_empty() && gone.1.is_empty() && gone.2.is_empty(),
+            "сцена не ушла — проба слепа"
+        );
+
+        // вход нового мира: слои легли, старт ещё не объявлен
+        go(&mut app, AppState::Playing);
+        let fresh = layers_are_there(&mut app);
+        assert_ne!(
+            fresh, first,
+            "слой нового мира — прежние сущности: сцена не уходила"
+        );
+        assert_eq!(
+            announced(&app),
+            1,
+            "вход в `Playing` объявил старт — стойка слепа"
+        );
+
+        to_live(&mut app);
+
+        assert_eq!(
+            announced(&app),
+            2,
+            "вход нового мира не объявил старт — проба слепа"
+        );
+        assert_eq!(
+            layers(app.world_mut()),
+            fresh,
+            "объявление старта сняло слои нового мира"
+        );
+        app.update();
+        assert_eq!(
+            layers(app.world_mut()),
+            fresh,
+            "кадр после объявления пересобрал слой"
+        );
+        past_is_gone(&app);
+    }
 }
 
 /// Цилиндр рисуется «как дом» во всех пяти режимах: тень у него ровно там, где

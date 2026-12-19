@@ -299,7 +299,10 @@ rebuild in the `OnEnter(Playing)` chain (wagons, industry, tram — no thread me
 survive a restart untouched — `OnEnter` never refires for it, no `RestartEvent` or
 `WorldStarted` observer reads a layer, and none of their inputs moves. This needs
 its own pin because the replay world has no `MapPlugin`:
-`src/map/industry/tests.rs::a_restart_keeps_the_layers_that_enter_by_their_own_rebuild`.
+`src/map/industry/tests.rs::a_restart_keeps_the_layers_that_enter_by_their_own_rebuild`
+— a stand with no reset owner at all, where the event lands unanswered. The claim with
+**every owner present** (the replay plugin list plus `SimTimePlugin`) and on both
+announcements, the restart and the `Live` entry of a new world, is `mod resets` there.
 The one remesh an R can bring is the camera's (below): the view returns to the start
 one, and a zoom-bucket crossing rebuilds like any zoom. **State
 that describes the live scene leaves with the scene** — on `OnExit(AppState::Playing)`, in
