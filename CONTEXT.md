@@ -916,6 +916,7 @@ map's door.
   skips the link (its closest point would be NaN), and `along::up_to_endless` is the slice
   for the sites that draw from raw points (`roads/walls.rs::bare_runs`,
   `roads/verges.rs::push_verges`, `parse/verges.rs::verge_rings`,
+  `parse/verges.rs::footway_probes` — its cursor loop `while at < total` reads the length,
   `merges/mouths.rs::shift_half`, `tram_lay.rs::lay`, `roads/paint/painter.rs::paint`,
   `roads/corners/gather.rs::road_arms` — its path and the raw axis length together, as
   `roads/verges.rs`, `cars/street.rs::park_along`, `cars/yard.rs::park_drive`,
@@ -972,7 +973,9 @@ map's door.
   `push_taper_sided`; an inset band (`push_inset_band*`) is not laid on a ring with
   a non-finite vertex, its fill was already skipped, and
   `qwe_osm::shapes::area_contours` gives such an area no contour either — every
-  `i_overlay` entry panics in any build on a non-finite coordinate; a paint strip has no door
+  `i_overlay` entry panics in any build on a non-finite coordinate — and on a finite one past
+  the adapter's world, `|x| <= 2^60` m (i_float 5.0), while inside it the figure is scaled into
+  29 bits, which costs precision and not a panic; a paint strip has no door
   of its own, its callers' lines are cut or built finite). Opaque layers (`LayerMesh::into_chunks`, cell
   `MAP_CHUNK` 1000 m) are cut into map-cell chunks so frustum culling works — a whole
   city is no longer one draw call and one AABB. Translucent shadow sweeps (`Blend` —

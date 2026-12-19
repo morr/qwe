@@ -339,17 +339,21 @@ Every "what is near this point" answer on the map comes from one type.
   in `partition_point`, so the scale's numerator is cut too. The axis is cut before a walk
   takes its length: `place_on_path` answers every finite `at`, so `while step <= total` on an
   endless axis never ends (the parked rows, the corner arms, the lane lines, the node
-  paint's `Walk`, the pairs' own
+  paint's `Walk`, the footway probes — `parse/verges.rs::footway_probes`, the pairs' own
   `densify`, the stitch grid, the wagon rakes — `map/wagons.rs::stand_along`). The street
   links and the road covers of `osm/ground_pockets.rs::Scene::of` cut the axis too: a raw
   stroke of an endless link panics in `i_overlay` in any build. That is every
   `i_overlay` entry, not only the stroke: `.overlay` and `.outline` panic the same
   way (`Invalid adapter bounds` / `Invalid offset bounds` — i_overlay 9.1 on
-  i_float 5.0) on a non-finite coordinate in either operand. The door for a raw
+  i_float 5.0) on a non-finite coordinate in either operand — or a finite one past the
+  adapter's world, `|x| <= 2^60` m; inside it the figure is scaled into 29 bits
+  (`2^28/R` units per metre for a half-extent `R`), which costs precision, not a panic. The
+  door for a raw
   axis is the dictionary's `qwe_osm::shapes::stroke`, which cuts its path; a stroke
   that builds its own `StrokeStyle` cuts its path by hand (`roads/gores/mouths.rs`,
   the approach strips of `roads/rings.rs::ring_island_cover`), and a loop with
-  such a link is no ring (`network::rings::figure`). The polygon side has one
+  such a link is no ring, and so is a loop whose axes are not numbers after the fit
+  (`network::rings::figure`). The polygon side has one
   door: `qwe_osm::shapes::area_contours` gives an area with a non-finite vertex
   no contour.
   **The mesh door**: `MeshBuilder::push_polygon` skips a contour with a non-finite vertex
