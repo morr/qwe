@@ -52,6 +52,7 @@ pub fn spawn_slider_row<M>(
         value_text,
         range: (min, max, step),
     } = row;
+    let shown = shown_value(value, min);
     let block = commands
         .spawn((
             // одна строка, а не подпись над полосой: у feathers строка ростом
@@ -82,7 +83,7 @@ pub fn spawn_slider_row<M>(
         .spawn_scene(bsn! {
             @FeathersSlider { @min: {min}, @max: {max} }
             // начальное значение в 0.20 — компонент, а не поле сцены
-            SliderValue({value})
+            SliderValue({shown})
             // клик по полосе ставит значение туда, куда ткнули: у feathers по
             // умолчанию `Drag`, то есть клик мимо бегунка не делает ничего
             Slider { track_click: TrackClick::Snap }
@@ -105,6 +106,16 @@ pub fn spawn_slider_row<M>(
     commands.entity(block).add_child(slider);
     commands.entity(panel).add_child(block);
     block
+}
+
+/// Значение, которое полоса в состоянии показать. Шкала ползунка — конечные
+/// числа, а ручка с открытым полем приносит из `settings.toml` и не-число:
+/// `f32::clamp` его пропускает, и feathers рисовал заливку остановками
+/// `Percent(nan)` — заполненной на треть с размытой кромкой. Не-число встаёт
+/// в начало шкалы, как всякое значение ниже неё; подпись печатает само поле.
+/// Бесконечность остаётся собой: `clamp` в feathers ставит её на край.
+pub fn shown_value(value: f32, min: f32) -> f32 {
+    if value.is_nan() { min } else { value }
 }
 
 /// Дискретный шаг ползунка: значение с драга округляется до шага, наблюдатели
@@ -133,10 +144,19 @@ pub fn apply_step(
 /// Переставить бегунок под значение, пришедшее мимо него — по BRP, из
 /// сохранённых настроек, из пресета стенда. При протяжке значения уже
 /// совпадают, и вставка не делается.
+///
+/// Бегунок на не-числе переставляется на любое число: `NaN - target` с
+/// `EPSILON` не сравнивается, и после сброса настроек подпись ехала на
+/// умолчание, а полоса стояла на не-числе. Не-число в самой ручке места на
+/// шкале не имеет — бегунок остаётся, где стоял.
 pub fn retarget(commands: &mut Commands, slider: Entity, current: f32, target: f32) {
-    if (current - target).abs() > f32::EPSILON {
+    if retargets(current, target) {
         commands.entity(slider).insert(SliderValue(target));
     }
+}
+
+fn retargets(current: f32, target: f32) -> bool {
+    !target.is_nan() && (current.is_nan() || (current - target).abs() > f32::EPSILON)
 }
 
 #[cfg(test)]
@@ -164,5 +184,25 @@ mod tests {
             let stepped = quantize(raw, min, max, step);
             assert!((min..=max).contains(&stepped), "{raw} -> {stepped}");
         }
+    }
+
+    /// Не-число ручки полосе не отдаётся: бегунок — в начало шкалы, а
+    /// бесконечность остаётся собой — `clamp` в feathers ставит её на край.
+    #[test]
+    fn a_non_number_shows_the_thumb_at_the_start_of_the_scale() {
+        assert_eq!(shown_value(f32::NAN, 5.0), 5.0);
+        assert_eq!(shown_value(f32::NEG_INFINITY, 5.0), f32::NEG_INFINITY);
+        assert_eq!(shown_value(12.0, 5.0), 12.0);
+    }
+
+    /// Бегунок на не-числе переставляется на любое число и никогда — на
+    /// не-число: `NaN - target` с `EPSILON` не сравнивается (то же, что
+    /// `drag_writes` в `ui/knob.rs`).
+    #[test]
+    fn a_thumb_on_a_non_number_is_moved_to_any_number() {
+        assert!(retargets(f32::NAN, 12.0));
+        assert!(retargets(10.0, 12.0));
+        assert!(!retargets(12.0, 12.0));
+        assert!(!retargets(10.0, f32::NAN));
     }
 }

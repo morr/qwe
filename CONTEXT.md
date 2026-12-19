@@ -542,7 +542,11 @@ map's door.
   `NaN != NaN`, reloaded the world forever. The panel's slider is not dead on it either:
   the drag observer (`ui/knob.rs::on_knob_dragged`) treats a current value that is not a
   number as different from the dragged step and writes the step over it, so one drag takes
-  the `nan` out of the resource.
+  the `nan` out of the resource. The bar never holds a non-number either: the row shows
+  one at the start of its scale (`ui/slider.rs::shown_value`), the label prints the field
+  as it is — `NaN m`, never `OSM` — and `retarget` moves a bar off a non-number, so after
+  a reset or a BRP write the bar follows the label. The file keeps the `nan` until that
+  slider is touched: a save writes the group as it stands, and TOML carries the literal.
 - **Building height** (`crates/qwe_osm_loader/src/parse/tags.rs::building_height`) — metres from `height` or
   (`building:levels` + `roof:levels`) × 3 m; outside 2–600 m counts as no tag. `None` is
   normal and common (coverage varies wildly by city, logged on load).

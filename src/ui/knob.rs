@@ -297,4 +297,36 @@ mod tests {
         assert!(drag_writes(3.0, 4.5));
         assert!(!drag_writes(4.5, 4.5));
     }
+
+    /// Бегунок на не-числе следует за ресурсом — после сброса настроек
+    /// (`ResetSettings`) или записи по BRP подпись и полоса сходятся. До
+    /// правки `NaN - target` с `EPSILON` не сравнивался, вставки не было:
+    /// подпись ехала на новое значение, полоса стояла на не-числе.
+    #[test]
+    fn a_thumb_on_a_non_number_follows_the_resource() {
+        #[derive(Resource)]
+        struct Tuning(f32);
+
+        let mut app = App::new();
+        app.add_knobs::<Tuning>();
+        app.world_mut().insert_resource(Tuning(f32::NAN));
+        app.world_mut().spawn((
+            SliderBinding::<Tuning> {
+                get: |tuning| tuning.0,
+                set: |tuning, value| tuning.0 = value,
+                range: (5.0, 20.0, 1.0),
+                text: |value| format!("{value}x"),
+            },
+            SliderValue(f32::NAN),
+        ));
+        app.update();
+
+        app.world_mut().resource_mut::<Tuning>().0 = 12.0;
+        app.update();
+        app.update();
+
+        let mut query = app.world_mut().query::<&SliderValue>();
+        let shown: Vec<f32> = query.iter(app.world()).map(|value| value.0).collect();
+        assert_eq!(shown, [12.0]);
+    }
 }

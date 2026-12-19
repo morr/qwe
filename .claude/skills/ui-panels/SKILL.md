@@ -380,7 +380,11 @@ panel** with four tabs (`ui/shell.rs`).
   one `const` slice that also feeds the presets. Free functions only — spawn a row,
   quantize a value, step the thumb back onto the stepped value, and `retarget` (move
   the thumb when the value arrived past it — over BRP, from saved settings, from a lab
-  preset); no systems, nothing registered by `UiPlugin`. What keeps a panel's thumb on
+  preset); no systems, nothing registered by `UiPlugin`. A value that is not a number
+  never reaches the thumb: `shown_value` puts the row's spawn at the start of the scale
+  and the label keeps printing the field; `retarget` and `drag_writes` compare with an
+  explicit `is_nan` — `NaN - x` against `EPSILON` is false, and the bare compare silently
+  skips the write. What keeps a panel's thumb on
   its value is `sync_knob_values::<R>` in `ui/knob.rs`, registered by
   `add_knobs::<R>()`; a caller that drives demo-local state instead of a resource
   writes that loop itself.
