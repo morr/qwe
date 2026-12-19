@@ -481,3 +481,25 @@ fn bridge_curb_is_thicker_than_a_casing() {
         assert!(bridge_curb_width(width) <= *BRIDGE_CURB_RANGE.end());
     }
 }
+
+/// Точка вне мира чисел — вне всякой площади: луч из неё не пересекает ни одного
+/// ребра (сравнение с NaN ложно с обеих сторон), а расстояние до площади остаётся
+/// числом — бесконечностью, не NaN.
+#[test]
+fn a_point_that_is_not_a_number_is_outside_every_area() {
+    let area = crate::fixture::building(square(), Vec::new());
+    let nowhere = Vec2::splat(f32::NAN);
+    assert!(!point_in_area(nowhere, &area));
+    assert!(!point_in_polygon(Vec2::new(5.0, f32::NAN), &area.outer));
+    assert_eq!(distance_to_area(nowhere, &area), f32::INFINITY);
+}
+
+/// Пустое кольцо — не площадь: точка вне его, расстояние — бесконечность, а не
+/// паника переполнения `len() - 1` или деления на нуль по модулю.
+#[test]
+fn an_empty_ring_is_nowhere() {
+    let empty = crate::fixture::building(Vec::new(), Vec::new());
+    assert!(!point_in_polygon(Vec2::ZERO, &[]));
+    assert!(!point_in_area(Vec2::ZERO, &empty));
+    assert_eq!(distance_to_outline(Vec2::ZERO, &empty), f32::INFINITY);
+}

@@ -8,6 +8,9 @@ use super::{AreaKind, BuildingUse, PolyArea};
 
 /// Точка внутри кольца (even-odd raycast). Кольцо открытое.
 pub fn point_in_polygon(point: Vec2, ring: &[Vec2]) -> bool {
+    if ring.len() < 3 {
+        return false;
+    }
     let mut inside = false;
     let mut j = ring.len() - 1;
     for i in 0..ring.len() {
@@ -33,6 +36,7 @@ pub fn point_in_area(point: Vec2, area: &PolyArea) -> bool {
 pub fn distance_to_outline(point: Vec2, area: &PolyArea) -> f32 {
     std::iter::once(&area.outer)
         .chain(&area.holes)
+        .filter(|ring| ring.len() >= 2)
         .flat_map(|ring| {
             (0..ring.len()).map(move |index| (ring[index], ring[(index + 1) % ring.len()]))
         })
