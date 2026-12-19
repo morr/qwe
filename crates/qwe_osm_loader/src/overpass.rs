@@ -61,10 +61,19 @@ impl GeoBounds {
     }
 
     pub fn project(&self, lat: f64, lon: f64) -> Vec2 {
-        Vec2::new(
+        let point = Vec2::new(
             ((lon - self.west) * self.lon_scale) as f32,
             ((lat - self.south) * self.lat_scale) as f32,
-        )
+        );
+        // единственная дверь каждой координаты карты: JSON не несёт ни NaN, ни
+        // бесконечность, так что не-конечный метр — широта/долгота за пределами
+        // `f32` (|lon| ≥ 3e33) или окно с нулевым масштабом долготы. В debug —
+        // ошибка на месте, в release метр едет дальше; ничего не отбрасывается
+        debug_assert!(
+            point.is_finite(),
+            "osm: lat {lat}, lon {lon} projects to {point:?} — not of this world"
+        );
+        point
     }
 
     /// Метров в градусе долготы — масштаб проекции по x. Нужен тому, кто
@@ -318,6 +327,22 @@ mod tests {
             let back = bounds.project(geo.lat, geo.lon);
             assert!((back - point).length() < 0.01, "{point:?} {back:?}");
         }
+    }
+
+    /// Долгота за пределами `f32` проецируется в бесконечность: единственная
+    /// дверь координат ловит это на месте, в debug.
+    #[test]
+    #[should_panic(expected = "not of this world")]
+    fn a_longitude_beyond_f32_is_caught_at_the_projection() {
+        let bounds = GeoBounds::around(
+            LatLon {
+                lat: 60.0,
+                lon: 30.0,
+            },
+            Vec2::new(20_000.0, 10_000.0),
+            METERS_PER_DEG_LAT,
+        );
+        let _ = bounds.project(0.0, 1.0e40);
     }
 
     fn tula() -> Extract {

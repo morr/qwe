@@ -388,10 +388,19 @@ fn plant_rows(
         }
 
         // шаг из данных слушаем только если это разрешено настройкой: без неё
-        // ряд живёт по ползунку плотности наравне с лесом
-        let data_step = layout.osm_spacing.then_some(row.spacing).flatten();
+        // ряд живёт по ползунку плотности наравне с лесом. Шаг — только
+        // положительный и конечный: разбор даёт такой всегда (`row_spacing`), а
+        // вручную собранная карта или битый снапшот — любой. Плохой шаг — как его нет.
+        let data_step = layout
+            .osm_spacing
+            .then_some(row.spacing)
+            .flatten()
+            .filter(|step| step.is_finite() && *step > 0.0);
         let step = data_step.unwrap_or(TREE_MIN_SPACING);
-        let count = ((length / step) as usize + 1).clamp(2, TREE_ROW_MAX_TREES);
+        // длина ряда в шагах насыщается до `usize::MAX` — `+ 1` переполнял
+        let count = ((length / step) as usize)
+            .saturating_add(1)
+            .clamp(2, TREE_ROW_MAX_TREES);
         let ranks = scattered_ranks(count);
         let arc = ArcLengths::new(&row.points);
 

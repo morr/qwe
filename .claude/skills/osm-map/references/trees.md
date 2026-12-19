@@ -73,7 +73,9 @@ stand, how density works, and which resources restyle them.
     the row length spread over `count`) fixes the planting, and every tree of such a row
     gets `appears_at = 0`: the slider does not thin what the map already decided. On
     `slider`, or when the tags are absent, the row is planted at `TREE_MIN_SPACING` (the
-    same physical floor as the forest) and thresholds come from the slider, below.
+    same physical floor as the forest) and thresholds come from the slider, below. A
+    spacing that is not a positive finite number counts as absent — the parse never
+    writes one, a hand-built map or a broken snapshot can.
   - **Spacing is derived from the forest, not chosen.** A wood at density `d` holds one
     tree per `TREE_AREA_PER_TREE / d` m², so its neighbours sit roughly `√(410/d)` apart —
     `row_spacing_at(d)`. A row targets exactly that, so the threshold of slot `n` is

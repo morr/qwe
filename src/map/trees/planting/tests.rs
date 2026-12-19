@@ -305,6 +305,36 @@ fn disabling_osm_spacing_hands_the_row_back_to_the_slider() {
     );
 }
 
+/// Шаг из данных, который не является положительным конечным числом, — как
+/// его нет: ряд живёт по ползунку плотности, а не висит в посадке.
+#[test]
+fn a_non_finite_step_counts_as_no_step() {
+    let mut map = map_with_row(straight_row(100.0, Some(f32::NAN)));
+    map.buildings.push(building(
+        rect(Vec2::new(1090.0, 990.0), Vec2::new(1110.0, 1010.0)),
+        vec![],
+    ));
+    let planted = plant_as(
+        &map,
+        TreeRowLayout {
+            placement: TreeRowPlacement::Slide,
+            osm_spacing: true,
+        },
+    );
+
+    assert!(!planted.is_empty());
+    assert!(planted.iter().all(|&(.., at)| at > 0.0));
+}
+
+/// Ряд бесконечной длины: `length / step + 1` переполнял `usize`.
+#[test]
+fn a_row_of_infinite_length_plants_nothing_broken() {
+    let map = map_with_row(straight_row(f32::INFINITY, None));
+    let planted = plant(&map, TreeRowPlacement::Keep);
+
+    assert!(planted.iter().all(|&(pos, ..)| pos.is_finite()));
+}
+
 /// Ряд длиннее карты не должен превращаться в бесконечную посадку.
 #[test]
 fn a_dense_tag_cannot_blow_the_row_up() {

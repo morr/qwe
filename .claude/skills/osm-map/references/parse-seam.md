@@ -13,7 +13,10 @@ the map of the pipeline; tag coverage lives in `references/osm-coverage.md`.
 makes a single pass reachable. The **window** (`GeoBounds`) is the parse's other input
 that is not in the Overpass answer: the parse asks it its size in metres (`GeoBounds::size`)
 and the planting puts nothing past that edge — where the map ends is the window's
-say-so, never `settings::MAP_SIZE`, which the parse does not read. **`ParseKnobs
+say-so, never `settings::MAP_SIZE`, which the parse does not read. `GeoBounds::project` is
+the one door every map coordinate passes, and it `debug_assert`s the metre is finite:
+the JSON carries no NaN or infinity, so a non-finite metre means a latitude or longitude
+past `f32` or a window with a zero scale — and nothing is dropped for it in release. **`ParseKnobs
 { shape, navtile, raw }`** (`model/knobs.rs` — the model's: `MapData::knobs` stores it and
 the parse only consumes it) are
 the parse's inputs that are not in the Overpass answer: the road shape, of which the parse
