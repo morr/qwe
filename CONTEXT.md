@@ -1959,8 +1959,10 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   the same observer; compare states by `SimTick`, not by it.
 - **Tunable resource** (`prefs.rs`) — a resource the user retunes from a panel, a hotkey or
   a BRP write. Three things are asked of one: persistence (a `bevy::settings::SettingsGroup`
-  in `settings.toml`), the run condition **`retuned::<T>`** (`changed && !added`)
-  gating whatever rebuilds on it, and — for a knob a garbage value can hurt — the
+  in `settings.toml`), the run condition **`retuned::<T>`** (`changed && !added` — where *added*
+  means first inserted into the world: a re-insert through `insert_resource` marks a resource
+  changed only, so `retuned` filters a condition's first run, never a later re-insert) gating
+  whatever rebuilds on it, and — for a knob a garbage value can hurt — the
   **knob scale** (**`Scale`**): the group's fields are private, read through accessors and
   written through setters, and both fit the value into the slider's range, because the
   file and BRP reach a field through reflection, where no hook sits, and a reader must
@@ -1982,7 +1984,8 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   `rebuild_*` in the `OnEnter(Playing)` chain, meshed in the entry frame from the live resources — so a
   height mode written mid-load tilts the cylinders while the houses stay under the snapshot, until the next
   retune (`tests/map.rs`, links №149 and №167; the tram is then meshed once more by the first `Update` —
-  the entry lays its `TramTracks` unconditionally for the rut overlay, `layer-seam.md`). And the first
+  the entry lays its `TramTracks` unconditionally for the rut overlay, and `retuned` would not filter that
+  frame: the re-insert marks it changed, never added, link №169 — `layer-seam.md`). And the first
   frame sees every group as added *and* changed — exactly what `retuned` filters
   (`prefs::tests::a_restored_setting_is_never_retuned`,
   `loading::tests::the_thread_snapshot_reads_the_panel_restored_from_the_settings_file`,

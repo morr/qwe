@@ -252,7 +252,14 @@ getting lost. **The tram's entry is meshed twice**: the road adoption `spawn_map
 listens with a raw `resource_changed`, so the first `Update` remeshes the layer the entry chain
 has just built. Two `tram meshing` lines per world entry are that and nothing else (pinned in
 `src/map/roads/tests/adopt.rs::the_entry_meshes_the_tram_layer_twice`; removing the duplicate
-waits for the owner's word — «Отложено 14», link №146).
+waits for the owner's word — «Отложено 14», link №146). Swapping that disjunct for
+`retuned::<TramTracks>` does **not** remove the duplicate: re-inserting an existing resource marks
+it *changed*, never *added* (bevy_ecs 0.20.1 `Column::replace` writes the changed tick alone; the
+added tick stays the one from `init_resource` at app build), and a `retuned` that has already run
+once — after a warm-up frame, after any city — reads the entry's insert as a retune (pinned in
+`src/map/tram/tests.rs::a_reinserted_resource_is_retuned`; the tram pin records the guard's verdict
+per frame — false, true, false). The duplicate leaves only through the entry chain: the deferred Б4
+drops the seed + `rebuild_tram` pair and lets the layer enter by the first `Update`.
 
 **One layer takes its condition from another module**: `trees::rebuilds_on()` gates
 the whole four-system chain — `recompose_row_trees`, `retune_conifer_field`,
