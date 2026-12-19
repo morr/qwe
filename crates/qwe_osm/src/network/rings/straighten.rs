@@ -133,12 +133,15 @@ fn plan(roads: &[RoadLine], ring: &Ring, nodes: &RoadNodes, tail: &Tail) -> Opti
             .iter()
             .position(|other| node_key(*other) == node_key(point))
     };
-    // между двумя вершинами дороги никто не примыкает
+    // между двумя вершинами дороги никто не примыкает. Развилка и стык в одной
+    // клетке ключа (две вершины way в пяти сантиметрах) — не хвост: срез
+    // `low + 1..high` на равных индексах паниковал
     let free_between = |road: usize, a: usize, b: usize| {
         let (low, high) = (a.min(b), a.max(b));
-        roads[road].points[low + 1..high]
-            .iter()
-            .all(|point| !nodes.is_shared(*point))
+        low < high
+            && roads[road].points[low + 1..high]
+                .iter()
+                .all(|point| !nodes.is_shared(*point))
     };
     let (fork_at, joint_at) = (at(first, fork)?, at(first, joint)?);
     let (turn_at, foot_at) = (at(second, joint)?, at(second, foot)?);

@@ -138,3 +138,31 @@ fn a_tail_crossed_by_another_road_is_left_as_it_is() {
     });
     assert_eq!(straighten_tails(&mut roads).tails, 0);
 }
+
+/// Выпрямление двигает точки, и в данных остаются только числа: план, чья
+/// развилка не прошла проверку расстояний, отказывает — NaN её не проходит.
+#[test]
+fn a_straightened_tail_leaves_only_numbers_in_the_roads() {
+    let (mut roads, _, _) = ryazan_north();
+    assert_eq!(straighten_tails(&mut roads).tails, 1);
+    assert!(
+        roads
+            .iter()
+            .all(|road| road.points.iter().all(|point| point.is_finite()))
+    );
+}
+
+/// Развилка и стык в одной клетке ключа — не хвост: `free_between` резал `points[i + 1..i]`.
+#[test]
+fn a_fork_and_a_joint_in_one_key_cell_are_no_tail() {
+    let (entry, exit) = (polar(135.0, RADIUS), polar(75.0, RADIUS));
+    let (fork, twin) = (Vec2::new(184.0, 126.0), Vec2::new(184.01, 126.0));
+    assert_eq!(node_key(fork), node_key(twin));
+    let mut roads = vec![
+        ring(),
+        two_way(vec![fork, entry]),
+        two_way(vec![polar(150.0, 120.0), fork, twin]),
+        two_way(vec![polar(95.0, 120.0), polar(100.0, 60.0), twin, exit]),
+    ];
+    assert_eq!(straighten_tails(&mut roads).tails, 0);
+}

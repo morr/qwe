@@ -93,7 +93,10 @@ them per `roads-pairs-medians.md`.
     that would go (between fork and joint, between joint and ring, inside the leg)
     shared with any road — it would be left hanging; a second street not ending in the
     ring node; a fork moving more than `SHIFT_MAX` 20 m, or a leg longer than
-    `LEG_MAX`. Only the tail Ys are touched — a Y of two ways, a lone two-way approach,
+    `LEG_MAX`; a fork and a joint in one key cell — two vertices of a way within the
+    5 cm of `NODE_GRID` — are no tail either
+    (`a_fork_and_a_joint_in_one_key_cell_are_no_tail`: the between-slice had nothing
+    to cut and panicked). Only the tail Ys are touched — a Y of two ways, a lone two-way approach,
     a short way with no tail keep their points
     (`a_y_tail_along_the_ring_becomes_two_legs_from_a_fork_off_it`,
     `other_approaches_are_not_straightened`, `a_tail_crossed_by_another_road_is_left_as_it_is`).
