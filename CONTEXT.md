@@ -2042,7 +2042,16 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   camera outright instead of leaving it to bevy's fallback; it is not what keeps the UI out
   of the shot. A **differing zoom is applied to the user camera for the duration of the
   shot**, because the zoom-LOD layers keep one mesh for all views and read their step from
-  that camera; it is put back when the shot's camera despawns. For the frames of a shot the
+  that camera. The event itself moves it (a BRP event is applied in `RemoteLast`, after `Last`)
+  and `capture_offscreen` puts it back in its seventh `Update`; the shot camera stands those
+  seven `Update`s (six rendered frames, `WARMUP_FRAMES`). The zoom-LOD buckets follow the
+  written zoom — on the way back in that `Update` or the next one, since `capture_offscreen`
+  has no ordering edge to them. The way-back value is read off the user camera **at the
+  event**, so a second shot inside the window would inherit the first shot's zoom — a known hole,
+  on the deepening plan. The shot is the wheel's only fellow writer of the user zoom over BRP:
+  like the wheel it can flip a bucket in the frame of a `City` write, at the same price;
+  `tools/gallery_batch` never reaches it — it runs the roads example, which has no `AppState`, no
+  `update_zoom_bucket` and sends no BRP. For the frames of a shot the
   world holds a **second `Camera2d`**, so every query for the user's camera filters by
   **`With<PanCamera>`** — a bare `Single<…, With<Camera2d>>` then matches two entities and
   is skipped silently.
