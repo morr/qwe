@@ -63,6 +63,12 @@ pub fn rebuilds_on() -> impl SystemCondition<()> {
         .or_else(retuned::<IndustryStyle>)
 }
 
+/// Пересборка слоя: деспавн старого и спавн нового по живым режиму и тумблеру.
+/// Отчёт печатается на каждой сборке — вход в мир и оседшее солнце в том
+/// числе: `industry: hidden (…)` при выключенном тумблере — строка входа, а
+/// не след пустой работы, под ней ни меша, ни сущности (`spawn_layer`
+/// пропускает пустый сборщик). Одна на вход и одна на оседание — пин
+/// `tests::the_entry_meshes_the_industry_layer_once`.
 pub fn rebuild_industry(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
