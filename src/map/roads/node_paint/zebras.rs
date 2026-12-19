@@ -84,7 +84,9 @@ pub(super) fn breaks_across_zebras(
             let (a, b) = (path[link], path[link + 1]);
             let d = b - a;
             let len = d.length();
-            if len <= 0.0 {
+            // звено в бесконечность — битая ось: рамка от него тянется до края
+            // ячеек, и запрос по ней не кончается; линия кончается на его начале
+            if !len.is_finite() || len <= 0.0 {
                 continue;
             }
             let (min, max) = (a.min(b), a.max(b));

@@ -1,5 +1,5 @@
 use super::cluster::STOP_GAP;
-use super::zebras::without_overlaps;
+use super::zebras::{breaks_across_zebras, without_overlaps};
 use super::*;
 use crate::map::roads::junctions::marking_breaks;
 use qwe_osm::fixture::street;
@@ -1517,4 +1517,42 @@ fn a_walk_ends_at_an_endless_link() {
     let beyond = walk.project(Vec2::new(80.0, 0.0));
     assert!(beyond <= walk.total, "{beyond}");
     assert!(walk.at(beyond).is_some_and(|(point, _)| point.is_finite()));
+}
+
+/// Звено оси в бесконечность — битая ось: рамка от него тянется до края
+/// ячеек сетки планок, и запрос по ней не кончается. Линия кончается на его
+/// начале, и разрывов такая ось не даёт.
+#[test]
+fn an_axis_with_an_endless_link_takes_no_zebra_breaks() {
+    let zebra = Zebra {
+        from: Vec2::new(100.0, -4.0),
+        to: Vec2::new(100.0, 4.0),
+        osm: true,
+    };
+    let sound = road(
+        vec![Vec2::new(-50.0, 0.0), Vec2::new(250.0, 0.0)],
+        8.0,
+        Highway::Residential,
+        2,
+    );
+    let broken = road(
+        vec![
+            Vec2::new(-50.0, 0.0),
+            Vec2::new(f32::INFINITY, 0.0),
+            Vec2::new(250.0, 0.0),
+        ],
+        8.0,
+        Highway::Residential,
+        2,
+    );
+    let mut breaks = vec![Vec::new(), Vec::new()];
+    breaks_across_zebras(
+        &[&sound, &broken],
+        &[sound.points.clone(), broken.points.clone()],
+        std::slice::from_ref(&zebra),
+        &[usize::MAX],
+        &mut breaks,
+    );
+    assert_eq!(breaks[0].len(), 1, "целая ось рвётся на зебре");
+    assert!(breaks[1].is_empty(), "ось со звеном в бесконечность рвётся");
 }
