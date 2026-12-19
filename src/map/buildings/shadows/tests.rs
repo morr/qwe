@@ -76,6 +76,43 @@ fn a_tall_neighbour_shades_the_lower_roof() {
     assert!(alone.is_empty());
 }
 
+/// Дом, у которого вершина унесена вне мира чисел, не отбрасывает тень на
+/// кровли и не получает её на свою: рамка от такой вершины не из этого мира,
+/// и запрос по ней не кончается.
+#[test]
+fn a_house_with_a_vertex_outside_the_numbers_shades_no_roof() {
+    let _sun = crate::map::default_sun();
+    let caster = building(
+        vec![
+            Vec2::new(100.0, 200.0),
+            Vec2::new(130.0, 200.0),
+            Vec2::new(130.0, 230.0),
+            Vec2::new(100.0, 230.0),
+        ],
+        Some(40.0),
+        AreaKind::Building,
+    );
+    let along = shadow_dir() * 24.0;
+    let low = building(
+        vec![
+            Vec2::new(100.0, 200.0) + along,
+            Vec2::new(140.0, 200.0) + along,
+            Vec2::new(140.0, 240.0) + along,
+            Vec2::new(100.0, 240.0) + along,
+        ],
+        Some(4.0),
+        AreaKind::Building,
+    );
+    let mut broken = caster.clone();
+    broken.outer[1] = Vec2::new(f32::INFINITY, 200.0);
+
+    let sound = roof_shadow_area(&[caster.clone(), low.clone()]);
+    assert!(sound > 0.0, "тень высокого соседа не легла на кровлю");
+    let with_broken = roof_shadow_area(&[caster, broken.clone(), low.clone()]);
+    assert_eq!(with_broken, sound, "дом вне мира чисел изменил тени");
+    assert_eq!(roof_shadow_area(&[broken, low]), 0.0);
+}
+
 /// Сосед той же высоты кровлю не темнит: иначе пара считалась бы для почти
 /// каждой пары домов в городе.
 #[test]

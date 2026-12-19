@@ -256,7 +256,11 @@ pub(super) fn roof_shadow_builder(
     // повторов, так что обход её `HashMap` наружу не протекает
     let mut cells: Grid<usize> = Grid::new(SHADOW_CELL);
     for (index, &(min, max)) in sweep_boxes.iter().enumerate() {
-        cells.insert(min, max, index);
+        // развёртка дома с вершиной вне мира чисел — рамка не отсюда: сетка её
+        // не принимает (паника в отладке), теней от неё не ищут
+        if min.is_finite() && max.is_finite() {
+            cells.insert(min, max, index);
+        }
     }
     // тела соседей по той же сетке: они не отбрасывают тень, а съедают её
     let bodies = DrawnBodies::of(buildings, &boxes, order, footprints);
@@ -282,7 +286,14 @@ pub(super) fn roof_shadow_builder(
         if classify(building, footprints[target]).is_pitched() {
             return Vec::new();
         }
-        let (min, max) = boxes[target];
+        // дом с вершиной вне мира чисел — рамка не отсюда: запрос по ней не
+        // кончается, и теней на его кровле нет
+        let Some(&(min, max)) = boxes
+            .get(target)
+            .filter(|&&(min, max)| min.is_finite() && max.is_finite())
+        else {
+            return Vec::new();
+        };
         let lift = if extruded {
             lift_of_footprint(building, footprints[target])
         } else {
@@ -439,7 +450,9 @@ impl DrawnBodies {
             .collect();
         let mut bodies_by_cell: Grid<usize> = Grid::new(SHADOW_CELL);
         for (index, &(min, max)) in boxes.iter().enumerate() {
-            bodies_by_cell.insert(min, max, index);
+            if min.is_finite() && max.is_finite() {
+                bodies_by_cell.insert(min, max, index);
+            }
         }
         Self {
             lifts,
