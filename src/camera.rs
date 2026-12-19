@@ -260,10 +260,11 @@ fn spawn_camera(
         bevy::ui::IsDefaultUiCamera,
         crate::post::camera_post_process(),
         // `PanCamera` здесь ещё и маркер «камера ПОЛЬЗОВАТЕЛЯ»: закадровый
-        // снимок (`dev.rs`) на три кадра поднимает вторую `Camera2d`, и всякий
-        // `Single<…, With<Camera2d>>` без этого фильтра на эти кадры молча
-        // пропускается — вместе с диспетчером путей и расталкиванием. Всё, что
-        // спрашивает камеру, фильтрует по нему
+        // снимок (`dev.rs`) на семь `Update` поднимает вторую `Camera2d`
+        // (`WARMUP_FRAMES` и кадр уборки), и всякий `Single<…, With<Camera2d>>`
+        // без этого фильтра на эти кадры молча пропускается — вместе с
+        // диспетчером путей и расталкиванием. Всё, что спрашивает камеру,
+        // фильтрует по нему
         pan_controller(view.zoom),
         Name::new("main_camera"),
     ));
@@ -407,8 +408,10 @@ pub(crate) fn next_entry_zoom(
     }
 }
 
-/// Масштаб трансформа PanCamera держит сам, но пишет его только в кадре, где
-/// сам же менял `zoom_factor`, — при постановке вида извне ставим оба.
+/// Масштаб трансформа PanCamera держит сам и каждый кадр переписывает из
+/// `zoom_factor` (`run_pancamera_controller`, с зажимом в `min_zoom..max_zoom`):
+/// запись одного `transform.scale` извне дожила бы лишь до ближайшего
+/// `BeforeFixedMainLoop` — при постановке вида пишем оба.
 fn apply_view(transform: &mut Transform, controller: &mut PanCamera, view: CameraView) {
     transform.translation = view.position.extend(transform.translation.z);
     transform.scale = Vec3::splat(view.zoom);

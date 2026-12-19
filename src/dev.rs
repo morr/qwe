@@ -830,3 +830,6 @@ fn capture_offscreen(
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

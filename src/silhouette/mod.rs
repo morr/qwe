@@ -490,7 +490,7 @@ fn downsample(width: u32, height: u32, data: &[u8]) -> (u32, u32, Vec<u8>) {
 
 /// Зум камеры пользователя — метров в логическом пикселе; `None` без камеры
 /// (реплей). Фильтр `With<PanCamera>` отсекает закадровую камеру снимка
-/// (`dev.rs`): без него `Single` на её три кадра матчил бы две сущности, и обе
+/// (`dev.rs`): без него `Single` на её семь `Update` матчил бы две сущности, и обе
 /// системы размера остались бы без зума.
 fn camera_zoom(
     camera: Option<Single<&Transform, (With<Camera2d>, With<PanCamera>)>>,
