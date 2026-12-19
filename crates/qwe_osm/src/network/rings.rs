@@ -415,6 +415,11 @@ fn figure(roads: &[RoadLine], chain: &[usize]) -> Option<(Ring, Vec<Vec2>)> {
     if outline.len() < 4 {
         return None;
     }
+    // звено в бесконечность — битая геометрия: петля не кольцо, иначе центр и
+    // полуоси — NaN (сравнение с NaN ложно, и проверки ниже их пропускают)
+    if along::up_to_endless(&outline).len() != outline.len() {
+        return None;
+    }
     let mut samples: Vec<Vec2> = Vec::new();
     for link in outline.windows(2) {
         let steps = along::steps(link[0].distance(link[1]), SAMPLE_STEP);

@@ -1021,3 +1021,31 @@ fn an_endless_street_link_makes_no_web_and_returns() {
     let path = vec![Vec2::new(CENTER.x, 0.0), Vec2::new(CENTER.x, f32::INFINITY)];
     assert!(webs_along(&path, 3.5, ring, ring.width).is_empty());
 }
+
+/// Звено оси полосы подхода в бесконечность — битая геометрия: полоса кончается
+/// на его начале; до правки её обводка паниковала в `i_overlay` в любой сборке.
+#[test]
+fn an_endless_band_axis_ends_its_strip_at_its_start() {
+    let (_, rings) = reshaped(&[faceted_ring(16)]);
+    let ring = &rings.list[0];
+    let axis = vec![
+        Vec2::new(CENTER.x, CENTER.y - 10.0),
+        Vec2::new(CENTER.x, CENTER.y + 10.0),
+        Vec2::new(CENTER.x, f32::INFINITY),
+    ];
+    let bands = [ApproachBand {
+        axis,
+        width: 3.5,
+        butt: [true; 2],
+    }];
+    let cover = ring_island_cover(ring, 1.0, &bands);
+    assert!(!cover.is_empty(), "the strip inside the island is lost");
+    assert!(
+        cover
+            .iter()
+            .flatten()
+            .flatten()
+            .flatten()
+            .all(|value| value.is_finite())
+    );
+}

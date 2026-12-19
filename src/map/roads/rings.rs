@@ -392,8 +392,13 @@ pub(super) fn ring_island_cover(ring: &Ring, inset: f32, bands: &[ApproachBand])
     let strips: Vec<qwe_osm::shapes::Contour> = bands
         .iter()
         .filter(|band| {
-            let (from, to) = ring_bounds(&band.axis);
-            (from - band.width).cmple(high).all() && (to + band.width).cmpge(low).all()
+            // звено оси в бесконечность — битая геометрия: полоса кончается на его
+            // начале, иначе её обводка паникует в `i_overlay` в любой сборке
+            let axis = qwe_osm::along::up_to_endless(&band.axis);
+            axis.len() >= 2 && {
+                let (from, to) = ring_bounds(axis);
+                (from - band.width).cmple(high).all() && (to + band.width).cmpge(low).all()
+            }
         })
         .flat_map(|band| {
             let cap = |butt: bool| {
@@ -408,7 +413,10 @@ pub(super) fn ring_island_cover(ring: &Ring, inset: f32, bands: &[ApproachBand])
                 .line_join(LineJoin::Round(qwe_osm::shapes::ARC))
                 .start_cap(cap(band.butt[0]))
                 .end_cap(cap(band.butt[1]));
-            let contour: qwe_osm::shapes::Contour = band.axis.iter().map(Vec2::to_array).collect();
+            let contour: qwe_osm::shapes::Contour = qwe_osm::along::up_to_endless(&band.axis)
+                .iter()
+                .map(Vec2::to_array)
+                .collect();
             contour.stroke(style, false).into_iter().flatten()
         })
         .collect();

@@ -178,16 +178,18 @@ fn a_long_loop_is_not_a_ring() {
     assert_eq!(paths[0], points);
 }
 
-/// Звено с бесконечной координатой не заказывает выборку на usize::MAX точек:
-/// до правки `extend` падал `capacity overflow`. Дальше — мусор на входе, мусор
-/// на выходе: кольцо с негодным звеном остаётся кольцом.
+/// Звено петли с бесконечной координатой не заказывает выборку на usize::MAX
+/// точек (до №188 `extend` падал `capacity overflow`) и не даёт кольца: центр и
+/// полуоси такой петли — NaN, сравнение с NaN ложно, и проверки фигуры их
+/// пропускали; остров над таким `ring.path` обводился в `i_overlay` с
+/// не-конечной вершиной — паника в любой сборке.
 #[test]
-fn a_ring_with_an_endless_link_is_fitted_without_overflow() {
+fn an_endless_link_makes_the_loop_no_ring() {
     let mut points = faceted_ring(8).points;
     points[2].x = f32::INFINITY;
     let line = RoadLine {
         oneway: true,
         ..street(points, 8.0)
     };
-    let _ = figure(&[line], &[0]);
+    assert!(figure(&[line], &[0]).is_none());
 }
