@@ -193,3 +193,21 @@ fn an_endless_link_makes_the_loop_no_ring() {
     };
     assert!(figure(&[line], &[0]).is_none());
 }
+
+/// Петля в десять миллиардов метров — битая геометрия: моменты фигуры
+/// переполняются (четвёртая степень координаты), оси выходят NaN, а
+/// сравнения с NaN ложны. Кольцом такая петля не становится — сегодня её
+/// отбрасывает проверка разброса (`NaN.max(1e-4)`), и пин это держит.
+#[test]
+fn a_loop_whose_moments_overflow_is_no_ring() {
+    let far = 1.0e10;
+    let mut points: Vec<Vec2> = (0..4)
+        .map(|side| CENTER + Vec2::from_angle(side as f32 / 4.0 * TAU) * far)
+        .collect();
+    points.push(points[0]);
+    let line = RoadLine {
+        oneway: true,
+        ..street(points, 8.0)
+    };
+    assert!(figure(&[line], &[0]).is_none());
+}

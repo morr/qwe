@@ -313,9 +313,15 @@ Every "what is near this point" answer on the map comes from one type.
   questions: may the count be zero, and which way does it round — `steps` on a
   zero-allowed site adds a second vertex on a zero-length link, a ceiling on a floor site
   adds a candidate at the tail of a row. A hand-written `(length / step).ceil() as usize`
-  or `.floor() as usize` is a recurrence of the №184/№187 class; a count that is not a
+  or `.floor() as usize` is a recurrence of the №184/№187 class, and so is a hand-written
+  cursor loop over a link (`while remaining > left` in `MeshBuilder::push_dashes` /
+  `push_ticks`): its bound is `along::steps(link, the smaller interval)` — every iteration
+  eats at least that, so the bound is never below the real count; a count that is not a
   length is capped by its owner, by what bounds it in reality (trees per wood — the map
-  window; lane lines across a body, a merge ramp's vertices — a small constant). The
+  window; lane lines across a body, a merge ramp's vertices — a small constant). A floor
+  that comes after a ceiling is bounded by neither: `entrances::plan_sections` is applied
+  after the cohort's `max` on purpose, so it refuses a plan that is not a number or is
+  past `MAX_PLAN_AREA`. The
   counters that clamp by hand (`arc_steps`,
   `Ring::steps`) count angle, not length. A bounded count is not the whole guard —
   the probe site refuses a non-finite link itself, in the form №189 gave `fan_head`: the
@@ -332,7 +338,8 @@ Every "what is near this point" answer on the map comes from one type.
   points. A raw length beside a cut line is the trap: `verge_at` on a NaN arclength panics
   in `partition_point`, so the scale's numerator is cut too. The axis is cut before a walk
   takes its length: `place_on_path` answers every finite `at`, so `while step <= total` on an
-  endless axis never ends (the parked rows, the corner arms, the lane lines, the pairs' own
+  endless axis never ends (the parked rows, the corner arms, the lane lines, the node
+  paint's `Walk`, the pairs' own
   `densify`, the stitch grid, the wagon rakes — `map/wagons.rs::stand_along`). The street
   links and the road covers of `osm/ground_pockets.rs::Scene::of` cut the axis too: a raw
   stroke of an endless link panics in `i_overlay` in any build. That is every

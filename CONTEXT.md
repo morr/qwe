@@ -900,10 +900,18 @@ map's door.
   bounded the same way: `along::steps` (at least one), `along::ceil_count` (zero is a
   legitimate count) and `along::floor_count` (whole steps only) in
   `crates/qwe_osm/src/along.rs` are the only step counts, all capped at
-  `MAX_SAMPLE_STEPS`, so an endless edge costs a million iterations, not the load. A count
+  `MAX_SAMPLE_STEPS`, so an endless edge costs a million iterations, not the load. A cursor
+  loop over a link's length is a step count too: `MeshBuilder::push_dashes` and `push_ticks`
+  (`crates/qwe_osm/src/meshing/paint.rs`) bound `while remaining > left` with
+  `along::steps(link, the smaller interval)`, which is never below the loop's real count.
+  A count
   that is not a length — trees asked by one wood, lane lines across a body, a merge ramp's
   vertices — is capped by its owner (`trees/planting.rs`, `roads/paint/painter.rs`,
-  `roads/paint.rs`). The primitives refuse a link whose length is not finite themselves:
+  `roads/paint.rs`), and a floor that comes after a ceiling is bounded by neither —
+  `entrances::plan_sections` is applied after the cohort's `max` on purpose, so it refuses a
+  plan that is not a number or is past `MAX_PLAN_AREA`; `place_along` needs no door of its
+  own (a facade without a direction is skipped, its slots are bounded by `wanted`). The
+  primitives refuse a link whose length is not finite themselves:
   `along::densify` and `along::cut` end the line at the link's start, `along::nearest_on_path`
   skips the link (its closest point would be NaN), and `along::up_to_endless` is the slice
   for the sites that draw from raw points (`roads/walls.rs::bare_runs`,
@@ -912,7 +920,8 @@ map's door.
   `roads/corners/gather.rs::road_arms` — its path and the raw axis length together, as
   `roads/verges.rs`, `cars/street.rs::park_along`, `cars/yard.rs::park_drive`,
   `wagons.rs::stand_along` — and the fan `Fan::new`, `osm/ground_pockets.rs::Scene::of` — its
-  street links and the road covers of `road_covers`, `roads/merges.rs::along_path`,
+  street links and the road covers of `road_covers`, `roads/merges.rs::along_path` and the
+  fallback point of `::partner_left`, `roads/node_paint.rs::Walk::new`,
   `network/pairs/align.rs::densify` — its own copy — and the stitch grid of
   `network::stitches`); the ribbon itself cuts its axis (`crates/qwe_osm/src/meshing/ribbon.rs::push_ribbon_shaped`,
   which is where the raw-roads style, `roads/ruts.rs`, `osm/contours_overlay.rs` and the
@@ -924,7 +933,8 @@ map's door.
   a broken loop; a walk
   `while step <= total` over such an axis never ends —
   `place_on_path` answers every finite `at` — so the axis is cut before its length is
-  taken (the parked rows, the corner arms, the lane lines, the wagon rakes); `roads/medians.rs::densified` ends
+  taken (the parked rows, the corner arms, the lane lines, the wagon rakes, the node
+  paint's `Walk`); `roads/medians.rs::densified` ends
   the lawn there, an axis with such a link has no frontage
   (`roads/pockets.rs::frontage`), and a parking lot with a vertex that is not a number
   gets no layout (`parking.rs::ParkingLayout::new` — `aisles::lanes_of` walks to the
