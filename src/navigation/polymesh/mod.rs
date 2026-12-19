@@ -486,8 +486,9 @@ pub fn sync_polymesh_build(
     ));
 }
 
-/// Снятие готового меша с таска; `generation` растёт только здесь, и только
-/// эта запись (не опрос) даёт `resource_changed` оверлею.
+/// Снятие готового меша с таска. `generation` растёт здесь и в `set_ready`
+/// (готовый меш из потока загрузки); `resource_changed` оверлею даёт только
+/// сама запись, не опрос.
 pub fn poll_polymesh_build(
     mut poly: ResMut<PolyNavmesh>,
     portal: Option<Res<crate::portal::PortalPos>>,

@@ -12,10 +12,13 @@ use super::components::{
 };
 use super::pathfinding::{listen_for_pathfinding_tasks, stamp_pathfinding_requests};
 use super::position::{PreviousSimPosition, SimPosition};
-use super::systems::rescue_trapped_entities;
+use super::systems::{polymesh_rebuilt, rescue_trapped_entities};
 use crate::grid::{tile_center, world_to_tile};
-use crate::navigation::{ArcNavmesh, Backend, Navmesh, PathfindingResult, PolymeshMiss};
+use crate::navigation::{
+    ArcNavmesh, Backend, Navmesh, PathfindingResult, PolyNavmesh, PolymeshMiss, build_polymesh_for,
+};
 use crate::settings::RESCUE_SEARCH_TILES;
+use qwe_osm::MapData;
 
 /// Квартал непроходимых тайлов `[min, max]` (включительно) на пустой сетке.
 fn navmesh_with_block(min: IVec2, max: IVec2) -> ArcNavmesh {
@@ -74,10 +77,10 @@ fn assert_on_passable_tile(app: &App, pawn: Entity) {
     );
 }
 
-// --- разовый скан на входе в мир ---
+// --- полный проход на каждой готовой постройке меша ---
 
 #[test]
-fn the_spawn_scan_moves_a_pawn_out_of_an_impassable_tile() {
+fn the_full_scan_moves_a_pawn_out_of_an_impassable_tile() {
     let app = &mut app_with_block();
     app.add_systems(Update, rescue_trapped_entities);
     let pawn = spawn_pawn(app, tile_center(IVec2::new(105, 105)));
@@ -166,6 +169,40 @@ fn a_pawn_deeper_than_the_search_radius_is_left_alone() {
     app.update();
 
     assert_eq!(position_of(&app, pawn), position);
+}
+
+/// Первый кадр мира — уже готовая постройка: поток загрузки сдаёт меш через
+/// `PolyNavmesh::set_ready` до `Playing`, `generation` уходит от нуля, и
+/// `polymesh_rebuilt` на первом кадре истинен.
+#[test]
+fn the_first_frame_of_a_world_is_a_completed_build() {
+    let app = &mut app_with_block();
+    app.init_resource::<PolyNavmesh>();
+    let mesh = build_polymesh_for(&MapData::default(), 0.2, false).expect("built");
+    app.world_mut()
+        .resource_mut::<PolyNavmesh>()
+        .set_ready(mesh);
+    app.add_systems(Update, rescue_trapped_entities.run_if(polymesh_rebuilt));
+    let pawn = spawn_pawn(app, tile_center(IVec2::new(105, 105)));
+
+    app.update();
+
+    assert_on_passable_tile(app, pawn);
+}
+
+/// Без готового меша `generation` стоит на нуле — условие ложно, скан в кадр
+/// не входит.
+#[test]
+fn without_a_completed_build_the_full_scan_stays_out_of_the_frame() {
+    let app = &mut app_with_block();
+    app.init_resource::<PolyNavmesh>();
+    app.add_systems(Update, rescue_trapped_entities.run_if(polymesh_rebuilt));
+    let position = tile_center(IVec2::new(105, 105));
+    let pawn = spawn_pawn(app, position);
+
+    app.update();
+
+    assert_eq!(position_of(app, pawn), position);
 }
 
 // --- спасение впереди диспетчера ---
