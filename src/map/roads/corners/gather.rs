@@ -9,7 +9,7 @@ use crate::map::z::{
     Z_ALLEY, Z_ROAD, Z_ROAD_VERGE, Z_ROAD_VERGE_LAWN, Z_ROAD_VERGE_YARD, Z_SIDEWALK, Z_UNPAVED_ROAD,
 };
 use qwe_osm::RoadClass;
-use qwe_osm::along::{arclengths, place_on_path};
+use qwe_osm::along::{arclengths, place_on_path, up_to_endless};
 use qwe_osm::meshing::{butt_direction, ribbon_merge_distance, ribbon_vertices};
 use qwe_osm::model::{RoadLine, VERGE_PAVED_MAX, polyline_length};
 use qwe_osm::network::{MAX_ANGLE, MIN_ANGLE};
@@ -437,6 +437,9 @@ fn road_arms<'d>(
     let Some(path) = rounded(drawn, index) else {
         return found;
     };
+    // звено в бесконечность — битая геометрия: лучи дороги кончаются на его
+    // начале, иначе направление на его дальний конец было NaN
+    let path = up_to_endless(path);
     if path.len() < 2 {
         return found;
     }
@@ -639,7 +642,9 @@ fn road_arms<'d>(
             // обочины — слева и справа по пути, как тротуар по тегу; у
             // узла — какая она там по месту (`RoadLine::verge_at`)
             let mut verge = [None; 2];
-            let scale = polyline_length(&road.points) / total.max(f32::EPSILON);
+            // длина сырой оси — по тому же срезу: иначе масштаб `inf / inf` был
+            // NaN и `verge_at` падал в `partition_point`
+            let scale = polyline_length(up_to_endless(&road.points)) / total.max(f32::EPSILON);
             for (side, width) in drawn
                 .verges_drawn(index, verge_step)
                 .into_iter()

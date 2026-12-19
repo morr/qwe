@@ -32,7 +32,7 @@ use super::{
     CAR_PITCH, END_MARGIN, PARK_SKEW_DEGREES, PARK_SLOP, SURROUNDINGS_STEP, clear_of_break,
 };
 use crate::map::roads::pockets::RowBreaks;
-use qwe_osm::along::{arclengths, place_on_path};
+use qwe_osm::along::{arclengths, place_on_path, up_to_endless};
 use qwe_osm::grid::Grid;
 use qwe_osm::meshing::Break;
 use qwe_osm::model::{Highway, distance_to_segment, point_in_area, ring_bounds};
@@ -99,7 +99,8 @@ impl<'a> Blocked<'a> {
         let mut links_by_cell = Grid::new(CELL);
         for (index, road) in map.roads.iter().enumerate() {
             let reach = road.sidewalk().mapped_edge(road.width / 2.0);
-            for pair in road.points.windows(2) {
+            // звено в бесконечность — битое: в сетку звеньев не попадает
+            for pair in up_to_endless(&road.points).windows(2) {
                 links_by_cell.insert_segment(
                     pair[0],
                     pair[1],
@@ -222,6 +223,9 @@ fn park_drive(
     blocked: &Blocked,
     rng: &mut Lcg,
 ) {
+    // звено в бесконечность — битая геометрия: ряд проезда кончается на его
+    // начале, иначе длина `inf`, и обход по дуговой координате не кончается
+    let points = up_to_endless(points);
     let (along, total) = arclengths(points);
     if total <= 2.0 * END_MARGIN {
         return;

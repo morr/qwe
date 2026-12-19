@@ -23,7 +23,7 @@ use crate::map::roads::junctions::{self, JUNCTION_MARGIN};
 use crate::map::roads::pockets::{self, KerbLots, Kerbside, POCKET_WIDTH, RowBreaks};
 use crate::map::roads::{Axis, Drawn};
 use crate::map::roads::{is_carriageway, lane_count, paint};
-use qwe_osm::along::{arclengths, place_on_path};
+use qwe_osm::along::{arclengths, place_on_path, up_to_endless};
 use qwe_osm::meshing::Break;
 use qwe_osm::model::{RoadShape, distance_to_segment, parkable, ring_vertex_mean};
 use qwe_osm::network::RoadNodes;
@@ -543,6 +543,9 @@ pub(crate) fn park_along(
     density: &Density,
     rng: &mut Lcg,
 ) {
+    // звено в бесконечность — битая геометрия: ряд кончается на его начале,
+    // иначе длина оси `inf`, и обход по дуговой координате не кончается
+    let points = up_to_endless(points);
     let (along, total) = arclengths(points);
     if total <= 2.0 * END_MARGIN {
         return;

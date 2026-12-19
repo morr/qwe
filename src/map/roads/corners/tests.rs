@@ -1713,3 +1713,45 @@ fn streets_view_yields_only_street_class_asphalt() {
     let sidewalk_bend = returns.bends[0].1.as_slice();
     assert!(!found.contains(&sidewalk_bend));
 }
+
+/// Звено улицы в бесконечность — битая геометрия: лучи дороги кончаются на
+/// его начале. С профилем обочины масштаб оси был не конечен, и `verge_at`
+/// спрашивался на NaN — паника в `partition_point`.
+#[test]
+fn an_endless_street_link_gives_the_corner_arms_a_finite_scale() {
+    let mut road = qwe_osm::fixture::street(
+        vec![
+            Vec2::ZERO,
+            Vec2::new(60.0, 0.0),
+            Vec2::new(f32::INFINITY, 0.0),
+        ],
+        6.0,
+    );
+    road.verges = [6.0, 0.0];
+    road.verge_profile = [vec![(0.0, 3.0), (500.0, 3.0)], Vec::new()];
+    let found = kerb_returns(
+        &Drawn::for_test(&map_of(&[road])).with_sidewalks(true),
+        1.0,
+        VergeZoomBucket::for_zoom(3.0),
+    );
+    let outlines = found
+        .roads
+        .iter()
+        .map(|(_, outline)| outline)
+        .chain(found.sidewalks.iter())
+        .chain(found.verges.iter())
+        .chain(found.verge_lawns.iter())
+        .chain(
+            found
+                .noses
+                .iter()
+                .chain(&found.bends)
+                .map(|(_, outline)| outline),
+        );
+    for outline in outlines {
+        assert!(
+            outline.iter().all(|point| point.is_finite()),
+            "контур скругления вне мира: {outline:?}"
+        );
+    }
+}

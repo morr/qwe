@@ -1270,6 +1270,41 @@ fn an_endless_lane_frame_paints_a_bounded_number_of_lines() {
     );
 }
 
+/// Звено улицы в бесконечность — битая геометрия: линии полос кончаются на
+/// его начале. Прежде последняя вершина линии уходила в бесконечность.
+#[test]
+fn an_endless_street_link_ends_the_lane_lines_at_its_start() {
+    let points = vec![
+        Vec2::ZERO,
+        Vec2::new(60.0, 0.0),
+        Vec2::new(f32::INFINITY, 0.0),
+    ];
+    let road = with_lanes(street(points.clone(), 14.2), 4, false);
+    let mut painter = Painter::new(TrafficSide::Right);
+    painter.paint(
+        &road,
+        &points,
+        LineBreaks::default(),
+        [None; 2],
+        [None; 2],
+        None,
+        Station {
+            start: 0.0,
+            reversed: false,
+        },
+    );
+    for layer in [&painter.lanes, &painter.axes] {
+        let finite = |builder: &MeshBuilder| {
+            builder
+                .positions_for_test()
+                .iter()
+                .all(|at| at.iter().all(|value| value.is_finite()))
+        };
+        assert!(finite(layer), "вершина линии вне мира");
+    }
+    assert!(!painter.lanes.is_empty(), "до битого звена линии рисуются");
+}
+
 /// Линия не кончается крючком (S6, Орёл, Орджоникидзе у Ляшко): сглаженная
 /// ось перед узлом гнётся к продолжению, и последние полметра двойной
 /// сплошной и линии полос уходили вбок. Излом ближе [`HOOK_REACH`] к краю

@@ -985,3 +985,43 @@ fn no_yard_row_in_the_private_sector_or_on_a_lot() {
     let stub = street(vec![Vec2::ZERO, Vec2::new(15.0, 0.0)], 4.0);
     assert!(yard_cars(&yard_map(vec![stub], vec![tower_far()])).is_empty());
 }
+
+/// Звено улицы в бесконечность — битая геометрия: ряд кончается на его
+/// начале. Прежде длина нарисованной оси была `inf`, и обход по дуговой
+/// координате не кончался.
+#[test]
+fn an_endless_street_link_ends_the_parked_row_at_its_start() {
+    let road = street(
+        vec![
+            Vec2::ZERO,
+            Vec2::new(60.0, 0.0),
+            Vec2::new(f32::INFINITY, 0.0),
+        ],
+        12.0,
+    );
+    let cars = park(std::slice::from_ref(&road));
+    assert!(
+        cars.iter().all(|car| (0.0..=60.0).contains(&car.at.x)),
+        "ряд за торцом битого звена: {:?}",
+        cars.iter().map(|car| car.at).collect::<Vec<_>>()
+    );
+}
+
+/// То же у проезда двора.
+#[test]
+fn an_endless_drive_ends_the_parked_row_at_its_start() {
+    let road = street(
+        vec![
+            Vec2::ZERO,
+            Vec2::new(120.0, 0.0),
+            Vec2::new(f32::INFINITY, 0.0),
+        ],
+        4.0,
+    );
+    let cars = yard_cars(&yard_map(vec![road], vec![tower_far()]));
+    assert!(
+        cars.iter().all(|car| (0.0..=120.0).contains(&car.at.x)),
+        "ряд за торцом битого звена: {:?}",
+        cars.iter().map(|car| car.at).collect::<Vec<_>>()
+    );
+}

@@ -26,7 +26,7 @@ use crate::map::roads::turns::{JunctionWear, LaneArrow};
 use crate::map::roads::{is_carriageway, lane_count};
 use crate::map::surface::{LayerMesh, MaterialSpec};
 use crate::map::z::{Z_BRIDGE_PAINT, Z_ROAD_ISLANDS, Z_ROAD_PAINT, Z_ROAD_WEAR, Z_ROAD_WEAR_MASK};
-use qwe_osm::along::{arclengths, place_on_path};
+use qwe_osm::along::{arclengths, place_on_path, up_to_endless};
 use qwe_osm::geometry::miter_offsets;
 use qwe_osm::meshing::{
     Break, LaneFrame, MeshBuilder, PaintStation, break_distances, break_profile,
@@ -187,6 +187,12 @@ impl Painter {
         }
         let lanes = lane_count(road);
         if lanes < 2 {
+            return;
+        }
+        // звено в бесконечность — битая геометрия: линии кончаются на его
+        // начале, иначе полоса уходила вершиной в бесконечность
+        let points = up_to_endless(points);
+        if points.len() < 2 {
             return;
         }
         let closed = is_ring(points);
