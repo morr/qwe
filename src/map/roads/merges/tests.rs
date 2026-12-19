@@ -717,3 +717,20 @@ fn an_endless_link_ends_the_walked_path_at_its_start() {
     assert!(inside.is_finite());
     assert_eq!(along_path(&path, 150.0), None);
 }
+
+/// Половина, чьё первое звено уходит в бесконечность, — битая геометрия:
+/// сторона пары на ней не определяется. До №195 точка запаса бралась из
+/// сырого пути, и в знаке стороны выходил inf (или NaN), а не отказ.
+#[test]
+fn a_half_starting_with_an_endless_link_has_no_side() {
+    let at = Vec2::new(100.0, 0.0);
+    let roads = vec![
+        street(vec![at, Vec2::new(200.0, 0.0)], 6.0),
+        street(vec![at, Vec2::new(100.0, 40.0)], 6.0),
+    ];
+    let network = RoadNetwork::new(&roads);
+    let half = vec![at, Vec2::new(f32::INFINITY, 0.0), Vec2::new(160.0, 0.0)];
+    let partner = vec![at, Vec2::new(100.0, 40.0)];
+    let paths = vec![half, partner];
+    assert!(super::partner_left(at, &paths[0], 1, false, &paths, &network).is_none());
+}

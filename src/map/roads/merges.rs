@@ -502,7 +502,8 @@ fn partner_left(
     network: &RoadNetwork,
 ) -> Option<bool> {
     let theirs = from_node(partner, partner_at_end, ARM_REACH, paths, network);
-    let own = *path.get(1)?;
+    // точка запаса — до бесконечного звена: за ним в знаке стороны inf · 0 = NaN
+    let own = *up_to_endless(path).get(1)?;
     let other = *theirs.last()?;
     let ahead = along_path(path, ARM_REACH).unwrap_or(own) - node;
     Some(ahead.perp_dot(other - node) > 0.0)
