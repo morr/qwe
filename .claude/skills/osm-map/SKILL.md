@@ -253,7 +253,12 @@ would say something different about them, so they call the sun directly.
   dense (above `DENSE_MIN`, the same 512) is split into quadrants by first point,
   recursively down to a 32 m lattice (`shadow.rs::split_dense`): the union cost over
   raw overlapping sweeps is superlinear, and one dense cell in its own thread was the
-  whole shadow stage of the Paris private sector (perf journal 25). Only the shadow
+  whole shadow stage of the Paris private sector (perf journal 25). At the lattice
+  floor a group still above the threshold is **cut by count**, in input order: a
+  leaf is a subset of figures, never a window, so any partition gives the same set
+  (a clip that does not touch the leaf's bbox changes nothing). That is what
+  splits real geometry denser than the lattice — the Paris garden hedges, 81 ways
+  and ~1.9 k sweeps in one 32 m cell (perf journal 88). Only the shadow
   variant splits (`push_union` → `union_of_dense`); the polymesh union keeps the plain
   grouping — its shapes feed the CDT, and re-pinning its geometry wants the probe's
   bit-in-bit protocol. Below the threshold (tests, galleries) it is one call, as before.
