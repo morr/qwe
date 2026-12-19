@@ -103,6 +103,10 @@ a map built by hand in a test carries the defaults.
   (`assemble.rs`'s own test, `the_assembled_map_is_the_parse_and_the_pockets`): the
   same JSON gives no pocket through `parse`, one through `assemble` and the same map
   otherwise, and none under Raw OSM.
+- **A pass never counts steps along an edge by hand** — `qwe_osm::along::steps(length, step)`;
+  the ceiling is a million steps, far above any city edge, so a real city is sampled exactly
+  as before. Places that count a bare `.ceil() as usize` (zero allowed) take the cap on the
+  cast instead, so a zero-length edge still gives zero.
 - **A narrow pass takes a pass context, not the whole map** (`crates/qwe_osm_loader/src/parse/lots.rs::PaveLotsCtx`,
   the pilot): `pave_lots(PaveLotsCtx)` — a struct of shared references to exactly what the
   pass reads (`roads`, `buildings`, `parks`, `woods`, `grass`, `sand`, `water`, `fences`)

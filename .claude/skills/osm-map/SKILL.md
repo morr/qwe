@@ -307,6 +307,10 @@ Every "what is near this point" answer on the map comes from one type.
   is skipped with an `error!`. The cell count is a saturating product: the saturated sides reach
   2^32 each, and their plain `i64` product is 2^64 — it wrapped to zero in release and let the
   box through the limit.
+  **A step count along a line is `along::steps`** — the ceiling `MAX_SAMPLE_STEPS` sits
+  beside it in `crates/qwe_osm/src/along.rs`. A hand-written `(length / step).ceil() as usize`
+  is a recurrence of the №184/№187 class; the counters that clamp by hand (`arc_steps`,
+  `Ring::steps`) count angle, not length.
   **The map's own grids keep the same rule**: `osm/ground_pockets.rs::tiles_of` refuses a
   road segment frame past `MAX_SEGMENT_TILES` with an `error!`, and the point grids with a
   `±1` neighbourhood — `Occupied::crowded` (`map/trees/planting/index.rs`), parking's

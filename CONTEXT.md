@@ -896,7 +896,10 @@ map's door.
   **The cell size belongs to the grid** (`Grid::new(size)`); `insert` puts the value in
   **every cell its box touches**, which is what makes a one-cell `at(point)` complete
   rather than approximate. A box that is not of this world — non-finite, inverted, or past
-  `MAX_INSERT_CELLS` cells — is refused with an `error!`. `near` is **sorted and deduped** — an invariant, not a
+  `MAX_INSERT_CELLS` cells — is refused with an `error!`. A length walked along a line is
+  bounded the same way: `along::steps(length, step)` (`crates/qwe_osm/src/along.rs`,
+  `MAX_SAMPLE_STEPS`) is the one step count, so an endless edge costs a million
+  iterations, not the load. `near` is **sorted and deduped** — an invariant, not a
   convenience: `HashMap` iteration order must not reach the geometry. `near_each` is the
   raw form; `pairs()` the candidate enumeration; `cell_of` the escape hatch for the one
   ring-walking caller. **`FrameGrid` is the packed twin for a one-shot build** — all
