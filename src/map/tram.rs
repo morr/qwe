@@ -111,7 +111,10 @@ pub fn measure_tram(rails: &[RailLine]) -> Vec<(usize, Vec<LayerCost>)> {
 /// дорожная дверь, сама под стражем. Кадр ухода в `Loading` с одной записью города
 /// стража не будит; правка тумблера или смена ступени, совпавшая с этим кадром,
 /// стоит один меш — он уходит со сценой (`DespawnOnExit`), ничего не переживая
-/// (пин — `roads/tests/guard.rs::a_departing_frame_wakes_the_tram_guard_only_on_a_coinciding_retune`).
+/// (пин — `roads/tests/guard.rs::a_departing_frame_wakes_the_tram_guard_only_on_a_coinciding_retune`:
+/// правка тумблера — шаг 3, смена ступени настоящим `update_zoom_bucket` — шаг 4, №172).
+/// Сама смена города ступень не пишет: камеру ставит вход нового мира
+/// (`camera::place_camera_on_world_ready`), он же и пересеивает ступень (`seed_zoom_bucket`).
 ///
 /// **Условие одно, регистрация одна** (см. `roads::rebuilds_on`).
 pub fn rebuilds_on() -> impl SystemCondition<()> {

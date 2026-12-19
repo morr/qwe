@@ -279,7 +279,21 @@ in `src/map/wagons/tests.rs`, module `reload`, link №171.) A guard on
 the tram would be a runtime change worth at most one tram meshing (1.3 ms at 16 tracks) on a
 coincidental frame; status quo, pinned in
 `src/map/roads/tests/guard.rs::a_departing_frame_wakes_the_tram_guard_only_on_a_coinciding_retune`
-(link №170). In `Loading` itself no `rebuild_*` runs — every layer group in `map/mod.rs` is gated
+(link №170).
+
+**A zoom-step crossing coinciding with that frame is the same retune seen from its writer.**
+`update_zoom_bucket` runs in the ordering frame as in any other `Playing` one, so
+`retuned::<TramZoomBucket>` and `retuned::<WagonZoomBucket>` open: one tram mesh, and for the
+wagons a bare despawn (their far step is empty), both leaving with the scene; the cars sit behind
+the same `not(world_reloading)`; a fence crossing only queues a background build, which the next
+world's entry throws away (`rebuild_fences` starts with `*build = FenceBuild::default()`); a tree
+crossing costs one crown batch. The buckets are resources and survive `Loading`, re-seeded from the
+re-placed camera on entry (`seed_zoom_bucket`) — the camera moves only on the new world's entry, so
+a city switch never crosses a step by itself: it takes a wheel event in the very frame of the
+`City` write, which the panel rules out and only BRP can arrange. Pinned in the same test (step 4,
+the real `update_zoom_bucket` in the rig) and in `src/map/wagons/tests.rs`, module `reload` (link №172).
+
+In `Loading` itself no `rebuild_*` runs — every layer group in `map/mod.rs` is gated
 `in_state(AppState::Playing)`. The sun disjuncts are inputs for the same reason as on the roads: a
 layer with a shadow reads the sun off the process global (`qwe_osm::sun`, written by `sun::apply_sun`
 from the settled `SunOnMap`) — the wagons through `shadow::offset(WAGON_HEIGHT)` — which is why no

@@ -151,6 +151,14 @@ struct Wagon {
 /// (`loading::ParseInputs`), и новый мир разобран уже с ней (пины —
 /// `tests::reload::a_raw_osm_flip_in_the_departing_frame_reaches_the_next_world`,
 /// `tests::reload::a_raw_osm_flip_mid_load_enters_by_the_snapshot_and_reloads`).
+///
+/// **Стража перезагрузки здесь нет**: ступень и солнце мир не перезагружают.
+/// Переход ступени, совпавший с кадром ухода, будит страж один раз — дальняя
+/// ступень пустая, так что это только снятие слоя за кадр до ухода сцены;
+/// ступень — ресурс, она переживает `Loading`, вход нового мира пересеет её по
+/// своей камере (`seed_zoom_bucket`). Сама смена города ступень не пишет: камеру
+/// ставит вход нового мира, не кадр ухода (пин —
+/// `tests::reload::a_zoom_step_in_the_departing_frame_remeshes_once_and_leaves_with_the_scene`).
 pub fn rebuilds_on() -> impl SystemCondition<()> {
     retuned::<WagonZoomBucket>.or_else(retuned::<SunOnMap>)
 }

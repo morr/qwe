@@ -406,7 +406,10 @@ would put two threads into one navmesh.
 in it (`rebuilds_on` asks `world_reloading`; the transition itself applies at the next frame's
 `StateTransition`, so what that frame rebuilt lives one render), the other layers need no guard —
 none of their inputs orders a reload; a retune coinciding with that frame costs one mesh, which
-leaves with the scene
+leaves with the scene. A zoom-step crossing needs a wheel event in that very frame: the switch
+itself moves the camera only on the new world's entry (`place_camera_on_world_ready`), where every
+bucket is re-seeded too (`seed_zoom_bucket`) — the stale step of the departing frame never reaches
+the next world
 (osm-map, `references/layer-seam.md`, the paragraph on the frame that orders a reload).
 
 The same reload path is taken by the **navtile size** cycler, with one difference: the camera

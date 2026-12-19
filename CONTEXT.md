@@ -2001,7 +2001,15 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   frame**: roads and cars skip their rebuild in it (`rebuilds_on` asks `city::world_reloading` —
   `RoadShapeOnMap` is both their input and a reload trigger); the other five layers need no guard,
   and a retune coinciding with that frame costs one mesh, which leaves with the scene
-  (`roads/tests/guard.rs::a_departing_frame_wakes_the_tram_guard_only_on_a_coinciding_retune`). The
+  (`roads/tests/guard.rs::a_departing_frame_wakes_the_tram_guard_only_on_a_coinciding_retune`; its step 4
+  and `wagons::tests::reload::a_zoom_step_in_the_departing_frame_remeshes_once_and_leaves_with_the_scene`
+  take a **zoom-step crossing** for the retune: `update_zoom_bucket` runs in that frame as in any other
+  `Playing` one — the tram remeshes, the wagons' far step is empty so theirs is a despawn; the cars stay
+  behind their guard, a fence crossing only queues a background build that the next world's entry
+  discards. The step is a resource and survives `Loading`: the entry chain re-seeds every bucket from
+  the re-placed camera (`seed_zoom_bucket`), and the camera is placed only on the new world's entry —
+  a city switch never crosses a step by itself, it takes a wheel event in the very frame of the
+  `City` write, which the panel rules out and only BRP can arrange, link №172). The
   sun in a condition is an input, never a leftover: a layer with a shadow reads it off the process
   global (`qwe_osm::sun`), never as a `mesh_*` argument
   (`wagons::tests::the_wagon_shadow_follows_the_sun`).
