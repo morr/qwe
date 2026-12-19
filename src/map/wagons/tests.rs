@@ -248,7 +248,12 @@ fn raw_osm_draw_stands_no_wagons() {
 /// `shadow::offset(WAGON_HEIGHT)`. Два солнца, один парк: кузова те же, тени уехали.
 #[test]
 fn the_wagon_shadow_follows_the_sun() {
-    let rails = yard(Some(ServiceTrack::Siding), Vec2::new(100.0, 100.0), 600.0, 5);
+    let rails = yard(
+        Some(ServiceTrack::Siding),
+        Vec2::new(100.0, 100.0),
+        600.0,
+        5,
+    );
     let near = WagonZoomBucket::for_zoom(MIN_ZOOM);
     fn build(near: WagonZoomBucket, rails: &[RailLine]) -> (usize, Vec<[Vec2; 3]>) {
         let (layers, report) = mesh_wagons(near, RawOsm::Off, rails);
@@ -269,7 +274,10 @@ fn the_wagon_shadow_follows_the_sun() {
     );
     assert_eq!(at_noon.len(), at_evening.len());
     // все тени, потом все кузова (`mesh_bodies`): первый треугольник — тень, последний — кузов
-    assert_ne!(at_noon[0], at_evening[0], "тень вагона не поехала за солнцем");
+    assert_ne!(
+        at_noon[0], at_evening[0],
+        "тень вагона не поехала за солнцем"
+    );
     let last = at_noon.len() - 1;
     assert_eq!(at_noon[last], at_evening[last], "кузова уехали за солнцем");
 }
@@ -284,7 +292,10 @@ fn a_settled_sun_retunes_the_wagon_guard() {
     let mut app = App::new();
     app.init_resource::<SunOnMap>()
         .init_resource::<Ran>()
-        .add_systems(Update, (|mut ran: ResMut<Ran>| ran.0 += 1).run_if(rebuilds_on()));
+        .add_systems(
+            Update,
+            (|mut ran: ResMut<Ran>| ran.0 += 1).run_if(rebuilds_on()),
+        );
     // прогрев: у `retuned` появляется «прошлое»; кадр не в счёт
     app.update();
     app.world_mut().resource_mut::<Ran>().0 = 0;
@@ -298,4 +309,216 @@ fn a_settled_sun_retunes_the_wagon_guard() {
         1,
         "осевшее солнце не разбудило страж вагонов — `SunOnMap` снят из `rebuilds_on`?"
     );
+}
+
+// --- перезагрузка мира ------------------------------------------------------
+//
+// Уровень сырого OSM — единственный вход вагонов со снимка разбора
+// (`map.knobs.raw`) и он же триггер перезагрузки мира. Стойка — как
+// `roads/tests/guard.rs`: настоящий страж `world_reloading`, настоящий
+// `rebuild_wagons`, переходы состояний; поток загрузки подменён руками.
+
+mod reload {
+    use std::collections::BTreeSet;
+
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy::prelude::*;
+    use bevy::state::app::StatesPlugin;
+
+    use super::*;
+    use crate::city::{City, world_reloading};
+    use crate::grid::NavtileBase;
+    use crate::loading::AppState;
+    use crate::map::buildings::material::{RoofMaterial, RoofStyle, init_roof_material};
+    use crate::map::osm::raw_osm::RawOsmKnobs;
+    use crate::map::roads::paint::PaintMaterial;
+    use crate::map::surface::{
+        SurfaceMaterial, SurfaceStyle, init_flat_materials, init_surface_materials,
+    };
+    use crate::map::trees::{CrownMaterial, init_crown_material};
+
+    /// Сколько кадров мир уезжал в `Loading`.
+    #[derive(Resource, Default)]
+    struct Departures(u32);
+
+    fn departures(app: &App) -> u32 {
+        app.world().resource::<Departures>().0
+    }
+
+    /// Слой вагонов на конец кадра: пустой сборщик не спавнится вовсе
+    /// (`surface::spawn_layer`), так что «вагонов нет» — пустое множество.
+    fn wagon_layers(world: &mut World) -> BTreeSet<Entity> {
+        world
+            .query_filtered::<Entity, With<WagonLayerTag>>()
+            .iter(world)
+            .collect()
+    }
+
+    /// Мир, разобранный с уровнем `raw`, — то, что положил бы поток загрузки;
+    /// остальные входы согласованы с ручками стойки.
+    fn parsed_world(app: &mut App, raw: RawOsm) {
+        let navtile = app.world().resource::<NavtileBase>().size();
+        let mut map = WorldMap::default();
+        map.knobs.navtile = navtile;
+        map.knobs.raw = raw;
+        map.rails = yard(
+            Some(ServiceTrack::Siding),
+            Vec2::new(100.0, 100.0),
+            600.0,
+            5,
+        );
+        app.world_mut().insert_resource(map);
+    }
+
+    /// Стойка: мир с парком на ближней ступени, переход в `Loading` под
+    /// настоящим стражем `world_reloading` (сам `reload_world` заменён кадром
+    /// без строки лога, как в `roads/tests/guard.rs`) и слой вагонов под своим
+    /// стражем — обе группы `Update` из `map/mod.rs`. Возврат — мир в покое:
+    /// прогрев и вход в мир сделаны.
+    fn reload_yard() -> App {
+        let mut app = App::new();
+        {
+            let world = app.world_mut();
+            world.init_resource::<Assets<Mesh>>();
+            world.init_resource::<Assets<ColorMaterial>>();
+            world.init_resource::<Assets<SurfaceMaterial>>();
+            world.init_resource::<Assets<PaintMaterial>>();
+            // полный набор `LayerMaterials`: теневые и кроны — тоже его поля
+            world.init_resource::<Assets<RoofMaterial>>();
+            world.init_resource::<Assets<CrownMaterial>>();
+            world.insert_resource(SurfaceStyle::default());
+            world.insert_resource(RoofStyle::default());
+            world.run_system_once(init_flat_materials).unwrap();
+            world.run_system_once(init_surface_materials).unwrap();
+            world.run_system_once(init_roof_material).unwrap();
+            world.run_system_once(init_crown_material).unwrap();
+            world.init_resource::<SunOnMap>();
+            world.init_resource::<City>();
+            world.init_resource::<NavtileBase>();
+            world.insert_resource(RawOsmKnobs::Off);
+            world.insert_resource(WagonZoomBucket::at(0));
+        }
+        parsed_world(&mut app, RawOsm::Off);
+        app.add_plugins((MinimalPlugins, StatesPlugin))
+            .insert_state(AppState::Playing)
+            .add_systems(
+                Update,
+                (
+                    // `reload_world` (city.rs) без строки лога: тот же страж, тот же переход
+                    (|mut next: ResMut<NextState<AppState>>,
+                      mut departures: ResMut<Departures>| {
+                        next.set(AppState::Loading);
+                        departures.0 += 1;
+                    })
+                    .run_if(in_state(AppState::Playing))
+                    .run_if(world_reloading),
+                    rebuild_wagons
+                        .run_if(rebuilds_on())
+                        .run_if(in_state(AppState::Playing)),
+                ),
+            )
+            .init_resource::<Departures>();
+        // прогрев: у `retuned` появляется «прошлое»; кадр не в счёт
+        app.update();
+        // вход в мир: звено цепочки входа (`map/mod.rs`, `OnEnter(Playing)`) — руками
+        app.world_mut().run_system_once(rebuild_wagons).unwrap();
+        app.update();
+        app
+    }
+
+    /// Статус-кво (№171): правка сырого OSM кадром ухода сама его и заказывает
+    /// (расхождение со снимком разбора). Ручка — ресурс, она живёт через
+    /// `Loading`, а вход потока (`loading::ParseInputs`) читает её уже после
+    /// правки: новый мир разобран с новым уровнем, его вход мешит вагоны по
+    /// нему и первый кадр нового мира не уезжает снова. Вагоны читают снимок,
+    /// не ручку: страж вагонов правку кадра ухода не будит.
+    #[test]
+    fn a_raw_osm_flip_in_the_departing_frame_reaches_the_next_world() {
+        let mut app = reload_yard();
+        let rest = wagon_layers(app.world_mut());
+        assert_eq!(rest.len(), 1, "парк первого мира без вагонов; проба слепа");
+        assert_eq!(departures(&app), 0, "мир в покое уехал в Loading");
+
+        // 1. кадр ухода: одна правка сырого OSM — расхождение и есть уход
+        *app.world_mut().resource_mut::<RawOsmKnobs>() = RawOsmKnobs::Draw;
+        app.update();
+        assert_eq!(departures(&app), 1, "правка сырого OSM не уводит в Loading");
+        assert_eq!(
+            wagon_layers(app.world_mut()),
+            rest,
+            "правка сырого OSM разбудила страж вагонов — он читает ручку, а не снимок?"
+        );
+
+        // 2. переход вступает следующим кадром и снимает сцену; ручка — не сущность
+        app.update();
+        assert!(
+            wagon_layers(app.world_mut()).is_empty(),
+            "слой пережил Playing"
+        );
+        assert_eq!(
+            *app.world().resource::<RawOsmKnobs>(),
+            RawOsmKnobs::Draw,
+            "ручка сырого OSM не пережила выход из Playing"
+        );
+
+        // 3. новый мир: поток разобрал его с тем, что ручка держала на входе в `Loading`
+        let parsed = RawOsm::from(*app.world().resource::<RawOsmKnobs>());
+        parsed_world(&mut app, parsed);
+        app.world_mut()
+            .resource_mut::<NextState<AppState>>()
+            .set(AppState::Playing);
+        app.update();
+        assert_eq!(departures(&app), 1, "снимок не поймал правку кадра ухода");
+        // вход в мир — звено цепочки входа, руками
+        app.world_mut().run_system_once(rebuild_wagons).unwrap();
+        app.update();
+        assert!(
+            wagon_layers(app.world_mut()).is_empty(),
+            "вход нового мира поставил вагоны по уровню прошлого мира"
+        );
+        assert_eq!(
+            departures(&app),
+            1,
+            "первый кадр нового мира уехал в Loading"
+        );
+        // ничего с `Transform` не пережило `Playing` — запрос `warn_leftover_world_entities`
+        let mut leftovers = app
+            .world_mut()
+            .query_filtered::<Entity, (With<Transform>, Without<Camera>, Without<Node>)>();
+        assert!(
+            leftovers.iter(app.world()).next().is_none(),
+            "сцена пережила Playing"
+        );
+    }
+
+    /// Контроль: вход мешит по снимку, а не по живой ручке, и правка,
+    /// перещёлкнутая уже во время загрузки, не теряется — расхождение держится
+    /// до перезагрузки, и первый кадр нового мира уводит его ещё раз.
+    #[test]
+    fn a_raw_osm_flip_mid_load_enters_by_the_snapshot_and_reloads() {
+        let mut app = reload_yard();
+        // кадр ухода и переход — как в первом пине
+        *app.world_mut().resource_mut::<RawOsmKnobs>() = RawOsmKnobs::Draw;
+        app.update();
+        app.update();
+        assert_eq!(departures(&app), 1, "кадр ухода не состоялся — проба слепа");
+        // поток взял уровень на входе в `Loading`; ручка перещёлкнута уже при загрузке
+        parsed_world(&mut app, RawOsm::Draw);
+        *app.world_mut().resource_mut::<RawOsmKnobs>() = RawOsmKnobs::Off;
+        app.world_mut()
+            .resource_mut::<NextState<AppState>>()
+            .set(AppState::Playing);
+        app.update();
+        assert_eq!(
+            departures(&app),
+            2,
+            "перещёлкнутая во время загрузки правка потерялась"
+        );
+        // вход мешит по снимку (`Draw` — вагонов нет), хотя живая ручка уже `Off`
+        app.world_mut().run_system_once(rebuild_wagons).unwrap();
+        assert!(
+            wagon_layers(app.world_mut()).is_empty(),
+            "вход мешит вагоны по живой ручке, а по снимку разбора"
+        );
+    }
 }
