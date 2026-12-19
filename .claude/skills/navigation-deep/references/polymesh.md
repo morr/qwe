@@ -41,7 +41,7 @@ contours, so `set_agent_radius` is not called there either.
 
 **What the union costs is not cell density** (journal 64): the inflated contours carry
 only buildings, water and walls — the densest Paris cell holds 121 contours against
-`DENSE_MIN`'s 512 — so the shadow quadrant split (`union_of_dense`) is dead weight here,
+`DENSE_MIN` — so the shadow quadrant split (`union_of_dense`) is dead weight here,
 and the phase cut shows the price sits in the single serial final union of the cell
 results (~226 ms of Paris's ~245 ms stage, grouping ~1 ms, the parallel cell pass
 ~28 ms). Merging the cell results in 4×4 blocks first moved it nowhere (~185+25 ms) —

@@ -250,18 +250,20 @@ would say something different about them, so they call the sun directly.
   merged by clusters of touching shapes, each on its own thread (perf journal 67 —
   city-size inputs (buildings, fences) pay seconds, not tens of seconds; the geometry
   is the same union, the vertex order is not the single-shot one. A cell that is itself
-  dense (above `DENSE_MIN`, the same 512) is split into quadrants by first point,
+  dense (above `DENSE_MIN`) is split into quadrants by first point,
   recursively down to a 32 m lattice (`shadow.rs::split_dense`): the union cost over
   raw overlapping sweeps is superlinear, and one dense cell in its own thread was the
-  whole shadow stage of the Paris private sector (perf journal 25). At the lattice
-  floor a group still above the threshold is **cut by count**, in input order: a
+  whole shadow stage of the Paris private sector (perf journal 25). The leaf cap sits
+  below the single-call threshold and was set by measurement: a lone leaf of ~500 raw
+  sweeps still held the wall of the Paris fence difference (perf journal 89). At the
+  lattice floor a group still above the threshold is **cut by count**, in input order: a
   leaf is a subset of figures, never a window, so any partition gives the same set
   (a clip that does not touch the leaf's bbox changes nothing). That is what
   splits real geometry denser than the lattice — the Paris garden hedges, 81 ways
   and ~1.9 k sweeps in one 32 m cell (perf journal 88). Only the shadow
   variant splits (`push_union` → `union_of_dense`); the polymesh union keeps the plain
   grouping — its shapes feed the CDT, and re-pinning its geometry wants the probe's
-  bit-in-bit protocol. Below the threshold (tests, galleries) it is one call, as before.
+  bit-in-bit protocol. Below the tiling threshold (tests, galleries) it is one call, as before.
 
 **Only buildings and fences go through `push_union`; the other five stay outside it, and
 each for a measured reason.** The cars do not union at all (a 6 m pitch against a metre
