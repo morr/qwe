@@ -317,7 +317,11 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
   `TramTracks` resource the road build writes — on a tram bed symmetric about the drawn
   middle, along a single street moved with its drawn axis (`roads.md`, **Laid tracks**) —
   and rebuilds on `resource_changed::<TramTracks>` as well as on the bucket and the toggle;
-  a road rebuild re-inserts the resource only when the tracks changed.
+  a road rebuild re-inserts the resource only when the tracks changed. At world entry the
+  resource is inserted unconditionally (the rut overlay has no other entry signal), so the layer
+  is meshed twice on entry — once by the `OnEnter(Playing)` chain, once by the first `Update`;
+  the chain's `rebuild_tram` reads the live `TramStyle`, so a toggle written mid-load is not lost
+  (`layer-seam.md`, **When a layer rebuilds**).
   `mesh_tram` itself still takes `&[RailLine]` (the bench measures the OSM ones), and the
   roads gallery draws the layer on `ROADS_TRAM=1`.
 
@@ -335,7 +339,9 @@ The layers that are neither roads, parking, buildings nor trees. Each bullet is 
   The entry is not the guard's: `rebuild_industry` stands **unconditionally in the `OnEnter(Playing)`
   chain** (`map/mod.rs`), meshing in the entry frame from the live `BuildingHeightMode` and
   `IndustryStyle` — no `StyleSnapshot` fields, no thread meshes, so a knob written mid-load reaches
-  it (link №149; the buildings under the same height mode do not catch it — №145). Pinned in `tests/map.rs`.
+  it (link №149; the buildings under the same height mode do not catch it — №145). Pinned in `tests/map.rs`;
+  one `industry:` line per entry — the report is printed by every rebuild, and under a hidden one
+  there is no mesh (`src/map/industry/tests.rs::the_entry_meshes_the_industry_layer_once`, link №167).
   **One registration carrying all three conditions, never three registrations** — this
   is the layer the rule is written from; the rule itself lives once, on `roads::rebuilds_on`
   and under **When a layer rebuilds** above.

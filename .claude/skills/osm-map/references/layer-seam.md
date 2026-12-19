@@ -100,6 +100,13 @@ Pinned by `crates/qwe_osm/src/layers/industry/tests.rs::the_toggle_off_draws_not
 input counter stays 1 and `hidden` is true) and by
 `fences/tests.rs::the_far_bucket_draws_nothing`, each asserting the log line itself.
 
+**A `hidden` line at a world entry or a settled sun is the rebuild's own report, not a sign of
+wasted work.** Every `rebuild_*` prints its report, and for a layer that enters the world by its
+own rebuild the entry *is* one; under a hidden line there is no mesh and no entity — `spawn_layer`
+drops an empty builder. What to read in a live log is the count per entry, never the word
+`hidden`: one for industry (`src/map/industry/tests.rs::the_entry_meshes_the_industry_layer_once`)
+and the wagons, two for the tram (see **When a layer rebuilds**).
+
 ## The converted modules
 
 **Ten modules, eleven layer doors**: `fences`, `rail`, `tram`, `wagons`, `industry`,
@@ -234,8 +241,14 @@ shadow is baked into its mesh**, and that is something you need to know while ed
 thread's meshes under the `StyleSnapshot` (`spawn_map`) — and then `rebuilds_on`, blind to a
 mid-load write (link №145), is its only catch-up — or by its own `rebuild_*` standing
 unconditionally in the `OnEnter(Playing)` chain, meshed in the entry frame from the live
-resources (industry, wagons, tram; the first two pinned in `tests/map.rs`, link №149). Converting
-a layer from the second kind to the first is the moment a mid-load write starts getting lost.
+resources (industry, wagons, tram — all three pinned in `tests/map.rs`, links №149 and №167).
+Converting a layer from the second kind to the first is the moment a mid-load write starts
+getting lost. **The tram's entry is meshed twice**: the road adoption `spawn_map` runs lays
+`TramTracks` unconditionally — the rut overlay's only entry signal — and `tram::rebuilds_on`
+listens with a raw `resource_changed`, so the first `Update` remeshes the layer the entry chain
+has just built. Two `tram meshing` lines per world entry are that and nothing else (pinned in
+`src/map/roads/tests/adopt.rs::the_entry_meshes_the_tram_layer_twice`; removing the duplicate
+waits for the owner's word — «Отложено 14», link №146).
 
 **One layer takes its condition from another module**: `trees::rebuilds_on()` gates
 the whole four-system chain — `recompose_row_trees`, `retune_conifer_field`,
