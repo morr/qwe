@@ -105,6 +105,14 @@ pub fn measure_tram(rails: &[RailLine]) -> Vec<(usize, Vec<LayerCost>)> {
 /// владельца («Отложено 14», №146); пин —
 /// `roads/tests/adopt.rs::the_entry_meshes_the_tram_layer_twice`.
 ///
+/// **Стража перезагрузки здесь нет — и не нужно.** `not(world_reloading)` у дорог и
+/// машин охраняет слой, чей вход — тот же триггер перезагрузки (`roads::rebuilds_on`);
+/// ни один вход этого условия мир не перезагружает, а [`TramTracks`] кладёт только
+/// дорожная дверь, сама под стражем. Кадр ухода в `Loading` с одной записью города
+/// стража не будит; правка тумблера или смена ступени, совпавшая с этим кадром,
+/// стоит один меш — он уходит со сценой (`DespawnOnExit`), ничего не переживая
+/// (пин — `roads/tests/guard.rs::a_departing_frame_wakes_the_tram_guard_only_on_a_coinciding_retune`).
+///
 /// **Условие одно, регистрация одна** (см. `roads::rebuilds_on`).
 pub fn rebuilds_on() -> impl SystemCondition<()> {
     retuned::<TramZoomBucket>
