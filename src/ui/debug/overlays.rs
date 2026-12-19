@@ -324,3 +324,65 @@ pub(super) fn sync_conifer_noise_overlay(
         Name::new("conifer_noise_overlay"),
     ));
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::map::ConiferNoiseStyle;
+
+    /// Поколение поля в нарисованном спрайте, `None` — слоя нет.
+    fn drawn_generation(app: &mut App) -> Option<u32> {
+        app.world_mut()
+            .query_filtered::<&ConiferNoiseOverlayMarker, With<ConiferNoiseOverlayMarker>>()
+            .single_mut(app.world_mut())
+            .ok()
+            .map(|marker| marker.generation)
+    }
+
+    /// Стойка: включённый тумблер, поле хвои по умолчанию, хранилище изображений и
+    /// сама синхронизация — **без гейта расписания**: гейт (`UiDebugTogglesPlugin`)
+    /// решает, когда заходить, здесь проверяется объект его решения — по чему слой
+    /// считает спрайт устаревшим. Плагин в стойку не поднять: ему нужны оболочка
+    /// панели и активы.
+    fn app_with_overlay() -> (App, u32) {
+        let mut app = App::new();
+        app.insert_resource(DebugConiferNoise(true))
+            .init_resource::<ConiferField>()
+            .init_resource::<Assets<Image>>()
+            .add_systems(Update, sync_conifer_noise_overlay);
+        app.update();
+        let generation = drawn_generation(&mut app)
+            .expect("с включённым тумблером слой строится на первом кадре");
+        (app, generation)
+    }
+
+    /// Ключ кеша слоя — порог и **поколение** поля: проход без пересемплирования
+    /// оставляет спрайт, пересемплированное поле строит новый. Смена состава
+    /// деревьев (`recompose_row_trees`) меняет только поколение и порог — до слоя
+    /// она доходит единственным путём, дизъюнктом `resource_changed::<TreeRowStyle>`
+    /// в гейте (`ui/debug/mod.rs`): само поле гейт не смотрит.
+    #[test]
+    fn the_layer_follows_the_field_generation() {
+        let (mut app, generation) = app_with_overlay();
+
+        app.update();
+        assert_eq!(
+            drawn_generation(&mut app),
+            Some(generation),
+            "проход без пересемплирования оставляет спрайт"
+        );
+
+        // та же доля и те же параметры шума: одно поколение — уже новый спрайт
+        app.world_mut().resource_mut::<ConiferField>().resample(
+            &[],
+            &ConiferNoiseStyle::default(),
+            0.0,
+        );
+        app.update();
+        assert_eq!(
+            drawn_generation(&mut app),
+            Some(generation.wrapping_add(1)),
+            "пересемплированное поле перестраивает спрайт"
+        );
+    }
+}

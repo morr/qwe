@@ -460,7 +460,8 @@ mod tests {
     /// них не меняется — и пометки карты быть не должно, по ней инспектор
     /// перестраивает индекс по всему городу (`inspect::rebuild_index`).
     /// Читатель — система, как и в живом мире: её `last_run` отстаёт ровно
-    /// на прогон.
+    /// на прогон. Смена состава при этом пересемплирует поле хвои — ключ кеша
+    /// его дебаг-слоя, — а ручка подложки аллей нет.
     #[test]
     fn recompose_with_unchanged_compose_leaves_the_map_unmarked() {
         use bevy::ecs::change_detection::DetectChanges;
@@ -510,12 +511,39 @@ mod tests {
         // Тумблер аллей — та же смена состава: счётчик деревьев в заголовке
         // панели едет по пометке карты, своего слота в гейте у `TreeRowStyle`
         // нет (`ui::sync_panel_counts`)
+        let before = world.resource::<ConiferField>().generation();
         let current = world.resource::<TreeRowStyle>().enabled;
         world.resource_mut::<TreeRowStyle>().enabled = !current;
         schedule.run(&mut world);
         assert!(
             *world.resource::<ProbedChanges>().0.last().unwrap(),
             "смена состава аллей обязана пометить карту изменённой"
+        );
+        // …а дебаг-слою поля хвои (`ui::debug::overlays::sync_conifer_noise_overlay`)
+        // пометки карты мало: он читает только поле, его ключ кеша — порог и
+        // поколение. Смена состава аллей пересемплирует поле — потому в гейте
+        // слоя и стоит дизъюнкт `resource_changed::<TreeRowStyle>`, не лишний
+        assert_ne!(
+            world.resource::<ConiferField>().generation(),
+            before,
+            "смена состава аллей обязана пересемплировать поле хвои"
+        );
+
+        // Ручка подложки (`casing` здесь) состав не меняет — ни пометки карты, ни
+        // пересемплирования: гейт слоя по ней открывается вхолостую, и слой выходит
+        // по ключу. Сузить гейт до полей состава нельзя — пометка одна на ресурс
+        let generation = world.resource::<ConiferField>().generation();
+        let current = world.resource::<TreeRowStyle>().casing;
+        world.resource_mut::<TreeRowStyle>().casing = !current;
+        schedule.run(&mut world);
+        assert!(
+            !*world.resource::<ProbedChanges>().0.last().unwrap(),
+            "ручка подложки аллей не меняет состав — карта не помечена"
+        );
+        assert_eq!(
+            world.resource::<ConiferField>().generation(),
+            generation,
+            "ручка подложки аллей не пересемплирует поле хвои"
         );
     }
 }
