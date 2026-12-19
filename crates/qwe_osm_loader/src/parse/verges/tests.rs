@@ -211,3 +211,23 @@ fn an_endless_street_link_ends_the_verge_rings_with_finite_points() {
     assert!(!rings.is_empty());
     assert!(rings[0].iter().all(|point| point.is_finite()), "{rings:?}");
 }
+
+/// Звено улицы в бесконечность — битое: пробы идут по конечному началу
+/// улицы и обход кончается. До правки `total` был бесконечен,
+/// `place_on_path` отвечал на каждый конечный `at`, и цикл проб не
+/// заканчивался — вечная загрузка в любой сборке.
+#[test]
+fn an_endless_link_ends_the_footway_probes_at_its_start() {
+    let mut long = street(vec![Vec2::ZERO, Vec2::new(100.0, 0.0)], 8.0);
+    long.points.push(Vec2::new(f32::INFINITY, 0.0));
+    let half = long.width / 2.0;
+    let axis = half + 2.0 + paved_footway(0.0, 0.0, 1.0).width / 2.0;
+    let mut roads = vec![long, paved_footway(axis, 0.0, 100.0)];
+    let network = RoadNetwork::new(&roads);
+    verges::measure_footways_beside_streets(&mut roads, &network);
+    assert!(
+        roads[0].verges[0] > 0.0,
+        "обочина по конечному началу улицы: {:?}",
+        roads[0].verges
+    );
+}

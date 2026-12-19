@@ -187,7 +187,8 @@ pub(super) fn measure_footways_beside_streets(
     let mut links: Vec<(Vec2, Vec2, f32)> = Vec::new();
     let mut index: Grid<u32> = Grid::new(SEPARATE_CELL);
     for road in roads.iter().filter(|road| road.is_paved_path()) {
-        for pair in road.points.windows(2) {
+        // звено в бесконечность — битое: линия кончается на его начале
+        for pair in up_to_endless(&road.points).windows(2) {
             index.insert_segment(pair[0], pair[1], 0.0, links.len() as u32);
             links.push((pair[0], pair[1], road.width / 2.0));
         }
@@ -213,7 +214,7 @@ pub(super) fn measure_footways_beside_streets(
             continue;
         }
         let reach = road.width / 2.0 + sidewalk_band(road.width);
-        for pair in road.points.windows(2) {
+        for pair in up_to_endless(&road.points).windows(2) {
             street_index.insert_segment(pair[0], pair[1], reach, streets.len() as u32);
             streets.push((pair[0], pair[1], reach, owner));
         }
@@ -328,7 +329,10 @@ fn footway_probes(
     // улица пробы: след соседнего звена своей улицы накрывает её так же,
     // как собственный асфальт, — шов, а не устье
     let mine = network.street_of(road_index).map(|(street, _)| street);
-    let (along, total) = arclengths(&road.points);
+    // звено в бесконечность — битое: линия кончается на его начале, иначе
+    // `total` бесконечен и обход проб не кончается
+    let points = up_to_endless(&road.points);
+    let (along, total) = arclengths(points);
     let mut probes = 0;
     // по сторонам — ближайшая дорожка каждой пробы: ось и полуширина
     let mut hits: [Vec<(f32, f32)>; 2] = [Vec::new(), Vec::new()];
@@ -337,7 +341,7 @@ fn footway_probes(
     let mut places: [Vec<(f32, f32)>; 2] = [Vec::new(), Vec::new()];
     let mut at = SEPARATE_PROBE_STEP / 2.0;
     while at < total {
-        if let Some((point, direction)) = place_on_path(&road.points, &along, at) {
+        if let Some((point, direction)) = place_on_path(points, &along, at) {
             probes += 1;
             // проба в чужом следе — устье перекрёстка: параллельную
             // дорожку через устье не мерять (косую — можно: это дорожка,
