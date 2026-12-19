@@ -953,7 +953,14 @@ map's door.
   lot's bound, and an infinite bound never ends); `try_normalize` before the count is
   the door in `tram_bands`, `parallel_rows` and `merlons`. `MeshBuilder::push_convex` skips a
   contour with a non-finite vertex like the earcut door, and `Surroundings::new` indexes no
-  house whose centre or area is not finite. `near` is **sorted and deduped** — an invariant, not a
+  house whose centre or area is not finite. **A query frame has no door in the grid**:
+  `near_each` walks the whole `i32` range on an infinite corner, so the frame is cut at its
+  source — `geometry::finite_bounds` beside `ring_bounds` answers `None` for a ring with a
+  vertex that is not a number (house pulling, roof shadows, `scraps::near_lawn`), the bounds
+  of a drawn axis are taken from the cut axis (`roads/tram_band.rs`, `roads/tram_lay.rs`), a
+  link frame skips the endless link (`roads/node_paint/zebras.rs::breaks_across_zebras`,
+  `layers/rail.rs::mesh_level_crossings`), and a point frame refuses a point that is not a
+  number (`roads/gores.rs::at_ring`). `near` is **sorted and deduped** — an invariant, not a
   convenience: `HashMap` iteration order must not reach the geometry. `near_each` is the
   raw form; `pairs()` the candidate enumeration; `cell_of` the escape hatch for the one
   ring-walking caller. **`FrameGrid` is the packed twin for a one-shot build** — all

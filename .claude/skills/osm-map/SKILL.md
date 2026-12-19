@@ -356,6 +356,11 @@ Every "what is near this point" answer on the map comes from one type.
   (`network::rings::figure`). The polygon side has one
   door: `qwe_osm::shapes::area_contours` gives an area with a non-finite vertex
   no contour.
+  **The query frame is the caller's**: `near` / `near_each` have no door — an infinite
+  corner walks the whole `i32` range — so a frame taken from generated geometry refuses its
+  source (`finite_bounds` beside `ring_bounds` for a ring, `up_to_endless` before the bounds
+  of a drawn axis, a skipped endless link, a refused point); raw way points need none
+  (`parse::project_points`).
   **The mesh door**: `MeshBuilder::push_polygon` skips a contour with a non-finite vertex
   — earcutr unwraps a `None` on a ring whose every x is non-finite, otherwise emits NaN
   triangles or an `Err`. `push_convex` refuses such a contour the same way, so a fan never
