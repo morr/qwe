@@ -16,13 +16,16 @@ parse, in the game — but their mechanism is still described here, at the end.
   are not all one width. A plausible
   `width` tag decides (`PATH_WIDTH_READ` 0.5–12 m — `0` and `0.3` are notes, a larger
   value is the width of a square — clamped to `PATH_WIDTH_RANGE` 1–8 m, a thinner trail
-  being a thread nobody sees); without it the kind and the surface: `pedestrian` 5,
+  being a thread nobody sees; a negative value, a lone sign or a non-number is no more
+  plausible — `parse_measure` answers a finite number or nothing); without it the kind and
+  the surface: `pedestrian` 5,
   `track` 3, `footway=crossing` 3, `steps` and `footway=sidewalk` 2.5, `cycleway` 2, a
   trail surface (`dirt|ground|earth|mud|grass|sand|woodchips`) 1.5, other `path` 2,
   other `footway` 3. **Footbridges and arches keep the class 3.5**: their band is the
   corridor the navmesh carves (the navigation-deep skill) and a `width=1` footbridge
   would narrow a river crossing to a tile. Pinned by
-  `crates/qwe_osm_loader/src/parse/tests.rs::a_path_takes_its_width_from_the_tag_or_its_kind`.
+  `crates/qwe_osm_loader/src/parse/tags/tests.rs::a_path_takes_its_width_from_the_tag_or_its_kind`
+  and `::a_width_tag_that_is_negative_or_not_a_number_reads_as_the_kind` there.
 
 ## Finishing passes
 

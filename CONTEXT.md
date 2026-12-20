@@ -327,7 +327,9 @@ map's door.
     asphalt and its paint — and the closed line an area also arrives as is **not laid as
     a ribbon** (`roads/islands.rs`).
   - **RoadLine** — centerline + width **from its section** (`crates/qwe_osm_loader/src/parse/tags.rs::path_width` for a
-    path; footbridges and arches keep the class 3.5, their band is a navmesh corridor);
+    path; footbridges and arches keep the class 3.5, their band is a navmesh corridor) — **finite and bounded by
+    its source**: a tag passes `parse_measure` and a range, a section is at most 8 lanes of the scaled lane width,
+    so no consumer checks a width;
     `RoadClass: Street | Alley`; `highway: Highway` — **`Highway::is_street` is what makes
     a carriageway, not the width**; `bridge` / `passage` flags, and the model names the
     questions asked of them as a **predicate lattice** — three overlapping, not nested
@@ -537,7 +539,8 @@ map's door.
   (`MapData::knobs`) — what the world was parsed with, what the reload compares against
   (`ParseKnobs::diverged`: the lane width, the navtile and the raw level; the other four
   numbers of the shape redraw the layers and never reload the world). **A shape number
-  that is not a number reads as its default** (`RoadShape` getters — `f32::clamp` passes
+  that is not a number reads as its default, an infinite one as the edge of its scale**
+  (`RoadShape` getters — `f32::clamp` passes
   NaN as is): a `nan` in `settings.toml` otherwise gave every street a NaN width and, since
   `NaN != NaN`, reloaded the world forever. The panel's slider is not dead on it either:
   the drag observer (`ui/knob.rs::on_knob_dragged`) treats a current value that is not a
@@ -1005,7 +1008,9 @@ map's door.
   `i_overlay` entry panics in any build on a non-finite coordinate — and on a finite one past
   the adapter's world, `|x| <= 2^60` m (i_float 5.0), while inside it the figure is scaled into
   29 bits, which costs precision and not a panic; a paint strip has no door
-  of its own, its callers' lines are cut or built finite). Opaque layers (`LayerMesh::into_chunks`, cell
+  of its own, its callers' lines are cut or built finite; **no stroke checks its width** — an
+  infinite one panics the stroke (`Invalid offset bounds`), a NaN draws nothing, so a width is
+  made finite where it is born, never where it is spent). Opaque layers (`LayerMesh::into_chunks`, cell
   `MAP_CHUNK` 1000 m) are cut into map-cell chunks so frustum culling works — a whole
   city is no longer one draw call and one AABB. Translucent shadow sweeps (`Blend` —
   the union would double where a cut crosses), **paint** and **crown** layers stay one

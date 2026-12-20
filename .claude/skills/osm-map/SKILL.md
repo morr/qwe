@@ -371,10 +371,20 @@ Every "what is near this point" answer on the map comes from one type.
   reach (`repeat_setback`) is a sum of constants.
   **Rings finite by construction need no door**: an `i_overlay` output (the mouths' holes,
   the pockets of `osm/ground_pockets.rs` and the greens it merges), a kerb-returns outline
-  (`corners/shapes.rs`: cut arms, unit directions, constant radii — `verge_lawns` among
-  them) and a junction island (`corners::small_islands`: its perimeter test refuses a
-  vertex that is not a number). The `taken` rings of the mouths are not all of that kind
-  (splitter islands, the closing bodies), so their frame is `finite_bounds`.
+  (`corners/shapes.rs`: cut arms, unit directions, constant radii, and halves finite by
+  their source — a street's width is its section, at most 8 lanes of the scaled lane width;
+  a path's is `path_width`, which passes `parse_measure` and `PATH_WIDTH_READ`; a verge is
+  a distance clamped at zero — `verge_lawns` among them) and a junction island
+  (`corners::small_islands`: its perimeter test refuses a vertex that is not a number).
+  The `taken` rings of the mouths are not all of that kind (splitter islands, the closing
+  bodies), so their frame is `finite_bounds`.
+  **No stroke checks its width**: `shapes::stroke` and the hand-built styles
+  (`roads/gores/mouths.rs`, `ring_island_cover` of `roads/rings.rs`) cut the axis and spend
+  the width as it is — an infinite one panics like a vertex (`Invalid offset
+  bounds`), a NaN draws nothing (the layer silently vanishes), both pinned in
+  `shapes/tests.rs`; a width is made finite where it is born, never
+  where it is spent, and a clamp is not a door (`casing_width`, `bridge_curb_width`,
+  `sidewalk_band` pass NaN through).
   **The mesh door**: `MeshBuilder::push_polygon` skips a contour with a non-finite vertex
   — earcutr unwraps a `None` on a ring whose every x is non-finite, otherwise emits NaN
   triangles or an `Err`. `push_convex` refuses such a contour the same way, so a fan never
