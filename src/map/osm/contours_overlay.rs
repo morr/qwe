@@ -77,7 +77,12 @@ pub fn mesh_osm_contours(contours: &OsmContours) -> LayerMesh {
     ] {
         let color = color.to_linear();
         for &point in ways.iter().flatten() {
-            builder.push_rect(point - half, point + half, color);
+            // вершина вне чисел — квадратик на неё не кладётся: ось срезала
+            // лента (`push_ribbon_shaped`), а квад пишется как есть, и одна
+            // такая вершина уносила бы габарит всего слоя
+            if point.is_finite() {
+                builder.push_rect(point - half, point + half, color);
+            }
         }
     }
     LayerMesh::new(
@@ -106,5 +111,51 @@ mod tests {
         let layer = mesh_osm_contours(&contours);
         assert_eq!(layer.name, "osm_contours");
         assert!(layer.builder.vertex_count() > 0);
+    }
+
+    /// Вершина оси вне чисел — квадратик на неё не кладётся: ленту срезает
+    /// сама лента, а квад писался как есть, и одна такая вершина оставляла в
+    /// меше оверлея не-число — на весь слой один меш.
+    #[test]
+    fn a_vertex_that_is_not_a_number_gets_no_square() {
+        let contours = OsmContours {
+            streets: vec![vec![
+                Vec2::ZERO,
+                Vec2::new(50.0, 0.0),
+                Vec2::new(f32::NAN, 0.0),
+                Vec2::new(100.0, 0.0),
+            ]],
+            paths: vec![vec![Vec2::ZERO, Vec2::new(f32::NEG_INFINITY, 0.0)]],
+            ..Default::default()
+        };
+        let layer = mesh_osm_contours(&contours);
+        let positions = layer.builder.positions_for_test();
+        assert!(!positions.is_empty(), "целое звено оси остаётся");
+        assert!(
+            positions
+                .iter()
+                .all(|position| position[0].is_finite() && position[1].is_finite()),
+            "the overlay carries a vertex that is not a number"
+        );
+    }
+
+    /// Гигантская, но конечная вершина — не бесконечное звено: ось не
+    /// срезана, квады конечны, оверлей возвращается. Страж, не правка.
+    #[test]
+    fn a_huge_vertex_lays_a_finite_line_and_the_overlay_returns() {
+        let contours = OsmContours {
+            streets: vec![vec![Vec2::ZERO, Vec2::new(1.0e30, 0.0)]],
+            ..Default::default()
+        };
+        let positions = mesh_osm_contours(&contours)
+            .builder
+            .into_buffers()
+            .positions;
+        assert!(!positions.is_empty());
+        assert!(
+            positions
+                .iter()
+                .all(|position| position[0].is_finite() && position[1].is_finite())
+        );
     }
 }
