@@ -341,8 +341,9 @@ one measured session grew its context to 570K over 409 turns and burned 114.6M t
   holding 500K of context. One agent — one item of the work list; a list is a loop of
   agents with a short handoff each, not one marathon runner.
 - **Compact at the boundaries.** Finishing one road fix (its commits landed, check.sh
-  is green) in a long session → `/compact` before the next, or spawn the next one
-  fresh. Never carry a finished task's context into the next task.
+  is green) in a long session → ask the owner to run `/compact` before the next one (the
+  agent cannot run it itself — a self-queued `/compact` is read as plain text), or spawn
+  the next one fresh. Never carry a finished task's context into the next task.
 
 ## Cargo Features & Dependencies
 
