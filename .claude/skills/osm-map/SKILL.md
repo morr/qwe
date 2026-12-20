@@ -374,7 +374,11 @@ Every "what is near this point" answer on the map comes from one type.
   corner walks the whole `i32` range — so a frame taken from generated geometry refuses its
   source (`finite_bounds` beside `ring_bounds` for a ring, `up_to_endless` before the bounds
   of a drawn axis, a skipped endless link, a refused point); raw way points need none
-  (`parse::project_points`). The frame's shape says whether it needs one: a frame of one
+  from the parse (`parse::project_points`), but a damaged snapshot carries them — a
+  ring of raw points goes through `finite_bounds` (`map/inspect.rs::prebuild` and
+  `apply_pieces`, `map/trees/planting.rs::plant_standalone`) and a link with an end
+  that is not a number is skipped before `insert_segment` (`Vec2::min`/`max` would
+  fold it onto the other end). The frame's shape says whether it needs one: a frame of one
   point — `point ± reach`, the reach finite — never waits, an infinite component saturates
   both corners to the same cell and a `NaN` one puts both in cell (0, 0); only a bounds
   frame with one finite corner and one not does. The reach is finite by its own bound, not
@@ -441,7 +445,12 @@ Every "what is near this point" answer on the map comes from one type.
   snapshot. The engine does not clean such a vertex out of a mesh for anyone: a mesh
   carrying one gets an `inf` AABB from Bevy (`map/meshing.rs`), so the door stays at
   the consumer, before `push_quad` — the industry layer judges its whole frame, centre
-  ± radius, and its lift.
+  ± radius, and its lift. **A way vertex that is not a number is no junction node
+  either** — `roads/junctions.rs::shared_nodes` skips it: every such vertex shares
+  `node_key`'s `(i32::MIN, i32::MIN)`, and their visits in one bucket made a junction
+  whose `at` was NaN — its break never cleared in `cars/street.rs::clear_of_break`
+  (the road lost its whole parked row), and `node_paint.rs::clusters` got a frame the
+  grid panics on.
 - **`insert_segment(from, to, pad, value)` is that insert for a link of a polyline**, and
   the box is the grid's arithmetic too: `from.min(to) - pad, from.max(to) + pad`. `pad` is
   `0.0` where the reach belongs to the query rather than to the value (`layers/water.rs`,

@@ -75,7 +75,10 @@ stand, how density works, and which resources restyle them.
     `slider`, or when the tags are absent, the row is planted at `TREE_MIN_SPACING` (the
     same physical floor as the forest) and thresholds come from the slider, below. A
     spacing that is not a positive finite number counts as absent — the parse never
-    writes one, a hand-built map or a broken snapshot can.
+    writes one, a hand-built map or a broken snapshot can. So can a ring or a link with
+    a vertex that is not a number: the obstacle indices, the woods grid and the row
+    grid skip such a frame and such a link; the node itself is refused earlier —
+    `inside` fails on it.
   - **Spacing is derived from the forest, not chosen.** A wood at density `d` holds one
     tree per `TREE_AREA_PER_TREE / d` m², so its neighbours sit roughly `√(410/d)` apart —
     `row_spacing_at(d)`. A row targets exactly that, so the threshold of slot `n` is

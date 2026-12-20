@@ -1981,7 +1981,9 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   the ≈200 ms full rebuild it used to pay), all ordered after `roads::rebuild_roads`, so
   the rebuild that a road shape edit triggers sees the new pieces at once (one full
   rebuild, not one on the stale pieces and a second one next frame); a road node or a
-  structure whose point is not a number is not indexed — `prebuild` checks the frame,
+  structure whose point is not a number is not indexed, nor is an area ring, a
+  road-area outline, a drawn piece or a way link with a vertex that is not a number —
+  `prebuild` and `apply_pieces` check the frame (`finite_bounds`, a skipped link),
   since the grid panics on such a frame in a debug build; a
   hit carries the feature label and the z of the layer it draws in, top layer first; bare
   ground is **not** a hit —

@@ -52,7 +52,8 @@ island and area outlines. The hub is `roads.md`; the paint side of a junction is
   flag per road — is what the fill order sorts by. **The nodes are
   walked once**: `shared_nodes` over the row's
   participants (`qwe_osm::model::is_row_participant` — everything driven on, the carriageways
-  among it) gives the row, `restrict` keeps the carriageways' visits of the same nodes
+  among it) gives the row (a vertex that is not a number is no node — `shared_nodes`
+  skips it, so `restrict` and `stitch` never see one), `restrict` keeps the carriageways' visits of the same nodes
   (bit for bit what a second walk would find — the node's point is its first remaining
   visit's) and `stitch` adds the stitches; the base and `NodePaint::new` take that one
   list — the nodes are the same for paint and base, because `Drawn` never moves a point
