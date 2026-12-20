@@ -193,6 +193,12 @@ impl GapProfile {
         merge_distance: f32,
     ) {
         for kink in self.kinks() {
+            // излом вне чисел не вставляется: у замкнутого пути с бесконечной
+            // длиной стык через шов — `inf.rem_euclid(inf)`, а вершина по нему
+            // вышла бы NaN
+            if !kink.is_finite() {
+                continue;
+            }
             if insert_vertex_at(path, along, kink, merge_distance) {
                 continue;
             }

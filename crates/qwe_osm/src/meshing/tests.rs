@@ -77,6 +77,31 @@ fn degenerate_polygon_is_skipped() {
     assert_eq!(builder.skipped_polygons(), 1);
 }
 
+/// Кольцо, схлопнувшееся в точку: на 10^30 м `f32` не отличает радиус, и все
+/// вершины круга совпадают. earcut не падает на таком кольце — фигура
+/// пропускается со счётчиком, как вырожденная.
+#[test]
+fn a_ring_collapsed_into_one_point_is_skipped() {
+    let mut builder = MeshBuilder::default();
+    builder.push_polygon(&[Vec2::splat(1.0e30); 24], &[], LinearRgba::WHITE);
+    assert!(builder.is_empty());
+    assert_eq!(builder.skipped_polygons(), 1);
+}
+
+/// Замкнутый путь со звеном за 10^19 м: длина кольца — бесконечность, и излом
+/// «через шов» выходит не-числом (`inf.rem_euclid(inf)`). Такой излом не
+/// вставляется — иначе в путь краски дописывалась вершина NaN.
+#[test]
+fn a_ring_of_infinite_length_gets_no_vertex_that_is_not_a_number() {
+    let ring = [Vec2::ZERO, Vec2::new(1.0e20, 0.0), Vec2::new(1.0e20, 10.0)];
+    let breaks = [Break {
+        at: Vec2::new(1.0e20, 5.0),
+        reach: 1.0,
+    }];
+    let (path, _, _) = break_profile(&ring, true, &breaks, 0.5);
+    assert!(path.iter().all(|point| point.is_finite()), "{path:?}");
+}
+
 /// Не-конечная вершина — битая геометрия: многоугольник пропускается со
 /// счётчиком, а не падает в earcut и не кладёт треугольники с NaN и inf.
 #[test]
