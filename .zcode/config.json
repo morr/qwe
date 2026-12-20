@@ -54,7 +54,8 @@
           "hooks": [
             {
               "type": "command",
-              "command": "bash /Users/morr/dotfiles/bin/zcode-context-guard.sh 250000"
+              "command": "bash /Users/morr/dotfiles/bin/zcode-context-guard.sh 250000",
+              "enabled": false
             }
           ]
         }
@@ -64,7 +65,8 @@
           "hooks": [
             {
               "type": "command",
-              "command": "bash /Users/morr/dotfiles/bin/zcode-context-guard.sh 250000"
+              "command": "bash /Users/morr/dotfiles/bin/zcode-context-guard.sh 250000",
+              "enabled": false
             }
           ]
         }
