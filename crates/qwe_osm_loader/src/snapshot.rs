@@ -27,7 +27,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::overpass::Extract;
 use qwe_osm::model::MapData;
-use qwe_osm::model::{ParseKnobs, RawOsm};
+use qwe_osm::model::{ParseKnobs, RawOsm, RoadLine};
 
 /// Форма снапшота; растёт при любом изменении того, что разбор кладёт в
 /// [`MapData`] — бинарь чувствителен к каждому полю, и ошибка раскодирования
@@ -133,7 +133,8 @@ pub fn encode(
 /// Чужая версия, входы или штамп — [`Rejected::Stale`] (файл устарел, а не
 /// бит); невнятные байты — [`Rejected::Corrupt`]. Валидная форма, чужое
 /// содержимое — тоже бит: снапшот, под которым нет улиц, — не карта города
-/// (отравленный пустым ответом зеркала).
+/// (отравленный пустым ответом зеркала), и карта с линией вне чисел — не
+/// запись разбора ([`a_line_outside_the_numbers`]).
 pub fn decode(
     reader: &mut impl Read,
     knobs: ParseKnobs,
@@ -155,7 +156,50 @@ pub fn decode(
     if map.roads.is_empty() {
         return Err(Rejected::Corrupt("decoded map holds no roads".to_string()));
     }
+    if let Some(what) = a_line_outside_the_numbers(&map) {
+        return Err(Rejected::Corrupt(format!(
+            "decoded map holds {what} that is not a number"
+        )));
+    }
     Ok(map)
+}
+
+/// Линия с шириной или обочиной вне чисел — первой встреченной. Разбор
+/// пишет только конечные числа (тег — `parse_measure` и диапазон, сечение,
+/// обочина — расстояние с зажимом в нуле), а бинарь несёт любые биты `f32`:
+/// такая карта читается не с нашей записи, а с битого файла. Входы разбора
+/// не проверяются — их читают геттерами, не-число для них равно умолчанию.
+fn a_line_outside_the_numbers(map: &MapData) -> Option<&'static str> {
+    fn road(road: &RoadLine) -> bool {
+        !road.width.is_finite()
+            || road.verges.iter().any(|verge| !verge.is_finite())
+            || road
+                .verge_profile
+                .iter()
+                .flatten()
+                .any(|&(at, verge)| !at.is_finite() || !verge.is_finite())
+    }
+    [
+        ("a road width or verge", map.roads.iter().any(road)),
+        (
+            "a rail width",
+            map.rails.iter().any(|line| !line.width.is_finite()),
+        ),
+        (
+            "a wall width",
+            map.walls.iter().any(|line| !line.width.is_finite()),
+        ),
+        (
+            "a pipe width",
+            map.pipes.iter().any(|line| !line.width.is_finite()),
+        ),
+        (
+            "a waterway width",
+            map.water_lines.iter().any(|line| !line.width.is_finite()),
+        ),
+    ]
+    .into_iter()
+    .find_map(|(what, found)| found.then_some(what))
 }
 
 #[cfg(test)]
@@ -212,6 +256,62 @@ mod tests {
             decode(&mut bytes.as_slice(), knobs, stamp()),
             Err(Rejected::Corrupt(_))
         ));
+    }
+
+    /// Карта, какой разбор не пишет, — не карта, а битый файл: ширина или
+    /// обочина вне чисел. Разбор даёт только конечные (`parse_measure` и
+    /// диапазоны, сечение, обочина с зажимом в нуле), бинарь же несёт любые
+    /// биты `f32`. Такая карта отвергается как усечённая и как без улиц:
+    /// игра лечит её тем же путём, читатель берёт кеш.
+    #[test]
+    fn a_snapshot_with_a_line_that_is_not_a_number_is_corrupt() {
+        let knobs = ParseKnobs::DEFAULT;
+        let fresh = || {
+            scene()
+                .way(
+                    &[("waterway", "stream")],
+                    vec![Vec2::new(0.0, 100.0), Vec2::new(200.0, 100.0)],
+                )
+                .parse_with(knobs)
+        };
+        let decoded = |map: &MapData| {
+            let mut bytes = Vec::new();
+            encode(&mut bytes, knobs, stamp(), map).unwrap();
+            decode(&mut bytes.as_slice(), knobs, stamp())
+        };
+        let whole = fresh();
+        assert_eq!(whole.water_lines.len(), 1);
+        assert_eq!(decoded(&whole).unwrap(), whole, "целая карта проходит");
+
+        let mut spoiled = fresh();
+        spoiled.roads[0].width = f32::NAN;
+        assert!(
+            matches!(decoded(&spoiled), Err(Rejected::Corrupt(_))),
+            "ширина улицы"
+        );
+        spoiled.roads[0].width = f32::INFINITY;
+        assert!(
+            matches!(decoded(&spoiled), Err(Rejected::Corrupt(_))),
+            "бесконечная"
+        );
+        spoiled = fresh();
+        spoiled.roads[0].verges[1] = f32::NAN;
+        assert!(
+            matches!(decoded(&spoiled), Err(Rejected::Corrupt(_))),
+            "обочина"
+        );
+        spoiled.roads[0].verges[1] = 0.0;
+        spoiled.roads[0].verge_profile[0] = vec![(f32::NAN, 2.0)];
+        assert!(
+            matches!(decoded(&spoiled), Err(Rejected::Corrupt(_))),
+            "проба обочины"
+        );
+        spoiled = fresh();
+        spoiled.water_lines[0].width = f32::INFINITY;
+        assert!(
+            matches!(decoded(&spoiled), Err(Rejected::Corrupt(_))),
+            "водоток"
+        );
     }
 
     #[test]
@@ -292,6 +392,29 @@ mod tests {
                 Err(Rejected::Stale)
             ));
         }
+    }
+
+    /// Чужая версия формы в заголовке — файл устарел, а не бит. Имя файла
+    /// отвергает её раньше, но заголовок имени не читает. Пин статус-кво.
+    #[test]
+    fn a_snapshot_of_another_form_version_is_stale() {
+        let knobs = ParseKnobs::DEFAULT;
+        let mut bytes = Vec::new();
+        bincode::serialize_into(
+            &mut bytes,
+            &Header {
+                version: SNAPSHOT_VERSION - 1,
+                knobs,
+                extract_len: 1234,
+                extract_mtime: 1700000000,
+            },
+        )
+        .unwrap();
+        bincode::serialize_into(&mut bytes, &scene().parse_with(knobs)).unwrap();
+        assert!(matches!(
+            decode(&mut bytes.as_slice(), knobs, stamp()),
+            Err(Rejected::Stale)
+        ));
     }
 
     #[test]
