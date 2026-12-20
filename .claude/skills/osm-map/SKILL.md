@@ -404,8 +404,12 @@ Every "what is near this point" answer on the map comes from one type.
   — earcutr unwraps a `None` on a ring whose every x is non-finite, otherwise emits NaN
   triangles or an `Err`. `push_convex` refuses such a contour the same way, so a fan never
   carries one. The ribbon ends at the start of such a link: `push_ribbon_shaped` cuts its
-  axis, so every caller is closed by that one door — the raw-roads style, the ruts and
-  contours overlays, the rings — and a cut ring is no longer closed. The taper
+  axis, so every caller's **ribbons** are closed by that one door — the raw-roads style,
+  the ruts and contours overlays, the rings — and a cut ring is no longer closed. Only the
+  ribbons, though: what goes in as plain quads has no door (`push_quad` writes as is), so
+  the contour overlay skips a vertex that is not a number before laying its square, and
+  `layers::industry::mesh_industry` skips a structure whose centre is not a number — its
+  wall and rim are quads. The taper
   (`push_taper_sided`) cuts its axis the same way; the inset band
   (`push_inset_band*`) refuses a ring with a non-finite vertex like
   `push_polygon`; `push_polyline` and `push_rails` need no door of their own

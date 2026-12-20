@@ -69,7 +69,8 @@ a map built by hand in a test carries the defaults.
   for the OSM overlay in …`). The overlay draws it —
   `contours_overlay.rs::mesh_osm_contours`, the drawing half; the snapshot itself is data
   and travels with the parse: street axes
-  magenta with a square on each vertex (an OSM node), paths cyan, other lines blue, area
+  magenta with a square on each vertex (an OSM node; none on a vertex that is not a
+  number — the axis is cut there by the ribbon), paths cyan, other lines blue, area
   rings yellow, flat material at `Z_OSM_CONTOURS_OVERLAY` 29.5 over the network overlay — in the Debug tab
   (`OSM contours`) and in the roads gallery (`Contours`, `ROADS_CONTOURS=1`). It is the
   cheap half of the **raw OSM** question («data or our parse?»): no reload, one frame.

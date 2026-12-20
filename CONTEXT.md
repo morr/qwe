@@ -847,7 +847,8 @@ map's door.
 - **Industry** (drawn by `qwe_osm::layers::industry`, placed in the world by the game's
   adapter `map/industry.rs`) — what gives an industrial belt away from the air:
   **round spots and their shadows** (`MapData::structures`, cylinders — shadow as a
-  **sweep**, the visible wall the **near** half, the top with a darker rim) and the
+  **sweep**, the visible wall the **near** half, the top with a darker rim; a structure
+  whose centre is not a number is not drawn at all — its wall and rim are plain quads) and the
   overhead **pipelines** (`MapData::pipes`) — **only an explicitly above-ground pipeline
   is kept** (the inverse of the rail and waterway rule: an untagged pipeline is buried).
   Neither touches the navmesh. **`IndustryStyle::visible` is the whole style surface, off
@@ -949,8 +950,12 @@ map's door.
   `network::stitches`); the road following a moved node (`Pairs::follow_moved_nodes`) ends
   its walk where the length stops being a number, and the ring webs (`roads/rings.rs::webs_along`)
   cut the approach; the ribbon itself cuts its axis (`crates/qwe_osm/src/meshing/ribbon.rs::push_ribbon_shaped`,
-  which is where the raw-roads style, `roads/ruts.rs`, `osm/contours_overlay.rs` and the
-  rings of `roads/rings.rs` are closed — a cut ring is no longer closed; the stroke of a raw
+  which is where the ribbons of the raw-roads style, `roads/ruts.rs`, `osm/contours_overlay.rs`
+  and the rings of `roads/rings.rs` are closed — a cut ring is no longer closed; what is laid
+  as plain quads guards itself — the contour overlay's vertex **squares** skip a vertex that
+  is not a number, and an industry structure with such a centre is not drawn at all
+  (`qwe_osm::layers::industry::mesh_industry`: its shadow and top would be refused by the
+  earcut door, its wall and rim would carry the non-number); the stroke of a raw
   axis is cut by the dictionary itself — `qwe_osm::shapes::stroke` ends the line at such a
   link, which is where the inspector's outline of a way, the kerbs of the big lots, the
   gores' network strokes, the tram bands and the lot pieces of the parse are closed — and a
@@ -1969,7 +1974,9 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   while still `Loading` and `spawn_map` the pieces a frame later: the piece pass, not
   the ≈200 ms full rebuild it used to pay), all ordered after `roads::rebuild_roads`, so
   the rebuild that a road shape edit triggers sees the new pieces at once (one full
-  rebuild, not one on the stale pieces and a second one next frame); a
+  rebuild, not one on the stale pieces and a second one next frame); a road node or a
+  structure whose point is not a number is not indexed — `prebuild` checks the frame,
+  since the grid panics on such a frame in a debug build; a
   hit carries the feature label and the z of the layer it draws in, top layer first; bare
   ground is **not** a hit —
   an empty list reads `-`). **The panel's state is one object**
