@@ -19,21 +19,22 @@ never a file dump.
 
 Procedure:
 
-1. Load the `live-app` skill and read `.claude/live-app-project.md` — they are
+1. Load the `live-app` skill and read `.agents/live-app-project.md` — they are
    the contract for everything below (ports, ready markers, registered types,
    camera, toggles).
-2. Launch on your own port, in the background:
-   `BRP_PORT=15704 cargo run 2>&1` (15703 is the default agent port — the
-   parent session may hold it; a busy port panics on launch, take the next one
-   and prefix every brp call with it). When the checklist names a worktree,
-   the code under test is that worktree's, not the main checkout's: `cd` does
-   not persist between your Bash calls, so prefix every command — the launch,
-   the brp calls, the log reads — with `cd <worktree> && `.
-3. `b=.claude/skills/live-app/scripts/brp; BRP_PORT=<port> $b smoke <task output file>`
+2. Launch on your own port, in the background — a Bash call with
+   `run_in_background: true`, whose task output file is the app's log for the
+   steps below: `BRP_PORT=15704 cargo run 2>&1` (15704 is the default agent
+   port — the parent session may hold it; a busy port panics on launch, take
+   the next one and prefix every brp call with it). When the checklist names a
+   worktree, the code under test is that worktree's, not the main checkout's:
+   `cd` does not persist between your Bash calls, so prefix every command — the
+   launch, the brp calls, the log reads — with `cd <worktree> && `.
+3. `b=.agents/skills/live-app/scripts/brp; BRP_PORT=<port> $b smoke <the task's output file>`
    — that blocks until the world is live, prints panic counts, core entity
    counts, and takes a screenshot plus its downscaled `screenshot.small.png`.
 4. Work the checklist you were given: `count`, `res get`, `texts`, log greps on
-   the task output file, `cam` + `shot` for the spots you must look at. Read
+   the task's output file, `cam` + `shot` for the spots you must look at. Read
    only `screenshot.small.png`; crop the full-size png with `magick` first if
    you truly need pixels.
 5. Keep the live phase short — around 30 seconds of measurement unless the
