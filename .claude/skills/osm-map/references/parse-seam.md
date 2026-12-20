@@ -45,7 +45,12 @@ is accepted for the other (pinned by `snapshot::a_lane_width_that_is_not_a_numbe
 The knobs stay the exception: **the snapshot is the one source that can hold a number the
 parse never wrote** — bincode carries any bits of an `f32` — so `snapshot::decode` refuses a
 line whose width, verge or verge probe is not a number as a corrupt file (pinned by
-`snapshot::a_snapshot_with_a_line_that_is_not_a_number_is_corrupt`), and the ribbons need no
+`snapshot::a_snapshot_with_a_line_that_is_not_a_number_is_corrupt`), the same for a tagged
+building height or storey count, a structure radius or height, a tree crown radius or row
+spacing (`snapshot::a_snapshot_with_a_size_that_is_not_a_number_is_corrupt` — it also pins
+that a non-number in the knobs still decodes), and for a street network whose way points
+past the road list (`snapshot::a_snapshot_with_a_street_pointing_past_the_roads_is_corrupt`),
+and the ribbons need no
 door of their own (`meshing/tests.rs::a_ribbon_with_a_width_that_is_not_a_number_lays_nothing`).
 a map built by hand in a test carries the defaults.
 

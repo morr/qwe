@@ -276,11 +276,14 @@ map's door.
   header also stamps the JSON file's size and mtime — a re-downloaded extract under the
   same name invalidates. **Bump `SNAPSHOT_VERSION` whenever the parse changes what lands
   in `MapData`**: the file name cannot see a parse change, and a stale snapshot decodes
-  silently instead of failing. One thing a same-version file **is** still judged by:
-  **a line whose width or verge is not a number is corrupt on read** — bincode carries any
-  bits of an `f32`, the parse writes only finite numbers, so such a map comes from a damaged
-  file; the game pays one parse and rewrites it. A flipped bit that stays a number (a sign,
-  an exponent) is the hole a checksum would close — the owner's call.
+  silently instead of failing. What a same-version file **is** still judged by: **a line
+  whose width or verge, a tagged building height or storey count, a structure radius or
+  height, a tree crown radius or row spacing that is not a number — and a street network
+  pointing past the road list — are corrupt on read**. Bincode carries any bits of an `f32`,
+  the parse writes only finite numbers and glues the network over the final road list, so
+  such a map comes from a damaged file; the game pays one parse and rewrites it. The knobs
+  are never judged — a non-number in them reads as the default. A flipped bit that stays a
+  number (a sign, an exponent) is the hole a checksum would close — the owner's call.
 - **Overpass fixture** (`crates/qwe_osm_loader/src/fixture.rs::Overpass`) — a test scene stated in **map
   metres** and fed through the real `parse` — so it comes back **without ground pockets**
   (**The assembled map**): a fixture tests the parse's rules, not the drawing. **Add a

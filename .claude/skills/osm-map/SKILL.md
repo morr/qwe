@@ -196,9 +196,13 @@ a screenshot belongs to.
   and the parse runs as before — never an error up; a valid-format snapshot of a map
   with no roads counts as corrupt too (a poisoned one would otherwise serve a silently
   blank city on every warm start — review №29). So does a snapshot with a line whose width, verge or
-  verge probe is not a number: bincode carries any bits of an `f32`, the parse writes only
-  finite numbers, and `decode` refuses the rest — the game pays one parse, a reader falls to
-  the cache; the header's knobs are not checked, they are read through the getters. A bit flip
+  verge probe is not a number, a building whose tagged height or storey count is not a number,
+  a structure or a tree with such a radius, height or row spacing, and a street network whose
+  way points past the road list (its readers index `roads` directly and would panic after the
+  file was already accepted): bincode carries any bits of an `f32`, the parse writes only
+  finite numbers and glues the network over the final road list, and `decode` refuses the
+  rest — the game pays one parse, a reader falls to
+  the cache; the knobs — the header's and the map's — are not checked, they are read through the getters. A bit flip
   that stays a number (a sign, an exponent) passes — the hole a checksum would close, the
   owner's call since №188. **Bump `SNAPSHOT_VERSION` whenever a
   change alters what the parse puts into `MapData`** (a new pass, a new field, a changed
