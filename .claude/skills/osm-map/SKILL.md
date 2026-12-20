@@ -195,7 +195,12 @@ a screenshot belongs to.
   to force re-download stays the documented workflow). A corrupt or stale file is deleted
   and the parse runs as before — never an error up; a valid-format snapshot of a map
   with no roads counts as corrupt too (a poisoned one would otherwise serve a silently
-  blank city on every warm start — review №29). **Bump `SNAPSHOT_VERSION` whenever a
+  blank city on every warm start — review №29). So does a snapshot with a line whose width, verge or
+  verge probe is not a number: bincode carries any bits of an `f32`, the parse writes only
+  finite numbers, and `decode` refuses the rest — the game pays one parse, a reader falls to
+  the cache; the header's knobs are not checked, they are read through the getters. A bit flip
+  that stays a number (a sign, an exponent) passes — the hole a checksum would close, the
+  owner's call since №188. **Bump `SNAPSHOT_VERSION` whenever a
   change alters what the parse puts into `MapData`** (a new pass, a new field, a changed
   threshold): the name cannot see a parse change, and a stale snapshot decodes silently —
   the same discipline as `QUERY_VERSION`, same reason.
@@ -203,7 +208,9 @@ a screenshot belongs to.
   reads it through `download::extract` — the cache, else the network; the cache is written
   and no snapshot — and cuts its windows out with
   `qwe_osm_loader::crop` (`crates/qwe_osm_loader/src/crop.rs`), so a query bump reaches the gallery with no step of its own
-  (`references/roads-gallery.md`).
+  (`references/roads-gallery.md`). The cropper builds Overpass elements and never a line of
+  the model: a way comes out whole, its tags as it went, so a width stays the parse's word
+  (pinned in `crop.rs`).
 - **One file per city** — every load first runs `Store::prune`: anything under a
   known city slug that is not that city's current `Store::extract_path` or
   `Store::snapshot_path` is deleted (`.json` and `.bin` alike). The files themselves —
@@ -384,7 +391,11 @@ Every "what is near this point" answer on the map comes from one type.
   bounds`), a NaN draws nothing (the layer silently vanishes), both pinned in
   `shapes/tests.rs`; a width is made finite where it is born, never
   where it is spent, and a clamp is not a door (`casing_width`, `bridge_curb_width`,
-  `sidewalk_band` pass NaN through).
+  `sidewalk_band` pass NaN through). A ribbon checks neither and needs no door: under a width
+  that is not a number its merge (`width / 4`) keeps the first point of the axis alone, so
+  `push_ribbon_shaped` returns before the first quad — nothing laid, nothing counted
+  (`meshing/tests.rs`); the snapshot, the one source that can hold such a width, refuses it
+  on read.
   **The mesh door**: `MeshBuilder::push_polygon` skips a contour with a non-finite vertex
   — earcutr unwraps a `None` on a ring whose every x is non-finite, otherwise emits NaN
   triangles or an `Err`. `push_convex` refuses such a contour the same way, so a fan never

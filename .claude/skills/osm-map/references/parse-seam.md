@@ -42,6 +42,11 @@ through the sections, and `NaN != NaN` in `diverged` reloaded the world forever.
 is not on `prefs::Scale` — the door is the model's getter, and the snapshot file is named by
 that same getter: a width that is not a number names the snapshot like the default, and each
 is accepted for the other (pinned by `snapshot::a_lane_width_that_is_not_a_number_names_the_snapshot_like_the_default`).
+The knobs stay the exception: **the snapshot is the one source that can hold a number the
+parse never wrote** — bincode carries any bits of an `f32` — so `snapshot::decode` refuses a
+line whose width, verge or verge probe is not a number as a corrupt file (pinned by
+`snapshot::a_snapshot_with_a_line_that_is_not_a_number_is_corrupt`), and the ribbons need no
+door of their own (`meshing/tests.rs::a_ribbon_with_a_width_that_is_not_a_number_lays_nothing`).
 a map built by hand in a test carries the defaults.
 
 - **`read_elements(response, bounds) -> (MapData, Pending, ReadReport)`** (`crates/qwe_osm_loader/src/parse/elements.rs`) —

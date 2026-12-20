@@ -276,7 +276,11 @@ map's door.
   header also stamps the JSON file's size and mtime — a re-downloaded extract under the
   same name invalidates. **Bump `SNAPSHOT_VERSION` whenever the parse changes what lands
   in `MapData`**: the file name cannot see a parse change, and a stale snapshot decodes
-  silently instead of failing.
+  silently instead of failing. One thing a same-version file **is** still judged by:
+  **a line whose width or verge is not a number is corrupt on read** — bincode carries any
+  bits of an `f32`, the parse writes only finite numbers, so such a map comes from a damaged
+  file; the game pays one parse and rewrites it. A flipped bit that stays a number (a sign,
+  an exponent) is the hole a checksum would close — the owner's call.
 - **Overpass fixture** (`crates/qwe_osm_loader/src/fixture.rs::Overpass`) — a test scene stated in **map
   metres** and fed through the real `parse` — so it comes back **without ground pockets**
   (**The assembled map**): a fixture tests the parse's rules, not the drawing. **Add a
@@ -329,7 +333,8 @@ map's door.
   - **RoadLine** — centerline + width **from its section** (`crates/qwe_osm_loader/src/parse/tags.rs::path_width` for a
     path; footbridges and arches keep the class 3.5, their band is a navmesh corridor) — **finite and bounded by
     its source**: a tag passes `parse_measure` and a range, a section is at most 8 lanes of the scaled lane width,
-    so no consumer checks a width;
+    so no consumer checks a width — and the snapshot, the one source that can carry other bits,
+    refuses such a line on read (`snapshot.rs::decode`);
     `RoadClass: Street | Alley`; `highway: Highway` — **`Highway::is_street` is what makes
     a carriageway, not the width**; `bridge` / `passage` flags, and the model names the
     questions asked of them as a **predicate lattice** — three overlapping, not nested
@@ -1010,7 +1015,9 @@ map's door.
   29 bits, which costs precision and not a panic; a paint strip has no door
   of its own, its callers' lines are cut or built finite; **no stroke checks its width** — an
   infinite one panics the stroke (`Invalid offset bounds`), a NaN draws nothing, so a width is
-  made finite where it is born, never where it is spent). Opaque layers (`LayerMesh::into_chunks`, cell
+  made finite where it is born, never where it is spent; a ribbon needs no door of its own — under a
+  width that is not a number its merge keeps the first point of the axis alone, and it lays
+  nothing, uncounted). Opaque layers (`LayerMesh::into_chunks`, cell
   `MAP_CHUNK` 1000 m) are cut into map-cell chunks so frustum culling works — a whole
   city is no longer one draw call and one AABB. Translucent shadow sweeps (`Blend` —
   the union would double where a cut crosses), **paint** and **crown** layers stay one
