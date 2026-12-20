@@ -345,6 +345,43 @@ fn a_dense_tag_cannot_blow_the_row_up() {
     assert!(planted.len() <= TREE_ROW_MAX_TREES);
 }
 
+/// Рамка препятствия и звено дороги с концом вне чисел не вставляются в сетки
+/// посадки — иначе сетка рвётся в debug при битом снапшоте.
+#[test]
+fn an_obstacle_frame_outside_the_numbers_is_not_indexed() {
+    let mut broken = square(Vec2::new(3000.0, 3000.0), 500.0);
+    broken[2] = Vec2::INFINITY;
+    let map = MapData {
+        buildings: vec![building(broken, vec![])],
+        roads: vec![street(vec![Vec2::new(6000.0, 0.0), Vec2::INFINITY], 8.0)],
+        tree_nodes: vec![node_at(1000.0, 1000.0)],
+        ..MapData::default()
+    };
+
+    let planted = plant_trees(&map, WINDOW);
+    assert_eq!(planted.standalone.len(), 1);
+}
+
+/// Лес с вершиной вне чисел не индексируется, звено аллеи с таким концом — тоже:
+/// одиночная нода у целого конца ряда сажается.
+#[test]
+fn a_wood_or_row_link_outside_the_numbers_is_not_indexed() {
+    let map = MapData {
+        woods: vec![wood(rect(Vec2::new(4000.0, 4000.0), Vec2::INFINITY))],
+        tree_rows: vec![TreeRow {
+            points: vec![Vec2::INFINITY, Vec2::new(1000.0, 1000.0)],
+            spacing: None,
+            radius: None,
+        }],
+        tree_nodes: vec![node_at(1000.0 + TREE_MIN_SPACING / 2.0, 1000.0)],
+        ..MapData::default()
+    };
+
+    let obstacles = Obstacles::build(&map);
+    let planted = plant_standalone(&map, &obstacles, &mut Occupied::default(), WINDOW);
+    assert_eq!(planted.len(), 1);
+}
+
 fn node_at(x: f32, y: f32) -> TreeNode {
     TreeNode {
         pos: Vec2::new(x, y),

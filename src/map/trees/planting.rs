@@ -11,7 +11,8 @@ use bevy::math::Vec2;
 use crate::map::osm::raw_osm::{DrawBuildout, disables};
 use qwe_osm::grid::Grid;
 use qwe_osm::model::{
-    MapData, distance_to_segment, point_in_area, polyline_length, ring_area, ring_bounds,
+    MapData, distance_to_segment, finite_bounds, point_in_area, polyline_length, ring_area,
+    ring_bounds,
 };
 use qwe_osm::seed::lcg_seeded_by;
 
@@ -281,7 +282,11 @@ fn plant_standalone(
     // каждую задетую ячейку, так что ответ полный)
     let mut woods: Grid<usize> = Grid::new(GREEN_CELL);
     for (index, wood) in map.woods.iter().enumerate() {
-        let (min, max) = ring_bounds(&wood.outer);
+        // кольцо с вершиной вне чисел — лес в сетку не кладётся (посадка самого
+        // леса такой контур держит: потолок `asked_by_window`)
+        let Some((min, max)) = finite_bounds(&wood.outer) else {
+            continue;
+        };
         woods.insert(min, max, index);
     }
     let mut rows: Grid<(Vec2, Vec2)> = Grid::new(GREEN_CELL);
@@ -291,6 +296,11 @@ fn plant_standalone(
     // тот же — отрезок ближе минимума всегда попадает в ячейку ноды
     for row in &map.tree_rows {
         for segment in row.points.windows(2) {
+            // звено с концом вне чисел не рисуется — и не мешает одиночной ноде
+            // у целого конца (иначе `Vec2::min`/`max` глотают NaN и рамка ложится там)
+            if !segment[0].is_finite() || !segment[1].is_finite() {
+                continue;
+            }
             rows.insert_segment(
                 segment[0],
                 segment[1],

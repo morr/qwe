@@ -36,7 +36,11 @@ impl NearbyAreas {
     pub(super) fn build(bounds: &[(Vec2, Vec2)]) -> Self {
         let mut cells = Grid::new(NEARBY_CELL);
         for (index, &(min, max)) in bounds.iter().enumerate() {
-            cells.insert(min, max, index);
+            // рамка не из этого мира (кольцо с вершиной вне чисел) не вставляется;
+            // номер в векторе остаётся на месте — `solid` читает элемент по нему
+            if min.is_finite() && max.is_finite() {
+                cells.insert(min, max, index);
+            }
         }
         Self(cells)
     }
@@ -64,6 +68,9 @@ impl NearbySegments {
             let pad = width / 2.0 + TREE_MAX_RADIUS + clearance;
             for segment in points.windows(2) {
                 let (from, to) = (segment[0], segment[1]);
+                if !from.is_finite() || !to.is_finite() {
+                    continue;
+                }
                 cells.insert_segment(from, to, pad, (width, from, to));
             }
         }
