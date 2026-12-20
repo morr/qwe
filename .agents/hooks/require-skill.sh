@@ -14,7 +14,8 @@
 
 input=$(cat)
 session=$(printf '%s' "$input" | jq -r '.session_id // ""')
-path=$(printf '%s' "$input" | jq -r '.tool_input.file_path // ""')
+# ZCode's edit tools name the file `file_path`, pi's `path`.
+path=$(printf '%s' "$input" | jq -r '.tool_input.file_path // .tool_input.path // ""')
 cwd=$(printf '%s' "$input" | jq -r '.cwd // ""')
 
 [ -z "$session" ] && exit 0

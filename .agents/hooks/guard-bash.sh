@@ -35,7 +35,7 @@ loaded() { [ -z "$session" ] || grep -qxF "$1" "$state" 2>/dev/null; }
 # `time cargo build`, `nice -n 10 cargo test`, `sudo -u me git commit`): the
 # word after those is still the command. An assignment value with spaces
 # inside quotes is not covered.
-cmd_prefix='([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+|(env|time|nice|sudo|command|exec|nohup)([[:space:]]+[^[:space:];&|]+)*[[:space:]]+)*'
+cmd_prefix='([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+|(env|time|nice|sudo|command|exec|nohup|setsid)([[:space:]]+[^[:space:];&|]+)*[[:space:]]+)*'
 cmd_pos='(^|[;&|(]|\$\()[[:space:]]*'"$cmd_prefix"
 
 reason=""
@@ -74,7 +74,20 @@ if [ -z "$reason" ] && [ "$is_cargo" = true ] &&
   reason="Never pipe cargo through tail/head/grep — the pipe buffers everything until the process ends, so no progress is visible, and cargo drops its progress bar when stderr is not a tty. Run it in the background instead (use --message-format=short if the output must be smaller) and read the tail of the finished log: in ZCode, run_in_background: true; in pi, which has no such option, detach the process from an ordinary call — nohup cargo build > /tmp/qwe-build.log 2>&1 &."
 fi
 
-if [ -z "$reason" ] && [ "$is_cargo" = true ] && [ "$background" != "true" ]; then
+# A harness without a background-run option (pi) detaches the process from an
+# ordinary call instead: the segment that runs cargo ends with `&`
+# (`nohup cargo build > /tmp/qwe-build.log 2>&1 &`). Foreground is a heavy
+# segment that does not — one blocking call is what the rule is about.
+foreground_cargo() {
+  local segments="${cmd//&&/$'\n'}"
+  segments="${segments//;/$'\n'}"
+  segments="${segments//|/$'\n'}"
+  printf '%s\n' "$segments" |
+    grep -E "$cargo_heavy|${cmd_pos}([^[:space:]]*/)?tools/check\.sh([[:space:]]|$)" |
+    grep -qvE '&([[:space:]]*(!|disown))?[[:space:]]*$'
+}
+
+if [ -z "$reason" ] && [ "$is_cargo" = true ] && [ "$background" != "true" ] && foreground_cargo; then
   reason="Run cargo build / run / test / clippy / check / bench / doc / nextest (and tools/check.sh) in the background — a cold build here takes minutes and a foreground call blocks the session with nothing on screen (AGENTS.md, Running cargo so progress stays visible). ZCode: the Bash call's run_in_background: true. pi, which has no such option: detach the process from an ordinary call — nohup cargo build > /tmp/qwe-build.log 2>&1 & — and poll the log. Repeat this exact command in that form."
 fi
 
