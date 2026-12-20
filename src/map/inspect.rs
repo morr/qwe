@@ -53,7 +53,7 @@ use crate::map::z::{
 use qwe_osm::grid::Grid;
 use qwe_osm::model::{
     AreaLayer, AreaTag, FenceKind, MapData, PolyArea, RailKind, RoadAreaKind, RoadLine, RoadShape,
-    lower, point_in_polygon, ring_bounds,
+    finite_bounds, lower, point_in_polygon,
 };
 
 #[cfg(test)]
@@ -311,7 +311,11 @@ impl InspectIndex {
             if area.outer.is_empty() {
                 return;
             }
-            let (min, max) = ring_bounds(&area.outer);
+            // кольцо с вершиной вне чисел — рамка не из этого мира: сетка рвётся на
+            // ней в debug (та же дверь, что у `push_point` ниже)
+            let Some((min, max)) = finite_bounds(&area.outer) else {
+                return;
+            };
             index.areas.insert(min, max, src);
         };
         // площади — по перечню видов: члены перечня с `index` отвечают пробе,
@@ -328,7 +332,9 @@ impl InspectIndex {
             if area.outline.is_empty() {
                 continue;
             }
-            let (min, max) = ring_bounds(&area.outline);
+            let Some((min, max)) = finite_bounds(&area.outline) else {
+                continue;
+            };
             index.areas.insert(min, max, AreaSrc::RoadArea(i as u32));
         }
 
@@ -337,6 +343,12 @@ impl InspectIndex {
                 return;
             }
             for pair in points.windows(2) {
+                // звено с концом вне чисел не рисуется (лента обрезана) и не
+                // индексируется: NaN–NaN или ±inf рвут сетку в debug, а NaN у
+                // целого конца даёт коробку-призрак у этого конца
+                if !pair[0].is_finite() || !pair[1].is_finite() {
+                    continue;
+                }
                 index.lines.insert_segment(pair[0], pair[1], pad, src);
             }
         };
@@ -400,7 +412,9 @@ impl InspectIndex {
             if outline.contour.is_empty() {
                 continue;
             }
-            let (min, max) = ring_bounds(&outline.contour);
+            let Some((min, max)) = finite_bounds(&outline.contour) else {
+                continue;
+            };
             let i = index.kerb_pockets.len() as u32;
             index.kerb_pockets.push(KerbPocket {
                 outline: outline.contour,
@@ -431,7 +445,9 @@ impl InspectIndex {
             if piece.contour.is_empty() {
                 continue;
             }
-            let (min, max) = ring_bounds(&piece.contour);
+            let Some((min, max)) = finite_bounds(&piece.contour) else {
+                continue;
+            };
             self.piece_grid.insert(min, max, i as u32);
         }
         self.pieces = pieces.to_vec();

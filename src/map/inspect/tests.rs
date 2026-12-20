@@ -63,6 +63,40 @@ fn a_point_outside_every_feature_hits_nothing() {
     assert!(hits.is_empty());
 }
 
+/// Кольцо или звено с вершиной вне чисел не индексируется: такая рамка рвёт
+/// сетку в debug — Failed на каждом старте с принятым битым снапшотом.
+#[test]
+fn a_ring_or_link_outside_the_numbers_is_not_indexed() {
+    let mut broken = fixture::square(Vec2::new(300.0, 300.0), 10.0);
+    broken[2] = Vec2::INFINITY;
+    let map = WorldMap::new(MapData {
+        buildings: vec![
+            fixture::building(fixture::square(Vec2::new(100.0, 100.0), 10.0), vec![]),
+            fixture::building(broken, vec![]),
+        ],
+        rails: vec![fixture::rail(vec![Vec2::NAN, Vec2::new(200.0, 100.0)], 1.5)],
+        ..default()
+    });
+    let piece = DrawnPiece {
+        contour: vec![
+            Vec2::INFINITY,
+            Vec2::new(400.0, 400.0),
+            Vec2::new(410.0, 410.0),
+        ],
+        holes: vec![],
+        kind: PieceKind::VergePaving,
+        road: None,
+        z: Z_ROAD_VERGE_YARD,
+    };
+    let index = InspectIndex::rebuild(&map, &RoadShape::default(), &[piece]);
+
+    // целое здание на месте и находится; битое звено — вне сетки
+    let hits = query(&index, &map, 0.0, Vec2::new(100.0, 100.0));
+    assert_eq!(hits.iter().filter(|hit| hit.label == "building").count(), 1);
+    let at = Vec2::new(200.0, 100.0);
+    assert_eq!(index.lines.near_each(at, at).count(), 0);
+}
+
 #[test]
 fn a_hole_punches_the_answer_through() {
     let map = WorldMap::new(MapData {
