@@ -182,6 +182,13 @@ pub fn mesh_industry(
     }
 
     for structure in drawn_structures {
+        // точка вне чисел — сооружение не рисуется вовсе: тень и верх
+        // отбросила бы дверь полигона (`push_polygon`), а стена и кромка
+        // кладутся квадами как есть — не-число в слое, чей габарит после
+        // него не гарантирован
+        if !structure.at.is_finite() {
+            continue;
+        }
         if draw.cast_shadows {
             push_shadow(&mut layers.shadows, structure);
         }

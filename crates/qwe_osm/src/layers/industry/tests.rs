@@ -284,3 +284,30 @@ fn a_pipe_is_drawn_over_its_own_shadow() {
     );
     assert!(shadows.is_empty() && walls.is_empty() && tops.is_empty());
 }
+
+/// Сооружение с точкой вне чисел не рисуется вовсе: тень и верх отбросила бы
+/// дверь полигона, а стена и кромка клались квадами как есть — не-число в
+/// слое. Считается вход, а не рисунок.
+#[test]
+fn a_structure_that_is_not_of_this_world_lays_nothing() {
+    let _sun = default_sun();
+    let mut lost = chimney();
+    lost.at = Vec2::NAN;
+    let mut beyond = chimney();
+    beyond.at = Vec2::INFINITY;
+    let (layers, report) = mesh_industry(&[lost, beyond], &[], drawn());
+    for (name, builder) in [
+        ("shadows", &layers.shadows),
+        ("walls", &layers.walls),
+        ("tops", &layers.tops),
+    ] {
+        assert!(
+            builder
+                .positions_for_test()
+                .iter()
+                .all(|position| position[0].is_finite() && position[1].is_finite()),
+            "{name} carries a vertex that is not a number"
+        );
+    }
+    assert_eq!(report.structures, 2, "считается вход, а не рисунок");
+}
