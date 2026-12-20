@@ -155,6 +155,8 @@ const WEB_ALONG: f32 = 0.7;
 /// вдоль кольца, не заходя в него (Тула, витрина 04, юго-восток), — без
 /// перепонки в щели серпом проступал тротуар.
 fn webs_along(path: &[Vec2], half: f32, ring: &Ring, ring_width: f32) -> Vec<Vec<Vec2>> {
+    // звено в бесконечность — битое: перепонка кончается на его начале
+    let path = qwe_osm::along::up_to_endless(path);
     let touch = half + ring_width / 2.0;
     let reach = touch + WEB_GAP;
     let (min, max) = ring_bounds(&ring.path);

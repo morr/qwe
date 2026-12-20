@@ -1049,3 +1049,20 @@ fn an_endless_band_axis_ends_its_strip_at_its_start() {
             .all(|value| value.is_finite())
     );
 }
+
+/// Звено подхода в бесконечность — битое: перепонка кончается на его начале, а
+/// не идёт по нему миллионом проб (`along::steps` на бесконечной длине — по
+/// `nearest_on_path` кольца на каждой). До правки по результату зелёный, но
+/// тяжёлый (секунды в release, до минуты в debug).
+#[test]
+fn an_endless_link_of_the_approach_ends_the_web_at_its_start() {
+    let (_, rings) = reshaped(&[faceted_ring(12)]);
+    let ring = &rings.list[0];
+    let mut approach: Vec<Vec2> = (0..=15)
+        .map(|step| on_circle(0.05 + 0.01 * step as f32, RADIUS + 4.0 + 1.0 + 3.5))
+        .collect();
+    approach.push(Vec2::new(f32::INFINITY, 0.0));
+    let webs = webs_along(&approach, 3.5, ring, ring.width);
+    assert_eq!(webs.len(), 1, "{webs:?}");
+    assert!(webs.iter().flatten().all(|point| point.is_finite()), "{webs:?}");
+}
