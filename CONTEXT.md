@@ -958,11 +958,19 @@ map's door.
   house whose centre or area is not finite. **A query frame has no door in the grid**:
   `near_each` walks the whole `i32` range on an infinite corner, so the frame is cut at its
   source — `geometry::finite_bounds` beside `ring_bounds` answers `None` for a ring with a
-  vertex that is not a number (house pulling, roof shadows, `scraps::near_lawn`), the bounds
+  vertex that is not a number (house pulling, roof shadows, `scraps::near_lawn`, the lawn
+  and green rings of the scrap search — `roads/scraps.rs::find`, `::find_green`), the bounds
   of a drawn axis are taken from the cut axis (`roads/tram_band.rs`, `roads/tram_lay.rs`), a
   link frame skips the endless link (`roads/node_paint/zebras.rs::breaks_across_zebras`,
   `layers/rail.rs::mesh_level_crossings`), and a point frame refuses a point that is not a
-  number (`roads/gores.rs::at_ring`). `near` is **sorted and deduped** — an invariant, not a
+  number (`roads/gores.rs::at_ring`). Only a **bounds frame** can wait — one corner finite,
+  the other not; a frame of one point (`point ± reach`, the reach finite) cannot, whatever
+  the point is: an infinite component saturates both corners to the same cell and a `NaN`
+  one puts both in cell (0, 0), so it answers "nothing near" or asks the world origin —
+  which is why the arrow setbacks (`roads/paint/painter.rs`), the signs of a cluster
+  (`node_paint/cluster.rs`), the ends of a zebra (`node_paint/zebras.rs`) and the tram
+  partner search (`tram_lay.rs::on_bed`) carry no door. `near` is **sorted and deduped** —
+  an invariant, not a
   convenience: `HashMap` iteration order must not reach the geometry. `near_each` is the
   raw form; `pairs()` the candidate enumeration; `cell_of` the escape hatch for the one
   ring-walking caller. **`FrameGrid` is the packed twin for a one-shot build** — all

@@ -363,7 +363,12 @@ Every "what is near this point" answer on the map comes from one type.
   corner walks the whole `i32` range — so a frame taken from generated geometry refuses its
   source (`finite_bounds` beside `ring_bounds` for a ring, `up_to_endless` before the bounds
   of a drawn axis, a skipped endless link, a refused point); raw way points need none
-  (`parse::project_points`).
+  (`parse::project_points`). The frame's shape says whether it needs one: a frame of one
+  point — `point ± reach`, the reach finite — never waits, an infinite component saturates
+  both corners to the same cell and a `NaN` one puts both in cell (0, 0); only a bounds
+  frame with one finite corner and one not does. The reach is finite by its own bound, not
+  by the point: `arrow_setback` keeps `behind` in a constant range, so the second row's
+  reach (`repeat_setback`) is a sum of constants.
   **The mesh door**: `MeshBuilder::push_polygon` skips a contour with a non-finite vertex
   — earcutr unwraps a `None` on a ring whose every x is non-finite, otherwise emits NaN
   triangles or an `Err`. `push_convex` refuses such a contour the same way, so a fan never
