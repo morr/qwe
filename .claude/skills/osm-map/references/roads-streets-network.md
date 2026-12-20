@@ -243,6 +243,10 @@ axis prepares straight edges for in `roads-corners.md`.
   quad on its own normal the two ends meet only on the axis, and even at 0.4° the
   rasteriser left a hairline across the whole ribbon. The same holds for the
   vertices `GapProfile::split_path` inserts, which are collinear by construction.
+  **A kink that is not a number is not inserted**: on a closed path whose length is
+  infinite, the kink across the seam is `inf.rem_euclid(inf)`; `insert_vertex_at`
+  drops an infinite `at` itself, but `append_vertex_at` used to append the NaN
+  (`meshing/tests.rs::a_ring_of_infinite_length_gets_no_vertex_that_is_not_a_number`).
 - **`Drawn`** (`roads/drawn.rs`) — the prepared roads as one value, built once at the
   top of `mesh_roads` (`Drawn::new(map, style, shape)`) instead of the locals that used
   to open it. **Its fields are closed**; what it holds is reached by queries: `road(i)` /

@@ -284,6 +284,9 @@ map's door.
   such a map comes from a damaged file; the game pays one parse and rewrites it. The knobs
   are never judged — a non-number in them reads as the default. A flipped bit that stays a
   number (a sign, an exponent) is the hole a checksum would close — the owner's call.
+  **Points are judged by nobody on purpose** — the release parse writes a node position
+  that is not a number legally — so each consumer of a point holds it where it reads it,
+  never by a range.
 - **Overpass fixture** (`crates/qwe_osm_loader/src/fixture.rs::Overpass`) — a test scene stated in **map
   metres** and fed through the real `parse` — so it comes back **without ground pockets**
   (**The assembled map**): a fixture tests the parse's rules, not the drawing. **Add a
@@ -332,7 +335,10 @@ map's door.
     `area:highway`, `highway` + `area=yes`, `traffic_calming=island`. A crossing or an
     island point on a two-way street is a **safety island** — a kerbed lens over the
     asphalt and its paint — and the closed line an area also arrives as is **not laid as
-    a ribbon** (`roads/islands.rs`).
+    a ribbon** (`roads/islands.rs`). A `pos` that is not a number is **no mark**: the
+    release parse writes such a node position legally, so node paint drops it before
+    its grid, and breaks, islands and turning circles hold it by distance — a comparison
+    a non-number never passes.
   - **RoadLine** — centerline + width **from its section** (`crates/qwe_osm_loader/src/parse/tags.rs::path_width` for a
     path; footbridges and arches keep the class 3.5, their band is a navmesh corridor) — **finite and bounded by
     its source**: a tag passes `parse_measure` and a range, a section is at most 8 lanes of the scaled lane width,

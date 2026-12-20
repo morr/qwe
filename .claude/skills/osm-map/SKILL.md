@@ -435,6 +435,13 @@ Every "what is near this point" answer on the map comes from one type.
   refuse it. Every broken end shares that one key, and a shared bucket there let
   `Pairs::follow_moved_nodes` walk the roads of a broken node and write NaN into its
   finite neighbours — a walk by length never ends on NaN.
+  **A `RoadNode.pos` that is not a number is no mark either** — `roads/node_paint.rs`
+  drops it before `marks` and `near_marks`: `Grid::insert` panics on such a frame in a
+  debug build, and on the warm path that is a Failed on every start with an accepted
+  snapshot. The engine does not clean such a vertex out of a mesh for anyone: a mesh
+  carrying one gets an `inf` AABB from Bevy (`map/meshing.rs`), so the door stays at
+  the consumer, before `push_quad` — the industry layer judges its whole frame, centre
+  ± radius, and its lift.
 - **`insert_segment(from, to, pad, value)` is that insert for a link of a polyline**, and
   the box is the grid's arithmetic too: `from.min(to) - pad, from.max(to) + pad`. `pad` is
   `0.0` where the reach belongs to the query rather than to the value (`layers/water.rs`,

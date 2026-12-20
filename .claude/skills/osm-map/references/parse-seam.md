@@ -52,6 +52,9 @@ that a non-number in the knobs still decodes), and for a street network whose wa
 past the road list (`snapshot::a_snapshot_with_a_street_pointing_past_the_roads_is_corrupt`),
 and the ribbons need no
 door of their own (`meshing/tests.rs::a_ribbon_with_a_width_that_is_not_a_number_lays_nothing`).
+**A point gets no door on purpose** — the release parse writes a node position that is not a
+number legally (`GeoBounds::project` asserts only in debug), so a point is held where it is
+read: the consumers and their pins are the snapshot's own paragraph in `CONTEXT.md`.
 a map built by hand in a test carries the defaults.
 
 - **`read_elements(response, bounds) -> (MapData, Pending, ReadReport)`** (`crates/qwe_osm_loader/src/parse/elements.rs`) —
