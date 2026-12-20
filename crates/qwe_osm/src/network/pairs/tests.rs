@@ -743,3 +743,31 @@ fn a_moved_node_that_is_not_a_number_drags_no_neighbour() {
     pairs.follow_moved_nodes(&mut paths, &nodes, &[(nan, nan)]);
     assert!(paths.iter().all(|path| matches!(path, Cow::Borrowed(_))));
 }
+
+/// Вершина вне чисел на дороге уехавшего узла — битое звено: дорога идёт за
+/// узлом до его начала, а не получает NaN в каждую конечную вершину за ним
+/// (длина шага переставала быть числом, а сравнение `>=` с NaN ложно).
+#[test]
+fn a_vertex_that_is_not_a_number_ends_the_followed_road_at_its_start() {
+    let whole = [
+        street(vec![Vec2::new(-50.0, 0.0), Vec2::ZERO, Vec2::new(50.0, 0.0)], 8.0),
+        street(vec![Vec2::new(0.0, -50.0), Vec2::ZERO, Vec2::new(0.0, 50.0)], 8.0),
+    ];
+    let plain: Vec<Cow<[Vec2]>> = whole
+        .iter()
+        .map(|road| Cow::Borrowed(road.points.as_slice()))
+        .collect();
+    let pairs = Pairs::new(&whole, &plain, median_gap(), &[]);
+    let nodes = RoadNodes::new(&whole);
+    let (far, nan) = (Vec2::new(20.0, 0.0), Vec2::new(f32::NAN, 0.0));
+    for points in [
+        vec![Vec2::ZERO, Vec2::new(4.0, 0.0), nan, far],
+        vec![far, nan, Vec2::new(4.0, 0.0), Vec2::ZERO],
+    ] {
+        let mut paths = vec![Cow::Owned(points), plain[1].clone()];
+        pairs.follow_moved_nodes(&mut paths, &nodes, &[(Vec2::ZERO, Vec2::new(0.0, 2.0))]);
+        let path = paths[0].as_ref();
+        assert_eq!(path.iter().filter(|point| point.is_finite()).count(), 3, "{path:?}");
+        assert!(path.contains(&far), "{path:?}");
+    }
+}

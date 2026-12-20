@@ -437,6 +437,12 @@ impl Pairs {
                     let (mut at, mut walked) = (vertex, 0.0);
                     for next in side {
                         walked += original[next].distance(original[at]);
+                        // звено в бесконечность — битое: дорога кончается на его
+                        // начале; иначе длина — не число, сравнение с ней ложно, и
+                        // затухание пишет NaN в каждую конечную вершину за ним
+                        if !walked.is_finite() {
+                            break;
+                        }
                         if walked >= FOLLOW_FADE || nodes.is_shared(original[next]) {
                             break;
                         }
