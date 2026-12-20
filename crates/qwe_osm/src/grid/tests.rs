@@ -336,3 +336,27 @@ fn an_empty_grid_answers_nothing() {
     );
     assert!(grid.pairs().is_empty());
 }
+
+/// Рамка **одной точки** — `point ± reach` с конечным `reach` — не ждёт, какой бы ни
+/// была точка: обе её границы происходят из одного не-конечного числа. `+inf` насыщает
+/// обе до `i32::MAX`, `-inf` — до `i32::MIN` (одна пустая клетка), `NaN` обеим даёт
+/// ноль — клетка (0, 0), где спрашивается начало мира. Ждёт только рамка-габарит, у
+/// которой один угол конечен, а другой нет. Первые три проверки — про сам каст: если
+/// он изменится, пин упадёт раньше любого обхода и не повиснет.
+#[test]
+fn a_point_outside_the_numbers_sits_in_one_cell() {
+    let grid = Grid::<usize>::new(10.0);
+    assert_eq!(grid.cell_of(Vec2::INFINITY), IVec2::MAX);
+    assert_eq!(grid.cell_of(Vec2::NEG_INFINITY), IVec2::MIN);
+    assert_eq!(grid.cell_of(Vec2::NAN), IVec2::ZERO);
+    let grid = one_cell();
+    let reach = Vec2::splat(2.0);
+    for point in [Vec2::INFINITY, Vec2::NEG_INFINITY] {
+        assert!(
+            grid.near(point - reach, point + reach).is_empty(),
+            "{point}"
+        );
+    }
+    // NaN — обе границы в клетке (0, 0): значение `one_cell` найдено
+    assert_eq!(grid.near(Vec2::NAN - reach, Vec2::NAN + reach), [7]);
+}
