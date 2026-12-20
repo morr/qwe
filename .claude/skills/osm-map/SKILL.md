@@ -340,7 +340,10 @@ Every "what is near this point" answer on the map comes from one type.
   takes its length: `place_on_path` answers every finite `at`, so `while step <= total` on an
   endless axis never ends (the parked rows, the corner arms, the lane lines, the node
   paint's `Walk`, the footway probes — `parse/verges.rs::footway_probes`, the pairs' own
-  `densify`, the stitch grid, the wagon rakes — `map/wagons.rs::stand_along`). The street
+  `densify`, the stitch grid, the wagon rakes — `map/wagons.rs::stand_along`). A walk by
+  length ends where its length stops being a number (`Pairs::follow_moved_nodes` — a NaN
+  passes `>= FOLLOW_FADE` and wrote NaN into every finite vertex beyond it), and the ring
+  webs (`roads/rings.rs::webs_along`) cut the approach like the rest. The street
   links and the road covers of `osm/ground_pockets.rs::Scene::of` cut the axis too: a raw
   stroke of an endless link panics in `i_overlay` in any build. That is every
   `i_overlay` entry, not only the stroke: `.overlay` and `.outline` panic the same

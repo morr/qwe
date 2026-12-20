@@ -935,7 +935,9 @@ map's door.
   street links and the road covers of `road_covers`, `roads/merges.rs::along_path` and the
   fallback point of `::partner_left`, `roads/node_paint.rs::Walk::new`,
   `network/pairs/align.rs::densify` — its own copy — and the stitch grid of
-  `network::stitches`); the ribbon itself cuts its axis (`crates/qwe_osm/src/meshing/ribbon.rs::push_ribbon_shaped`,
+  `network::stitches`); the road following a moved node (`Pairs::follow_moved_nodes`) ends
+  its walk where the length stops being a number, and the ring webs (`roads/rings.rs::webs_along`)
+  cut the approach; the ribbon itself cuts its axis (`crates/qwe_osm/src/meshing/ribbon.rs::push_ribbon_shaped`,
   which is where the raw-roads style, `roads/ruts.rs`, `osm/contours_overlay.rs` and the
   rings of `roads/rings.rs` are closed — a cut ring is no longer closed; the stroke of a raw
   axis is cut by the dictionary itself — `qwe_osm::shapes::stroke` ends the line at such a
