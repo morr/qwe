@@ -376,6 +376,24 @@ fn standalone_skips_nodes_inside_woods() {
     assert_eq!(planted[0].0, Vec2::new(1200.0, 1050.0));
 }
 
+/// Нода дерева вне чисел не сажается: окно карты — её рамка, а NaN не проходит ни одно сравнение
+/// с краем. Страж: отрицание вместо сравнения пустило бы NaN внутрь окна.
+#[test]
+fn a_tree_node_outside_the_numbers_is_not_planted() {
+    let map = MapData {
+        tree_nodes: vec![
+            node_at(f32::NAN, 10.0),
+            node_at(10.0, f32::INFINITY),
+            node_at(1.0e30, 1.0e30),
+            node_at(1200.0, 1050.0),
+        ],
+        ..MapData::default()
+    };
+    let planted = plant_nodes(&map);
+    assert_eq!(planted.len(), 1);
+    assert_eq!(planted[0].0, Vec2::new(1200.0, 1050.0));
+}
+
 /// Нода на аллее пропускается: ряд по этому way уже посажен, а нода ближе
 /// минимального зазора к оси — то же дерево, размеченное дважды.
 #[test]

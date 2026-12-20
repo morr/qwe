@@ -3,6 +3,7 @@ use super::zebras::{breaks_across_zebras, without_overlaps};
 use super::*;
 use crate::map::roads::junctions::marking_breaks;
 use qwe_osm::fixture::street;
+use qwe_osm::model::RoadNodeKind;
 use qwe_osm::network::RoadNetwork;
 use qwe_osm::network::pairs::{PairRun, TRAM_BED_MAX_GAP};
 use qwe_osm::{Highway, RoadNode, SidewalkSide};
@@ -63,6 +64,35 @@ fn gaps(paint: &NodePaint, road: usize) -> Vec<Break> {
         .copied()
         .filter(|found| found.reach > 0.0)
         .collect()
+}
+
+/// Метка узла вне чисел — не метка и не сосед: сетка меток рвётся на такой
+/// рамке в debug, а не-числа сидят в одном ключе `node_key`. Краска та же,
+/// что без меток.
+#[test]
+fn a_mark_that_is_not_a_number_is_no_mark() {
+    let lost = RoadNode {
+        pos: Vec2::NAN,
+        kind: RoadNodeKind::Crossing {
+            signals: false,
+            island: false,
+            marked: true,
+        },
+        osm_id: None,
+    };
+    let beyond = RoadNode {
+        pos: Vec2::INFINITY,
+        kind: RoadNodeKind::TrafficSignals,
+        osm_id: None,
+    };
+    let bare = paint_of(vec![through(Highway::Tertiary)], vec![], EVERYTHING);
+    let marked = paint_of(
+        vec![through(Highway::Tertiary)],
+        vec![lost, beyond],
+        EVERYTHING,
+    );
+    assert_eq!(marked.zebras.len(), bare.zebras.len());
+    assert_eq!(marked.stop_lines.len(), bare.stop_lines.len());
 }
 
 /// Стоп-линия со зеброй на плече параллельна её планке: обе мерит одна ось,

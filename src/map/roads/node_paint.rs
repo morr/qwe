@@ -634,13 +634,21 @@ impl NodePaint {
             (node.is_junction() || is_corner(node, paths, &street)) && merged(node).is_none()
         };
         let junctions: Vec<&SharedNode> = nodes.iter().filter(|node| painted(node)).collect();
+        // узел вне чисел — не метка: все не-числа сидят в одном ключе `node_key`,
+        // а рамка не из этого мира рвёт сетку в debug — на тёплом пути с
+        // принятым снапшотом это Failed на каждом старте. Проба у такой ноды
+        // ничего не спросит и без записи
         let marks: HashMap<(i32, i32), RoadNodeKind> = map
             .road_nodes
             .iter()
+            .filter(|node| node.pos.is_finite())
             .map(|node| (node_key(node.pos), node.kind))
             .collect();
         let mut near_marks: Grid<usize> = Grid::new(CLUSTER_CELL);
         for (index, node) in map.road_nodes.iter().enumerate() {
+            if !node.pos.is_finite() {
+                continue;
+            }
             near_marks.insert(node.pos, node.pos, index);
         }
 

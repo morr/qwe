@@ -58,6 +58,7 @@ pub fn build_mesh(builder: MeshBuilder) -> Mesh {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bevy::camera::primitives::MeshAabb;
     use bevy::prelude::*;
     use qwe_osm::meshing::MeshBuilder;
 
@@ -88,5 +89,43 @@ mod tests {
         let mut crowned = MeshBuilder::with_crown_coords();
         crowned.push_polygon(&triangle, &[], LinearRgba::WHITE);
         assert!(build_mesh(crowned).contains_attribute(ATTRIBUTE_CROWN));
+    }
+
+    /// Меш с вершиной вне чисел получает габарит-`inf`: движок складывает
+    /// его `min`/`max` по вершинам как есть и не-число из меша не вычищает —
+    /// значит единственная дверь по-прежнему у потребителя, до `push_quad`.
+    /// Гигантская конечная вершина даёт конечный габарит. Слои карты —
+    /// `Mesh2d`, их `calculate_bounds` не обходит; это ответ на вопрос «а
+    /// если бы обходил». Пин статус-кво.
+    #[test]
+    fn aabb_of_a_mesh_with_a_vertex_that_is_not_a_number() {
+        let mut broken = MeshBuilder::default();
+        broken.push_quad(
+            [
+                Vec2::ZERO,
+                Vec2::new(f32::NAN, 0.0),
+                Vec2::new(f32::INFINITY, 4.0),
+                Vec2::new(0.0, 4.0),
+            ],
+            LinearRgba::WHITE,
+        );
+        let aabb = build_mesh(broken).get_aabb();
+        assert!(
+            aabb.is_some_and(|a| !a.half_extents.is_finite()),
+            "{aabb:?}"
+        );
+
+        // гигантская, но конечная вершина — конечный габарит
+        let mut far = MeshBuilder::default();
+        far.push_triangle(
+            [
+                Vec2::splat(1.0e30),
+                Vec2::new(1.0e30, 1.0),
+                Vec2::new(1.0, 1.0e30),
+            ],
+            LinearRgba::WHITE,
+        );
+        let aabb = build_mesh(far).get_aabb();
+        assert!(aabb.is_some_and(|a| a.center.is_finite() && a.half_extents.is_finite()));
     }
 }
