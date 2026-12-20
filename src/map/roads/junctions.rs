@@ -94,6 +94,13 @@ pub(super) fn shared_nodes(
         let last = road.points.len() - 1;
         let closed = road.points[0] == road.points[last];
         for (vertex, &point) in road.points.iter().enumerate() {
+            // вершина вне чисел — не узел: у всех таких вершин один ключ
+            // (`node_key`), и их проходы из разных дорог складывались в один
+            // «перекрёсток» с не-числовой точкой — его разрыв вычёркивал ряд машин
+            // каждой дороги (то же правило, что у `RoadNodes::new` в модели)
+            if !point.is_finite() {
+                continue;
+            }
             let end = !closed && (vertex == 0 || vertex == last);
             nodes
                 .entry(node_key(point))
@@ -608,6 +615,30 @@ mod tests {
             .find(|found| found.at == node)
             .copied()
             .unwrap_or_else(|| panic!("no break at {node:?} in {breaks:?}"))
+    }
+
+    /// Вершина вне чисел — не узел: до правки такие вершины двух несмежных дорог
+    /// склеивались в один «перекрёсток» с не-числовой точкой.
+    #[test]
+    fn a_vertex_outside_the_numbers_is_no_node() {
+        let roads = [
+            street(
+                vec![Vec2::new(0.0, 0.0), Vec2::NAN, Vec2::new(100.0, 0.0)],
+                8.0,
+            ),
+            street(
+                vec![Vec2::new(0.0, 50.0), Vec2::NAN, Vec2::new(100.0, 50.0)],
+                8.0,
+            ),
+        ];
+
+        let nodes = shared_nodes(&roads, |_| true);
+        assert!(nodes.iter().all(|node| node.at.is_finite()), "{nodes:?}");
+        assert_eq!(nodes.len(), 4);
+
+        let found = breaks_of(&roads);
+        assert_eq!(found.junctions, 0);
+        assert!(found.breaks.iter().flatten().all(|brk| brk.at.is_finite()));
     }
 
     fn across(x: f32, width: f32) -> RoadLine {
