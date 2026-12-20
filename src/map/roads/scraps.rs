@@ -394,8 +394,12 @@ impl Scraps {
     /// замапленный газон не дорога.
     pub(super) fn find_green(&self) -> Vec<(Shape, Option<u32>)> {
         in_parallel(&self.green, |ring| {
+            // рамка не из этого мира — под таким куском мощение не спрашивают:
+            // запрос по ней не кончается
+            let Some((low, high)) = finite_bounds(ring) else {
+                return Vec::new();
+            };
             let subject = vec![oriented(ring, true)];
-            let (low, high) = contour_bounds(&subject[0]);
             let clip = self.near(low, high);
             if clip.is_empty() {
                 return Vec::new();
@@ -421,8 +425,10 @@ impl Scraps {
             .chain(self.green.iter().map(|ring| (ring.clone(), Vec::new())))
             .collect();
         in_parallel(&lawns, |(ring, cuts)| {
+            let Some((low, high)) = finite_bounds(ring) else {
+                return Vec::new();
+            };
             let subject = vec![oriented(ring, true)];
-            let (low, high) = contour_bounds(&subject[0]);
             let clip = self.near(low, high);
             if clip.is_empty() {
                 return Vec::new();
@@ -506,8 +512,11 @@ impl Scraps {
     /// Лоскуты одного газона: его остаток за мощением, замкнутый и малый,
     /// с владельцем газона.
     fn scraps_of(&self, lawn: &Lawn) -> Vec<(Shape, Option<u32>)> {
+        // рамка не из этого мира — у такого газона лоскутов не спрашивают
+        let Some((low, high)) = finite_bounds(&lawn.ring) else {
+            return Vec::new();
+        };
         let subject = vec![oriented(&lawn.ring, true)];
-        let (low, high) = contour_bounds(&subject[0]);
         let clip = self.near(low, high);
         if clip.is_empty() {
             return Vec::new();
@@ -1064,5 +1073,32 @@ mod tests {
         grazed.push_paving(&rect(Vec2::new(6.0, -10.0), Vec2::new(20.0, 1.0)));
         grazed.push_green(island);
         assert!(grazed.find_green().is_empty(), "не отрезан — трава");
+    }
+
+    /// Кольцо газона с вершиной вне мира чисел: рамка запроса от него тянулась до
+    /// края ячеек, и вопрос по ней не кончался. У такого газона лоскутов не спрашивают.
+    #[test]
+    fn a_lawn_with_a_vertex_outside_the_numbers_gets_no_scraps() {
+        let mut scraps = Scraps::default();
+        scraps.push_paving(&rect(Vec2::new(-40.0, -40.0), Vec2::new(40.0, 1.5)));
+        scraps.push_lawn(vec![Vec2::ZERO, Vec2::INFINITY, Vec2::new(0.0, 8.0)]);
+        assert!(scraps.find().is_empty());
+    }
+
+    /// Кусок зелени с вершинами вне мира чисел: площадь — не число, фильтр кандидата
+    /// её пропускает, а рамка запроса от неё тянулась до края ячеек. Мощение у такого
+    /// куска не спрашивают.
+    #[test]
+    fn a_green_piece_with_a_vertex_outside_the_numbers_gets_no_scraps() {
+        let mut scraps = Scraps::default();
+        scraps.push_paving(&rect(Vec2::new(-1.0, -1.0), Vec2::new(41.0, 0.5)));
+        scraps.push_green(vec![
+            Vec2::ZERO,
+            Vec2::new(f32::INFINITY, 0.0),
+            Vec2::new(f32::INFINITY, 3.0),
+            Vec2::new(0.0, 3.0),
+        ]);
+        assert_eq!(scraps.green.len(), 1, "кусок — кандидат");
+        assert!(scraps.find_green().is_empty());
     }
 }
