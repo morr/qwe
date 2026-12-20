@@ -74,7 +74,7 @@ impl Plugin for UiStatsPlugin {
                 Update,
                 (
                     sync_world_counts.after(crate::census::count_census),
-                    // гейт ввода — условием расписания (CLAUDE.md), а не
+                    // гейт ввода — условием расписания (AGENTS.md), а не
                     // ранним выходом из тела
                     apply_seed_on_enter.run_if(input_just_pressed(KeyCode::Enter)),
                     sync_seed_field.run_if(resource_changed::<WorldSeed>),

@@ -3,10 +3,10 @@
 #
 #   tools/check.sh [changed-file.rs ...]
 #
-# Run it in the background (run_in_background: true) like any cargo command —
-# one background task instead of four, one tail to read instead of four.
+# Run it in the background like any cargo command (the harness's form — AGENTS.md,
+# "Running cargo so progress stays visible") — one log to read instead of four.
 #
-# Files passed as arguments are rustfmt-ed (nightly rustfmt, per CLAUDE.md).
+# Files passed as arguments are rustfmt-ed (nightly rustfmt, per AGENTS.md).
 # With no arguments fmt is skipped on purpose: never fmt files you did not
 # change — the user's parallel WIP may sit unstaged in them.
 set -u

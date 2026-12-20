@@ -24,7 +24,7 @@ pub(crate) use regulator::{
 pub(crate) use regulator::{advance_speed, affordable_speed, frame_overrun, pipeline_limit};
 
 // Числа регулятора живут здесь: владелец у них ровно один — этот файл
-// (`CLAUDE.md`, «Code Conventions»: число с одним владельцем лежит рядом с
+// (`AGENTS.md`, «Code Conventions»: число с одним владельцем лежит рядом с
 // владельцем). Из `settings.rs` регулятор не берёт ничего.
 //
 // Порядок объявления — тот же, в котором они лежали в `settings.rs`, и это не

@@ -13,8 +13,8 @@
 #     while gallery_crop reads them from yours, so a relative frame dies with
 #     the worktree, leaving only `crop: MISSING` lines behind
 #
-# Its own worktree (.claude/worktrees/gallery-batch, target/ seeded once from
-# the main checkout — never share CARGO_TARGET_DIR between checkouts, CLAUDE.md
+# Its own worktree (.worktrees/gallery-batch, target/ seeded once from
+# the main checkout — never share CARGO_TARGET_DIR between checkouts, AGENTS.md
 # "Running cargo"): per line a detached checkout, one `cargo run --example
 # roads` over the manifest, then tools/gallery_crop over every frame. Progress
 # appends to <tasks-dir>/progress.log, each run's output lands in
@@ -35,7 +35,7 @@
 set -u
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-WT="$ROOT/.claude/worktrees/gallery-batch"
+WT="$ROOT/.worktrees/gallery-batch"
 KEEP=no
 
 for arg in "$@"; do

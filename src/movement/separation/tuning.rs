@@ -11,7 +11,7 @@ use bevy::settings::{ReflectSettingsGroup, SettingsGroup};
 // завязано равновесие «ходьба против расталкивания», которым объясняют себя
 // слоты назначения (`movement/destination.rs`), — читатель у неё не один.
 // Остальные дефолты лежат здесь: у них владелец ровно один, этот механизм
-// (`CLAUDE.md`, «Code Conventions»).
+// (`AGENTS.md`, «Code Conventions»).
 use crate::settings::SEPARATION_RATE;
 
 /// Насколько сильно встречные обходят друг друга боком, в долях продольной

@@ -111,14 +111,14 @@ fn main() {
     // на фиксированном порту 15703 (`DEFAULT_RENDER_PORT`): `with_port` его не
     // меняет, сеттера у 0.20.1 нет. Так что каждый запущенный `qwe` занимает
     // 15703, и мир по ту сторону — без игры: ни `Human`, ни ресурсов. Отсюда
-    // агентский порт 15704 (`.claude/live-app.json`), а `brp alive` отличает
+    // агентский порт 15704 (`.agents/live-app.json`), а `brp alive` отличает
     // render-мир по расписанию `RenderGraph`.
     if let Some(port) = port {
         app.add_plugins(RemoteHttpPlugin::default().with_port(port));
     }
 
     // Порт в окружении задаёт только агент, себе отдельный от пользовательского
-    // (см. `.claude/live-app-project.md`) — такой запуск помечен в углу экрана
+    // (см. `.agents/live-app-project.md`) — такой запуск помечен в углу экрана
     if flags::BRP_PORT.is_set() {
         app.insert_resource(ui::AgentBrpSession);
     }

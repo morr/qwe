@@ -64,9 +64,9 @@
 //! переключаются снаружи:
 //!
 //! ```text
-//! BRP_PORT=15704 .claude/skills/live-app/scripts/brp res set Scenario . '"Funnel"'
-//! BRP_PORT=15704 .claude/skills/live-app/scripts/brp res set DemoSpeed .0 20
-//! BRP_PORT=15704 .claude/skills/live-app/scripts/brp res get Overlaps
+//! BRP_PORT=15704 .agents/skills/live-app/scripts/brp res set Scenario . '"Funnel"'
+//! BRP_PORT=15704 .agents/skills/live-app/scripts/brp res set DemoSpeed .0 20
+//! BRP_PORT=15704 .agents/skills/live-app/scripts/brp res get Overlaps
 //! ```
 //!
 //! **Пример не трогает конфиг игры.** Ни `PrefsPlugin`, ни `SettingsPlugin`,

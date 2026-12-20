@@ -204,7 +204,7 @@ impl Plugin for HumanPlugin {
                     // выпущенная убийством этого тика (`kill_human`), поднимается
                     // со следующего. В `BothModes`, потому что живёт внутри
                     // мира; despawn отжившей — в `FixedUpdate`, где ему и
-                    // место (CLAUDE.md)
+                    // место (AGENTS.md)
                     rise_souls.in_set(SimPipeline::BothModes),
                 )
                     .chain()
@@ -266,7 +266,7 @@ impl Plugin for HumanPlugin {
                     .in_set(SimPipeline::Live),
             )
             // Сдача запечённых: деспавн тел — в `FixedUpdate`, в хвосте
-            // `HumanBehavior` рядом с `rise_souls` (правило CLAUDE.md «массовый
+            // `HumanBehavior` рядом с `rise_souls` (правило AGENTS.md «массовый
             // деспавн не из середины `Update`»); очередь пишет пекарь из кадра
             .add_systems(
                 FixedUpdate,

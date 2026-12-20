@@ -10,7 +10,7 @@
 //! хранилище своего чанка клеточного поля ([`CORPSE_CHUNK`], фиксированная
 //! сетка, не семантические районы), помечает чанк грязным и ставит тело в
 //! очередь [`DespawnQueue`] — сам деспавн идёт в `FixedUpdate`, в хвосте
-//! `HumanBehavior` рядом с `rise_souls` (правило CLAUDE.md «массовый деспавн
+//! `HumanBehavior` рядом с `rise_souls` (правило AGENTS.md «массовый деспавн
 //! не из середины `Update`»).
 //!
 //! Механизм чанков — общее клеточное поле ([`super::field`]): квад
@@ -172,7 +172,7 @@ pub(crate) fn rebuild_dirty_chunks(
 }
 
 /// Деспавн запечённых — единственный массовый деспавн corpses-сущностей, и он
-/// в `FixedUpdate`, где ему место (CLAUDE.md, «Where a mass despawn may
+/// в `FixedUpdate`, где ему место (AGENTS.md, «Where a mass despawn may
 /// happen»). Тела из очереди, уже не трупы (хвост прошлого мира), молча
 /// пропускаются.
 pub(crate) fn despawn_baked_corpses(

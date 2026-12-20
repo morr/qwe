@@ -4,7 +4,7 @@
 //! Часть флагов обязана сработать до сборки `DefaultPlugins` (`main.rs`), так
 //! что ресурс не годится: таблица статическая и без Bevy. Строка таблицы —
 //! [`Flag`] со своим типом значения либо [`Switch`]; список `ALL` собирает их
-//! все, и перечень для человека (`.claude/live-app-project.md`) тест держит
+//! все, и перечень для человека (`.agents/live-app-project.md`) тест держит
 //! равным таблице.
 //!
 //! Окружение читается один раз — при старте, [`read_all`] первой строкой
@@ -82,9 +82,8 @@ const SIZE: Kind<Size> = Kind {
 /// пользователя; занятость проверяет `dev::brp_port`.
 pub static BRP_PORT: Flag<u16> = Flag::new("BRP_PORT", PORT);
 
-/// `CLAUDECODE` — эту переменную ставит Claude Code каждому процессу своей
-/// сессии. Её никто не набирает, но по ней витрина узнаёт запуск агентом
-/// (`ui::AgentBadgePlugin`).
+/// `CLAUDECODE` — её никто не набирает, и ни pi, ни ZCode её не ставят, но по
+/// ней витрина узнаёт запуск агентом (`ui::AgentBadgePlugin`).
 pub static CLAUDE_CODE: Switch = Switch::new("CLAUDECODE");
 
 /// `QWE_PERF_NOVSYNC=1` — окно без vsync (`dev::perf_present_mode`).
@@ -408,7 +407,7 @@ mod tests {
     fn the_live_app_inventory_lists_exactly_the_table() {
         let inventory = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/.claude/live-app-project.md"
+            "/.agents/live-app-project.md"
         ))
         .expect("the live-app inventory is tracked with the project");
         let mentioned: BTreeSet<&str> = inventory

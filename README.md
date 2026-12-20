@@ -11,8 +11,8 @@ The first run downloads the OSM extract from Overpass into `assets/osm/` (gitign
 cache); later runs are offline. Deleting the cache file forces a re-download.
 
 Domain glossary and invariants live in [`CONTEXT.md`](CONTEXT.md), the OSM coverage audit
-in [`.claude/skills/osm-map/references/osm-coverage.md`](.claude/skills/osm-map/references/osm-coverage.md),
-working conventions in [`CLAUDE.md`](CLAUDE.md). Where the prototype is heading as a
+in [`.agents/skills/osm-map/references/osm-coverage.md`](.agents/skills/osm-map/references/osm-coverage.md),
+working conventions in [`AGENTS.md`](AGENTS.md). Where the prototype is heading as a
 game — the design vision, milestones and open decisions — is [`VISION.md`](VISION.md).
 
 ## Examples
@@ -58,7 +58,7 @@ The same numbers go to stdout every two seconds, and BRP is up on its own port
 outside:
 
 ```bash
-b=.claude/skills/live-app/scripts/brp
+b=.agents/skills/live-app/scripts/brp
 BRP_PORT=15704 $b res set Scenario . '"Funnel"'
 BRP_PORT=15704 $b res set DemoSpeed .0 20
 BRP_PORT=15704 $b res get Overlaps

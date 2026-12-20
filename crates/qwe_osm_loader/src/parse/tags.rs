@@ -2,7 +2,7 @@
 //!
 //! Без состояния и без обхода: каждая функция смотрит только на теги
 //! (и иногда на точки) одного элемента. Это та единица, которой оперирует
-//! аудит покрытия (`.claude/skills/osm-map/references/osm-coverage.md`), —
+//! аудит покрытия (`.agents/skills/osm-map/references/osm-coverage.md`), —
 //! обход элементов остался в `parse.rs`.
 
 use std::collections::HashMap;

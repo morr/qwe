@@ -7,8 +7,8 @@ you're inventing language the project doesn't use (reconsider) or the file has a
 
 **What belongs here, and how much.** This file holds *terms and invariants*; the
 *mechanisms and their justifications* live in seven detail skills —
-`.claude/skills/{osm-map, navigation-deep, sim-speed, ui-panels, determinism,
-species-behavior, world-lifecycle}` — loaded on demand (see CLAUDE.md, "Skills").
+`.agents/skills/{osm-map, navigation-deep, sim-speed, ui-panels, determinism,
+species-behavior, world-lifecycle}` — loaded on demand (see AGENTS.md, "Skills").
 Budget per entry: **~5–10 lines** — what the term is, the invariant(s) that hold, where it
 lives, at most a one-line why, then a pointer to the skill that owns the mechanism. A
 measurement's *conclusion* stays here ("25 m is the measured median pitch"); the
@@ -223,7 +223,7 @@ Summary; the mechanism — **world-lifecycle skill** (states and the warmup hold
 - **RestartPending** (`restart.rs`, resource) — "a restart was ordered", the only way to ask
   for one from anywhere but R (a changed **world seed**, a flipped **Deterministic**).
   Consumed in `PreUpdate` after `InputSystems` — the same slot R uses, because a mass
-  despawn may not happen in `Update` (CLAUDE.md). Always `to_portal: true`.
+  despawn may not happen in `Update` (AGENTS.md). Always `to_portal: true`.
 - **City** (`city.rs`, resource, persisted) — `Tula | Ryazan | Kaluga | Oryol | Rostov |
   Belgorod | Moscow{Center, North, NorthEast, East, SouthEast, South, SouthWest, West,
   NorthWest} | NewYork | Paris | Berlin | London | Tokyo | DevilsLake`, each with its geo center, portal hint and cache slug. `MAP_SIZE` and
@@ -238,7 +238,7 @@ Summary; the mechanism — **world-lifecycle skill** (states and the warmup hold
   same way, same city,
   camera kept.
 - **`DespawnOnExit(AppState::Playing)`** — the *only* thing that clears the old city. Every
-  world entity must carry it; the rule and the list of spawn sites live in **CLAUDE.md**
+  world entity must carry it; the rule and the list of spawn sites live in **AGENTS.md**
   ("World entities"), and `loading.rs::warn_leftover_world_entities` warns when something
   survived.
 
@@ -1952,7 +1952,7 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   scroll that lands on it must not also drive the camera or anything in the world.
   `camera.rs::drag_pan` decides *in the press frame* whether the gesture belongs to the UI
   (`pointer_over_ui` over `HoverMap`) and holds that verdict until release; `zoom_to_cursor`
-  runs under `not(hovering_ui)`. The rule and the idiom — **CLAUDE.md**.
+  runs under `not(hovering_ui)`. The rule and the idiom — **AGENTS.md**.
 - **Two layers.** **HUD**, always on screen: run counters (`ui/stats.rs`) in the left
   column; the **right-edge column** (`ui/speed.rs`, the same flex column as the left
   one) with the telemetry + **Speed button** left of it and the **point inspector**
@@ -2203,7 +2203,7 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   (`QWE_PERF_POP is not a whole number: "2O"`); an absent flag reads as `None` and the
   feature runs as without it. The refusal belongs at launch: `QWE_POLYMESH_CHUNK_M` is
   read on a background thread, where a panic would drown. The reader-facing list — the
-  flags section of `.claude/live-app-project.md` — is held equal to the table by a test,
+  flags section of `.agents/live-app-project.md` — is held equal to the table by a test,
   both ways.
 - **BRP** — `RemoteHttpPlugin` on port 15702; drive it via the `live-app` skill's `brp`
   script only.
