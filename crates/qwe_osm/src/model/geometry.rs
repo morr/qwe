@@ -288,13 +288,17 @@ pub fn ring_bounds(ring: &[Vec2]) -> (Vec2, Vec2) {
     (min, max)
 }
 
-/// Габарит кольца — или ничего, если вершина унесла его вне мира чисел: и
-/// `NaN`, и бесконечность остаются в свёртке габарита. Рамка не из этого мира
-/// не кладётся в сетку и у неё не спрашивается — запрос по ней не кончается
-/// ([`crate::grid::Grid::near_each`] двери не имеет).
+/// Габарит кольца — или ничего, если вершина унесла его вне мира чисел. Рамка
+/// не из этого мира не кладётся в сетку и у неё не спрашивается — запрос по
+/// ней не кончается ([`crate::grid::Grid::near_each`] двери не имеет).
+///
+/// Вершины проверяются каждая: свёртка [`ring_bounds`] держит `NaN` только
+/// пока накопитель ещё бесконечен — `Vec2::min` / `max` не-число пропускают,
+/// и `NaN` в середине кольца даёт конечный габарит.
 pub fn finite_bounds(ring: &[Vec2]) -> Option<(Vec2, Vec2)> {
-    let bounds = ring_bounds(ring);
-    (bounds.0.is_finite() && bounds.1.is_finite()).then_some(bounds)
+    ring.iter()
+        .all(|point| point.is_finite())
+        .then(|| ring_bounds(ring))
 }
 
 #[cfg(test)]
@@ -308,5 +312,9 @@ mod finite_bounds_tests {
         assert_eq!(finite_bounds(&sound), Some(ring_bounds(&sound)));
         assert_eq!(finite_bounds(&[Vec2::ZERO, Vec2::INFINITY]), None);
         assert_eq!(finite_bounds(&[Vec2::ZERO, Vec2::NAN]), None);
+        // не-число в середине: свёртка его пропускает, габарит конечен
+        let middle = [Vec2::new(8.0, -2.0), Vec2::NAN, Vec2::new(14.0, 2.0)];
+        assert!(ring_bounds(&middle).0.is_finite() && ring_bounds(&middle).1.is_finite());
+        assert_eq!(finite_bounds(&middle), None);
     }
 }
