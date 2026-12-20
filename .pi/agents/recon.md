@@ -8,7 +8,7 @@ description: >
   after the worktree exists and before the first edit. Give it the work
   item's text from NOTES, the worktree path, the plan file's path and the
   constraints from the directives. It changes nothing but the plan file, and
-  it works inside a budget: 18 reading requests, a plan of 450 lines.
+  it works inside a budget: 22 reading requests, a plan of 450 lines.
 tools: read, bash, edit, write, grep, find, ls
 model: zai/glm-5.4
 thinking: high
@@ -33,9 +33,9 @@ step of it this link is.
 
 ## Budget
 
-- **18 requests of reading.** A request is one of your messages. After the
-  eighteenth, write the plan from what you have. The whole run — reading,
-  writing, one repair — is at most 30 requests.
+- **22 requests of reading.** A request is one of your messages. After the
+  twenty-second, write the plan from what you have. The whole run — reading,
+  writing, one repair — is at most 35 requests.
 - **450 lines and 30K characters of plan.** A code block is at most 60 lines.
   What did not fit is not squeezed in: it goes to Open questions or is left
   out.

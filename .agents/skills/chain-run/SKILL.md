@@ -78,7 +78,7 @@ made. Hence the loop below, and four habits inside it:
    after your **first edit**, run `git status --short` — it catches edits that
    landed in the main checkout (bitten in №5/№14).
 6. **Recon and plan — the `recon` agent** (`.zcode/agents/recon.md`: the chain's own
-   model, in a context that dies with its report, on a budget — 18 reading requests,
+   model, in a context that dies with its report, on a budget — 22 reading requests,
    a plan of at most 450 lines; unbudgeted in №91–№93 it cost 11–16M tokens per
    link, a quarter of №91 and №92). Call `Agent` with
    `subagent_type: recon`; its prompt carries the item's text from
