@@ -182,11 +182,14 @@ pub fn mesh_industry(
     }
 
     for structure in drawn_structures {
-        // точка вне чисел — сооружение не рисуется вовсе: тень и верх
-        // отбросила бы дверь полигона (`push_polygon`), а стена и кромка
-        // кладутся квадами как есть — не-число в слое, чей габарит после
-        // него не гарантирован
-        if !structure.at.is_finite() {
+        // рамка сооружения (центр ± радиус) не из этого мира — оно не рисуется
+        // вовсе: тень и верх отбросила бы дверь полигона (`push_polygon`), а
+        // стена и кромка кладутся квадами как есть — не-число в слое, чей
+        // габарит после него не гарантирован. Вместе с точкой бракует радиус
+        // вне чисел: у сооружения из way разбор считает его средним
+        // расстоянием до вершин, и сумма переполняется на звене за 10^19 м
+        let radius = Vec2::splat(structure.radius);
+        if !(structure.at - radius).is_finite() || !(structure.at + radius).is_finite() {
             continue;
         }
         if draw.cast_shadows {
@@ -197,6 +200,11 @@ pub fn mesh_industry(
         } else {
             Vec2::ZERO
         };
+        // подъём вне чисел: NaN высоты проходит `clamp` как есть, и кромка
+        // верха писалась бы квадами с не-числом
+        if !lift.is_finite() {
+            continue;
+        }
         push_wall(&mut layers.walls, structure, lift);
         push_top(&mut layers.tops, structure, lift);
     }

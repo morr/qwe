@@ -285,9 +285,9 @@ fn a_pipe_is_drawn_over_its_own_shadow() {
     assert!(shadows.is_empty() && walls.is_empty() && tops.is_empty());
 }
 
-/// Сооружение с точкой вне чисел не рисуется вовсе: тень и верх отбросила бы
-/// дверь полигона, а стена и кромка клались квадами как есть — не-число в
-/// слое. Считается вход, а не рисунок.
+/// Сооружение с рамкой вне чисел — точкой, радиусом или высотой — не
+/// рисуется вовсе: тень и верх отбросила бы дверь полигона, а стена и кромка
+/// клались квадами как есть — не-число в слое. Считается вход, а не рисунок.
 #[test]
 fn a_structure_that_is_not_of_this_world_lays_nothing() {
     let _sun = default_sun();
@@ -295,7 +295,14 @@ fn a_structure_that_is_not_of_this_world_lays_nothing() {
     lost.at = Vec2::NAN;
     let mut beyond = chimney();
     beyond.at = Vec2::INFINITY;
-    let (layers, report) = mesh_industry(&[lost, beyond], &[], drawn());
+    // центр — число, радиус — нет: у сооружения из way сумма расстояний
+    // переполняется
+    let mut wide = chimney();
+    wide.radius = f32::INFINITY;
+    // высота NaN проходит `clamp` подъёма как есть
+    let mut odd = chimney();
+    odd.height = f32::NAN;
+    let (layers, report) = mesh_industry(&[lost, beyond, wide, odd], &[], drawn());
     for (name, builder) in [
         ("shadows", &layers.shadows),
         ("walls", &layers.walls),
@@ -309,5 +316,29 @@ fn a_structure_that_is_not_of_this_world_lays_nothing() {
             "{name} carries a vertex that is not a number"
         );
     }
-    assert_eq!(report.structures, 2, "считается вход, а не рисунок");
+    assert_eq!(report.structures, 4, "считается вход, а не рисунок");
+}
+
+/// Гигантский, но конечный центр: круг, тень и стена схлопываются в точку (на
+/// 10^30 м `f32` не отличает радиус), ни одной не-конечной вершины. Страж.
+#[test]
+fn a_structure_far_out_of_this_world_lays_only_finite_vertices() {
+    let _sun = default_sun();
+    let mut far = chimney();
+    far.at = Vec2::splat(1.0e30);
+    let (layers, report) = mesh_industry(&[far], &[], drawn());
+    for (name, builder) in [
+        ("shadows", &layers.shadows),
+        ("walls", &layers.walls),
+        ("tops", &layers.tops),
+    ] {
+        assert!(
+            builder
+                .positions_for_test()
+                .iter()
+                .all(|position| position[0].is_finite() && position[1].is_finite()),
+            "{name} carries a vertex that is not a number"
+        );
+    }
+    assert_eq!(report.structures, 1);
 }
