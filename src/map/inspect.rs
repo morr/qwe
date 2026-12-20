@@ -372,7 +372,14 @@ impl InspectIndex {
 
         let mut push_point = |src: PointSrc, at: Vec2, radius: f32| {
             let pad = Vec2::splat(radius.max(0.0));
-            index.points.insert(at - pad, at + pad, src);
+            let (min, max) = (at - pad, at + pad);
+            // рамка не из этого мира — сетка рвётся на ней в debug: на тёплом
+            // пути это Failed на каждом старте при принятом снапшоте. Проба
+            // такой точки ничего не найдёт и без записи
+            if !min.is_finite() || !max.is_finite() {
+                return;
+            }
+            index.points.insert(min, max, src);
         };
         for (i, node) in map.road_nodes.iter().enumerate() {
             push_point(PointSrc::RoadNode(i as u32), node.pos, NODE_REACH);

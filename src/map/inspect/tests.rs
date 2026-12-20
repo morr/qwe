@@ -922,3 +922,30 @@ fn an_unbuilt_index_answers_nothing() {
 fn the_default_viewport_is_the_whole_map() {
     assert_eq!(InspectViewport::default(), InspectViewport::Whole);
 }
+
+/// Точка узла или сооружения вне чисел в индекс не попадает: сетка рвётся на
+/// такой рамке в debug, а на тёплом пути это Failed на каждом старте при
+/// принятом снапшоте (битый файл лечит только отказ `decode`).
+#[test]
+fn a_point_that_is_not_a_number_is_not_indexed() {
+    let map = WorldMap::new(MapData {
+        structures: vec![qwe_osm::model::Structure {
+            at: Vec2::NAN,
+            radius: 4.0,
+            height: 12.0,
+            kind: qwe_osm::model::StructureKind::Tank,
+            osm_id: None,
+        }],
+        road_nodes: vec![qwe_osm::model::RoadNode {
+            pos: Vec2::INFINITY,
+            kind: qwe_osm::model::RoadNodeKind::TrafficSignals,
+            osm_id: None,
+        }],
+        ..Default::default()
+    });
+    let index = InspectIndex::prebuild(&map, &RoadShape::default());
+    assert!(
+        index.points.cell(bevy::math::IVec2::ZERO).is_empty(),
+        "точка вне чисел не индексируется"
+    );
+}
