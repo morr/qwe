@@ -165,4 +165,25 @@ mod tests {
         let length = polyline_length(&head);
         assert!((length - 60.0 * TAPER_MAX_SHARE).abs() < 1e-3, "{length}");
     }
+
+    /// Подогнанная длина клина — либо `None`, либо не меньше
+    /// `TAPER_MIN_LENGTH`: на неё делится доля вдоль клина
+    /// (`network::pairs::align::seam_blend`, `facing_half`), нулевая длина
+    /// дала бы там `0/0`.
+    #[test]
+    fn a_fitted_taper_is_never_shorter_than_the_minimum() {
+        let lengths = [
+            [None, Some(0.0)],
+            [Some(0.999), None],
+            [Some(1.0), Some(50.0)],
+            [Some(f32::NAN), None],
+        ];
+        for total in [0.0, 1.0, 2.0, 10.0, 1000.0] {
+            for pair in lengths {
+                for length in fit(total, pair).into_iter().flatten() {
+                    assert!(length.is_finite() && length >= TAPER_MIN_LENGTH, "{total} {length}");
+                }
+            }
+        }
+    }
 }

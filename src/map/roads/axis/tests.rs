@@ -318,3 +318,17 @@ fn a_corner_just_short_of_a_full_reversal_rounds_into_numbers() {
     assert!(!spike.fillet(&mut out));
     assert_eq!(out, vec![at]);
 }
+
+/// Закреплённый узел, который улица проходит насквозь, — отрезок по
+/// биссектрисе `(incoming + outgoing).normalize()`: сумма нулевая ровно на
+/// развороте, а разворот и всё круче `MAX_BEND` отсеяно диапазоном излома до
+/// нормализации.
+#[test]
+fn a_pinned_node_that_doubles_back_gets_no_through_straight() {
+    let at = Vec2::new(1.3, 0.0);
+    assert!(through_bend(Vec2::ZERO, at, Vec2::ZERO, 2.0).is_none());
+    assert!(through_bend(Vec2::ZERO, at, Vec2::new(0.0, 0.05), 2.0).is_none());
+    let turn = Vec2::from_angle(network::MAX_BEND - 0.01);
+    let bend = through_bend(Vec2::ZERO, at, at + turn, 2.0).expect("within MAX_BEND");
+    assert!((bend.middle.length() - 1.0).abs() < 1e-6);
+}
