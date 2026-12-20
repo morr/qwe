@@ -66,6 +66,21 @@ fn implausible_waterway_width_falls_back_to_the_class_default() {
     assert_eq!(map.water_lines[1].width, 6.0);
 }
 
+/// Ширина русла, которой не бывает, — класс по умолчанию: отрицательная или
+/// не-число не проходит `WATER_WIDTH_RANGE`. Пин без правки.
+#[test]
+fn a_negative_or_non_numeric_waterway_width_falls_back_to_the_class_default() {
+    let (sw, se, ne, nw) = corners(HALF);
+    let map = Overpass::new(window())
+        .way(&[("waterway", "stream"), ("width", "-5")], vec![sw, ne])
+        .way(&[("waterway", "canal"), ("width", "nan")], vec![se, nw])
+        .parse();
+
+    assert_eq!(map.water_lines.len(), 2);
+    assert_eq!(map.water_lines[0].width, 2.5);
+    assert_eq!(map.water_lines[1].width, 6.0);
+}
+
 /// Дом целиком в пруду выбрасывается, дом на берегу с одним углом в воде —
 /// остаётся (пирс, набережная).
 #[test]

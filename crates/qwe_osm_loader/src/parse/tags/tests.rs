@@ -76,6 +76,33 @@ fn a_path_takes_its_width_from_the_tag_or_its_kind() {
     );
 }
 
+/// Ширина, которой не бывает, — не ширина: отрицательная, не-число (`nan`,
+/// `inf`) или один знак. `parse_measure` отвечает только конечным числом,
+/// диапазон [`PATH_WIDTH_READ`] отбрасывает остальное — дорожка читается по
+/// виду и покрытию. Пин без правки: дверь стоит с тех пор, как тег читают.
+#[test]
+fn a_width_tag_that_is_negative_or_not_a_number_reads_as_the_kind() {
+    let (sw, se, ..) = corners(HALF);
+    let width = |pairs: &[(&str, &str)]| {
+        Overpass::new(window())
+            .way(pairs, vec![sw, se])
+            .parse()
+            .roads
+            .remove(0)
+            .width
+    };
+    let footway = ("highway", "footway");
+    assert_eq!(width(&[footway, ("width", "-3")]), 3.0, "отрицательная");
+    assert_eq!(width(&[footway, ("width", "nan")]), 3.0, "не-число");
+    assert_eq!(width(&[footway, ("width", "inf")]), 3.0, "бесконечность");
+    assert_eq!(width(&[footway, ("width", "-")]), 3.0, "один знак");
+    assert_eq!(
+        width(&[footway, ("width", "-3"), ("surface", "mud")]),
+        1.5,
+        "неправдоподобный тег не мешает покрытию решить"
+    );
+}
+
 /// Высота по одним тегам: дом без назначения и без контура — та ветка,
 /// которая у [`building_height`] была единственной до торговой коробки.
 fn height(pairs: &[(&str, &str)]) -> Option<f32> {

@@ -142,3 +142,25 @@ fn a_figure_smaller_than_its_outline_offset_is_outlined() {
     assert!(outer.len() >= 3, "{outer:?}");
     assert!(contour_area(outer) > contour_area(&tiny[0]));
 }
+
+/// Ширина обводки — не число. Словарь режет ось и не смотрит на ширину, и
+/// `i_overlay` на ней не одна дверь, а две разные: `NaN` — пустой контур
+/// (сравнения на не-числе ложны, ни одна точка смещения не выживает — слой
+/// тихо пропадает), бесконечная — паника в любой сборке: `prepare`
+/// раздвигает рамку адаптера на полуширину, и `add_offset` отказывает
+/// (`offset.rs` `expect`). Двери на ширину здесь нет и по коду не нужно: она
+/// конечна у каждого источника (тег — `parse_measure` и диапазон, сечение —
+/// не больше восьми полос, ручка — `RoadShape`, `inf` насыщается краем
+/// шкалы). Стражи границы: покраснеют, если смена `i_overlay` их сменит.
+#[test]
+fn a_stroke_with_a_width_that_is_not_a_number_draws_nothing() {
+    let path = [Vec2::ZERO, Vec2::new(10.0, 0.0)];
+    assert!(stroke(&path, f32::NAN, LineCap::Butt, false).is_empty());
+}
+
+#[test]
+#[should_panic(expected = "Invalid offset bounds")]
+fn a_stroke_with_an_infinite_width_panics_in_any_build() {
+    let path = [Vec2::ZERO, Vec2::new(10.0, 0.0)];
+    let _ = stroke(&path, f32::INFINITY, LineCap::Butt, false);
+}
