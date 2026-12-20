@@ -269,6 +269,31 @@ fn an_endless_link_ends_a_miter_ribbon_at_its_start() {
     );
 }
 
+/// Ширина ленты — не число: паники нет, двери нет и вершины нет. Слияние точек
+/// оси (`width / 4`, `ribbon_vertices`) не видит расстояния больше NaN или
+/// бесконечности, остаётся одна точка — и `push_ribbon_shaped` выходит до
+/// первого квада. Пропуском это не считается: `skipped_polygons` — счётчик
+/// полигона и веера. Ширина конечна у источника (тег, сечение, ручка, а со
+/// снапшота — `snapshot::decode` отвергает иную), поэтому лента её не
+/// проверяет. Страж границы: покраснеет, если дверь здесь появится.
+#[test]
+fn a_ribbon_with_a_width_that_is_not_a_number_lays_nothing() {
+    let path = [Vec2::ZERO, Vec2::new(10.0, 0.0), Vec2::new(10.0, 10.0)];
+    for width in [f32::NAN, f32::INFINITY] {
+        let mut builder = MeshBuilder::default();
+        builder.push_ribbon(
+            &path,
+            false,
+            width,
+            LinearRgba::WHITE,
+            RibbonJoin::Miter,
+            RibbonCap::Butt,
+        );
+        assert!(builder.is_empty(), "{width}");
+        assert_eq!(builder.skipped_polygons(), 0, "{width}");
+    }
+}
+
 #[test]
 fn a_path_shorter_than_one_dash_still_gets_a_dash() {
     // в ж/д развязке коротких ways большинство, и голая лента без штриховки

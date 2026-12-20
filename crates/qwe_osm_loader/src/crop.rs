@@ -636,6 +636,25 @@ mod tests {
         assert_eq!(ids(&crop(vec![crossing, far])), [1]);
     }
 
+    /// Тег ширины резчик не читает и не трогает: way выходит целиком, с тегами
+    /// как вошёл. Ширину из тега читает разбор — своей дверью
+    /// (`parse::tags::path_width`), и срез её не обходит: он строит элементы
+    /// Overpass, а не линии модели. Страж границы.
+    #[test]
+    fn a_width_tag_passes_the_window_untouched() {
+        let path = way(
+            7,
+            &[("highway", "footway"), ("width", "nan")],
+            &[(-1.0, 0.5), (2.0, 0.5)],
+        );
+        let cropped = crop(vec![path]);
+        assert_eq!(ids(&cropped), [7]);
+        assert_eq!(
+            cropped.elements[0].tags.get("width").map(String::as_str),
+            Some("nan")
+        );
+    }
+
     /// Дорожка за окном вдоль оставленной улицы остаётся — по ней разбор
     /// решает обочину улицы; дорожка дальше [`FOOTWAY_REACH`] — нет.
     #[test]
