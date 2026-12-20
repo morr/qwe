@@ -27,7 +27,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::overpass::Extract;
 use qwe_osm::model::MapData;
-use qwe_osm::model::{ParseKnobs, RawOsm, RoadLine};
+use qwe_osm::model::{AreaLayer, ParseKnobs, RawOsm, RoadLine};
 
 /// Форма снапшота; растёт при любом изменении того, что разбор кладёт в
 /// [`MapData`] — бинарь чувствителен к каждому полю, и ошибка раскодирования
@@ -133,8 +133,10 @@ pub fn encode(
 /// Чужая версия, входы или штамп — [`Rejected::Stale`] (файл устарел, а не
 /// бит); невнятные байты — [`Rejected::Corrupt`]. Валидная форма, чужое
 /// содержимое — тоже бит: снапшот, под которым нет улиц, — не карта города
-/// (отравленный пустым ответом зеркала), и карта с линией вне чисел — не
-/// запись разбора ([`a_line_outside_the_numbers`]).
+/// (отравленный пустым ответом зеркала), карта с линией вне чисел — не запись
+/// разбора ([`a_line_outside_the_numbers`]), как и карта с размером вне чисел
+/// ([`a_size_outside_the_numbers`]) и с сетью улиц, указывающей мимо списка
+/// дорог ([`a_street_points_past_the_roads`]).
 pub fn decode(
     reader: &mut impl Read,
     knobs: ParseKnobs,
@@ -160,6 +162,16 @@ pub fn decode(
         return Err(Rejected::Corrupt(format!(
             "decoded map holds {what} that is not a number"
         )));
+    }
+    if let Some(what) = a_size_outside_the_numbers(&map) {
+        return Err(Rejected::Corrupt(format!(
+            "decoded map holds {what} that is not a number"
+        )));
+    }
+    if a_street_points_past_the_roads(&map) {
+        return Err(Rejected::Corrupt(
+            "decoded map holds a street pointing past the roads".to_string(),
+        ));
     }
     Ok(map)
 }
@@ -200,6 +212,63 @@ fn a_line_outside_the_numbers(map: &MapData) -> Option<&'static str> {
     ]
     .into_iter()
     .find_map(|(what, found)| found.then_some(what))
+}
+
+/// Размер вне чисел — первый встреченный: высота или этажность дома из тега,
+/// радиус или высота цилиндра промзоны, шаг аллеи или радиус кроны. Разбор
+/// даёт только конечные (`parse_measure` с фильтром, у большинства ещё и
+/// диапазон) — не-число здесь тот же битый файл, что и у линии. Точки (контуры,
+/// `Structure::at`) и входы разбора не проверяются: точки — не размеры, а
+/// ручки читают геттерами, и разбор под не-числом пишет их в карту легально.
+fn a_size_outside_the_numbers(map: &MapData) -> Option<&'static str> {
+    let not_a_number = |value: Option<f32>| value.is_some_and(|value| !value.is_finite());
+    [
+        (
+            "a building height or storey count",
+            AreaLayer::ALL.iter().any(|desc| {
+                (desc.field)(map)
+                    .iter()
+                    .any(|area| not_a_number(area.height) || not_a_number(area.storeys))
+            }),
+        ),
+        (
+            "a structure radius or height",
+            map.structures
+                .iter()
+                .any(|structure| !structure.radius.is_finite() || !structure.height.is_finite()),
+        ),
+        (
+            "a tree row spacing or crown radius",
+            map.tree_rows
+                .iter()
+                .any(|row| not_a_number(row.spacing) || not_a_number(row.radius)),
+        ),
+        (
+            "a tree crown radius",
+            map.tree_nodes.iter().any(|node| not_a_number(node.radius)),
+        ),
+    ]
+    .into_iter()
+    .find_map(|(what, found)| found.then_some(what))
+}
+
+/// Сеть улиц, указывающая мимо списка дорог: way улицы или продолжения с
+/// индексом вне `roads` либо сеть, склеенная по другому числу дорог. Разбор
+/// строит её последним шагом по окончательному списку (`network::sections::apply`),
+/// а читатели улиц индексируют `roads` напрямую и падают — когда снапшот уже
+/// принят и самоизлечения нет.
+fn a_street_points_past_the_roads(map: &MapData) -> bool {
+    let roads = map.roads.len();
+    !map.network.covers(roads)
+        || map
+            .network
+            .streets
+            .iter()
+            .any(|street| street.ways.iter().any(|way| way.road >= roads))
+        || map
+            .network
+            .continuations()
+            .any(|(from, to)| from.road >= roads || to.road >= roads)
 }
 
 #[cfg(test)]
@@ -311,6 +380,94 @@ mod tests {
         assert!(
             matches!(decoded(&spoiled), Err(Rejected::Corrupt(_))),
             "водоток"
+        );
+    }
+
+    /// Размер вне чисел — высота или этажность дома из тега, радиус или высота
+    /// цилиндра, шаг аллеи или радиус кроны — не запись разбора. Ручки —
+    /// исключение (№201): не-число в них снапшот не бита.
+    #[test]
+    fn a_snapshot_with_a_size_that_is_not_a_number_is_corrupt() {
+        let knobs = ParseKnobs::DEFAULT;
+        let fresh = || {
+            scene()
+                .node(&[("man_made", "storage_tank")], Vec2::new(600.0, 620.0))
+                .way(
+                    &[("natural", "tree_row")],
+                    vec![Vec2::new(0.0, 300.0), Vec2::new(200.0, 300.0)],
+                )
+                .parse_with(knobs)
+        };
+        let decoded = |map: &MapData| {
+            let mut bytes = Vec::new();
+            encode(&mut bytes, knobs, stamp(), map).unwrap();
+            decode(&mut bytes.as_slice(), knobs, stamp())
+        };
+        let refused = |map: &MapData, what: &str| {
+            assert!(matches!(decoded(map), Err(Rejected::Corrupt(_))), "{what}")
+        };
+        let whole = fresh();
+        assert_eq!(whole.structures.len(), 1);
+        assert_eq!((whole.tree_rows.len(), whole.tree_nodes.len()), (1, 1));
+        assert_eq!(decoded(&whole).unwrap(), whole, "целая карта проходит");
+
+        let mut spoiled = fresh();
+        spoiled.buildings[0].height = Some(f32::NAN);
+        refused(&spoiled, "высота дома");
+        spoiled.buildings[0].height = Some(f32::INFINITY);
+        refused(&spoiled, "бесконечная высота дома");
+        spoiled.buildings[0].height = None;
+        spoiled.buildings[0].storeys = Some(f32::NAN);
+        refused(&spoiled, "этажность дома");
+        spoiled = fresh();
+        spoiled.structures[0].radius = f32::NAN;
+        refused(&spoiled, "радиус цилиндра");
+        spoiled.structures[0].radius = whole.structures[0].radius;
+        spoiled.structures[0].height = f32::INFINITY;
+        refused(&spoiled, "высота цилиндра");
+        spoiled = fresh();
+        spoiled.tree_rows[0].spacing = Some(f32::NAN);
+        refused(&spoiled, "шаг аллеи");
+        spoiled.tree_rows[0].spacing = None;
+        spoiled.tree_rows[0].radius = Some(f32::NAN);
+        refused(&spoiled, "радиус кроны ряда");
+        spoiled.tree_rows[0].radius = None;
+        spoiled.tree_nodes[0].radius = Some(f32::NAN);
+        refused(&spoiled, "радиус кроны ноды");
+
+        // ручки — исключение №201: не-число в них снапшот не бита
+        let mut knobbed = fresh();
+        knobbed.knobs.shape.lane_width = f32::NAN;
+        assert!(decoded(&knobbed).is_ok(), "ширина полосы во входах карты");
+    }
+
+    /// Сеть улиц, указывающая мимо списка дорог, — не запись разбора: разбор
+    /// клеит её по окончательному списку. Читатель улицы индексирует `roads`
+    /// напрямую и падает — когда снапшот уже принят и самоизлечения нет.
+    #[test]
+    fn a_snapshot_with_a_street_pointing_past_the_roads_is_corrupt() {
+        let knobs = ParseKnobs::DEFAULT;
+        let decoded = |map: &MapData| {
+            let mut bytes = Vec::new();
+            encode(&mut bytes, knobs, stamp(), map).unwrap();
+            decode(&mut bytes.as_slice(), knobs, stamp())
+        };
+        let whole = scene().parse_with(knobs);
+        assert!(whole.network.covers(whole.roads.len()));
+        assert!(!whole.network.streets.is_empty());
+        assert_eq!(decoded(&whole).unwrap(), whole, "целая карта проходит");
+
+        let mut spoiled = whole.clone();
+        spoiled.network.streets[0].ways[0].road = spoiled.roads.len();
+        assert!(
+            matches!(decoded(&spoiled), Err(Rejected::Corrupt(_))),
+            "way улицы мимо списка дорог"
+        );
+        let mut spoiled = whole.clone();
+        spoiled.roads.push(spoiled.roads[0].clone());
+        assert!(
+            matches!(decoded(&spoiled), Err(Rejected::Corrupt(_))),
+            "сеть склеена по другому числу дорог"
         );
     }
 
