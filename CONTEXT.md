@@ -959,7 +959,8 @@ map's door.
   `near_each` walks the whole `i32` range on an infinite corner, so the frame is cut at its
   source — `geometry::finite_bounds` beside `ring_bounds` answers `None` for a ring with a
   vertex that is not a number (house pulling, roof shadows, `scraps::near_lawn`, the lawn
-  and green rings of the scrap search — `roads/scraps.rs::find`, `::find_green`), the bounds
+  and green rings of the scrap search — `roads/scraps.rs::find`, `::find_green`, the `taken`
+  rings of the mouths — `roads/gores/mouths.rs`), the bounds
   of a drawn axis are taken from the cut axis (`roads/tram_band.rs`, `roads/tram_lay.rs`), a
   link frame skips the endless link (`roads/node_paint/zebras.rs::breaks_across_zebras`,
   `layers/rail.rs::mesh_level_crossings`), and a point frame refuses a point that is not a

@@ -1323,4 +1323,53 @@ mod tests {
             "{found:?}"
         );
     }
+
+    /// Три оси устья из `a_void_hemmed_in_by_carriageways_is_a_mouth`.
+    fn hemmed_in() -> ([Vec2; 3], [Vec2; 3], [Vec2; 2]) {
+        (
+            [
+                Vec2::new(100.0, 3.0),
+                Vec2::new(40.0, 3.0),
+                Vec2::new(0.0, 9.0),
+            ],
+            [
+                Vec2::new(100.0, -3.0),
+                Vec2::new(40.0, -3.0),
+                Vec2::new(0.0, -9.0),
+            ],
+            [Vec2::new(0.0, 12.0), Vec2::new(0.0, -12.0)],
+        )
+    }
+
+    /// Кольцо `taken` — газон в пустоте устья (как в том же тесте) с вершиной `broken`.
+    fn taken_ring(broken: Vec2) -> [Vec2; 4] {
+        [
+            Vec2::new(8.0, -2.0),
+            broken,
+            Vec2::new(14.0, 2.0),
+            Vec2::new(8.0, 2.0),
+        ]
+    }
+
+    /// Кольцо `taken` с вершиной вне мира чисел (`NaN`): рамка запроса от него
+    /// садилась в клетку (0, 0) и молча закрывала устье у начала мира. Такое
+    /// кольцо ничего не закрывает.
+    #[test]
+    fn a_taken_ring_with_a_vertex_outside_the_numbers_closes_no_mouth() {
+        let (upper, lower, link) = hemmed_in();
+        let roads: Vec<(&[Vec2], f32)> = vec![(&upper, 6.0), (&lower, 6.0), (&link, 6.0)];
+        let broken = taken_ring(Vec2::NAN);
+        assert_eq!(mouths(&roads, &[&broken], &[], &[]).len(), 1);
+    }
+
+    /// То же кольцо, ушедшее вершиной в `-inf`: рамка от него тянулась до края
+    /// ячеек, и вопрос по ней не кончался. До правки пин висел бы — краснота
+    /// арифметикой, до правки его не гоняют.
+    #[test]
+    fn a_taken_ring_stretched_outside_the_numbers_closes_no_mouth() {
+        let (upper, lower, link) = hemmed_in();
+        let roads: Vec<(&[Vec2], f32)> = vec![(&upper, 6.0), (&lower, 6.0), (&link, 6.0)];
+        let broken = taken_ring(Vec2::NEG_INFINITY);
+        assert_eq!(mouths(&roads, &[&broken], &[], &[]).len(), 1);
+    }
 }

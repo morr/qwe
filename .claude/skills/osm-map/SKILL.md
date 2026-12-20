@@ -369,6 +369,12 @@ Every "what is near this point" answer on the map comes from one type.
   frame with one finite corner and one not does. The reach is finite by its own bound, not
   by the point: `arrow_setback` keeps `behind` in a constant range, so the second row's
   reach (`repeat_setback`) is a sum of constants.
+  **Rings finite by construction need no door**: an `i_overlay` output (the mouths' holes,
+  the pockets of `osm/ground_pockets.rs` and the greens it merges), a kerb-returns outline
+  (`corners/shapes.rs`: cut arms, unit directions, constant radii — `verge_lawns` among
+  them) and a junction island (`corners::small_islands`: its perimeter test refuses a
+  vertex that is not a number). The `taken` rings of the mouths are not all of that kind
+  (splitter islands, the closing bodies), so their frame is `finite_bounds`.
   **The mesh door**: `MeshBuilder::push_polygon` skips a contour with a non-finite vertex
   — earcutr unwraps a `None` on a ring whose every x is non-finite, otherwise emits NaN
   triangles or an `Err`. `push_convex` refuses such a contour the same way, so a fan never

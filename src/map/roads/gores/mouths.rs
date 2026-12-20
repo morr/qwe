@@ -13,7 +13,7 @@ use i_overlay::mesh::float::stroke::offset::StrokeOffset;
 use i_overlay::mesh::float::style::{LineCap, LineJoin, OutlineStyle, StrokeStyle};
 
 use super::GORE_MIN_AREA;
-use qwe_osm::model::{distance_to_segment, point_in_polygon, ring_bounds};
+use qwe_osm::model::{distance_to_segment, finite_bounds, point_in_polygon, ring_bounds};
 use qwe_osm::parallel::in_parallel;
 use qwe_osm::shapes::{
     ARC, Contour, Shape, contour_area, contour_bounds, is_ring, oriented, ring_of,
@@ -94,6 +94,9 @@ fn union_ribbons(ribbons: &[Contour]) -> Vec<Shape> {
 /// (дом, газон, стоянка, остров кольца, островок узла) внутри неё или её
 /// вершина внутри контура, точка `points` (вершина дорожки — у островка
 /// с тротуаром; проба середины пары — там газон разделительной) внутри неё.
+///
+/// Кольцо `taken` с вершиной вне мира чисел пропускается: рамка запроса от
+/// него тянулась бы до края ячеек, и вопрос по ней не кончился бы.
 pub(in crate::map::roads) fn mouths(
     carriageways: &[(&[Vec2], f32)],
     taken: &[&[Vec2]],
@@ -188,7 +191,12 @@ pub(in crate::map::roads) fn mouths(
         }
     }
     for ring in taken {
-        let (low, high) = ring_bounds(ring);
+        // кольцо с вершиной вне мира чисел — рамка от него тянулась до края
+        // ячеек, и вопрос по ней не кончался; такое кольцо ничего не закрывает
+        let Some((low, high)) = finite_bounds(ring) else {
+            error!("mouths: a taken ring with a vertex outside the numbers is skipped");
+            continue;
+        };
         for index in grid.near(low, high) {
             let hole = &holes[index];
             if kept[index]
