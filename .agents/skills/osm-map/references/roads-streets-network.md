@@ -29,20 +29,15 @@ axis prepares straight edges for in `roads-corners.md`.
     `MAX_BEND` of it — is skipped: those are the halves of a **merge**, whose own wedges
     draw the join (`roads-merges.md`, **Merges**).
   - **Sections** (`sections::apply`, **step 0 of `finish_parse`**). The **split** of a
-    two-way way's lanes between the flows (`RoadLine::lanes_backward`: `lanes:backward`,
-    else `lanes − lanes:forward`; none with a `lanes:both_ways` centre lane) is settled
+    two-way way's lanes between the flows is settled
     last (`settle_splits`): a split that does not fit the final count (a cut spike, more
     backward lanes than lanes) is dropped, and a way without one takes it from the
     nearest way of its street with the same count, mirrored for a way drawn against the
-    street, so an odd street's axis does not jump half a lane at a seam. A way's lanes:
-    the tag (`lanes`, else `lanes:forward` + `lanes:backward` + `lanes:both_ways`, the
-    last one optional — one direction alone is not a sum),
+    street, so an odd street's axis does not jump half a lane at a seam. A way's lanes: the tag,
     else the **nearest tagged way of its street** by the distance between their middles
-    along it, else `default_lanes` by class (four on motorway/trunk/primary/secondary
-    two-way, two on the rest — every `*_link` included, half of that one-way, one on a
-    service drive; **a one-way `tertiary` keeps the two-way count**, and a ring — tag or
+    along it, else `default_lanes` by class — **a one-way `tertiary` keeps the two-way count**, and a ring — tag or
     shape — whose own way gives a radius of `WIDE_RING_RADIUS` 30 m or more gets at least
-    `WIDE_RING_LANES` 2, `inferred_lanes`). The two exceptions are generated data, not
+    `WIDE_RING_LANES` 2, `inferred_lanes`. The two exceptions are generated data, not
     read: a one-way tertiary is the carriageway of a two-way one driven in one direction
     (the grids of Ростов, Рязань, Калуга — two or three lanes), and one lane of 4.3 m read
     as a drive beside a sidewalk three times wider; a big ring is
@@ -54,10 +49,9 @@ axis prepares straight edges for in `roads-corners.md`.
     than `SPIKE_MAX_LENGTH` 60 m with the same count on both sides and another of its own —
     is cut to its neighbours. `RoadLine::lanes` is **overwritten** with the result on every
     street and drive, and `width = lanes × lane width + 2 × EDGE_WIDTH` — a lane on a
-    street is the **lane width** knob (`RoadShape::lane_width` 2.75–3.75 m, default 3.3,
+    street is the **lane width** knob (`RoadShape::lane_width`,
     handed to `sections::apply(map, street_lane)` as an **argument** — the pass reads no
-    global, and neither do `sections::lane_width` / `section_width`, which take it the same
-    way), on a service drive that minus `SERVICE_LANE_NARROWING`
+    global), on a service drive that minus `SERVICE_LANE_NARROWING`
     0.3, 0.5 m of edge each side: at the default a
     two-lane street is 7.6 m, a six-lane avenue 20.8, a one-lane one-way half 4.3 — where
     the class gave 8, 16 and 16. Because the parse reads it, a new lane width is a **world
@@ -74,7 +68,7 @@ axis prepares straight edges for in `roads-corners.md`.
     `Tapers::of_map` over bare roads) — where a way ends and another goes on
     from the node collinearly — a joint of one street or a continuation across streets
     (above) — and their widths differ by 0.1 m or more, the wider way's drawn path is **cut** at that end
-    by `RoadShape::taper` (5–20, default 10) × the difference (at most `TAPER_MAX_SHARE` 45 % of its drawn
+    by `RoadShape::taper` × the difference (at most `TAPER_MAX_SHARE` 45 % of its drawn
     length, since both ends may taper; under 1 m no taper). The cut end gets a **butt** cap
     (`push_ribbon_trimmed`) — a round cap of the full width
     would bulge out of the taper — and the piece is laid by `MeshBuilder::push_taper`: a
@@ -83,19 +77,13 @@ axis prepares straight edges for in `roads-corners.md`.
     vertices, with ribbon coords scaled to the local half width, so the lane lines fan out
     with the edges (proper lane geometry through a change of count is the paint stage's,
     `roads-markings.md`, **Markings**).
-    **The two butt ends at the cut must meet exactly**, and two things used to break it,
-    both in the merge of close points (`merge_close_points`, a quarter of the width): it
-    kept the *first* of two close points, so a taper cut just past a vertex ended short of
-    the seam; and each piece merged its own short end link, so the taper
-    ended square to one direction and the body started square to another — on a bend that
-    left a wedge of pavement across the carriageway (gallery sample `06_taper_on_a_bend`).
-    Now a ribbon and a
+    **The two butt ends at the cut must meet exactly**: a ribbon and a
     taper merge through `merge_ribbon_points` (an open path keeps its end point; the one
     before it goes instead), and a butt end is square to the **original** end link
     (`meshing::butt_normal`), which the cut puts on the same segment for both pieces;
     `break_profile` and `to_break_beyond` merge the same way, so the paint follows the
     ribbon's path. The polymesh still calls `merge_close_points` — its footprint must not
-    move (`crates/qwe_osm/src/meshing/tests.rs::a_taper_meets_the_body_cut_just_past_a_vertex`).
+    move (pinned in `crates/qwe_osm/src/meshing/tests.rs`).
     **The taper is per side** (`Taper::sides`, `[left, right]` along the way's points):
     at a pure seam both kerbs narrow; at a junction only the kerb with **no other
     carriageway arm on it** (`crates/qwe_osm/src/tapers/seams.rs::free_sides` — every `RoadClass::Street` road in the
@@ -119,24 +107,20 @@ axis prepares straight edges for in `roads-corners.md`.
     only on the side facing the wide way (the other side belongs to a different corner —
     a nose, a joining arc). `Taper::seam` names the road whose section stands at the
     seam — the narrow neighbour for a narrowing taper, the wide one for a counter-taper;
-    the ribbon (`push_wedges`), the lane paint (`WedgeEnd`), the kerb arms and the pairs
+    the ribbon (`roads/taper_mesh.rs`), the lane paint (`WedgeEnd`), the kerb arms and the pairs
     (`SeamWedge`) all read it that one way. With the kerbs meeting at the node at the
     wide way's width, the corner rules close the mouth in arcs — and `fillet_arc` gates
     on the angle **between the arms**, not between the sloped kerb edges: under a taper
     the edge drifts off the axis by atan(slope), and the obtuse wedge's gate refuses a
     sloped kerb, leaving the corner without a piece. Without an obtuse continuation the
-    bent joint tapers as before. A
-    second test was tried and dropped — a slanting arm covers only the
-    foot of the step's wall (`half / |cos|` of its angle to the axis): it freed the side
-    where the short way's wedge came out steeper than the step it replaced. A crossing covers both sides — no taper, the
+    bent joint tapers as before. A crossing covers both sides — no taper, the
     step sinks in the node. `Taper::kept` names the untouched kerb (`+1` left) for the
     paint: on a one-sided wedge the seam section's lanes hug that kerb
     (`paint::kept_frame` — the body's grid with the far bound pulled in by the missing
     lanes; the symmetric wedge keeps `narrow_frame` and its drift), and the new lanes are
     born at the narrowing kerb with the kerb itself. The mesher lays it with
-    `push_taper_sided` (half widths `[[left from, left to], [right …]]` in the wedge path's
-    frame — `roads/ribbons.rs::wedge_halves` swaps the sides for a tail wedge, whose path runs against
-    the way); `push_taper` is the symmetric case of it. **The kerb returns read the
+    `push_taper_sided` — `roads/ribbons.rs::wedge_halves` swaps the sides for a tail wedge, whose path runs against
+    the way; `push_taper` is the symmetric case of it. **The kerb returns read the
     tapered end at the seam way's width**: an `Arm` carries `half: [left, right]`, and at
     an end vertex with a taper the tapered sides take the seam way's half width and
     sidewalk (`Drawn::taper_ends` hands `kerb_returns` the `Taper` itself) — the fillet
@@ -153,25 +137,19 @@ axis prepares straight edges for in `roads-corners.md`.
     its axis, not by extra asphalt**: the alignment (**Paired halves → Alignment** in
     `roads-pairs-medians.md`) sets
     the wedge's axis by its tapered half width, so the symmetric wedge narrows only on the
-    outer side. (The old order — the median measured off the full width, the wedge
-    narrowing toward it, the half's full sidewalk band showing in the gap — needed a
-    patch ribbon under the wedge, which left a miss between the two axes of the half at
-    the seam and stood on the wrong side of a tail wedge; the patch is gone with the
-    cause.) The dark line beside the median may look like a seam: it can be a real metal
+    outer side. The dark line beside the median may look like a seam: it can be a real metal
     fence down the median (`barrier=fence`, often with an admin boundary) with its
     shadow — `tools/osm_near` does not list it because it skips boundaries.
     Drawing only: navmesh, cars and parse see each way's width as is.
   - **The network overlay** — `map/roads/network_overlay.rs::mesh_network_overlay`
-    (re-exported `qwe::map::mesh_network_overlay`, `map::z::Z_NETWORK_OVERLAY` 29 — the
+    (`map::z::Z_NETWORK_OVERLAY` — the
     three road overlays' rungs sit in the z-ladder, `map/z.rs`, with their order asserted): every street in its own colour,
     the line thicker by the way's lanes, a white dot on every seam of a street. Shown by the
-    game's Debug → Overlays **Road network** row (`DebugRoadNetwork`,
-    `ui/debug/overlays.rs::sync_road_network_overlay`) and by the gallery's `Network` row
+    game's Debug → Overlays **Road network** row (`DebugRoadNetwork`) and by the gallery's `Network` row
     (or `ROADS_NETWORK=1`; `examples/demos/roads/overlay.rs` keeps only the toggles).
   - **The OSM contours overlay** — `map/osm/contours_overlay.rs::mesh_osm_contours` (z 29.5),
-    a layer over the snapshot `crates/qwe_osm/src/contours.rs`: the
-    geometry before the finishing passes over the drawn map (`references/parse-seam.md`,
-    the parse seam). Gallery row `Contours` / `ROADS_CONTOURS=1`, game Debug → Overlays
+    the geometry before the finishing passes over the drawn map (`CONTEXT.md`, **OSM
+    contours**). Gallery row `Contours` / `ROADS_CONTOURS=1`, game Debug → Overlays
     **OSM contours**. **Every visual road report starts here**: the magenta axis and its
     node squares lying on the defect say "data", lying off it say "our parse or drawing".
   - **Raw OSM, drawing level** (`RawOsm::Draw`, `references/parse-seam.md`; gallery
@@ -179,15 +157,7 @@ axis prepares straight edges for in `roads-corners.md`.
     build rather than switches inside the full one (its passes are interwoven, and half
     of them off would draw a picture neither the data nor the game has): every way one
     bare ribbon along its OSM axis at the parse's width (section width by a `lanes` tag,
-    else the class width), miter joins and butt caps — no node gluing, kerb returns,
-    mouths, pairs, medians, gores, tapers, sidewalk bands, verge lawns, turning circles,
-    kerb pockets, big-lot kerb, tram band, paint or ruts (no lane frame). Kept: the
-    layers by surface (asphalt, unpaved, sand paths, paved paths as sidewalk tiles), the
-    `RoadArea` outlines as their own polygons, the fortress wall ribbon. A bridge is
-    drawn in the street layer, without deck, curb or shadow. The same level empties the
-    car placement (`cars::park_on`) and the standing wagons (`wagons::mesh_wagons`,
-    `WagonReport::hidden`), and drops the stall and pitch markings in
-    `spawn::mesh_surfaces`; lots and pitches stay as their polygons. Buildings are drawn
+    else the class width), miter joins and butt caps — the rest is its rustdoc. Buildings are drawn
     as always (their outline is already the data's — the parse level skipped squaring and
     pulling).
   - **A one-off window** — `ROADS_AT=x,y[,half]` (map metres, half 40 m by default)
@@ -206,13 +176,11 @@ axis prepares straight edges for in `roads-corners.md`.
   - **A closed way is drawn as a closed ribbon**, and both road doors — the wrapper and
     `push_street_fill` — take the flag from the path itself (`is_ring`), not as an
     argument: a ring has no ends, and there is nothing but its own shape to decide that
-    by. A closed ribbon gets **no caps at all** (the cap style then changes nothing, which
-    is what `a_closed_ribbon_has_no_caps_and_joins_its_seam` pins) and its seam gets an
+    by. A closed ribbon gets **no caps at all** (the cap style then changes nothing) and its
+    seam gets an
     ordinary join fan; `merge_close_points(closed)` drops the repeated last point, and
     `arclengths` closes the loop. The street fill goes through
-    `MeshBuilder::push_ribbon_shaped` with a `RibbonShape` for this — `push_ribbon_broken`
-    is gone, an eighth argument would have tripped clippy's `too_many_arguments`, and the
-    shape was already the type the builder used inside.
+    `MeshBuilder::push_ribbon_shaped` with a `RibbonShape` for this.
   - **Why a ring must be drawn closed**: laid open, a ring lays **two round caps on its
     own asphalt** at the seam — and inside a cap the ribbon frame is
     **frozen** at the end's direction (`FanCoords::Cap`), while outside it curves with the
@@ -244,18 +212,15 @@ axis prepares straight edges for in `roads-corners.md`.
   rasteriser left a hairline across the whole ribbon. The same holds for the
   vertices `GapProfile::split_path` inserts, which are collinear by construction.
   **A kink that is not a number is not inserted**: on a closed path whose length is
-  infinite, the kink across the seam is `inf.rem_euclid(inf)`; `insert_vertex_at`
-  drops an infinite `at` itself, but `append_vertex_at` used to append the NaN
-  (`meshing/tests.rs::a_ring_of_infinite_length_gets_no_vertex_that_is_not_a_number`).
+  infinite, the kink across the seam is `inf.rem_euclid(inf)`; `GapProfile::split_path`
+  drops a non-finite kink before either `insert_vertex_at` or `append_vertex_at` is
+  asked (pinned in `meshing/tests.rs`).
 - **`Drawn`** (`roads/drawn.rs`) — the prepared roads as one value, built once at the
   top of `mesh_roads` (`Drawn::new(map, style, shape)`) instead of the locals that used
-  to open it. **Its fields are closed**; what it holds is reached by queries: `road(i)` /
-  `roads()` (the map's roads with the substitutions on their index — driveway crossings,
+  to open it. **Its fields are closed**; what it holds is reached by queries — `roads()`
+  (the map's roads with the substitutions on their index — driveway crossings,
   then ring arcs, the later one winning; an unsubstituted road is a borrow of the
-  map's), `nodes()`, `axis(i, Axis)` / `axes(Axis)`, `pairs()`, `rings()`,
-  `stitches()`, `tapers()`, `merges()`, `lots()`, and the per-road answers
-  `taper_ends(i)`, `is_merged(i, end)`, `stitched_end(i)`, `stitch_offset(i)`,
-  `on_ring(i)`. The pair side is not among them: it is asked of `pairs()`
+  map's). The pair side is not among them: it is asked of `pairs()`
   (**Paired halves → Queries** in `roads-pairs-medians.md`),
   one owner rather than a delegate on each. Every vector
   is indexed by `map.roads` (an `assert` in the build, not an empty answer on a
@@ -269,19 +234,17 @@ axis prepares straight edges for in `roads-corners.md`.
   it; its per-side form `sidewalk_on(i, side)` is the same answer where the tag puts a
   sidewalk on that side (`SidewalkProfile::sides`), one call where the kerb pockets,
   the kerb returns and the merge edges each used to AND the tag in by hand; the pair
-  side is still the consumer's to drop (`Pairs::beside`, `band_pieces`) — pinned by
-  `roads/pockets/tests.rs::a_pocket_on_the_side_without_a_sidewalk_pushes_no_sidewalk`
-  and `a_one_sided_street_turns_its_sidewalk_only_on_its_side`; `sidewalk_mapped(i)` —
+  side is still the consumer's to drop (`Pairs::beside`, `band_pieces`) — pinned in
+  `roads/pockets/tests.rs` and `roads/tests/sidewalks.rs`; `sidewalk_mapped(i)` —
   the sidewalk the *map* has, knob or no knob, minus the same piece — the junction
   paint reads it, a rule zebra being a question of the model and not of a display
-  toggle (`roads/tests/junctions.rs::rule_zebras_do_not_follow_the_sidewalk_knob`); `band_half(i,
+  toggle (pinned in `roads/tests/junctions.rs`); `band_half(i,
   side)` — the half width of the band on one side, `width / 2 + drawn sidewalk ∧
   sidewalks[side]`, the bare kerb where the tag has no sidewalk — the per-side wedge
   (**Streets, sections, tapers** above) reads it for the road and for its narrow neighbour.
   The crossing piece is pinned by
-  `roads/tests/pairs.rs::a_crossing_piece_between_two_halves_carries_no_sidewalk` (drawn exactly as
-  the same piece tagged `sidewalk=no`), the per-side wedge by
-  `a_one_sided_sidewalk_wedge_keeps_the_bare_kerb_on_the_untagged_side`.
+  `roads/tests/pairs.rs` (drawn exactly as
+  the same piece tagged `sidewalk=no`), the per-side wedge by `roads/tests/sidewalks.rs`.
 - **`Axis`** (`drawn.rs`) — which axis a consumer takes, named in the call rather than
   implied by which local it read. A road has three: the **OSM points**
   (`RoadLine::points`) — everything that keys a node (`qwe_osm::network::node_key`, the key `RoadNodes` is keyed by): the base
@@ -297,12 +260,12 @@ axis prepares straight edges for in `roads-corners.md`.
   ribbon. `axes(which)` hands a submodule the whole slice as borrows (a stitched copy
   exists only on a road a stitch touched); `mesh_roads` binds them once as `nodal` and
   `ribbon`. The tram band on the nodal axis is a pin, not an accident
-  (`roads/tests/layers.rs::tram_band_follows_the_nodal_axis` — on the ribbon it would run on down
+  (pinned in `roads/tests/layers.rs` — on the ribbon it would run on down
   every stitch); `tram_band.rs` decides for itself what a junction is (`near_asphalt`,
-  40 m / 4 m), pinned by its own `a_band_bridges_a_junction_but_not_open_ground`.
+  40 m / 4 m), pinned by its own tests.
   **The base marking breaks stay on the OSM roads**, not on `roads()`: a ring arc drawn
   at its ring's section would move the base break on an approach
-  (`roads/drawn/tests.rs::a_ring_arc_base_break_reaches_by_the_osm_width`); a driveway crossing
+  (pinned in `roads/drawn/tests.rs`); a driveway crossing
   stays `Highway::Path` in both and moves nothing. The merge **edges** stay a
   `RoadReport` field of their own (`merge_edges`) — the ribbon lays them, not the
   preparation.
@@ -332,12 +295,12 @@ axis prepares straight edges for in `roads-corners.md`.
     is left a corner** (`Corner::bend` takes `MIN_BEND..PI`): OSM has spikes where a way
     steps a metre off a node and the next way of the street comes straight back, and
     `tan(π/2)` in `f32` is *negative* (−2.3·10⁷) — the arc's reach went to −4.6·10⁸ m and
-    the axis end flew half a billion metres off (pinned by
-    `roads/axis/tests.rs::a_spike_that_doubles_back_keeps_the_axis_finite`). **A bend just
+    the axis end flew half a billion metres off (pinned in
+    `roads/axis/tests.rs`). **A bend just
     short of π is rounded and stays by its points**: `tan(bend/2)` there is a large positive
     number (up to 1.3·10⁷), and it only multiplies a radius the half-width has already
-    floored, before `reach` cuts the arc to half the link (pinned by
-    `roads/axis/tests.rs::a_corner_just_short_of_a_full_reversal_rounds_into_numbers`);
+    floored, before `reach` cuts the arc to half the link (pinned in
+    `roads/axis/tests.rs`);
   - a **pinned node** — one a third **carriageway** touches (a street or a drive,
     `axis::pins`) — stays exactly in place: the kerb
     returns, the marking breaks, the stitches and the tapers all find each other by it.
@@ -395,28 +358,23 @@ axis prepares straight edges for in `roads-corners.md`.
   markings see nothing of it: the end's dead-end break stands and the extension is
   past it.
 - **Lane width is a world reload** (**Sections** above — the parse reads it), not a rebuild:
-  the parse gets it as an **argument** (the lane width of `ParseKnobs::shape`, built by
-  `loading.rs::start_job`, `parse-seam.md`, the parse seam). The paint and the ruts still
+  the parse gets it as an **argument** (`parse-seam.md`, **ParseKnobs** — the map's
+  `MapData::knobs` snapshot). The paint and the ruts still
   read a process global — `shape::lane_width()` / `set_lane_width()`, an `AtomicU32`:
   threading it through five pure-function interfaces for one number would widen them
-  all. The map keeps what it was parsed with, `MapData::knobs`, the one source both
-  ends read: `shape::adopt_lane_width` writes the global from it on
+  all. `shape::adopt_lane_width` writes the global from the snapshot on
   `OnEnter(Playing)`, chained before `surface::retune_surface_materials` and before
   `WorldInitSet::Navmesh`; `city.rs::reload_world` fires on `parse_knobs_diverged` — same
-  city, the camera stays. The one-lane Y legs of a roundabout (`leg_sections`) are
-  sections of the parse too and take the snapshot, not the global. The surface shader
+  city, the camera stays. The surface shader
   gets it as `SurfaceParams::lane_width` — the retune on `OnEnter(Playing)` is what
   makes the ruts follow a new width.
 - **Smoothing off the street axis** — a bridge or a path goes through `centerline`
-  with Chaikin corner-cutting (`Smoothing::Light` when the curve tolerance is above 0,
-  `Off` at 0): only bends over `MIN_SMOOTH_ANGLE` (10°) are cut and the cut length is
+  with Chaikin corner-cutting (`Curve::smoothing`, above): only bends over
+  `MIN_SMOOTH_ANGLE` (10°) are cut and the cut length is
   clamped to the road width. `passage` roads are never smoothed — their endpoints are
   pinned to building outline vertices that `arch_openings` looks the arch up by — and a
-  node shared with another road is never moved. Smoothing works on a **copy** —
-  `RoadLine::points` and `width` are load-bearing for the navmesh (`bridge`/`passage`
-  carves), arches, tree planting and the entrance generator. **The rule itself lives in
-  the crate**, `crates/qwe_osm/src/smooth.rs` (`smooth_path`, `smooth_pinned`, the private
-  `chaikin`), and counts **passes**: the knob `Smoothing` stays in `map/smooth.rs`, because
+  node shared with another road is never moved. **The rule itself lives in
+  the crate**, `crates/qwe_osm/src/smooth.rs`, and counts **passes**: the knob `Smoothing` stays in `map/smooth.rs`, because
   it is a `Reflect` value of `TreeRowStyle`, and reaches the rule as `Smoothing::passes`.
   The **variant names** `Off`/`Light`/`Strong` and the
   field name `smoothing` are values in `settings.toml` and may not be renamed; the

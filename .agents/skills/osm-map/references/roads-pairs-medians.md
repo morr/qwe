@@ -7,11 +7,7 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
 `roads-junctions.md` (**Junctions**) and `roads-junction-paint.md` (**Junction paint**).
 
 - **Paired halves** (`crates/qwe_osm/src/network/pairs.rs`, drawing in `map/roads/medians.rs`) — a
-  divided street is two opposite one-way ways side by side, and each used to be drawn as
-  a street of its own: its own sidewalk on both sides, a hairline of sidewalk under a
-  half-metre gap, two pavements down the middle of a lawn, and where the mapper drew the
-  halves closer than their width, one ribbon over the other with its lane lines through
-  the neighbour's.
+  divided street is two opposite one-way ways side by side.
   - **Finding** (`Pairs::new`, on the drawn axes of `roads/axis.rs::street_axes`, so once for the
     roads and once for the cars) — from every `PROBE_STEP` 2 m of a `pairable` road (a
     one-way `Street`-class way: a street **or a `service` drive** — never a parking
@@ -34,36 +30,23 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
     bridge; two slips meeting are no continuation of a pair and stay unpaired. One
     `Median` per pair of runs, from the half with the lower index.
   - **Queries** — what a half differs by is asked of `Pairs`, not read off its runs in
-    each consumer: `beside(road, at, slack)` (the kerb returns pass two probes of
-    slack; the sidewalk wedge of a half, bare on the partner's side, takes none),
-    `partners(road)` as `Partner { road, paved }` (the junction paint's zebra plank),
-    `is_paired(half, other)` (the merges, `roads-merges.md`), `across_median(road, path, nodes)` (the
-    cross-street piece in the median's opening, **Kerb return** in `roads-corners.md`),
-    `band_pieces(road, sides, stitch, total)` (the sidewalk band cut into pieces
-    without the pair side, **Sidewalks** in `roads-sidewalks.md`), `has_runs(road)`, `medians()`.
+    each consumer (the kerb returns pass `beside` two probes of slack; the sidewalk
+    wedge of a half, bare on the partner's side, takes none).
     `Drawn` answers none of them itself: it hands out `pairs()`, one owner.
     **The fields are closed** — `PairRun`, `Median` and `Pairs` keep them
-    `pub(super)`, so only `network/*` reads them. A median is read through
-    `roads()`, `gap()`, `width()`, `midline()`, `inner()`, `is_paved()`,
-    `carries_tram()`, and the one change it takes
+    `pub(super)`, so only `network/*` reads them. The one change a median takes
     from outside is `Median::extend(end, along)` — the midline and both inner edges
     lengthened at one end, each along its own last link, which `medians::reach_breaks`
     uses to carry a median to the junction (the tip and its heading are
-    `along::tip_of`, shared with the gores). Tests build runs with
-    `PairRun::for_test`, `Pairs::of_runs` and `Drawn::with_pairs` (`Pairs::set_runs`).
+    `along::tip_of`, shared with the gores).
   - **One door** (`medians::draw`) — every median of every pair goes through one call
     from `mesh_roads`, and every other function of `medians.rs` is private to it. It
     **paints nothing**: the double solids come back in
     `MedianDrawing::painted`, ready (midline + breaks), and `mesh_roads` hands them to
     `Painter::paint_median` — otherwise `medians` would drag in `paint.rs`; what it
-    needs from neighbours comes in `MedianInputs` (three closures:
-    `Merges::is_pure_node`, `Gores::reach`, `RoadNetwork::street_of`), so `medians`
-    pulls in neither `gores` nor `merges`' logic. The rest of `MedianDrawing` is what
-    the neighbours read further down `mesh_roads`: `paved` (the tram band, the big
-    lot's edge), `lawn_kerbs` (the merge nose, `merges::nose_fill`), `ends` (the merge
-    axis meeting a median, `merges::merge_axis`) and `bed_caps()` (the asphalt past a
-    tram bed's end). The push order into each builder is pinned by
-    `roads/medians/tests.rs::the_median_loop_lays_the_same_vertices`; `draw` itself is tested on a
+    needs from neighbours comes in `MedianInputs` as closures, so `medians`
+    pulls in neither `gores` nor `merges`' logic. The push order into each builder is pinned in
+    `roads/medians/tests.rs`; `draw` itself is tested on a
     bare avenue in `medians.rs`.
   - **Alignment** (`Pairs::align`) — each half is densified to `ALIGN_STEP` 4 m and moved
     so that it stands at half the target distance from the midpoint between it and the
@@ -86,7 +69,7 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
     node's fading tail, walking a *live* axis, met the first node's *new* place before
     `RoadNodes::alias` registered it and dragged that end out of the node's key cell;
     the road left the node (`RoadNodes::is_shared` is an exact cell) and the junction
-    stopped seeing it (`crates/qwe_osm/src/network/pairs/tests.rs::a_short_street_between_two_moved_nodes_keeps_both_node_vertices`).
+    stopped seeing it (pinned in `crates/qwe_osm/src/network/pairs/tests.rs`).
     A **continuation** is a way of the same street *or* the coaxial way
     past the end (`RoadNodes::next_way`): at a crossing the network's street ends while
     the half goes on, and a fade on both sides narrowed the avenue at every crossing.
@@ -127,8 +110,7 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
     in `roads-streets-network.md`. Next to
     such a node the axis is not moved at all for `PIN_STRAIGHT` 16 m and the fade begins beyond it: a
     kerb return is laid only on a straight edge, and a 10 m return to a crossing avenue
-    needs its half width plus the tangent (before it the fade bent the edge from the
-    node on). **Runs of one half
+    needs its half width plus the tangent. **Runs of one half
     closer than `RUN_BRIDGE` 12 m are one span** (`spans`): the partner changes at every
     seam of the *opposite* half, and a few probes at that seam find nothing, so a fade
     at each run end let the axis fall back to OSM for tens of metres at every seam — on
@@ -143,8 +125,7 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
     `roads-streets-network.md`), a few
     millimetres off the node, and `RoadNodes` found nothing there — every seam of the
     own half counted as a run end, and the axis fell back to OSM at each one;
-    `a_seam_of_the_own_half_on_a_smoothed_axis_does_not_let_the_axes_go` (`roads/tests/pairs.rs`, the
-    drawing tests) runs `street_axes` with the default curve.
+    the drawing tests (`roads/tests/pairs.rs`) run `street_axes` with the default curve.
     **At a seam with a taper the gap changes along the wedge, not across the node**
     (`seam_blend`, `SeamWedge`): the narrow way keeps its own gap up to the node, the
     wide one goes from the narrow one's gap at the node to its own at the end of the
@@ -152,7 +133,7 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
     straight lines. The `ALIGN_TRANSITION` blend centred on the node used to fall on the
     same seam as the wedge, and where a lawn median ends at a change of section the
     outer kerb first went in with the closing gap and then out with the wedge — a dogleg
-    (`a_gap_changing_at_a_taper_seam_changes_along_the_wedge_and_keeps_the_kerbs_straight`).
+    (pinned in `crates/qwe_osm/src/network/pairs/tests.rs`).
     A seam without a taper keeps the centred blend.
     **The distance is measured with the half widths that face each other, and on a
     taper that is the tapered one** (`facing_half`, fed by `street_axes` with a
@@ -166,8 +147,8 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
     kerb and a hole to the ground at the inner corner, between the two medians and
     the wedge. Now the axes
     meet (within ~0.3 m where the two ends measure against different partner ways) and
-    the wedge's inner edge runs on straight: only the outer kerb narrows
-    (`a_widening_seam_of_the_own_half_meets_and_keeps_the_inner_kerb_straight`).
+    the wedge's inner edge runs on straight: only the outer kerb narrows (pinned in
+    `crates/qwe_osm/src/network/pairs/tests.rs`).
     Then the path is thinned back by
     Douglas–Peucker at `SIMPLIFY_TOLERANCE` 3 cm keeping every shared node, and the
     median's midline and the two inner kerbs are sampled off the aligned axes and thinned
@@ -178,8 +159,7 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
     alignment put it) the ends join up to `SEAM_JOIN_GAP` 8 m apart, with the seam within
     8 m of their midpoint: a lawn measured along the partner half ends a few metres short
     of the own half's seam. `JOIN_GAP` itself stays: raised to 6 m, it joined two
-    medians across a six-arm node and grew its asphalt
-    (`median_ends_meet_further_apart_at_a_seam_of_a_half_than_elsewhere`). For the same
+    medians across a six-arm node and grew its asphalt (pinned in `crates/qwe_osm/src/network/pairs/tests.rs`). For the same
     reason a half's sidewalk is not drawn in a gap shorter than `pairs::PAIR_SIDE_REACH`
     12 m between two runs on the same side (`Pairs::band_pieces`) — whatever the runs are,
     paved, lawn or tram bed: their medians are drawn tip to tip, and the sidewalk lay
@@ -189,8 +169,8 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
     sidewalks lay there as a pale wedge poking into the junction. A half with a taper takes the same pieces, shifted by the head wedge's
     length (the body starts past it), and its wedge lays no sidewalk on the paired side
     either (`Pairs::beside` at the wedge's middle).
-  - **Paved median** (gap ≤ `RoadShape::median_gap`, 1–6 m, default 3; the flag is
-    stored on `Median` at construction — `Pairs::new(roads, paths, median_gap, rails)` — and
+  - **Paved median** (gap ≤ `RoadShape::median_gap`; the flag is
+    stored on `Median` at construction and
     `Median::is_paved` reads it; the pair tests take the knob's default) — `push_paved` lays a ribbon down the
     midline as wide as the axes are apart into the `roads` layer **before** the halves
     (no lane frame, so no ruts; the halves lay theirs over it) **plus the contour between
@@ -265,15 +245,11 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
     `closing_reach` — the first axis crossed, so it never paves past a cross street into
     the next median) gets a rectangle of asphalt from the inner kerbs, `CAP_WIDER` wider
     on each side — `FILL_OVERLAP` 2.5 m under the halves, like the fill between the
-    kerbs; at 1 m the half's sidewalk band still lay under its ribbon there — up to that
+    kerbs — up to that
     axis, minus the median's own
-    lawn kerb, into the `roads` layer before the ribbons. Rounding the stub into an island was
-    the alternative and was not taken: the island is a few metres of kerb between three
-    ribbons and reads as a crumb either way. Pinned by
-    `roads/medians/tests.rs::a_pocket_between_the_median_end_and_a_closing_link_is_asphalt` and
-    `the_closing_reach_is_the_first_axis_across_the_ray`.
-  - **Tram bed** (`Median::carries_tram`, found in `Pairs::new(roads, paths,
-    median_gap, rails)`) — a run whose gap is at most `TRAM_BED_MAX_GAP` 8 m and at
+    lawn kerb, into the `roads` layer before the ribbons. Pinned by
+    `roads/medians/tests.rs`.
+  - **Tram bed** (`Median::carries_tram`, found in `Pairs::new`) — a run whose gap is at most `TRAM_BED_MAX_GAP` 8 m and at
     least `TRAM_SHARE_MIN` half of whose probes have a `RailKind::Tram` link within
     half the gap (never less than `TRAM_REACH_MIN` 2 m) of the midpoint between the
     axes. The rails come through a `Grid` of tram links (`Tracks`), so the probes do not
@@ -281,13 +257,11 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
     and stays a lawn. A bed is **always paved**, the
     knob notwithstanding, and `PairRun::tram` / `paved` carry it to the zebras (one plank
     across both halves, like any paved pair). **Each bed run keeps its own gap** (its
-    median, like any pair): a shared gap per chain of streets was tried and removed —
-    between junctions the halves were pulled toward the middle and sprang back at every
-    pinned node, the avenue narrowing and widening; the step at a seam it was written
-    against is now `span_gap`'s job (**Alignment** above).
+    median, like any pair): a shared gap per chain of streets was tried and removed;
+    the step at a seam is now `span_gap`'s job (**Alignment** above).
     **Drawing** — each half is widened to the middle by its own inner lane, without
     marking: `push_bed` lays the asphalt from inner kerb to inner kerb (`FILL_OVERLAP`
-    1 m under each ribbon, like the paved and lawn fills — 5 cm left the ground showing
+    2.5 m under each ribbon, like the paved and lawn fills — 5 cm left the ground showing
     where a half's ribbon wobbles at a seam) **as a contour, not a ribbon**, so it follows the kerbs
     where the gap wanders and ends **square** — the round cap of the old ribbon lay over
     the nose of the lawn next to it; the lawn beside a bed takes the bed's
@@ -302,20 +276,14 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
     between two runs is the general rule of **Paired halves**, **Alignment** above.) No
     lane frame, so no ruts over the tram lane. The double solid runs **down the middle**,
     between the tracks (as 2GIS draws it). What makes the tram lane read is the
-    **tram band** below, not paint. (The first version
-    drew the bed as dark asphalt with a double solid along **each edge** — the GOST
-    reserved track — and read as «a dark corridor with no rails»; the Yandex picture —
-    plain asphalt with one double solid — was chosen instead.)
+    **tram band** below, not paint.
     **Why the axes are not moved.** Shifting each half's axis Δ/2
     towards the middle with the width grown by Δ, so the outer kerb stays put, was
     prototyped and dropped: everything that finds a node by a vertex of the
     drawn path — `corners/gather.rs::kerb_returns` (`is_shared` at 5 cm), the zebras' crossing
     marks, the ends of `node_paint` and the stitches — would have lost the nodes on
     every half, and pinning the axis at each cross street would have made
-    the tram lane die and be born every 150–300 m. The contour between the inner kerbs
-    is the same picture — outer kerb, sidewalk, cars and lane frame all untouched by
-    construction — with the model and the drawn axis left alone. `RoadReport::drawn.medians`
-    is `[paved, lawn, tram beds]` (`Pairs::count`).
+    the tram lane die and be born every 150–300 m.
   - **Laid tracks** (`roads/tram_lay.rs`) — the tram tracks **as drawn**: OSM puts
     them where the mapper did, while the street is drawn smoothed and a pair is pulled
     apart from its middle, so the OSM track wandered off its street. Each
@@ -335,10 +303,8 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
     `rebuild_roads` / `spawn_map` insert them as a resource the tram layer draws
     (`tram::rebuild_tram`, gated on `resource_changed::<TramTracks>` too, so a shape knob
     moves the tram with the road; a road rebuild re-inserts them only when the tracks
-    differ from the resource's value). Pinned by
-    `roads/medians/tests.rs::tram_tracks_in_a_bed_lie_symmetric_about_the_drawn_middle`.
-  - **Tram band** (`roads/tram_band.rs`) — a lighter strip of asphalt (`TRAM_BAND_COLOR`,
-    `ROAD_COLOR` lighter by about 8 %) `TRAM_BAND_WIDTH` 3.3 m wide along every tram
+    differ from the resource's value). Pinned in `roads/medians/tests.rs`.
+  - **Tram band** (`roads/tram_band.rs`) — a lighter strip of asphalt `TRAM_BAND_WIDTH` 3.3 m wide along every tram
     track that lies **under a street's asphalt**: on a bed and on a single street with
     the tram down its axis alike. A track is
     probed every 2 m against a `Grid` of the drawn street links (street decks included,
@@ -370,7 +336,7 @@ The hub is `roads.md`; the sidewalk pieces a pair cuts on its own side are descr
     head — cuts both. Built apart, the two covers overlapped with
     a shift, and the deck cover's closing ran back over the approach, hiding the
     end of its double solid under `Z_BRIDGE`; on a street deck without a median the
-    band stopped at both heads over the double solid. `RoadReport::tram_bands` counts the pieces. Only the
+    band stopped at both heads over the double solid. Only the
     streets whose box touches a cell of a tram link are indexed, and a covered run is
     thinned back by Douglas–Peucker at 5 cm — one vertex per 2 m probe is far too many.
   - **Where it opens** — `crossing_breaks`: only a junction break of one half **facing** a
