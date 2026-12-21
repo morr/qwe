@@ -354,8 +354,8 @@ going through the curb pin tests
   names it calls, so a rule that must not drift is kept in one place.
   **Only what more than one shader calls moves there**: `dash_distance` (lane dashes)
   stays in `paint.wesl` and `band` (the drive between garage rows) in `roof.wesl`,
-  each with a single consumer. The surface material itself — the per-`SurfaceKind` noise
-  params, the `Ribbon` attribute, the dropped sprite grain — is in
+  each with a single consumer. The surface material itself — the dropped sprite grain,
+  and where the noise params and the `Ribbon` attribute are documented — is in
   `references/layer-seam.md`.
 - **Zoom buckets** (`map/zoom.rs`) — the one mechanism behind every zoom LOD: each layer
   names its own table with a `ZoomLods` marker type, and the module's doc carries the
