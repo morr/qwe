@@ -21,7 +21,7 @@ says which file holds it:
   building use, churches, the fortress, drowned buildings, squaring, houses pulled off
   the sidewalks).
 - `references/parse-geometry.md` — the geometry passes (path width, rail gaps, the
-  sidewalk/pavement passes, blocks pulled to the roads, ground pockets, ring assembly).
+  sidewalk/pavement passes, blocks pulled to the roads, ground pockets).
 - `references/model.md` — the **MapData field catalog**: per type, every field's parse
   provenance, consumers and the invariants it carries.
 - `references/roads.md` — the roads hub: the phases of `build_roads` and the index to
