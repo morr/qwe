@@ -9,32 +9,20 @@ Detail behind `src/rng.rs`, `src/determinism/` and the replay tests. `CONTEXT.md
 the terms (world seed, decision stream, `SimTick`, `Deterministic`, `SimPipeline`); this
 file is the mechanism behind them, and the reasons each rule is shaped the way it is.
 
-**Changing that mechanism is changing this file, in the same turn** — a new RNG domain, a
-moved dispatcher key, a changed retire deadline, a system that switches `SimPipeline` set.
-This file is what the next session reads instead of the code; a rule left standing here
-after the code stopped obeying it is worse than no rule at all. The term itself still goes
-to `CONTEXT.md`.
-
 ## The seed and its derivation
 
-**World seed** (`rng.rs::WorldSeed`, remembered by `prefs.rs`, panel row *Seed* in the Sim
-tab) is the one number every simulation draw descends from. It governs the **simulation**,
-not the map: OSM is parsed from a cache file, and trees and entrances are seeded by their
-own coordinates (`crates/qwe_osm/src/seed.rs::Lcg`, `crates/qwe_osm/src/seed.rs::lcg_seeded_by`), so those are
-already reproducible without it.
+**World seed** (`rng.rs::WorldSeed`) — the term is `CONTEXT.md`'s (**World seed**).
 
 Capped at `i64::MAX` (`MAX_SEED`) — `toml` cannot store more, and the seed has to survive a
 restart of the app. The *new* button rolls a 9-digit one so it can be read off the screen
 and typed back in.
 
-**`seed_for(world_seed, domain, key)`** — two rounds of splitmix64. `RngDomain: Population
-| Human | Demon`. **Nothing stores live RNG state**, so a restart has no RNG to reset:
-every stream is re-derived from the seed.
+**`seed_for(world_seed, domain, key)`** and `RngDomain` — `CONTEXT.md`, **Seed derivation**.
 
 ### The placement stream — the one shared generator, and why it is allowed
 
 `rng.rs::stream(world_seed, domain, key)` builds a stream that belongs to no pawn. The
-only live one is `stream(world_seed, RngDomain::Population, 0)`, held across the **whole**
+live one here is `stream(world_seed, RngDomain::Population, 0)`, held across the **whole**
 `human/systems/spawn.rs::place_population` pass: the rejection loop that samples tiles until one
 is passable draws a variable number of samples per human, and that is fine inside one
 sequential pass. The batched spawn keeps it that way deliberately: the pump computes
@@ -71,12 +59,10 @@ stream under the same fixed-count loops — the same idiom, not a second excepti
 the ×10 plan): `stream(seed, Demon, HORDE_WAVE_KEY + wave_index)` draws the release
 scatter and the lull of one wave inside one `plan_wave` call — a fixed
 `0..n` counter over a plain loop, no world state in the inputs (the cap truncation happens
-in the system, after the pure plan; the portal position is an input since 2026-11-29, when
-the wave left its random map-wide hearth — that revision changed the stream's draw count,
-a replay-breaking change). The wave keys sit in the **upper half of the key
-space** (from 2⁶³): decision-stream keys are `(pawn_id << 32) | decision`, and real
-pawn ordinals stay orders of magnitude below 2³¹, so the two families cannot collide.
-Pinned by `horde::tests::the_same_seed_plays_the_same_wave` (pure schedule, no app) and
+in the system, after the pure plan; the portal position is an input — a changed input is a
+changed draw count, a replay-breaking change; the revision is `species-behavior`'s). The key
+space is the rustdoc of `HORDE_WAVE_KEY`. Pinned by
+`horde::tests::the_same_seed_plays_the_same_wave` (pure schedule, no app) and
 by the replay pins — the replay yard runs with waves on (yard-scale `HordeStyle`
 inserted in `replay_app`, like `PopulationSize`), so `a_restart_replays_the_run` covers
 schedule and release.
@@ -138,18 +124,14 @@ easy to get wrong is not the roll but the schedule it hangs off: an observer rea
 
 ## Pawn identity
 
-**`PawnId`** (`rng.rs`) — a pawn's spawn ordinal within its species and run (humans
-`0..HUMAN_COUNT`, demons `DemonSpawner::spawned`). Used wherever a stable "personal number"
-is needed: the RNG seed key, the flee-fan angle (`personal_spread`), the separation axis
-(`coincident_direction`), the dispatcher tiebreak, the spatial-grid distance tiebreak.
+**`PawnId`** (`rng.rs`) — `CONTEXT.md`'s entry.
 
 **Never `Entity`.** Entity indices are recycled in a different order after a restart (the
 free list depends on who was eaten in the previous run), so an `entity.index()` hash would
 drift between a run and its replay under an identical seed.
 
 **`Species`** (`rng.rs`, component) — the other half of a pawn's personal number, riding
-next to `PawnId` in the same spawn bundle. `PawnId` is unique only *within* a species, so
-every mixed ordering (`movement::order::pawn_key`) puts species first.
+next to `PawnId` in the same spawn bundle.
 
 - **Variant order is part of the replay contract**: `Demon` is declared first because the
   key used to be `u8::from(is_human)`, and a pawn with no `Species` (the test walker) still
@@ -162,11 +144,8 @@ tie is broken by `PawnId` rather than by traversal order — lives in `movement/
 
 ## SimTick
 
-`determinism/mod.rs` — the step counter, incremented at the head of the `FixedUpdate` chain.
-**The unit of replay**: world state is a function of `(seed, settings, SimTick)`.
-
-Not the same as `SimClock`, which counts virtual seconds and loses whatever `max_delta`
-discarded on a long frame. **Compare states by tick, never by wall clock.**
+`determinism/mod.rs`; the term, the `SimClock` distinction and the rule — `CONTEXT.md`,
+**SimTick**.
 
 ## The toggle
 
@@ -179,10 +158,10 @@ RNG work above is unconditional.
 | pathfinding answers | when the task lands | on a fixed tick (`RetireAt`) |
 | dispatcher | camera-gated, priority by distance | FIFO by `(requested_at, species, pawn_id)` |
 | navigation backend | re-taken every frame | frozen for the run |
-| northstar hierarchy build | started after the warmup (`OnEnter(PlayPhase::Live)`) | started before it (`OnEnter(PlayPhase::Warmup)`) |
+| northstar hierarchy build | started after the warmup | started before it |
 | pawn separation | on (polymesh, on-screen) | off — the Nav tab's `Separation` row reads `off`, dimmed and unclickable, rather than a toggle that flips a resource nothing reads |
-| camera LOD (`human/lod.rs`) | far pawns live on slices (`FarTag`), in the value form of №109 (no moving tag, a frozen target marker; `FarWalking` counts the walkers) | **does not exist** — `FarTag` is never inserted, the run keeps full AI without a camera (pinned by `lod::tests::no_far_tag_appears_in_a_deterministic_run`; `FarWalking` stays zero in a replay) |
-| demon acquisition (`demon/behavior.rs`) | quartered — one `acquire_slice::<S>` quarter per tick (`DemonSlice` by `PawnId % 4`, ≤3-tick first-target delay) | **does not exist** — `acquire_targets` walks every wanderer each tick (the Ф2 pattern: the replay never sees the quartering) |
+| camera LOD (`human/lod.rs`) | far pawns live on slices (`FarTag`), in the value form of №109 (`CONTEXT.md`, **Camera LOD**) | **does not exist** — `FarTag` is never inserted, the run keeps full AI without a camera (pinned by `lod::tests::no_far_tag_appears_in_a_deterministic_run`; `FarWalking` stays zero in a replay) |
+| demon acquisition (`demon/behavior.rs`) | quartered — one `acquire_slice::<S>` quarter per tick (`CONTEXT.md`, **Demon**) | **does not exist** — `acquire_targets` walks every wanderer each tick |
 
 **Only the humans' picking moves.** `demon::systems::pick_wander_targets` is registered once,
 in `FixedUpdate` inside `TickStage::DemonBehavior`, and runs there in **both** modes
@@ -206,15 +185,13 @@ gated once in `DeterminismPlugin` for every schedule they appear in (`PreUpdate`
 
 **The sets also carry the world gate** (`in_world`): world resources exist only between
 `OnEnter(Playing)` and `OnExit`, and a simulation system running in `Loading` dies on
-parameter validation — which crashed a launch once. That gate used to be twenty-five
-hand-written `in_state(Playing)`, nine of them on one `FixedUpdate` chain.
+parameter validation — which crashed a launch once.
 
 - `BothModes` exists so a system running in both modes has somewhere to say so and still
   get the gate. The cost is that "no set" no longer reads as "both modes" but as "lives
   outside the world" — worth it, but it is a live trap when adding a system.
-- `in_world` takes an `Option<Res<State<_>>>` because `MovementPlugin` and its neighbours
-  are raised in tests with no states at all.
-- Two places still read the mode directly. `separation_runs` needs it **negated**
+- Three places still read the mode directly. `loading.rs::poll_warmup` — the pawn warmup
+  this mode skips (**Frozen backend** below). `separation_runs` needs it **negated**
   ("separation is off — clear its leftovers"), and a set cannot be negated.
   `human::pick_wander_targets` reads it to skip the wide first-wander sift ring
   in a replay (`species-behavior`: a live-only entry-storm optimisation; the
@@ -223,24 +200,23 @@ hand-written `in_state(Playing)`, nine of them on one `FixedUpdate` chain.
 - `MovementPlugin` / `HumanPlugin` / `NavigationPlugin` / `DemonPlugin` add
   `DeterminismPlugin` if absent: an unconfigured set gates nothing, so both branches would
   run at once — and, since the sets carry `in_world`, the world gate would go with them.
-- The tick order is **`TickStage`** (`tick_stage.rs`): one ordered list — `Guard → Tick →
-  Answers → Spawner → DemonGrid → DemonBehavior → HumanBehavior → Move → Separation →
-  Dispatch` (`TickStage::ORDER`). `TickStagePlugin` — raised by `SpatialPlugin`, the plugin
+- The tick order is **`TickStage`** (`tick_stage.rs`): one ordered list
+  (`TickStage::ORDER`). `TickStagePlugin` — raised by `SpatialPlugin`, the plugin
   every order-needing assembly raises — chains the stages pairwise in `FixedUpdate`;
   plugins place systems in stage sets, and the cross-plugin `.before`/`.after` edges are
   gone (Bevy 0.20 set configs take tuples, not `Vec`, so the pairwise edges are what keeps
   the list the single source). Stages are an **ordering** spine, **not a second world gate**
   — they carry no `run_if` at all, and a behaviour system inside them declares its
   `SimPipeline` branch anyway. Both chains do (`BothModes`): the demons'
-  `pick_wander_targets/acquire_targets/chase/devour` and the humans' `panic/flee/escape`.
+  `pick_wander_targets/chase/devour` and the humans' `panic/flee/escape`.
   Each is pinned by a test that raises its plugin **without** `SpatialPlugin` and runs
   `FixedUpdate` in `Loading`, where the world resources do not exist
   (`demon::tests::demon_behavior_does_not_run_outside_the_world`,
   `human::tests::human_behavior_does_not_run_outside_the_world`); the listed order itself
   is pinned by `tick_stage::tests::the_schedule_chains_the_stages_in_the_listed_order`,
-  which inspects the built schedule's dependency graph. The one gate the old `SimSet` chain
-  carried (`in_state(Playing)` on `rebuild_demon_grid`) lives explicitly beside that
-  system's registration now.
+  which inspects the built schedule's dependency graph. No system in the stage chains
+  carries a hand-written `in_state(Playing)` — the last one went with `rebuild_demon_grid`,
+  replaced by the incremental demon grid (×10 Phase 6).
 
 **Every system taking `Res<Backend>` must sit in a `SimPipeline` set** — that is what
 carries the world gate along with the mode branch.
@@ -276,8 +252,7 @@ how much leaves the queue each tick, in units of *predicted search cost*
 (`PATHFINDING_UNIT_TILES`). Why the unit is cost rather than requests, the integer-metric
 rule, and the ~35 ms-per-tick pool budget the rates are derived from live in the rustdoc
 of those constants in `src/settings.rs`. The queue arithmetic itself is its own
-unit-tested module — `movement/pathfinding/budget.rs` (`QueuedRequest`,
-`request_units`, `push_within_budget`, `take_within_budget`); the dispatcher around
+unit-tested module — `movement/pathfinding/budget.rs`; the dispatcher around
 it only assembles the queue from the request query and hands out tasks.
 
 **Never reuse `MAX_*_IN_FLIGHT` here** — those are the live mode's concurrent-search cap
@@ -314,9 +289,7 @@ on every **WorldStarted**, and never refreshed: `refresh_backend` is `SimPipelin
 only.
 
 northstar and polymesh finish building at some moment of *real* time; a re-taken snapshot
-would switch backends mid-run, and a replay would switch on a different tick. (This is the
-whole of what the retired `DeterministicRun` resource used to be — one resource with two
-update policies replaced two types for one concept.)
+would switch backends mid-run, and a replay would switch on a different tick.
 
 Warmup therefore waits for the wanted backend instead — `loading.rs::poll_warmup` returns
 early while `Pathfinder::mode().is_building()` holds (`navigation/mode.rs`), and its
@@ -333,47 +306,36 @@ snapshot are the mesh one on any machine and `freezes_a_fallback` cannot fire on
 paths — pinned next to the observer
 (`a_ready_mesh_at_the_announcement_is_what_the_frozen_snapshot_carries`). The one cold-entry
 race is a panel key changed mid-load (a BRP write — not the `settings.toml` restore, which
-lands in `PrefsPlugin::build` while the `App` is built, before `OnEnter(Loading)` takes the
-snapshot): the ready mesh keeps the old key,
-`is_building()` is false for it, the warmup does not wait for the async rebuild that
-`sync_polymesh_build` starts at entry, and the run freezes whichever mesh is ready at the
+lands in `PrefsPlugin::build` while the `App` is built): the ready mesh keeps the old key,
+and the run freezes whichever mesh is ready at the
 first warmup frame — unflagged, since `snapshot_stale` sees a mesh as a mesh.
 
 **The radius slider and `Chunks` ask for no restart, in either mode.**
-`request_restart_on_config_change` reads `WorldSeed` and `Determinism` only; a step rebuilds the
-mesh in place (`sync_polymesh_build` / `poll_polymesh_build` sit in `Update`, in no mode set).
-Live mode picks the rebuilt mesh up through `refresh_backend`; under determinism the frozen
-`Backend` keeps the mesh of the old radius until the next restart, and nothing says so:
-`snapshot_stale` asks "is there a mesh", `freezes_a_fallback` asks `is_building()`, and a rebuild
-in flight over a ready mesh reads as `Mesh(Ready)`. The panel shows the new radius, the overlay
-draws the new mesh, the run walks the old one. The panel is hidden until `Live` (`GameUiRoot`), so
-the mid-*load* window is BRP-only; mid-*run* it is one drag away, and a restart pressed while the
-rebuild flies freezes the old mesh again, unflagged. Status quo, pinned by
+A step rebuilds the mesh in place; under determinism the frozen
+`Backend` keeps the mesh of the old radius until the next restart, and nothing says so.
+The panel shows the new radius, the overlay
+draws the new mesh, the run walks the old one. Mid-*run* it is one drag away, and a restart
+pressed while the rebuild flies freezes the old mesh again, unflagged. Status quo, pinned by
 `tests/determinism.rs::a_radius_change_under_determinism_asks_no_restart_and_lights_no_fallback_mark`;
 restart-or-mark is the owner's choice (deepening plan, обзор №73 §4).
 
 But the hold can be lifted by hand — Space or `brp resume` while the loader says "Building
-navigation...". With no `Backend` until the first announcement only the pump works: the whole
-population settles behind the loader, the entry run starts with everyone at tick 1 and will
-not replay its seed (R after it is a clean run; `poll_warmup` warns).
+navigation...": the population settles behind the loader and the entry run will not replay
+its seed (R after it is a clean run; `poll_warmup` warns).
 
 But the hold is not the only path to an announcement, and **a restart waits for nothing.**
-In `Warmup` that costs the backend nothing: the restart's snapshot is the fallback, no tick
-runs on it (`poll_warmup` keeps returning early), and the `Live` entry announces again, on
-the built one. In `Live` it is a whole run on the fallback: switch `Algo`/`Pathfind`
+In `Live` it is a whole run on the fallback: switch `Algo`/`Pathfind`
 mid-run (the `Update` build site, in no mode set), press R before the build lands — the
 new run answers HPA* through flat A* (or a polymesh run walks the grid) until the next
-restart, while the panel reads the selected backend — and says so: `Algo` reads
-`<selected> (fallback)` while `navigation::snapshot_stale` holds, a read of the frozen
-`Backend`; a mid-run `Algo`/`Pathfind` switch with no restart lights it too. Nothing
+restart, while the panel reads the selected backend — and says so (`Algo` reads
+`<selected> (fallback)` while `navigation::snapshot_stale` holds). Nothing
 repairs it; `on_world_started`
 warns (`freezes_a_fallback`). Holding the restart until the build lands is the recorded
 recipe — deepening plan, обзор №73 §3, on the owner's word.
 
 And it is not only the *wait* that is deterministic-only — the build is **started** earlier
 too: `start_northstar_build` is registered a second time, on `OnEnter(PlayPhase::Warmup)` in
-`SimPipeline::Deterministic` (`navigation/mod.rs`; that `OnEnter` is one of the schedules
-`gate_pipelines` configures). Without that site the wait would not fall back, it would
+`SimPipeline::Deterministic` (`navigation/mod.rs`). Without that site the wait would not fall back, it would
 deadlock: `is_building()` is true for `HierarchyPending { wanted: true }` ("not started
 yet") as well, the early return freezes `elapsed` so the 10 s timeout never fires, and the
 phase that would start the build is `Live` — the one the warmup is holding. The live
@@ -383,14 +345,12 @@ here: this mode's warmup computes nothing. Detail — the `navigation-deep` skil
 
 **No pawn warmup in this mode**: once the backend is built it enters `Live` immediately. The
 pipeline lives in `FixedUpdate`, which is paused during warmup, so the pawn counter could
-not move (it burned the full timeout); and "pawns on screen" is a camera notion that may not
-influence tick count. The dispatch rate starts the population in a wave over a couple of
-seconds.
+not move; and "pawns on screen" is a camera notion that may not
+influence tick count.
 
 ### NeedsWanderTarget
 
-`movement/components.rs` — marker held exactly on `Idle` and `PathfindingError`, maintained
-only by the `Movable` transitions. Target picking moves to `FixedUpdate` in this mode, i.e.
+The marker is `CONTEXT.md`'s entry. Target picking moves to `FixedUpdate` in this mode, i.e.
 ~30 runs per frame at 30×; without the marker each run would scan all 17 000 wanderers to
 find the few thousand standing ones.
 
@@ -398,20 +358,18 @@ find the few thousand standing ones.
 
 ### Two yards, and they are not duplicates
 
-- **`sim_yard::behavior_yard`** (test-only) — the four resources a species' behaviour stand
-  needs (backend, grid, diagnostics store, clock). Answers "did this rung fire".
+- **`sim_yard::behavior_yard`** (test-only). Answers "did this rung fire".
 - **`replay_app`** — the run yard. Answers "does the whole run replay".
 
 **The list of plugins `replay_app` deliberately leaves out lives next to the list it
-includes**, with a reason per line: that boundary — the ten included plugins, everything
-else named out below them — is exactly what `a_restart_replays_the_run` can and cannot see,
-and it was previously invisible from `loading.rs`, where the claim about it is written.
+includes**, with a reason per line: that boundary is exactly what `a_restart_replays_the_run`
+can and cannot see.
 
 ### The replay check
 
 `determinism/replay.rs`, `tests/determinism.rs`, `examples/acceptance/determinism_replay.rs`
 — same machinery, two scales: the test runs a synthetic yard (`world_fixtures::crowded_yard`,
-dozens of pawns, 96 ticks, ~1 s in `cargo test`); the example runs Tula with 20 000 pawns
+~1 s in `cargo test`); the example runs Tula with 20 000 pawns
 for minutes.
 
 Three claims: the same seed replays tick for tick, a ragged frame rate does not change the
@@ -440,15 +398,10 @@ and cannot.
 Its mesh twin is `tests/determinism.rs::a_run_on_a_frozen_mesh_backend_replays_after_a_restart`
 — the same yard on `build_polymesh_for`'s mesh, restart against restart in one `App`: the
 first run on the regular cadence, the second on the ragged one (two runs, not three — one
-run on the mesh costs ≈1.5 s — ≈25 s until link 152, when the unhinted mesh queries of
-the `StartOffMesh` seat rescue walked the yard's 234 empty layers; the vendor's
-closest-point query skips empty layers now). **The yard's mesh is empty** — every layer,
-0 polygons, `contains(portal) == false`: the build drops a hole of the *union* (a
-courtyard with no arch, `references/polymesh.md`), and the yard's portal stands inside
-exactly such a hole, which the grid keeps (reachable from the portal) and the mesh does
-not. So this pin holds the frozen snapshot, the `StartOffMesh` branch and its rescue
-across a restart — not the search, the corridor or the smoothing: every answer is a
-miss. A yard with an arch would re-record `RECORDED_RUNS` — the owner's word. The golden
+run on the mesh costs ≈1.5 s). **The yard's mesh is empty**: its portal stands inside a
+hole of the *union* that the grid keeps and the mesh does not (the test's doc;
+`references/polymesh.md`). So this pin holds the frozen snapshot, the `StartOffMesh` branch
+and its rescue across a restart — not the search, the corridor or the smoothing. The golden
 rows (`RECORDED_RUNS`) stay on flat A*: nothing on the mesh compares with the past.
 
 This test is also what holds the **WorldStarted** reset membership from the outside — a
@@ -458,13 +411,8 @@ counters; such a reset needs its own pin next to its observer (the regulator has
 `sim_time`, the frozen `Backend` one in `determinism` (the mesh branch has its own pin beside it) — the replay yard pins flat A*, so the
 seeded and the announced snapshots coincide there by construction).
 
-Both defects it first caught were in how the replay app was assembled, not in the reset:
-
-- It never announced `WorldStarted`, so the run kept the placeholder `Backend` — an empty,
-  everywhere-passable grid — and the whole run pathed through buildings. That placeholder is
-  now gone: **`Backend` has no `Default`** (see the `navigation-deep` skill).
-- It left the algorithm at the default HPA* while relying on the hierarchy "not being ready
-  in time" — a restart re-freezes the backend, and by then it was.
+Both defects it first caught were in how the replay app was assembled, not in the reset
+(`replay.rs`'s module doc; **`Backend` has no `Default`** — the `navigation-deep` skill).
 
 So a replay app must **announce the world start before its first tick** (the demon burst
 goes out on tick 1, and a spawner reset after it hands the second burst the same `PawnId`s)
@@ -473,7 +421,7 @@ and **pin the algorithm** to one that needs no build.
 ## The golden fingerprint
 
 `tests/determinism.rs::a_recorded_run_keeps_its_fingerprint` (decision 49) — the yard on
-three recorded seeds × three horizons (640, 2 560 and 10 000 ticks — the last one runs
+three recorded seeds × three horizons (the last one runs
 long enough for the horde's waves to reach the yard), compared not with another run but
 with the values
 written in `RECORDED_RUNS`. Every check above compares runs with each other, so «the same
@@ -508,18 +456,14 @@ the next restart, so a run replays only under the radius it was recorded with.
 
 **Frame rate does not matter.** `Time<Fixed>`'s step is constant regardless of fps and of
 `SimSpeed`; the answer to a path query waits for its tick; everything left in `Update` only
-draws. A slow machine replays the same run more slowly — it does not replay a different one.
+draws.
 
-**Boot timing must not matter either — and one way it did (разрез №44, fixed).** The
+**Boot timing must not matter either.** The
 virtual delta of the world-entry frame is counted in `First`, *before* the `StateTransition`
-that pauses the world, so the entry frame used to run 1–2 unannounced ticks — the
-deterministic run then started on the leftovers of that invisible pre-announce run (a demon
-burst from a not-yet-reset spawner, requests stamped with `RequestedAt` ≥ 1), and the run's
-trajectory was a function of the entry frame's timing. Two live boots of one seed diverged
-bit-for-bit; №43's BRP-poll correlation was coincidence (polls slowed the entry
-frame and moved the tick count). The fix: `pause_world` zeroes the frame's delta
-(`advance_by(ZERO)`), so the world stands until `Live` at any delta — pinned by
-`loading.rs`'s warmup test with a real delta. What is *still* open: the live app's
+that pauses the world, so `pause_world` zeroes the frame's delta
+(`advance_by(ZERO)`), and the world stands until `Live` at any delta — pinned by
+`loading.rs`'s warmup test with a real delta (разрез №44 — fixed;
+`docs/run-history/2026-11-links-44.md`). What is *still* open: the live app's
 **acquisition order varies between boots** (the burst demons' pick requests apply 6+2 with
 a varying pair; chase claims flip; tick 1 diverges) — the replay yard is unaffected, but a
 **cross-process replay of a live boot is not claimed** until that is cut (deepening plan,
