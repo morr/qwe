@@ -54,7 +54,7 @@ The bold titles are the section names the other references point at
   and carriageway areas**.
 - `roads-junction-paint.md` — **Junction paint**: the clusters, who breaks and who
   leads, the zebras and stop lines, the ring entries and exits, the link arms.
-- `roads-corners.md` — **Kerb returns**: the fillet and its radius table, the butt
+- `roads-corners.md` — **Kerb returns**: the fillet and its radius by class, the butt
   ends, the **outer corner** fan, the **nose**, the **bend**, the obtuse-corner wedge,
   the **fork gore**, the small paved islands, and **The sidewalk turns with the kerb**.
 - `roads-rings.md` — **Roundabouts**: the fit, the pinned nodes, **bend_approach**, the

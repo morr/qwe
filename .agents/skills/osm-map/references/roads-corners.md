@@ -2,14 +2,11 @@
 
 The rounded corner of a junction: the fillet between two arms, the outer corner fan,
 the nose of a sharp fork, the bend, the obtuse-corner wedge, the fork gore, the small
-paved islands, and the sidewalk that turns with the kerb. Code: `corners.rs` (module
-root), `corners/gather.rs` (the `KerbReturns` value and `kerb_returns`),
-`corners/arm.rs` (arms, radii), `corners/shapes.rs` (fillet, bend, obtuse corner,
-kerb pad), `corners/nose.rs` (nose, fork gore), `corners/islands.rs` (small islands,
-tile overlaps). The hub is `roads.md`; the straight edges the arcs are clamped by come
+paved islands, and the sidewalk that turns with the kerb. Code: `corners/` under
+`map/roads/`. The hub is `roads.md`; the straight edges the arcs are clamped by come
 from the street axis (`roads-streets-network.md`, **The street axis**).
 
-- **Kerb returns** (`corners/gather.rs::kerb_returns(&Drawn, scale)`, with `corners/islands.rs::small_islands(&Drawn)` beside
+- **Kerb returns** (`corners/gather.rs::kerb_returns(&Drawn, scale, verge_step)`, with `corners/islands.rs::small_islands(&Drawn)` beside
   it — both read everything they need off `Drawn`: the nodal axes, the drawn sidewalk,
   the pair runs, the tapers, the merges) — the rounded corner of a junction. At every shared
   node, arms are collected from the **nodal** paths (pinned, so the node is a vertex of
@@ -28,14 +25,8 @@ from the street axis (`roads-streets-network.md`, **The street axis**).
   25°–155° apart the
   corner of the two facing edges is found, a circle is fitted tangent to both — its
   radius **by the minor class of the pair** (`corners/arm.rs::kerb_radius`, by the table of
-  `qwe_osm::network::road_radius`): `MAJOR_RADIUS` 10 m between
-  avenues (`trunk`…`secondary` and their links),
-  `STREET_RADIUS` 6 m with a street (`tertiary`, residential, `unclassified`),
-  `DRIVE_RADIUS` 2.5 m with a drive, a living street or a driveway crossing,
-  `PATH_RADIUS` 2 m between footways, and never more than `DIRT_RADIUS` 3 m between
-  two dirt roads (**Unpaved streets** in `roads-sidewalks.md`). It used to follow the widths (`0.6 ×
-  (half + half)`), and on a divided avenue, where halves of different lane counts meet
-  in one node, every corner came out a metre or two. The wedge `[corner, tangent, arc…,
+  `qwe_osm::network::road_radius`), and never more than `DIRT_RADIUS` between two
+  dirt roads (**Unpaved streets** in `roads-sidewalks.md`). The wedge `[corner, tangent, arc…,
   tangent]` goes into that class's fill builder **before any ribbon** — ribbons and their
   markings then lie over it, and since it is pushed with no ribbon coords it carries no
   wear or markings of its own. One clamp: the tangent never runs past an arm's straight
@@ -61,10 +52,7 @@ from the street axis (`roads-streets-network.md`, **The street axis**).
   `KERB_STRAIGHT` next to a pinned node and pins only on carriageway nodes, and the
   paired halves keep `PIN_STRAIGHT` 16 m unshifted there (**The street axis** in
   `roads-streets-network.md`,
-  **Paired halves** in `roads-pairs-medians.md`). The old `r ≤ 3.4 × the narrower sidewalk` cap is gone: the sidewalk
-  fillet below is concentric and shares the kerb's tangent lines, so the asphalt wedge
-  lies inside it at any radius over the sidewalk width. With one sidewalk or none, a
-  flare over the ground is exactly what a drive's kerb return looks like. It is pushed as a **fan from
+  **Paired halves** in `roads-pairs-medians.md`). It is pushed as a **fan from
   the corner** (`push_convex`), which is correct although the wedge is concave: the arc
   between the tangent points is precisely the part of the circle visible from the corner.
   Its straight sides reach `OVERLAP` 5 cm under both ribbons — a side lying exactly on
@@ -72,30 +60,18 @@ from the street axis (`roads-streets-network.md`, **The street axis**).
   Mixed-class arms get nothing: a grey wedge over a sand
   footway would read as asphalt spilled onto the path — and so do a dirt street and an
   asphalt one (**Unpaved streets** in `roads-sidewalks.md`). Bridges and passages give no arms
-  (their paths go in as `None`). The radii are scaled by `RoadShape::corner_radius`
-  (0.5–2, `kerb_returns(..., scale)`).
+  (their paths go in as `None`). The radii are scaled by `RoadShape::corner_radius`.
   **The output is one `KerbReturns` value, and the module lays it itself**
-  (`KerbReturns::lay`, taking a `KerbLayers` of the seven layer builders, `Meadows`
-  and the lawn `Scraps`): the order — lawn scraps first (paving around them is what
+  (`KerbReturns::lay`): the order — lawn scraps first (paving around them is what
   cuts them), then the fanned fills street/alley → dirt → sidewalks with tile overlaps
-  → verges → wide-verge lawns, then the noses and bends triangulated whole — used to
-  live in `build_roads`' hand-rolled loops and is `corners`' invariant now; the
-  fork gores (`fork_gores()`) alone are laid at their own call site, into the hatch
+  → verges → wide-verge lawns, then the noses and bends triangulated whole — is
+  `corners`' invariant; the fork
+  gores (`fork_gores()`) alone are laid at their own call site, into the hatch
   (`Gores::add_forks`), because `Gores` is built from the drawn order after it.
-  Geometry readers take typed views instead of fields: `paving()` (what cuts the lawn
-  scraps — street asphalt, sidewalks, verges, paved noses and bends; **tile overlaps
-  are not paving**, they are the repair itself; split into `flat()` and `curved()` so
-  the caller chains its own gore outlines between them and the insertion order of
-  `Scraps` keeps), and `streets()` (street-class asphalt only, for the gore mouths).
-  The report's counters come from `counts()` (`KerbCounts`: roundings without outer
-  corners, tile overlaps, noses, bends, outer corners) — and the fields are closed
-  inside the module, read directly by nothing but its own tests. **`lay` also feeds the
-  semantic index**: every piece it pushes — corner fills by class, the dirt arcs, the
-  sidewalk turns and tile overlaps, the verge corner fillets and pads, the corner
-  lawns/yards, noses and bends — is collected into `DrawnPieces` as `road corner (auto)`
-  / `sidewalk corner (auto)` / `verge paving (auto)` / `verge lawn (auto)` /
-  `verge yard (auto)`, with no owner road (a corner belongs to the junction, not to one
-  way), so the point inspector highlights the exact corner piece.
+  The geometry readers and the report's counters are the type's own doc. **`lay` also
+  feeds the semantic index** — its pieces go into `DrawnPieces` with no owner road (a
+  corner belongs to the junction, not to one way); the index's reading of them is
+  `roads-sidewalks.md`, **The whole drawn composition feeds the semantic index**.
   - **An arm that ends in a junction ends square** (`KerbReturns::butt`). A
     junction here is a class group of three arms or more, or of two meeting at an angle
     (25°–155° either side); two nearly collinear ends are one road continued and keep
@@ -119,13 +95,13 @@ from the street axis (`roads-streets-network.md`, **The street axis**).
     one half width to the other, what the round caps used to give for free. Pushed like a
     return, before the ribbons; its centre sits `OVERLAP` behind the node and its sides
     reach `OVERLAP` into the butt ends. The same fan in the sidewalk layer on `half +
-    sidewalk`. Counted apart in the log line (`outer corners`). "More than 180°" means
+    sidewalk`. "More than 180°" means
     past `MIN_OUTER` 0.05° — rounding noise, no more: a street split into two ways at a
     junction with a slight kink leaves
     a wedge between the two butt ends on the side away from the crossing road, and at
     the old 1° threshold it showed as a light hairline. The fan's straight
     sides follow the **butt edges of the ribbons** (`Arm::butt` — the direction of the
-    axis's own end link, the same one `meshing::butt_normal` cuts the cap across), not
+    axis's own end link, the same one the ribbon's cap is cut across, `meshing::butt_direction`), not
     the arms' directions: an arm direction aims at the first vertex the ribbon kept,
     and on a street split into two ways at a kinked node the two part by degrees — a
     fan built on the arm direction stood turned from the cap edge, and between the two
@@ -154,7 +130,7 @@ from the street axis (`roads-streets-network.md`, **The street axis**).
     pair's kerb radius, capped at `NOSE_RADIUS` 1.5 m × the corner knob — 1.5 on
     streets, 1 with a drive, 0.8 on footways) where the edges have parted by two radii.
     It is found on the **axes** (`Arm::trail`, the nodal path from the node out to
-    `NOSE_REACH` 100 m, built only for a nose), not on the arms' first directions: the
+    `NOSE_REACH` 100 m, built only where a nose or a bend is sought), not on the arms' first directions: the
     tip lies 30–60 m from the node, where a ring exit or a curving branch has long left
     the straight line. `NOSE_STEP` 0.5 m stations along the first arm: its edge (with
     the taper — `Arm::half_at`, linear over the fitted wedge the ribbon lays: the one
@@ -173,9 +149,7 @@ from the street axis (`roads-streets-network.md`, **The street axis**).
     whole (`push_polygon`); the narrow part of the wedge keeps every `NOSE_THIN` 4th
     station only. The sidewalk gets its own nose on the band edges (half + sidewalk),
     with the same small radius — the concentric `r − sidewalk` would go negative, and the
-    tip of an island is all paving anyway. (The first cut built the trail for every arm
-    and searched the whole second axis at every station — measurably slower; the window
-    and the per-nose trail are the fix.)
+    tip of an island is all paving anyway.
   - **A curved edge gets a bend** (`corners/shapes.rs::bend`, `KerbReturns::bends`): where
     the straight fillet does not fit because an arm's straight run is shorter than the
     tangent. A ring is redrawn on an ellipse in chords of centimetres of sag
@@ -202,8 +176,7 @@ from the street axis (`roads-streets-network.md`, **The street axis**).
     stay on the straight `fillet_arc`. **Only 60°–155°** (`NOSE_MAX_ANGLE`..`MAX_ANGLE`):
     sharper is a nose's, and at a ring an approach bent in at 25° (`bend_approach`)
     meets the ring at ~30° — a bend there poured asphalt twenty metres into the
-    island's gore. `kerb_returns` itself did not move past the noise (a trail and two
-    offsets only where the fillet failed).
+    island's gore.
   - **An obtuse corner with a change of width gets the wide kerb's wedge**
     (`corners/shapes.rs::obtuse_corner`): two neighbour arms of a junction
     `MAX_ANGLE`..`OBTUSE_MAX` (155°–178°) apart are nearly one road continued, but at a
@@ -256,8 +229,7 @@ from the street axis (`roads-streets-network.md`, **The street axis**).
     `ISLAND_FILL` 2 m, with a perimeter under `ISLAND_PERIMETER_MAX` 120 m. Of such an
     island only a lens between the ribbons is left, and the ground showed in it as a
     light crescent; the whole triangle is pushed as asphalt under the ribbons, like a
-    ring's web. A larger triangle is a real island and keeps its fill. Counted in the log
-    line (`small islands`).
+    ring's web. A larger triangle is a real island and keeps its fill.
   - **The junction is not unioned into one polygon.** An early plan asked for the
     asphalt of a node as an `i_overlay` union of its ribbons; the pieces above give the
     same picture lying under the ribbons of their layer (a ribbon covers every seam
@@ -286,7 +258,7 @@ from the street axis (`roads-streets-network.md`, **The street axis**).
       and share their tangent lines (the foot of the perpendicular from the centre to an
       edge is the same point for the road edge and the band edge), so the wedge between
       the road edges and the kerb arc lies inside the one between the band edges and the
-      sidewalk arc. The cap `r ≤ 3.4 × sidewalk` that used to guard this is gone.
+      sidewalk arc.
     - Arms with **different** sidewalk widths cannot share one concentric arc; the
       radius then takes the wider of the two (the conservative side — a smaller radius
       keeps the asphalt wedge inside).

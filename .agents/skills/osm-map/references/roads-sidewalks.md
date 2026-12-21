@@ -10,7 +10,7 @@ on the paired side themselves (`roads-pairs-medians.md`, **Paired halves**).
   brightness step between them is what reads as the kerb) — a **carriageway**
   (`is_carriageway`: `RoadClass::Street` whose `Highway::is_street` — so `service`
   drives get none however wide, and never a `passage`) gets a band `width + 2 ·
-  band` (`qwe_osm::model::sidewalk_band`: 22 % of the width, 1.2–3 m per side, through
+  band` (`qwe_osm::model::sidewalk_band`, through
   `RoadLine::sidewalk()`). **The class decides, not the width**: an 8 m width test was
   the class in other words while the width came from the class; with the width derived
   from the lanes (**Sections** in `roads-streets-network.md`) a two-lane street is 7.6 m and a one-lane one-way
@@ -69,15 +69,12 @@ on the paired side themselves (`roads-pairs-medians.md`, **Paired halves**).
   rectangles. Pinned by
   `corners/tests.rs::a_tile_overlap_covers_the_yard_wedge_at_a_paved_merge`.
   **Unpaved streets** (`RoadLine::is_unpaved_street` — a `Street` whose `surface` is
-  `unpaved|gravel|fine_gravel|pebblestone|ground|dirt|earth|mud|sand|grass|compacted|…`,
   the same vocabulary as the paths, `crates/qwe_osm_loader/src/parse/tags.rs::surface_pavement`) are the private sector's
-  lanes, and they used to be drawn as grey asphalt with a dashed axis. Now the fill goes
+  lanes. The fill goes
   to its own layer `unpaved_roads` at `Z_UNPAVED_ROAD` 1.8 — above the sidewalks and the
   alleys like any carriageway, **below the asphalt at 2.0**, so where a dirt lane runs
   out onto a paved street the junction is asphalt without any draw-order bargaining — in
-  `UNPAVED_ROAD_COLOR` (a warm grey-brown, a step lighter than asphalt and darker than a
-  sand trail) over `SurfaceKind::Unpaved`: mottle three times the asphalt's at 14 m
-  (puddles, patches of fill), coarser grain, dark gravel speckle, and the same ruts as
+  `UNPAVED_ROAD_COLOR` over `SurfaceKind::Unpaved`, with the same ruts as
   the asphalt (the lane frame stays — a dirt road is driven by the same wheels). No
   paint on dirt: no lane lines (`Painter::paint` returns), no zebra — neither by the
   rule nor off an OSM crossing node, which `node_paint` does not even collect on such a
@@ -125,9 +122,7 @@ on the paired side themselves (`roads-pairs-medians.md`, **Paired halves**).
   (except on the side of a paired deck, **Paired halves** in `roads-pairs-medians.md`). The approach's band ends
   **square** at the bridge head (`bridges::seam_ends`), with its verge: its half-disc
   showed past the deck curb on both sides.
-  The road fill went from osm-carto white to asphalt grey together with the
-  markings: a white line on white is invisible, and on grey the street grid also stops
-  merging with the courtyards. At a junction the band turns the corner on the kerb's own
+  At a junction the band turns the corner on the kerb's own
   arc — **Kerb returns → The sidewalk turns with the kerb** in `roads-corners.md`.
   **A half of a divided street has no band on its paired side** (`Pairs::band_pieces`
   cuts it, `roads/ribbons.rs::push_sidewalk` lays the pieces; **Paired halves** in `roads-pairs-medians.md`): along a pair
@@ -135,14 +130,10 @@ on the paired side themselves (`roads-pairs-medians.md`, **Paired halves**).
   partner, and the full band resumes past the run with a butt joint; a piece under
   `pairs::SIDEWALK_PIECE_MIN` 0.5 m between two runs is skipped (centimetre offcuts), and
   so is a piece left with no side at all. `None` from `band_pieces` is the whole band on
-  both sides, laid uncut. On a half with a taper the runs are shifted by the head
-  wedge's length, since the band is laid along the body past it.
+  both sides, laid uncut.
   **`sidewalk=*` picks the sides**: `RoadLine::sidewalks` `[left, right]` along
-  the points (`crates/qwe_osm_loader/src/parse/tags.rs::tagged_sidewalks` — `both|left|right|no|none|separate`,
-  refined by `sidewalk:both|left|right`; `no` and `separate` mean no band, a separate
-  footway draws itself; `oneway=-1` swaps them with the points). Each side is a
-  **`SidewalkSide`** (`crates/qwe_osm/src/model/roads.rs`): `Tagged` from the tag, `Inferred` without one,
-  `None` where there is no band — whatever took it. **Untagged** (no
+  the points (`crates/qwe_osm_loader/src/parse/tags.rs::tagged_sidewalks`). Each side is a
+  **`SidewalkSide`** (`CONTEXT.md`, **Sidewalk sides**). **Untagged** (no
   `sidewalk*` key at all — `tagged_sidewalks` returns `None`) is decided by the street and
   what stands around it, not taken as "both": an unpaved `surface`
   (`crates/qwe_osm_loader/src/parse/tags.rs::untagged_sidewalks`) never has
@@ -156,8 +147,7 @@ on the paired side themselves (`roads-pairs-medians.md`, **Paired halves**).
   carriageway — arterials included — gives an untagged side up to a **separately mapped
   paved footway** running alongside it (`crates/qwe_osm_loader/src/parse/verges.rs::measure_footways_beside_streets`,
   `parse-geometry.md`, **Sidewalks left to a separate footway**): the band beside it was a second
-  sidewalk — but only behind a real lawn (`SEPARATE_LAWN` 1.5 m to the footway's near
-  edge); a footway at the kerb keeps the band under it. **Any side** of a paved street
+  sidewalk. **Any side** of a paved street
   with such a footway alongside — up to `VERGE_REACH` 10 m past the kerb (16 m on a
   two-way street), band or no band, dropped or `sidewalk=separate` — gets a **verge**
   (`RoadLine::verges`, metres from the kerb to the footway's axis, the median over the
@@ -165,10 +155,8 @@ on the paired side themselves (`roads-pairs-medians.md`, **Paired halves**).
   `roads/verges.rs::push_verges` as a one-sided strip in sidewalk tile, from the axis past the
   kerb — with a profile a polygon of varying width on the path densified every
   `VERGE_STEP` 2.5 m, carried `VERGE_END_OVERLAP` 0.3 m past each end along the tangent
-  so the verges of two ways of one street overlap at their seam (a disc of the end's
-  width was meant to do that and never drew: it was a ribbon over a 1 cm stub, and
-  `merge_ribbon_points` merged the stub into a point — a hairline across the verge at
-  every such seam); without one the old ribbon — round-capped, in its own
+  so the verges of two ways of one street overlap at their seam; without one the old
+  ribbon — round-capped, in its own
   layer **`road_verges` at `Z_ROAD_VERGE` 0.1 — under the landuse blocks and every
   green**: a lawn mapped between the kerb and the footway stays a lawn, and bare ground
   there is paved (framed by the kerb returns at every corner of the centre). **The
@@ -177,16 +165,8 @@ on the paired side themselves (`roads-pairs-medians.md`, **Paired halves**).
   at the node (`verge_at` there; the band where there is none) with the arc at the kerb
   radius less the **narrower** of the two — by the wider, as the band corners do, it
   left a wedge of ground along the narrower. **The corner arcs facing the sidewalk and
-  the lawn are cut finer than the ribbon arcs** (`KERB_ARC_SUBDIVISION` 3 — the
-  `fillet` of the verge, sidewalk **and road** corners, the kerb pad's own arc, and the
-  `bend` of a corner a bent edge refuses the straight fillet at): at the ribbon's own
-  `ARC_TOLERANCE` step a corner arc ran to half a dozen chords turning 12–17° on each
-  other, and those joints are what the eye follows — the sidewalk band's edge against
-  the lawn read as a broken line of 4–5 segments, and the road corner needs it just the
-  same: at an ordinary crossing the corner piece's arc **is** the kerb line between the
-  two streets' straight edges — the ribbons end at the node on straight butts and
-  nothing else covers the corner. A third of the step turns each joint by 4–6°
-  (`kerb_return_arcs_turn_smoothly_at_the_lawn`,
+  the lawn are cut finer than the ribbon arcs** (`KERB_ARC_SUBDIVISION` in `corners/shapes.rs`, its doc;
+  `kerb_return_arcs_turn_smoothly_at_the_lawn`,
   `a_road_corner_arc_is_cut_at_the_kerb_step`). **A wide verge is a lawn** (`paved_verge`, the
   model's — `crates/qwe_osm/src/model/roads.rs`, read by the parse too): tile covers a verge up to
   `VERGE_PAVED_MAX` 4 m whole; wider, only a `VERGE_KERB` 0.5 m strip at the kerb —
@@ -219,12 +199,7 @@ on the paired side themselves (`roads-pairs-medians.md`, **Paired halves**).
   spilling above 5 m drops the side whole. The zoom bound is the crowns' near
   edge (`trees::TREE_LODS`) — a 2–6 m crown is 1–3 px there, and a verge band
   of the same width stops reading as a street detail. A crossing **flips
-  `Visibility` of the pre-laid steps** (`roads::show_road_steps`, idempotent,
-  every frame — both steps are spawned at world entry with the verge ribbons
-  baked into their layer meshes, so there is nothing to rebuild); a step a
-  style rebuild threw away is completed by the first crossing, with its
-  step-owned layers only. The bucket is seeded at world entry before
-  `spawn_map` builds them. Pinned by
+  `Visibility` of the pre-laid steps** (**Zoom buckets** in `SKILL.md`). Pinned by
   `a_wide_verge_is_not_drawn_past_the_near_zoom_step`.
   **A probe inside a crossing measures nothing**: the verge profile is probed every 5 m,
   and a probe standing in another carriageway's footprint (its asphalt + sidewalk band)
@@ -331,12 +306,9 @@ on the paired side themselves (`roads-pairs-medians.md`, **Paired halves**).
   courtyard pocket pinched between tiles and the fork island's tip
   live there, not in a verge strip; their scraps go into `sidewalk_scraps` in tile colour —
   the one tile layer above the grass (`Z_GRASS`), where an overlap with the
-  neighbouring tile of the same material renders identically. A step's own layer since
-  the road world split (perf-journal 33): the tail differs between the verge steps, and
-  the common `sidewalks` layer must not carry a step's tail — the merged build still
-  appends it to `sidewalks` (the `merged_picture` glue in `build_roads_from`, which
-  composes the split door's output), its order there (after the common middle) is the tail's
-  own order in the split layer. A wide yard or a strip
+  neighbouring tile of the same material renders identically. Its own layer
+  since the road world split (**Zoom buckets** in
+  `SKILL.md`). A wide yard or a strip
   with no paving at its vertices is not a candidate; the enclosure metre keeps its
   meaning for a verge lawn — past its edge the lawn really runs on — but a pocket's own
   edge is not the lawn running on, it is the pocket's loose outline sticking out past
@@ -363,17 +335,9 @@ on the paired side themselves (`roads-pairs-medians.md`, **Paired halves**).
   visible strip past the kerb, the under-road part is not a hit), the scraps of
   `lay_green_scraps`, the corner pieces of `KerbReturns::lay` — into
   `DrawnPieces` (`DrawnPiece`, `PieceKind`), a resource beside `RutLines` and
-  `TramTracks`. The index (`map/inspect.rs`) answers the verge zone with these pieces —
-  `verge paving (auto)` / `verge lawn (auto)` / `verge yard (auto)`, plus `paving scrap
-  (auto)`, `road corner (auto)`, `sidewalk corner (auto)` — instead of a model band: the
-  highlight draws the exact contour on the map, and a pale patch at a crossing mouth is
-selectable as the paved run it is. The resource is rewritten by world entry and each
-full rebuild (`rebuilds_on`: style, shape, sun), and the index rebuilds on it — the
-pieces answering the **verge zoom step of that build**, not the current zoom: crossing
-the threshold toggles the prebuilt layers' visibility without a rebuild
-(`show_road_steps`), so hits keep naming wide lawn/yard contours hidden on the far
-step, and after a far-step rebuild (style changes at any zoom) they miss the wide
-bands a zoom-in reveals.
+  `TramTracks`; how the index reads them — the labels,
+  and the verge zoom step of the build rather than the current zoom — is `CONTEXT.md`,
+  **Sidewalk sides**, and `.agents/live-app-project.md` ("Which layer draws a glitch").
   In a microdistrict
   the tile laid from the kerb to a footway fifteen metres off made the street read as
   poured concrete; there it is a lawn with the footway on it, as in any Soviet yard,
@@ -389,8 +353,8 @@ bands a zoom-in reveals.
   (`sidewalk_band`; `Some` on a carriageway, a bridge included, `None` on a drive
   or a path). It is **derived, never stored**: the driveway
   crossings and the ring arcs are clones of a way with another `width`, and a stored band
-  would go stale on them. The accessors (`band()`, `on(side)`,
-  `any()`, `both()`, `sides()`) are thin — `band()` answers by class, the tag ignored.
+  would go stale on them. The accessors are thin — `band()` answers by class,
+  the tag ignored.
   The parse reads the three edges — **mapped edge**, **verge edge**,
   **kerb edge** (`references/parse-buildings.md`, **Houses pulled off the sidewalks**;
   `references/parse-geometry.md`, **Blocks
@@ -409,13 +373,9 @@ bands a zoom-in reveals.
   (a second answer would put a car
   beside its pocket, on the sidewalk, and leave the inspector panel silent under a
   cursor standing on the pocket). `RoadLine::parking` `[left, right]` is
-  `crates/qwe_osm_loader/src/parse/tags.rs::tagged_parking` over `parking:<side>|both` (2022 scheme):
-  `street_side` → `KerbParking::Pocket`, `lane|on_kerb|half_on_kerb|shoulder|yes` →
-  `Lane`, `no|separate` → `No`, and `parking:<side>:restriction=no_stopping|no_parking|
-  no_standing` → `No` over anything. The law itself is the OSM model's (`qwe_osm::model`,
-  with `KerbParking`): `Untagged` is resolved by `kerb_parking`:
-  trunk/primary/secondary → a pocket where that side has a sidewalk to cut it into, else
-  none; motorway and links → none; the rest → the lane (the old behaviour). `kerbsides`
+  `crates/qwe_osm_loader/src/parse/tags.rs::tagged_parking` over `parking:<side>|both` (2022 scheme).
+  The law itself is the OSM model's (`qwe_osm::model`,
+  with `KerbParking`): `Untagged` is resolved by `kerb_parking`. `kerbsides`
   lists the sides in the cars' order (one-way: the kerb of its traffic; two-way: right,
   then left — the RNG stream depends on it); a pocket side's pockets are the axis minus
   `reach + POCKET_CLEARANCE` 6 m around every **row break** (`pockets::row_breaks`: the
@@ -443,7 +403,7 @@ bands a zoom-in reveals.
   tapers outgrow it goes (a taper is not carried across a way end), and the pass repeats
   until nothing changes — per way, a short open piece was dropped while its neighbour
   stayed open into nothing, a square step. The rule bays still see only pieces of
-  `POCKET_MIN` and more, so their RNG stream did not move. That full run is what a **tagged** side (`street_side`) gets. A
+  `POCKET_MIN` and more. That full run is what a **tagged** side (`street_side`) gets. A
   side that is a pocket **by the rule** gets rare short bays out of it
   (`pockets::sparse_pockets`): a block run carries bays at all with
   `RULE_BLOCK_SHARE` 0.4, each bay `RULE_POCKET_LENGTH` 24–42 m with both tapers, bays
@@ -476,7 +436,7 @@ bands a zoom-in reveals.
   behind it** in `sidewalks` (the band is at most 3 m, a
   2.5 m pocket would eat it). A car on a pocket side stands at `half + POCKET_WIDTH` from
   the axis where its arclength falls in a pocket's full part, nowhere else unless the
-  side also parks on the lane; `kerb pockets N` in the report.
+  side also parks on the lane.
   The **semantic index** is the third reader
   (`pockets::kerb_pocket_outlines`): the same `row_breaks` + `all_kerbsides` on the same
   nodal axis (`Drawn::nodal`, as the cars build it) and the same `outline` formula, so a

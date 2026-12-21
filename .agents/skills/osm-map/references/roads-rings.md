@@ -2,10 +2,9 @@
 
 A ring drawn as one smooth figure: the fit, the pinned nodes, the bent approaches, the
 Y-legs and their tails, the webs, the one section and the closed fill, the island lawn
-and its grass. Code: the figure — the fit, the pins, the Y-legs and their tails, and the
-parse's straightening of a tail Y (`crates/qwe_osm/src/network/rings/straighten.rs`) — is `crates/qwe_osm/src/network/rings.rs`;
-what is drawn over it — the bent approaches, the webs, the sections, the fills — is
-`map/roads/rings.rs`. The hub is
+and its grass. Code: the figure, with the parse's straightening of a tail Y
+(`crates/qwe_osm/src/network/rings/straighten.rs`), is
+`crates/qwe_osm/src/network/rings.rs`; what is drawn over it is `map/roads/rings.rs`. The hub is
 `roads.md`; the hatched wedges a ring hatches itself are the gores
 (`roads-corners.md`, **Kerb returns**, and `parking-big-lot.md`), the medians end at
 them per `roads-pairs-medians.md`.
@@ -118,8 +117,7 @@ them per `roads-pairs-medians.md`.
     axis** (`Ring::path`). The width is **one field, `Ring::width`** (the widest arc,
     set where the ring is fitted), and every consumer reads it — the arcs' section, the
     closed fill, the kerb and sidewalk (`push_ring_edges`), the approach splitters
-    (`gores::splitters`) and the webs; before, each took its own source and only agreed because `ring_arcs`
-    had already widened every arc. There is deliberately **no width transition** between
+    (`gores::splitters`) and the webs. There is deliberately **no width transition** between
     a 3-lane and a 2-lane arc: the ring is one ribbon at its widest arc's width. The fill is laid in the fill order at the place of the ring's first
     arc, with the asphalt breaks of all its arcs and one rut record on the closed axis;
     the arcs lay no fill of their own (their paint, verges and ground stay per arc). An
@@ -162,4 +160,3 @@ them per `roads-pairs-medians.md`.
     grass meet with no rim between them. Only grass is laid — a park, a wood, a block on
     the island are not touched. A mapped grass patch inside a park island keeps its fill
     and loses only its inner rim.
-  - The report counts `rings N (M webs)`.
