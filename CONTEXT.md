@@ -83,10 +83,10 @@ of them.
 - **Viewport** (`camera.rs`) — the piece of the world in frame, as a value **and a
   resource**: `centre`, `half_extent`, `zoom` (world m per logical pixel). `contains`
   — **the edge counts as inside**. `ViewportPlugin` recomputes it once per frame before the
-  fixed loop; the resource holds exactly the frame, and each of the six visibility gates
-  adds **its own margin** with `with_margin` (warmup 1.0, dispatcher/separation
-  `VIEW_MARGIN` 1.2, silhouette resize 1.25, movepath gizmos 3.0, door gizmos 1.5),
-  because each asks a different
+  fixed loop; the resource holds exactly the frame, and each of the seven visibility gates
+  adds **its own margin** with `with_margin` (warmup 1.0, dispatcher, separation and the
+  human camera LOD `VIEW_MARGIN` 1.2, silhouette resize 1.25, movepath gizmos 3.0, door
+  gizmos 1.5), because each asks a different
   question — the table is in the **navigation-deep skill**. No `Default`, like `Backend`:
   a stand inserts it. Not Bevy's `Camera::viewport`, which is in pixels.
 - **Geo anchor** — a `*_GEO_CENTER` per city (Tula's puts the kremlin near frame center),
