@@ -1994,7 +1994,8 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   events into the state's operations and draw what it answers, so the panel's
   rules — a pin only with the checkbox on, the window follows the selection, a
   map change erases the pins — are tested without an app (the `ui-panels` skill
-  carries the mechanism). **When to recompute is a comparison of the whole input
+  carries the traps and the label dictionary; the mechanism is the module doc of
+  `ui/inspector/`). **When to recompute is a comparison of the whole input
   set** — the same state remembers the last set (the index generation, the gallery
   shift and viewport, the road style, the tree density): the hits remember the set
   they were computed on, a highlight layer the set it was drawn on. **Kerb parking pockets answer too** — `parking pocket

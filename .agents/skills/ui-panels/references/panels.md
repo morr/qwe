@@ -10,7 +10,10 @@ builders); here is only the why. Shell, kits, camera and persistence live in `SK
 Section order: Trees → Tree rows → Buildings → Roads → Road paint → Surfaces → Sun →
 Noise.
 
-- **Trees** (`ui/trees.rs`) — shape / foliage / crown details / color variance, one button
+- **Trees** (`ui/trees.rs`) — first the two source toggles, **Woods** and **Individual**
+  (`TreeStyle::woods` / `standalone`): they decide whether the map has forest and single
+  trees at all, the rows below edit the look of the crowns already standing; then
+  shape / foliage / crown details / color variance, one button
   per row cycling through a fixed palette (`bevy_ui` has no text input, so hex fields
   became cycles), plus **slider rows** — **density** over `TREE_DENSITY_MIN..MAX`,
   **conifer share** over `TREE_CONIFER_SHARE_MIN..MAX` and **noise mix** over
@@ -112,7 +115,7 @@ Three sections. **World**: `Deterministic` and the `Seed` field + `new`. **Demon
 four `DemonStyle` knobs — **Max demons** (0…5000, step 25), **Spawn every** (0.01…10 s,
 step 0.01, printed to two decimals — one decimal lost the new minimum), **Speed**
 (100…200%, step 5) and **Lunge boost** (+0…+100%, step 5); percent rows print as percent,
-a bare `1.3` on the panel says nothing — and the three `HordeStyle` wave knobs after them
+a bare `1.3` on the panel says nothing — and the three `HordeStyle` wave knobs between `Spawn every` and `Speed`
 (plan ×10 phase 4): **Wave size** (0…2000, step 10; 0 — waves off, the background-only
 world), **Wave every** (1…600 s, step 5) and **Wave length** (1…200/step 1, printed
 `30/tick` — the release portion per tick). **Human**:
