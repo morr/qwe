@@ -123,9 +123,9 @@ them the app is unchanged:
   sets it, so its instance does not fight the user's window for the default one. The same
   flag marks the window as agent-launched — the red badge in the corner. A port that is
   not a number, or a set port that is busy, fails the launch;
-- `CLAUDECODE` — nobody types this one, and no harness sets it; a demo gallery
-  (`examples/demos/*`, `ui::AgentBadgePlugin`) still recognises an agent's run by it,
-  since a demo has no port — so a demo an agent launches gets the badge only through
+- `QWE_AGENT=1` — a demo gallery (`examples/demos/*`) has no port, so the launch line
+  of a demo an agent runs sets this instead: `QWE_AGENT=1 cargo run --example roof_gallery`
+  gets the same red badge through `ui::AgentBadgePlugin`. The game itself needs only
   `BRP_PORT`;
 - `QWE_PERF_NOVSYNC=1` — `AutoNoVsync` (`dev.rs::perf_present_mode`). **Measured broken on
   this macOS (25.5, M1 Max, Metal, Bevy 0.20.1): wgpu has no uncapped present on Metal, so

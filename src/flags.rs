@@ -82,9 +82,11 @@ const SIZE: Kind<Size> = Kind {
 /// пользователя; занятость проверяет `dev::brp_port`.
 pub static BRP_PORT: Flag<u16> = Flag::new("BRP_PORT", PORT);
 
-/// `CLAUDECODE` — её никто не набирает, и ни pi, ни ZCode её не ставят, но по
-/// ней витрина узнаёт запуск агентом (`ui::AgentBadgePlugin`).
-pub static CLAUDE_CODE: Switch = Switch::new("CLAUDECODE");
+/// `QWE_AGENT=1` — витрину (`examples/demos/*`) запустил агент: по ней
+/// `ui::AgentBadgePlugin` ставит метку в углу окна. Переменную ставит строка
+/// запуска витрины — порта у той нет, и игре она не нужна: её запуск агент
+/// помечает `BRP_PORT`.
+pub static AGENT_LAUNCH: Switch = Switch::new("QWE_AGENT");
 
 /// `QWE_PERF_NOVSYNC=1` — окно без vsync (`dev::perf_present_mode`).
 pub static NO_VSYNC: Switch = Switch::new("QWE_PERF_NOVSYNC");
@@ -127,7 +129,7 @@ pub static CHUNK_METERS: Flag<f32> = Flag::new("QWE_POLYMESH_CHUNK_M", METERS);
 /// каждой строке — флаг, не внесённый сюда, тестом не покрыт.
 static ALL: &[&dyn Row] = &[
     &BRP_PORT,
-    &CLAUDE_CODE,
+    &AGENT_LAUNCH,
     &NO_VSYNC,
     &WINDOW,
     &GPU_CUT,
@@ -412,9 +414,7 @@ mod tests {
         .expect("the live-app inventory is tracked with the project");
         let mentioned: BTreeSet<&str> = inventory
             .split(|c: char| !(c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_'))
-            .filter(|token| {
-                token.starts_with("QWE_") || *token == "BRP_PORT" || *token == "CLAUDECODE"
-            })
+            .filter(|token| token.starts_with("QWE_") || *token == "BRP_PORT")
             // `QWE_NO_*` в прозе — префикс, а не имя: имя не кончается подчёркиванием
             .filter(|token| !token.ends_with('_'))
             .collect();

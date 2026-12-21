@@ -7,8 +7,8 @@
 //! одинаковых города легко.
 //!
 //! Витрины `examples/demos/*` BRP обычно не поднимают, и порта у них нет, —
-//! они поднимают `AgentBadgePlugin`, который узнаёт агента по `CLAUDECODE` —
-//! переменной, которую ни pi, ни ZCode не ставят.
+//! они поднимают `AgentBadgePlugin`, который узнаёт запуск агентом по
+//! `QWE_AGENT=1` — переменной строки запуска витрины.
 
 use bevy::picking::Pickable;
 use bevy::prelude::*;
@@ -55,14 +55,14 @@ impl Plugin for UiBrpBadgePlugin {
 }
 
 /// Метка для витрин: игра поднимает `UiBrpBadgePlugin` через `UiPlugin`, а
-/// витрина — этот плагин рядом с `QuitOnEscPlugin`. Агент узнаётся по
-/// `CLAUDECODE`, а `BRP_PORT` — на случай витрины, поднятой с портом по
-/// рецепту игры (`crowd_demo`).
+/// витрина — этот плагин рядом с `QuitOnEscPlugin`. Запуск агентом узнаётся по
+/// `QWE_AGENT` из строки запуска, а `BRP_PORT` — на случай витрины, поднятой
+/// с портом по рецепту игры (`crowd_demo`).
 pub struct AgentBadgePlugin;
 
 impl Plugin for AgentBadgePlugin {
     fn build(&self, app: &mut App) {
-        if flags::CLAUDE_CODE.is_set() || flags::BRP_PORT.is_set() {
+        if flags::AGENT_LAUNCH.is_set() || flags::BRP_PORT.is_set() {
             app.insert_resource(AgentBrpSession);
         }
         app.add_plugins(UiBrpBadgePlugin);
