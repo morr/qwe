@@ -1816,7 +1816,7 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   (`separation::demon_radius`, `DEMON_RADIUS_RATIO`, default `DEMON_BODY_RADIUS` 1.8 m).
   Runs **only on the
   polymesh backend and never under determinism** (grid waypoints re-collapse any push), once
-  per rendered frame, below `SEPARATION_MAX_ZOOM`; the run is **dt-invariant** — overlap
+  per rendered frame, below `CITY_ZOOM`; the run is **dt-invariant** — overlap
   decays as `exp(-rate · t)` of virtual time under a `max_speed · dt` ceiling
   (`max_step` is only a teleport guard), so one frame at 30x equals thirty frames
   at 1x. Lunging demons are exempt; the one
