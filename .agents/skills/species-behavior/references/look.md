@@ -69,7 +69,7 @@ bits through a splitmix hash (`human/corpse.rs::corpse_pose`). The tint is the h
 restoring the attire cannot overwrite it. The same command lays the body at the death
 spot and writes **both** transforms, local and global — the baker may read the global one
 in this very frame (**Corpse baking**). The body's own `Silhouette` is rewritten to the
-`CORPSE_SPAN` cell (`HUMAN_MIN_PX` floor), which is how the size lands on the sprite next
+`CORPSE_SPAN` cell (`HUMAN_MIN_PX` floor), which is how the size lands on the sprite the same
 frame; under the chest hang the **two blood children** of the next section.
 
 **Panic tint** (`human/look.rs`) — details beyond `CONTEXT.md`'s **Attire** entry: the
@@ -99,7 +99,7 @@ The demon's look (`demon/look.rs`): y-sorting draws a neighbouring human *over* 
   `CORPSE_SPAN`, z −0.02.
 - **`BloodSpatter`** — the cast-off fan, thrown at one axis: 34–56 drops whose distance is
   biased towards the body (`u^1.6`), the fan widening and the drops shrinking with
-  distance, one in seven fat (`SPATTER_FAT`), each drawn out into a **comma whose narrow
+  distance, one in seven fat (`SPATTER_FAT_SHARE`), each drawn out into a **comma whose narrow
   tail points along the flight**, plus 3–7 thrown back and 2–5 fat satellites at the
   pool's edge. Cell `SPATTER_RATIO` 1.35 of `CORPSE_SPAN`, z −0.03 (under the pool: the
   drops fell first).
@@ -150,7 +150,7 @@ entry 02, `ATTIRE_*_STEP`); the step itself is below the eye, watched by
 **Growth** (`spread_blood`, `Update`, `SimPipeline::BothModes`) — the pool opens ease-out
 by writing `Silhouette::body` (never `custom_size` — that belongs to `silhouette`), and
 pushes the pool into `FreshSilhouettes`. Ordered `.before(size_fresh_silhouettes)` so the
-new size reaches the sprite in the same frame. Past `BLOOD_SPREAD_MAX_ZOOM` (0.75, one
+new size reaches the sprite in the same frame. Past `CITY_ZOOM` (0.75, one
 value with the other city gates — owner's directive: from that far the growth is a pixel
 and a half, there is nothing to watch) there is no animation: the pool lands full at
 once, `BloodSpread` comes off, and the body goes to baking on its first frame. No
@@ -165,14 +165,15 @@ three grounds. `BLOOD_GALLERY_SHOT=<path>` makes it screenshot itself and quit.
 `silhouette/bake.rs` — the Phase 3 of the ×10 plan: a corpse whose blood has settled
 leaves the sprite world, because at the endgame the corpse count is what grows entities
 without bound (body + 2 blood children × 200k potential kills ≈ 600k entities, ~a
-gigabyte of tables; baked it is ~115 MB of vertex data and no entities at all).
+gigabyte of tables; baked it is ~125 MB of vertex data and no entities at all).
 
 - **The trigger costs no scan.** `spread_blood` — the pass that removes `BloodSpread`
   anyway — pushes the body (`ChildOf` of the pool) onto the **`BakeQueue`**. A pool
   without a parent (the gallery) queues nothing.
-- **The baker** (`bake_queued_corpses`, `Update`, `SimPipeline::Live`, gated on the
-  point material existing — no renderer, no material, no baking: replays and test yards
-  keep corpses as entities, and the gallery pins untouched) takes `BAKE_BATCH` 256
+- **The baker** (`bake_queued_corpses`, `Update`, `SimPipeline::Live` — under the determinism
+  toggle there is no `Live` set and no baking: replays and deterministic yards keep corpses
+  as entities; the point material gates only the chunk rebuild after it, and the gallery has
+  no baker at all) takes `BAKE_BATCH` 256
   bodies per frame. The baked look is **not read off the sprites**: `corpse_quads`
   recomputes it from the same pure functions that drew it (`corpse_pose`, `blood_look`,
   `corpse_tint`) plus the body's `GlobalTransform` — pose, blood and tint live in
@@ -242,7 +243,7 @@ the component, not the sprite. The two:
 - **`size_fresh_silhouettes`** — every frame, over the `FreshSilhouettes` worklist, not a
   query filter. A `Changed<Silhouette>` filter is non-archetypal (`IS_ARCHETYPAL = false`),
   so it walked all ~20k+ silhouette sprites every frame for the handful that changed; the
-  writers now enqueue themselves instead — an `Add<Silhouette>` observer in the plugin
+  writers now enqueue themselves instead — an `Insert<Silhouette>` observer in the plugin
   (spawn, halo, blood children, souls) plus the push in `spread_blood`. A spawn or a corpse
   rewrite gets its size in the frame it appears, instead of waiting for the first wheel
   click. With no camera the list is left alone — entries wait for the first camera frame.
@@ -270,7 +271,7 @@ the component, not the sprite. The two:
   this lap stands at its last write and can sit past the tolerance until it.
 
 Both ask for the **user's** camera — `With<Camera2d>` *and* `With<PanCamera>`, because a
-`dev::OffscreenShotEvent` puts a second `Camera2d` in the world for three frames and a
+`dev::OffscreenShotEvent` puts a second `Camera2d` in the world for seven `Update` frames and a
 `Single` matching two entities is skipped without a word. `resize_silhouettes_on_zoom`
 takes its frame from the `Viewport` resource where it exists, and computes it from the
 camera and window with `Viewport::of` where it does not (`blood_gallery` has no
@@ -344,9 +345,10 @@ entity).
 
 The culling is the layer's own seam parameter (`PointLayer::HONEST_HALF`), and the layers
 took it differently: this layer carries an **honest `Aabb`** (member centres ±
-`POINT_HALF_BOUND`, rewritten with the mesh) — a `Mesh2d` entity gets no auto-Aabb in
-0.20, and the unit-corner positions would read as a 1.4 m radius at the origin, the exact
-trap the corpse chunks hit; with real bounds the camera culls off-frame chunks for real.
+`POINT_HALF_BOUND`, rewritten with the mesh) — a `Mesh2d` entity gets an auto-Aabb from
+its vertex positions in 0.20, and the unit corners would read as a 1.4 m radius at the
+origin, the exact trap the corpse chunks hit — so the far chunk carries `NoAutoAabb` beside
+the honest one; with real bounds the camera culls off-frame chunks for real.
 The corpse chunks answered the same trap with `NoFrustumCulling` — no bounds at all. The
 first pin on the choice is `field::tests::chunk_bounds_are_not_read_off_the_unit_corners`.
 And the z is `Z_FAR_CROWD` 3.5 — above corpses (the living walk over the dead), under the

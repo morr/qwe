@@ -1722,9 +1722,9 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   quads (`REBUILD_QUAD_BUDGET` 12 000/frame — a hot cell of Paris reads tens of thousands
   of members, so the frame cost is capped in points, not chunks): dirty chunks first, the
   rest by a ring over sorted cell keys. Chunks carry an **honest `Aabb`** (centres ± `POINT_HALF_BOUND`) —
-  a 2D mesh gets no auto-Aabb, and without it the culling would use the unit-corner
-  positions and drop the whole chunk off-origin (the corpse chunks' trap, closed there by
-  `NoFrustumCulling`). `Z_FAR_CROWD` — above corpses, under the portal. Without a renderer
+  a 2D mesh does get an auto-Aabb, from its unit-corner positions, and that one drops
+  the whole chunk off-origin (the corpse chunks' trap, closed there by
+  `NoFrustumCulling`); the far chunk carries `NoAutoAabb` instead. `Z_FAR_CROWD` — above corpses, under the portal. Without a renderer
   the rebuild is gated by the material handle, like the baker. The chunk-field mechanism
   both point layers share — cell storage, mesh-entity lifecycle, the budgeted rebuild
   pass, the no-bounds-from-vertices rule and the life seams — is `silhouette/field.rs`
@@ -1828,7 +1828,7 @@ Summary; species behaviour — **species-behavior skill**; the crowd (separation
   released on next target selection, despawn, or corpse strip — **not on arrival** (a
   standing pawn *is* the occupancy). **Chase and flee are excluded** by design. Runs in
   **both** modes — it is simulation, not cosmetics.
-- **Telemetry** — `{killed, escaped}`, BRP-readable; `killed` is the **Souls reaped** HUD
+- **Telemetry** — `{killed, escaped, baked}`, BRP-readable; `killed` is the **Souls reaped** HUD
   counter (`ui/stats.rs`), *not* a row of the Sim tab's **World** section — that section
   holds the seed and the determinism row. Outcomes grow incrementally, from events; the
   per-state side is **Census** (`census.rs`): humans/demons/corpses/souls/fleeing/
@@ -1897,7 +1897,7 @@ its draw call.
   each layer at 640 keys. **Thickness sets both alpha
   and shade**: the sprite colour is the *thin film* and the glyph darkens the deep middle,
   so a small drop is thin because it is small. At the city zoom (≥
-  `BLOOD_SPREAD_MAX_ZOOM`, one with the other 0.75 gates) the growth is sub-pixel and the
+  `CITY_ZOOM`, one with the other 0.75 gates) the growth is sub-pixel and the
   animation is skipped: the pool lands full at once and the corpse goes to baking
   immediately. Every stain side by side on three grounds: `cargo run --example
   blood_gallery`.

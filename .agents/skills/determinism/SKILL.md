@@ -96,7 +96,8 @@ Each rejected alternative has bitten:
 
 **The RNG rolls therefore stay in `behavior.rs`, not in the shared wander skeleton** — the
 stream must advance on exactly the ticks it advanced on before, i.e. only on the pawns that
-actually took a decision this tick (see the `species-behavior` skill).
+actually took a decision this tick (the module doc of `movement/wander.rs`: the skeleton
+never opens a `SimRng`).
 
 **Where the stream actually advances** — seven `WanderIndex::next` sites, and not all of them
 are a wander decision: `human/systems/wander.rs::pick_wander_targets` (target),
@@ -194,7 +195,7 @@ parameter validation — which crashed a launch once.
   this mode skips (**Frozen backend** below). `separation_runs` needs it **negated**
   ("separation is off — clear its leftovers"), and a set cannot be negated.
   `human::pick_wander_targets` reads it to skip the wide first-wander sift ring
-  in a replay (`species-behavior`: a live-only entry-storm optimisation; the
+  in a replay (a live-only entry-storm optimisation; the
   replay files its wander requests by the tick) — the same function is
   registered in both branches, so the branch cannot come from the set.
 - `MovementPlugin` / `HumanPlugin` / `NavigationPlugin` / `DemonPlugin` add
