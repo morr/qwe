@@ -433,7 +433,7 @@ place that compares with the past.
 
 - **A change in behaviour re-records it, in the same commit as the code** — take the values
   on the old code first, compare on the new, update `RECORDED_RUNS`, and the change is
-  replay-breaking, which is a `decisions.md` row.
+  replay-breaking, which is a `docs/decisions.md` row.
 - **A change that claims to keep behaviour (structural, performance) must leave the nine
   rows standing.** A moved fingerprint refutes the claim, and that is the pin working: link
   113's «the fingerprint cannot change by construction» died exactly here.
