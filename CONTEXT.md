@@ -1162,8 +1162,9 @@ map's door.
 ## Navigation
 
 Summary; the mechanism and the measurements — **navigation-deep skill** (polymesh in
-`references/polymesh.md`, grid fill in `references/grid-fill.md`, dispatcher & backends in
-`references/pipeline.md`, separation & slots in `references/crowd.md`).
+`references/polymesh.md` and `references/polymesh-routing.md`, grid fill in
+`references/grid-fill.md`, dispatcher & backends in `references/pipeline.md`, separation & slots
+in `references/crowd.md`).
 
 - **Navmesh** (`navigation/navmesh.rs` — the type, its storage and the world↔tile
   conversions; the work on it is split by role into `navmesh/{raster,fill,gates,reach}.rs`)
