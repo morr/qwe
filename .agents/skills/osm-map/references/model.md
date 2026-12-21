@@ -265,7 +265,8 @@ is filled from what the game's planting yields (`plant_trees`, `src/map/trees/pl
 and keeps the set composed under a `TreeCompose` (the avenue layout plus which sources
 are on). It is world state, not city data — the lane that plants it, the door for whoever
 assembles a map outside the load thread (`WorldMap::planted`) and the cost on every load
-are `references/trees.md`; why the set is **one value** with the **prefix rule** is the
-module's doc. `PlantedTrees::recompose` answers whether it rebuilt, and the "already
+are decision 35 in `docs/decisions.md` and the module docs of `map/trees/planting.rs` and
+`WorldMap` (`references/trees.md` keeps the pointer); why the set is **one value** with
+the **prefix rule** is the module's doc. `PlantedTrees::recompose` answers whether it rebuilt, and the "already
 composed" mark rides with the set (never a system `Local`): a city switch replaces the
 whole resource, and a `Local` would survive it and skip the rebuild.
