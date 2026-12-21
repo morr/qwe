@@ -1,10 +1,8 @@
 # Parking lot layout
 
 Detail behind `map/parking.rs` — how stalls, aisles and lot shapes are laid out. The
-module is a parent plus subjects: the parent holds the constants, the stall model,
-`Outline`/`Surroundings`, the placement grid and the paint; the aisle-based layout
-lives in `map/parking/aisles.rs`, the invented layout in `map/parking/generated.rs`,
-the tests in `map/parking/tests.rs`. The big lot's kerb and the gores live in
+aisle-based layout lives in `map/parking/aisles.rs`, the invented layout in
+`map/parking/generated.rs`. The big lot's kerb and the gores live in
 `parking-big-lot.md`; the cars that fill the stalls in `parking-parked-cars.md`. The
 lot outline reaching its road is a parse pass
 (**Blocks pulled to the roads → `pave_lots`** in `parse-geometry.md`); everything here reads
@@ -13,19 +11,18 @@ the outline it produced.
 ## Parking
 
 - **Parking** (`map/parking.rs`) — an `amenity=parking` area is drawn as asphalt
-  (`Z_PARKING` 2.001) with the **stalls painted on it** (`Z_PARKING_LINES` 2.004 —
+  (`Z_PARKING`) with the **stalls painted on it** (`Z_PARKING_LINES` —
   above the two big-lot road layers, see `parking-big-lot.md`). The markings go in a
   **flat-material** layer of their own, not through `SurfaceMaterial`: the procedural
   asphalt grain belongs under the paint, not on it, and a 12 cm line is the one thing
   on this map that must stay pure white.
   - **Road asphalt, no rim.** No rim on the lot's outline — the lot lies over the
     roads, so its outline crosses every drive's asphalt, and anything laid along it
-    is a seam. `PARKING_COLOR` is `roads::ROAD_COLOR` and the fill is a bare
-    `push_polygon`.
+    is a seam.
   - **The layout is computed once per world load** into `ParkingLayout` (a resource,
-    filled by `spawn_map` from `ParkingLayout::new(&map.parking, &map.roads)`, which
+    filled by `spawn_map` from `ParkingLayout::new(&map)`, which
     lays the lots out largest first through `stalls_beside(lot, aisles, through,
-    drives)` — the production door; the arity-two `stalls` beside it is
+    drives, traffic)` — the production door; the arity-two `stalls` beside it is
     `#[cfg(test)]`), and the paint and the cars both read it.
     **It has a timer of its own**: `ParkingLayout::new` runs *before* `mesh_surfaces`
     at both call sites, so the `SurfaceReport` timer never sees it — the app prints a
@@ -58,7 +55,7 @@ the outline it produced.
       saturating (the grid rule in `SKILL.md`).
     - The row otherwise ends where the outline ends it. **Spurs and perimeter loops
       that `rows_of` throws away never become corridors** — taking them was measured
-      and rejected; `the_elbow_that_leads_to_an_aisle_gets_no_rows` pins it.
+      and rejected; pinned in `map/parking/tests.rs`.
     - **The strictest tag, not any `service`.** `driveway`, `alley` and `drive-through`
       lead *to* a lot, not along its rows; taking them would turn the rows 90°.
   - **A lot with no aisle in it gets an invented layout** (`generated_rows`) — rows
@@ -93,8 +90,7 @@ the outline it produced.
     back, or the two rows of a pair read as one line straight through both of them.
     Emitting the far side of an aisle forwards instead of **back to front** is not a
     crash — it silently doubles every bar, two coincident quads per stall.
-  - **The lot lies over every road ribbon and sidewalk** (`Z_PARKING` above `Z_ROAD`,
-    under the pitch and water): its own outline clips every ribbon exactly, and the
+  - **The lot lies over every road ribbon and sidewalk**: its own outline clips every ribbon exactly, and the
     lot's asphalt *is* the aisle. **Cutting the ribbon's axis at the outline was tried
     first and removed** — a ribbon has width, so the cut left a round cap poking into
     the lot where an aisle ends on the outline, a square end beside a pointed lot
@@ -145,8 +141,8 @@ the outline it produced.
 
     A block stripes `BLOCK_REACH` 30 m past the ends of its own runs, not the whole
     lot — the rest is another block's by `Frame::territory` anyway — and `push_row`
-    asks the outline before `owns`, which walks every run of the lot. Pinned by
-    `aisles_across_a_through_road_keep_their_own_lane_grids`.
+    asks the outline before `owns`, which walks every run of the lot. Pinned in
+    `map/parking/tests.rs`.
 - **A pair of rows is laid as a rectangle** (`Frame::push_pair`). Two rules:
   - **whose ground it is is asked once per pair**, at the pair's centre (`cells`'s
     `anchor`), not per stall: on the seam of two blocks the left row went to one and
@@ -157,8 +153,8 @@ the outline it produced.
     edge is legitimate.
 
     `push_row` is now `lay(cells(..))`: `cells` answers per slot of the lane's grid,
-    `lay` applies `MIN_ROW_RUN` and the list order `push_markings` expects. Pinned by
-    `a_pair_of_rows_cut_askew_is_trimmed_to_a_rectangle`.
+    `lay` applies `MIN_ROW_RUN` and the list order `push_markings` expects. Pinned in
+    `map/parking/tests.rs`.
 - **Pockets** (`pocket_depth`, `pocket_rows`) — a one-row strip along a street.
   Recognised by thickness, `2 · area / perimeter`, from `STALL_DEPTH_MIN` up to a
   stall with both margins; the stall takes the strip's own depth with `STRIP_MARGIN`
@@ -180,12 +176,12 @@ the outline it produced.
   the outline's area and perimeter, since `2 · area / perimeter` reads a 4 × 60 m
   strip as 3.75 m and would push the row a quarter metre off centre. The opposite
   side's row lands on the first and `Placed` drops it. `Stall::along` is the car's
-  heading, along the kerb, and it follows the **traffic of its side** (`TrafficSide`,
-  an argument of `ParkingLayout::new`): the street is behind the strip edge where
+  heading, along the kerb, and it follows the **traffic of its side** (`MapData::traffic_side`,
+  read by `ParkingLayout::new`): the street is behind the strip edge where
   `paved` finds its carriageway, and with right-hand traffic it is on the car's left.
   `Stall::parallel` marks such a stall and `push_markings` skips it — the bars along
   its sides would lie along the kerb and read as a lane edge. A **yard** strip that
-  thin stays empty (`a_strip_thinner_than_a_stall_gets_no_stalls`); only the lot OSM
+  thin stays empty (pinned in `map/parking/tests.rs`); only the lot OSM
   calls a lay-by is read as one.
 - **Overlapping lots do not share stalls.** Two lots paved to one drive both hold the
   gap between them, and both layouts striped it — cars of two lots parked across each
@@ -197,10 +193,8 @@ the outline it produced.
 
 - **`Outline`** — every point test of the layout and the markings goes through an
   index of the ring's edges by horizontal bands of `OUTLINE_BAND` 4 m (same even-odd
-  answer as `point_in_area`, pinned by `the_outline_index_agrees_with_the_full_ring`,
-  which checks it against the full walk on the three shapes the paving makes: a
-  concave outline with a hole, a lot with a hole out to the edge of its bounding box,
-  and a thin part cut off by the apron). A paved outline carries its fillets — the
+  answer as `point_in_area`, pinned by `the_outline_index_agrees_with_the_full_ring`
+  over the three shapes the paving makes). A paved outline carries its fillets — the
   mall lot is 1220 vertices, and walking the ring for each probe cost 87 ms on that
   lot alone. **Every** point test means it: `aisle_rows` once asked `point_in_area`
   for its probes long after the index existed — there is one way to ask the outline a

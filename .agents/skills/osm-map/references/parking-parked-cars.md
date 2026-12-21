@@ -26,7 +26,7 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   two-lane streets (7.6 m) and one-lane one-ways (4.3 m) off. `is_carriageway` asks
   `Highway::is_street`, which lets `residential`/`unclassified`/`living_street` (and
   everything above them) in and keeps `service` and paths out, whatever their width —
-  exactly the line wanted (`a_residential_street_gets_a_row` pins it).
+  exactly the line wanted (pinned in `cars/tests.rs`).
 - Bodies of the size their **type** says (`CarShape`) at `CAR_PITCH` 6 m, offset
   `CURB_GAP` + half of **that** body in from the kerb — the type is therefore rolled
   before the place, so a van stands as close to the kerb as a sedan does — with
@@ -43,19 +43,11 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   other bend alike. The half-sum, not the new body's own length, is where two bodies
   nose to tail actually stop overlapping. The place is recorded **before** the
   `PARK_SLOP` shift, because that shift is rolled after the check and pulling its roll
-  forward would move the RNG stream and reposition every row in the city;
-  `cars_never_overlap_on_a_sharp_bend` carries it as the tolerance on the half-sum.
-  Both helpers live in **`crates/qwe_osm/src/along.rs`** — the walk is a shared primitive the way
-  `crates/qwe_osm/src/seed.rs` is, and it moved out of `cars.rs` the moment the wagons became its
-  second caller, since a second copy of this walk is exactly what it exists to
-  prevent. `place_on_path` answers on **both** edges of `[0, total]`: the walk hits
-  the end exactly, and a refusal on the boundary would drop the last object of the
-  row. **A repeated vertex does not eat a place** — a zero-length link has no
-  direction, and `binary_search` is free to return any of the equal keys, so the
-  answer must not rest on an unspecified detail of `std`; the direction comes from the
-  nearest link that has length (`direction_at`, forward first, then back). `None` is
-  left only where there is no direction at all — under two points, or a polyline of
-  zero length. `crates/qwe_osm/src/along/tests.rs` pins all four cases.
+  forward would move the RNG stream and reposition every row in the city.
+  Both helpers live in **`crates/qwe_osm/src/along.rs`**.
+  **`place_on_path` answers on both edges of `[0, total]`, and a repeated vertex
+  does not eat a place** — why is its own doc there; `crates/qwe_osm/src/along/tests.rs`
+  pins all four cases.
 - **Nobody parks by a ruler**, and a row that does reads as warehouse markings rather
   than a yard: every car is turned by `PARK_SKEW_DEGREES` (2.5°) and shifted across by
   `PARK_SLOP` (0.12 m), both through the LCG's `bell4` — a bell, so most of the row is
@@ -109,10 +101,9 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   `near_spans(to_through)`), and it is geometry, not the paint's own breaks: the
   through road's lane lines, which the paint leaves dashed at a node it passes, are
   still cleared on the approach side. Crossings keep the plain 6 m. The gallery shows
-  it with `ROADS_CARS=full`. Pinned by
-  `cars/tests.rs::no_car_stands_along_the_solid_approach_of_a_narrow_street`.
-- **Nor does a row stand where a street crosses a bridge** (`BridgeDeck`, pinned by
-  `a_street_crossing_a_bridge_clears_the_row_under_the_deck`). A street under a
+  it with `ROADS_CARS=full`. Pinned in `cars/tests.rs`.
+- **Nor does a row stand where a street crosses a bridge** (`BridgeDeck`, pinned in
+  `cars/tests.rs`). A street under a
   bridge, or one butting into its side, shares no node with it, so `marking_breaks`
   sees no junction — and `Z_CAR` lies above `Z_BRIDGE`, so the car was drawn on the
   deck. A place within the deck's half width + `bridge_curb_width` +
@@ -121,7 +112,7 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   so a place tests only the decks near it. Past the gap the RNG stream differs,
   exactly as past a junction.
 - **No car stands on a railway or by its ballast** (`cars/rails.rs::RailKeepout`,
-  pinned by `no_car_parks_on_a_track_crossing_the_street`). None of the three
+  pinned in `cars/tests.rs`). None of the three
   placements knows the tracks, and a station track crossing a street had the kerb row
   parked on its rails. So the keepout is **one last step of `park_on`**, after the
   kerb rows, the yards and the lots alike: a car whose body comes closer than
@@ -133,8 +124,8 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   Filtering rather than breaking the row keeps the RNG stream of every other car
   where it was. Trams keep no zone — they run on the carriageway, and a zone would
   empty every tram street. A track on a bridge keeps its zone on purpose — a car at
-  `Z_CAR` would be drawn over the slab (`layers.md`, **Track bridges**; pinned by
-  `a_track_on_a_bridge_keeps_its_zone`). A rail gap stitched at parse
+  `Z_CAR` would be drawn over the slab (`layers.md`, **Track bridges**; pinned in
+  `cars/rails.rs`). A rail gap stitched at parse
   (`references/parse-geometry.md`, **Rail gaps**) is a track like any other here.
 - **A one-way carriageway gets one row, on the kerb of the driving side**
   (`MapData::traffic_side`, see **Driving side** in `SKILL.md`;
@@ -147,16 +138,14 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
 - **A car faces the traffic of its own kerb.** The row on the driving-side kerb
   points along the way, the opposite row against it. The side order of a two-way
   street (`[-1, 1]`) does **not** depend on the driving side, because it decides the
-  RNG stream: the traffic side turns a row, it never moves one
-  (`the_traffic_side_turns_the_row_without_moving_it`).
+  RNG stream: the traffic side turns a row, it never moves one (pinned in
+  `cars/tests.rs`).
 
 ## Caching and cost
 
 - **Cached per placement** — `cars::CarPlacement` keeps the placed `Vec<Car>` (with
-  the junction count) keyed on `(occupancy, RoadShape)`; the placement itself is
-  computed by the load thread (`cars::place`, the same `refresh` the game would run)
-  and world entry only takes it into the resource (`seed_parked_cars`, from
-  `PreparedMeshes` — the replace is the reset of the previous city). The key holds no
+  the junction count) keyed on `(occupancy, RoadShape)`; the load thread computes
+  it (`cars::place`) and world entry takes it over (`seed_parked_cars`). The key holds no
   zoom step, so the placement is computed over whatever bucket the world opens on,
   hidden layer or not, and the cost rides the load; a zoom-bucket crossing is
   `mesh_parked` alone. Raw OSM skips the placement — it draws no cars. The skeleton
@@ -169,26 +158,16 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   before quoting any number against those rows.
 - The layer is one merged **blended** mesh (the shadow is translucent, the body is
   not) at `Z_CAR` 2.7, above the tram and the rails (a car parks on the asphalt over
-  the tracks) and below the portal stain. The mesh draws **all shadows first, then
-  all bodies** — otherwise a car's shadow lands on top of the neighbour drawn before
-  it.
+  the tracks) and below the portal stain.
 - **The bodies are built by threads** (`cars::mesh_bodies`): the cars are cut into
   one chunk per core (`available_parallelism`, no fewer than `BODY_CHUNK_MIN` 1024
   cars a chunk), each chunk lays its shadows and its bodies into two builders of its
   own, and `MeshBuilder::concat` glues them back **in the old order** — all the
   chunks' shadows, then all the chunks' bodies, indices shifted — so the mesh is the
-  single-thread one byte for byte
-  (`cars/tests.rs::the_threaded_mesh_is_the_sequential_one`). The glue is threaded
-  too: done in one thread it cost as much as the chunks themselves (copying 50 MB and
-  first-touching fresh pages, not arithmetic). The chunks go through the map's one
+  single-thread one byte for byte (`cars/tests.rs`). The chunks go through the map's one
   fan-out, `crates/qwe_osm/src/parallel.rs::in_parallel` (one chunk runs on the calling thread with
   no spawn); the glue splits its slots by hand, since it writes into disjoint `&mut`
-  slices, which `in_parallel` does not hand out. The threads are
-  `std::thread::scope` rather than `ComputeTaskPool`, which the game gives a third of
-  the cores (`main.rs` hands half to A*): a crossing holds the frame anyway. Two
-  single-thread savings came with it — the body paints (body, roof, mirror in linear
-  space) are computed once per palette slot (`body::Paint`), not three `powf`-heavy
-  conversions per car, and the contours are arrays instead of a `Vec` per car.
+  slices, which `in_parallel` does not hand out.
 - **The body outline goes through `MeshBuilder::push_convex`, not `push_polygon`**:
   `push_polygon` calls `earcutr`, which on a 12-vertex contour costs several times
   the laying-out itself and runs twice per car (body and shadow). The fan is correct
@@ -204,8 +183,7 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   before was the silhouette *translated* by the same offset, and at a low sun that
   copy detaches completely — a van at 15° is moved 8.6 m, four times its own length,
   leaving the car and a separate dark patch beside it. The hull is built by an O(n)
-  walk (an edge whose outward normal faces the light moves, the rest stay, and the
-  two vertices in between carry both copies), never a sort; convexity is what
+  walk, never a sort; convexity is what
   `push_convex` needs and `the_shadow_sweep_is_convex` pins over the whole azimuth ×
   elevation grid, `the_shadow_stays_under_the_car` pins the attachment.
 - **The edge is soft, by the buildings' own taper** — a `SHADOW_BLUR` (0.35 m) band
@@ -220,9 +198,7 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   `CAR_DETAIL_MAX_ZOOM` 0.35 m is under two pixels, and it costs four times the
   vertices of the shadow itself.
 - **The shadow's own contour is coarser than the body's** — `SHADOW_CORNERS`, the
-  body's six-per-side outline with the two middle vertices dropped. Dropped rather
-  than recomputed: a subset of a convex polygon's vertices is convex and lies inside
-  it, so the shadow cannot poke out from under the body it should be hidden by.
+  body's six-per-side outline with the two middle vertices dropped.
 - **Shadows of neighbouring cars are not unioned**, unlike the buildings' — at the
   default sun the sweep is about a metre and `CAR_PITCH` is six, so there is nothing
   to overlap, and `i_overlay` over 22 k cars would cost more than the whole layer. At
@@ -230,47 +206,30 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   the stated price.
 - **What a car is drawn as** (`cars/body.rs`) — from above a car is **not a
   rectangle**: it is a rounded silhouette with a dark cabin across the middle —
-  windscreen, roof, backlight. Those three cross bands are what make the patch on the
-  asphalt read as a car; the colour is second, and the flat coloured rectangle that
-  stood here read as a crate precisely because it had none of them. Six points a side
+  windscreen, roof, backlight. Six points a side
   make the outline (nose and tail narrower than the midships by `Profile::nose` /
-  `tail`), then the cabin is three quads — windscreen in `GLASS_FRONT` (lighter: the
-  sky is in it), roof in the body colour lightened by `ROOF_LIGHTEN` (it faces
-  straight up, so it is the brightest place on the car), backlight in the darker
-  `GLASS_BACK` — and a pair of mirrors, the cheapest sign that the patch has a front.
+  `tail`), then the cabin is three quads — windscreen in `GLASS_FRONT`, roof in the
+  body colour lightened by `ROOF_LIGHTEN`, backlight in the darker
+  `GLASS_BACK` — and a pair of mirrors.
   Painter's order inside the one merged mesh, as everywhere in `map`: the cabin is
   pushed after the body it lies on.
-- **The type is `CarShape`**, a ten-slot table in the shares a Russian yard shows
-  (three sedans, three hatchbacks, a wagon, two crossovers, a van), and it decides
+- **The type is `CarShape`**, a ten-slot table in the shares a Russian yard shows, and
+  it decides
   both the metres (length, width, height) and the layout of the cabin **in fractions
   of them** — a sedan has a long boot, a hatchback only the overhang behind its
   backlight, a van's roof starts right behind the windscreen. Fractions rather than
-  metres, so a body is described once and scales with its own size. In metres of boot
-  (`(backlight + 0.5) × length`): sedan 0.66, hatch 0.43, crossover 0.41, wagon 0.23,
-  van 0.16 — «a hatchback has none at all» overstated it: the hatchback's boot is two
-  thirds of the sedan's, not zero, and
-  `the_cabin_runs_from_nose_to_tail_in_order` forbids a zero (it requires
-  `backlight > -0.5`). The difference is near-zoom only: at the far edge of `Full`
-  only the van and (weakly) the wagon are told apart by the cabin, and the rest of
-  the row differs by its colour and its length.
-- **Its own zoom bucket** (`CarLods` / `CarZoomBucket`): `CAR_DETAIL_MAX_ZOOM`
-  (0.18 m/px, a 24-px car — glass and mirrors still read) → `CarDetail::Full`,
-  `CAR_SILHOUETTE_MAX_ZOOM` (0.4) → `Silhouette` (the outline alone, since a
-  windscreen there is under a pixel), `CAR_MAX_ZOOM` (0.8, a 4.4 m car at ~6 px) →
-  `Block`, the plain rectangle, and past it no layer at all. `detail_for` is the one
-  place the bucket index becomes a drawing, and the ladder only ever drops vertices.
-  **The layer is built for the whole city, not for the frame**, so the detailed
-  bucket pays for all 22 k cars at once: a one-off hitch on the threshold crossing,
-  of the same nature as `RAIL_LODS`'s deepest bucket, which is what
-  `CAR_DETAIL_MAX_ZOOM` is chosen to keep rare. Seeded per street (its first point,
+  metres, so a body is described once and scales with its own size. The boot in
+  metres — the hatchback's is not zero — and why the difference is near-zoom only
+  are the module's own doc.
+- **Its own zoom bucket** (`CarLods` / `CarZoomBucket`): `Full` → `Silhouette` →
+  `Block` → no layer; the thresholds and what each still reads are the docs of the
+  three `CAR_*_ZOOM` constants (`src/settings.rs`) and of `CarLods`. `detail_for` is
+  the one place the bucket index becomes a drawing, and the ladder only ever drops
+  vertices. Seeded per street (its first point,
   like doors and roofs), so the row is the same across rebuilds.
 - **`CarStyle`** (resource, BRP-writable, persisted, settings group `cars`) is the
-  whole style surface: `visible` (**on** by default) and `occupancy`. It is not a
-  `RoadStyle` field for the tram's reason — that would remesh every road layer on a
-  knob whose only effect is one merged mesh — and `rebuild_cars` is gated on
-  `cars::rebuilds_on()`,
-  `retuned::<CarZoomBucket>.or_else(retuned::<CarStyle>).or_else(retuned::<RoadShapeOnMap>)
-  .or_else(retuned::<SunOnMap>)`, one registration by the rule under **When a layer
+  whole style surface: `visible` and `occupancy`; `rebuild_cars` is gated on
+  `cars::rebuilds_on()`, one registration by the rule under **When a layer
   rebuilds** in `layer-seam.md`; the settled `RoadShapeOnMap` is in there because the row
   is walked along the **same street axis** the ribbon is drawn from and breaks at the
   same taper clearings: the placement (`park_all`, cached in `CarPlacement` until the
@@ -289,50 +248,34 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
 
 - **`QWE_AGENT=1 cargo run --example car_gallery`** (`examples/demos/car_gallery/`): eight
   street cells, and they are **not** pretty streets but the list of shapes the row used to
-  break on — straight, a ten-link polyline, a 90° bend, a T and a four-way crossing,
-  a divided avenue, an 8 m residential street, a `service` drive and a bridge (both
-  empty). Under each one, in the caption, what it is there to show. It may not roll
+  break on. Under each one, in the caption, what it is there to show. It may not roll
   its own geometry: `cars_mesh` is the one door out of `map/cars/` and the cells are
   described with the very `qwe_osm::fixture` constructors the map tests use, so a cell
-  and a test talk about the same object. Its own is only the asphalt underneath, drawn with
-  `MeshBuilder::push_ribbon` in the game's `ROAD_COLOR` — the brightness step between
-  a body and the surface is half of how the row reads. `CAR_GALLERY_SHOT=path.png`
-  takes one frame and exits, the way the roof gallery does and for the same reason.
+  and a test talk about the same object. `CAR_GALLERY_SHOT=path.png`
+  takes one frame and exits.
   It has already earned its keep once: the divided-avenue cell was built with the two
   carriageways swapped (left-hand traffic), and the picture said so at a glance.
   Gallery infra facts: `panel.rs` and `params.rs` repeat identically across galleries
   — intentionally, so examples read top-to-bottom as self-contained units; the
-  auto-shot logic is shared in `examples/demos/gallery_shot.rs` (frame counts,
-  render-to-texture capture — a window surface shoots black on a locked screen), and
-  fixes apply there to all galleries at once. Every gallery's `<VAR>` also reads
-  `<VAR>_SCALE`: the image is the window's logical size × the scale, with the same
-  `scale_factor` on the `ImageRenderTarget` — and the shot is spawned as
-  `Screenshot(RenderTarget::Image(<the camera's target>))`: `Screenshot::image(handle)`
-  names the target with scale 1 while `prepare_screenshots` swaps the output
-  attachment keyed by the **whole** target, so the camera drew past the swap.
+  auto-shot logic is shared in `examples/demos/gallery_shot.rs` (its doc: the
+  render-to-texture capture and the `<VAR>_SCALE` trap), and
+  fixes apply there to all galleries at once.
 - **The ninth cell is the stand** (`car_gallery/stand.rs`) — five body types × three
   detail steps, and it answers the other question: not *where* a row stands but *what*
-  stands in it. Neither is readable off a street — the type falls out of the LCG and a
-  van may simply not turn up — so this is the one place in the gallery where the type
-  is **ordered** rather than rolled, exactly as the roof gallery orders a material
-  (`RoofLook::new`) because the seed cannot reach every combination. The geometry is
-  still the game's (`body::push_body` / `push_shadow`) and still in metres; only the
-  transform magnifies it (`stand::SCALE`). The `Detail` knob drives the street cells,
+  stands in it. The `Detail` knob drives the street cells,
   never the stand — the stand shows all three steps at once.
 
 ## Filling the lots
 
 - **The lots are filled by the same pass** (`fill_lots`): every stall from
   `ParkingLayout`, a share of them taken **that falls with the lot's size**
-  (`lot_occupancy`): `LOT_OCCUPANCY_SMALL` 50 % up to `LOT_SMALL_STALLS` 20 stalls,
-  `LOT_OCCUPANCY_LARGE` 12 % from `LOT_LARGE_STALLS` 400, by the log of the stall
-  count in between. It was a flat 55 %, and on a mall lot of hundreds of stalls that
+  (`lot_occupancy`, by the log of the stall count). It was a flat 55 %, and on a mall lot of hundreds of stalls that
   solid field of cars read as a dealership. A yard is still fuller than a kerb, and an
   empty one next to a painted grid reads as unfinished. Seeded per lot (`lot_seed`,
   its first point) exactly like a street. That curve is built from constants, not
   from `CarStyle::occupancy`: the slider is about the ragged kerb row, and the
   half-empty lot is a different observation.
-- **Yard rows** (`cars/yard.rs`, `park_yards`, called by `mesh_cars` between the kerb
+- **Yard rows** (`cars/yard.rs`, `park_yards`, called by `park_on` between the kerb
   row and the lots) — the cars along `highway=service` drives, which `parkable` keeps
   out of the kerb row and OSM never maps. Without them a courtyard of nine-storey
   slabs was an empty grey loop on a lawn. Generated, deterministic, seeded from the
@@ -365,9 +308,7 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
     a slot that stays empty — every slot of a private-sector lane, where the share is
     zero — does not need it. Probing first cost the rebuild 3–6× more.
 
-  Pinned by `a_yard_drive_among_towers_gets_a_row_on_its_right`,
-  `a_yard_row_never_stands_in_a_house`, `a_yard_row_keeps_off_a_footway_beside_it`,
-  `no_yard_row_in_the_private_sector_or_on_a_lot`. The roads gallery draws the car
+  Pinned in `cars/tests.rs`. The roads gallery draws the car
   layer on request (`ROADS_CARS=1`, `map::mesh_map_cars`) — that is how the yards are
   checked by eye; `ROADS_CARS=full` (or a number) sets the row's occupancy, so a rule
   that forbids a place shows on the shot rather than on a roll of the dice.
@@ -382,39 +323,23 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
   singles on the street, while a microdistrict is solid because there is nowhere
   else.
   - **The reading is the area-weighted mean height** of the buildings within `REACH`
-    120 m, in storeys, and the weighting is the load-bearing half. By count, twenty
-    garages beside a nine-storey slab outvote it, though the cars belong to the slab;
-    by area, a hundred small houses read the same as ten, which is right — a quarter
-    does not get taller for being denser. A median reads worse here than a mean: the
-    boundary between quarters has to be soft, and the weighted mean ramps — one
-    section on the edge of a private sector already lifts it a little, a row of them
-    lifts it all the way.
-  - **The factor** (`fill_at`) is `LOW_FILL` 0.25 at `LOW_STOREYS` 2 and under, `HIGH_FILL` 1.15
-    from `HIGH_STOREYS` 5, linear between, and exactly **1** where nothing is in
-    reach. Low is "far thinner"; high is deliberately only +15 %, because past that
-    the row closes into a solid band and reads as the very dealership
-    `lot_occupancy` exists to avoid.
+    120 m, in storeys, and the weighting is the load-bearing half — why by area and
+    not by count or a median is the crate's own doc.
+  - **The factor** (`fill_at`) is linear between `LOW_STOREYS` and `HIGH_STOREYS`, and
+    exactly **1** where nothing is in reach; the floor, the ceiling and why the
+    ceiling is small are the constants' docs in `cars/surroundings.rs`.
   - **Every contour of `MapData::buildings` counts**, churches and the kremlin
-    included: the measure is "how high is what stands here", which is what the eye
-    reads off the photo, and a kremlin tower really does make its surroundings not a
-    private sector. Each exclusion would need its own argument and is worth fractions
-    of a metre on Tula.
+    included.
   - **The height is `qwe_osm::buildings::height_or_default`** — the same inference the
     building is *drawn* with, never the raw `PolyArea::height`: a second notion of
     "how tall is this" would put a drawn nine-storey block in a quarter the cars
     treat as private sector.
-  - **The index is a grid** of building centroids, `CELL` = `REACH`, each registered
-    in every cell its radius touches, so a query reads one cell — the wagons' `Fan`
-    construction. Built **per placement** (`park_all`), i.e. once per world load and
+  - **The index is a grid** of building centroids, so a query reads one cell. Built
+    **per placement** (`park_all`), i.e. once per world load and
     per occupancy or road-shape edit, not per zoom crossing — it is not kept after
     the placement.
-  - **Along a street the reading is refreshed every `SURROUNDINGS_STEP` 48 m**, not per
-    place: a query per each of 22 k places would cost more than the whole layer, and
-    a quarter does not change from car to car. Forty-eight metres is a couple of
-    private plots or the end of a section — the scale at which the city does change —
-    and it is *arclength* of the street, so a way running out of the private sector
-    into a microdistrict changes density where the city changes rather than where the
-    way ends.
+  - **Along a street the reading is refreshed every `SURROUNDINGS_STEP`**, not per
+    place — the cost and why it is arclength are the constant's doc.
   - **It is RNG-stream-neutral.** Both call sites already rolled one `next_f32` per
     place and compared it against a share; the factor only scales the share, so the
     draws and their order are untouched and nothing else in the layer moves. The
@@ -425,5 +350,4 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
     the row-layout tests in `cars/tests.rs` build with, so they check the laying-out
     rule unmixed with the density rule. The density rule has its own tests in
     `cars/surroundings/tests.rs` (the reading's own are in `crates/qwe_osm/src/surroundings.rs`)
-    plus one end-to-end in `cars/tests.rs`
-    (`the_same_street_parks_thinner_in_a_private_sector`).
+    plus one end-to-end in `cars/tests.rs`.

@@ -21,8 +21,8 @@ in `parse-geometry.md`).
   untagged — showing every `service` way would have cut those lots' rows along every
   aisle.
 - **Drawn by `roads/lots.rs`, inside `mesh_roads`** (so it follows `RoadStyle` and
-  the very centreline the ribbon underneath is drawn from): `Grounds::push` hands
-  every street's drawn path to the big lots it reaches, `Grounds::layers` builds two
+  the very centreline the ribbon underneath is drawn from): `Grounds::streets_for` /
+  `accept` hand every street's drawn path to the big lots it reaches, `Grounds::layers` builds two
   layers from them. **The road's asphalt is not laid a second time** — it is the
   lot's own tone; what shows the road is its **kerb**, `lot_sidewalks`
   (`Z_LOT_SIDEWALK` 2.002, `SurfaceKind::Sidewalk`, `SIDEWALK_COLOR` — measured
@@ -46,11 +46,9 @@ in `parse-geometry.md`).
   outline it met that sidewalk with a jog — the outline is rounded there by the
   paving's closing and the sidewalk is not.
 - **Closedness comes from the raw OSM points, never from the drawn path**
-  (`Grounds::push`, `GoreRoad::new`): whether a way is a ring is a property of the
+  (`Grounds::streets_for`, `GoreRoad::new`): whether a way is a ring is a property of the
   way, not of a style knob. A closed way used to be smoothed as an open one and cut
-  the corner at its **seam** — the two ends of a drawn ring stood metres apart and
-  `is_ring` on it was false unless the seam node happened to be shared and therefore
-  pinned. That is fixed at the source (a closed way is smoothed round the cycle —
+  the corner at its **seam**. That is fixed at the source (a closed way is smoothed round the cycle —
   **The street axis** in `roads.md`), so the re-closing both modules do is now a
   belt: a drawn ring already comes back closed.
 - **Ribbons were here first and were removed** — do not bring them back: each road's
@@ -61,8 +59,7 @@ in `parse-geometry.md`).
   `Z_LOT_LINES` 2.003, flat paint, gated on `RoadStyle::markings`). A boulevard in
   OSM is two one-way ways side by side with half a metre of asphalt between them —
   **paired halves**, found and aligned for the whole city by the network
-  (`crates/qwe_osm/src/network/pairs.rs`, `roads.md` → **Paired halves**; the lot looked for them
-  itself until then, on its own streets only). The lot takes each **paved** median's
+  (`crates/qwe_osm/src/network/pairs.rs`, `roads.md` → **Paired halves**). The lot takes each **paved** median's
   midline, cuts out the stretch over the lot by probes every `PROBE_STEP` 2 m
   (`on_lot` — a straight midline is two points, both often outside the lot) no
   shorter than `MEDIAN_MIN` (= `PAIR_MIN` 8 m), lays it with `push_rails`
@@ -89,7 +86,7 @@ roundabout in the city and the lot only subtracts it from its kerb.
   big ring at ТРЦ «Макси» is plain `oneway=yes` closed on itself; by the tag alone
   none of its three islands was found. The shape test started here and was lifted to
   the model when `lane_count` and the parked cars turned out to need the same answer
-  — see **Markings → lane_count** in `roads.md`.
+  — see **Lane count** in `roads-markings.md`.
 - **An arm** is a one-way, non-ring street with an end within `ARM_SNAP` 1 m of a
   ring vertex, taken for `ARM_REACH` 40 m from the ring — an avenue's carriageway
   runs for hundreds of metres and would hatch the whole median with its opposite.
@@ -103,8 +100,7 @@ roundabout in the city and the lot only subtracts it from its kerb.
   under `GORE_MIN_WIDTH` the double solid ran from the ring — now it is the double
   solid all along the parallel stretch. The arm is still whole for the "touches two
   arms" tests; only the closing network and its reach are cut. A real fan narrows the
-  whole way and keeps its length
-  (`only_the_fan_of_an_approach_goes_into_the_closing`).
+  whole way and keeps its length (pinned in `roads/gores.rs`).
 - **The wedge** is what a closing by `GORE_CLOSING` 6 m of the rings' and arms'
   asphalt pulls shut, minus the asphalt of every street nearby and the **island of
   the ring** — the axis polygon of a ring mapped as one closed way, and of every ring
@@ -116,7 +112,7 @@ roundabout in the city and the lot only subtracts it from its kerb.
   angle, so that fillet is not small: what tells them apart is the neighbours, not
   the area — a gore **touches two arms** (`ARM_TOUCH`), a fillet one.
   `GORE_MIN_AREA` 12 m² on top.
-- **The fan is taken whole** (`gores::fans`). The closing only pulls shut what is
+- **The fan is taken whole** (`Gores::of`, over `outward_approaches`). The closing only pulls shut what is
   under two radii wide, and arms diverge faster than that: on a long one-lane
   approach it left two scraps at the tip where Yandex draws one triangle over the
   whole fan. So every **entry and exit** (one flowing into the ring, one out of it)
@@ -130,8 +126,7 @@ roundabout in the city and the lot only subtracts it from its kerb.
   is one gore. **The legs of a Y-approach count as an entry and an exit**
   (`Rings::leg_flow`, **Roundabouts** in `roads.md`): `GoreRoad::new` makes such a
   two-way way one-way and turns its path along its flow, so the fan between the two
-  legs is found the same way
-  (`roads/rings/tests.rs::a_y_approach_gets_one_island_between_its_legs`).
+  legs is found the same way (pinned in `roads/rings/tests.rs`).
 - **The subtraction is one wedge's business.** The closing has already broken the
   city into separate shapes, and asphalt from the other end of town touches none of
   them, so the difference runs per closed shape against the clip contours whose
@@ -178,8 +173,8 @@ roundabout in the city and the lot only subtracts it from its kerb.
   `MOUTH_CROSSING_GAP` 0.5 m): the hatching lay over the crossing's bars. The asphalt
   is not cut — `Gores::add_mouths` paves the whole void (`settle_asphalt`) and
   hatches only the cleared shape (`settle_hatched`), or the strip under the zebra was
-  bare ground again. Both halves are `settle`'s, shared with `Gores::of`.
-  `a_void_hemmed_in_by_carriageways_is_a_mouth`.
+  bare ground again. Both halves are `settle`'s, shared with `Gores::of`; pinned in
+  `roads/gores.rs`.
 - **The paint is the road paint layer's**: `Gores::islands` hands each hatched shape
   and the direction across its stripes to `Painter::paint_island`, which lays the
   outline as a **band area** — the shape minus the shape shrunk by `EDGE_WIDTH`
@@ -189,17 +184,14 @@ roundabout in the city and the lot only subtracts it from its kerb.
   strip overlapped itself at every vertex and at a 10° tip did not meet itself but
   turned back in a whisker, while the hatching lay under the outline and doubled the
   paint there. An area band cannot overlap itself, and at a sharp tip its two sides
-  merge into a solid point
-  (`an_island_outline_stays_inside_and_does_not_overlap_the_hatching`). The hatching
+  merge into a solid point (pinned in `roads/paint/tests.rs`). The hatching
   is a paint area too (`LineKind::Hatch`, `MeshBuilder::push_paint_area` — the ribbon
   attribute carries the world coordinate across the stripes), and `paint.wesl` draws
   the stripes and fades them into their mean share when they get finer than a few
   pixels, with the zebras' zoom (`PaintTag::Zebras`). Its own mesh,
   `road_paint_islands` at `Z_ROAD_ISLANDS` 2.0035: above a lot's asphalt and its
-  double line, where the rest of the road paint would be covered. Before, the
-  stripes were real quads clipped by one boolean for the city, in `lot_lines`, with
-  no LOD at all. Gated on `RoadStyle::markings`; the count is `gores N` in the
-  `road meshing:` line.
+  double line, where the rest of the road paint would be covered. Gated on
+  `RoadStyle::markings`; the count is `gores N` in the `road meshing:` line.
 - **Splitters by rule** (`gores::splitters`): an approach mapped as **one two-way
   way** has no fan, so the closing finds no wedge. A carriageway of two lanes or
   more ending at a node of a drawn ring (`roads/rings.rs`) of radius ≥ 10 m gets a
@@ -216,19 +208,17 @@ roundabout in the city and the lot only subtracts it from its kerb.
   along the ring before they join it. The flare also **grows** from the carriageway's
   half-width at the ring's kerb to the full `half` at the island's base (a
   smoothstep), instead of starting full-width with a square end whose corners stuck
-  out of the ring kerb as steps.
-  `a_sweep_round_a_sharp_bend_covers_the_band_without_teeth` pins the sweep.
+  out of the ring kerb as steps. The sweep is pinned in `roads/gores.rs`.
   **An island stands only on an approach that leaves the ring**: the drawn axis at
   the island's base and the chord from its base to its tip must both lie within 35°
   of the ray from the ring's centre (`SPLITTER_MIN_OUTWARD`), or no island and no
   flare. An approach mapped into its node *along* the ring put the teardrop on the
   ring's carriageway and bent it into a hook; most such approaches are straightened
   first by `rings::reshape` (**Roundabouts** in `roads.md`), and what still runs
-  along the ring gets none —
-  `roads/rings/tests.rs::a_splitter_island_stays_off_the_ring_when_the_approach_comes_in_along_it`.
+  along the ring gets none — pinned in `roads/rings/tests.rs`.
   **A leg of a Y-approach gets none** — its island is the fan between it and the
   other leg (above); a splitter on each leg bent two hooks into every approach.
-  `roads/rings/tests.rs::a_two_way_approach_gets_a_splitter_island` holds it.
+  `roads/rings/tests.rs` holds it.
 - A **fork gore** (`corners::fork_gore`) is the same hatching ahead of the nose of a
   sharp fork of two streets away from a ring: it starts where the narrower street's
   axis has left the wider one's carriageway and widens to the nose, so the two

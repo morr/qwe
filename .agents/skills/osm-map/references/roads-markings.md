@@ -107,8 +107,8 @@ the asphalt the lines lie on `roads-bridges-wear.md` (**Asphalt wear**).
     street fill, **under** a parking lot — a lot laid over the carriageway hides its lines
     as it did when the asphalt shader drew them), `road_paint_islands` at
     `Z_ROAD_ISLANDS` (the hatched gores and splitter islands — above a lot's
-    asphalt and its double line; hidden with the zebras, `PaintTag::Zebras`; **Parking**
-    in `parking-big-lot.md`), and `bridge_paint_lanes` +
+    asphalt and its double line; hidden with the zebras, `PaintTag::Zebras`;
+    **The paint is the road paint layer's** in `parking-big-lot.md`), and `bridge_paint_lanes` +
     `bridge_paint_axes` at `Z_BRIDGE_PAINT` (a street's paint under an overpass must not
     lie over the deck).
   - **LOD**: the shader fades lane lines and stop lines to `LANE_ZOOM_MAX`,
