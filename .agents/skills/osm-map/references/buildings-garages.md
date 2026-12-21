@@ -11,7 +11,7 @@ no spread). `CONTEXT.md` carries the **Garage rows** glossary entry.
   neighbours:
   - **Stitching.** Garage footprints whose **outlines** come within `JOIN_GAP` 2 m of
     each other are joined
-    (union-find over a spatial hash of `CELL` 32 m — each footprint is registered in
+    (union-find over a spatial hash — each footprint is registered in
     every cell its inflated box touches, so two close boxes always meet in at least one
     cell, and the pair test is inside a cell rather than across the city).
     **The AABB is a prefilter, never the test.** Measuring the gap between bounding
@@ -36,21 +36,21 @@ no spread). `CONTEXT.md` carries the **Garage rows** glossary entry.
       piece's axis to be parallel to its own walls;
     - candidates are scored by the **area-weighted fill** of the two halves, and a cut
       that does not improve on the uncut fill is not made. Recursion stops at
-      `RECT_FILL` 0.90, at `SPLIT_DEPTH_MAX` 6, and never produces a piece under
-      `PIECE_MIN_AREA` 8 m² — shaving a two-metre corner off is not "cutting into
+      `RECT_FILL`, at `SPLIT_DEPTH_MAX`, and never produces a piece under
+      `PIECE_MIN_AREA` — shaving a two-metre corner off is not "cutting into
       rectangles", it is making shavings, each with an axis and a seam of its own;
     - the pieces **tile the outline exactly** (a chord splits a simple ring into two
       simple rings), so the roof is laid one piece at a time, with no clipping and no
       gluing. A holed outline is never cut: a hole landing in the wrong piece is a
       courtyard under a roof.
   - **Qualifying, and into which of the two.** A **cooperative** (`GarageBlock`) is a
-    piece made of `building=garages` outlines at least `BLOCK_MIN_WIDTH` 14 m wide and
-    `BLOCK_MIN_AREA` 400 m² — wide enough to
+    piece made of `building=garages` outlines at least `BLOCK_MIN_WIDTH` wide and
+    `BLOCK_MIN_AREA` — wide enough to
     hold rows *and* the drive between them. That test comes first, and it is restricted
     to the plural tag on purpose: a 30 × 20 m `building=shed` would otherwise get drive
     aisles invented across it. Otherwise a **ribbon** (`GarageRow`): at least
-    `ROW_MIN_LENGTH` 12 m long (about four boxes — fewer and a comb does not read) and
-    `ROW_MIN_ASPECT` 2.2 times longer than wide (a square patch has no axis, and the
+    `ROW_MIN_LENGTH` long (about four boxes — fewer and a comb does not read) and
+    `ROW_MIN_ASPECT` times longer than wide (a square patch has no axis, and the
     cross seam would go at random).
     Whether the **run** is a garage at all is a separate question, and it is answered by
     the same two tests applied either to the group as a whole or to any one piece. Both
@@ -82,7 +82,7 @@ no spread). `CONTEXT.md` carries the **Garage rows** glossary entry.
   - **The grid is the piece's own, in whole cells** — the wall's construction
     (`meshing::WallFrame::run`, `layers/garages.rs::garage_frame`), reached here for the same reason.
     The bay is `length / floor(length / BAY 3.9 m)` and the row
-    `width / floor(width / ROW_PITCH 18 m)`, so the pitch is fitted to the piece rather
+    `width / floor(width / ROW_PITCH)`, so the pitch is fitted to the piece rather
     than the piece to the pitch: a seam lands on **both** ends of the ribbon and an aisle
     on both edges of the blob.
     **Divided down, not rounded to the nearest**, and that is the user's rule for what to
@@ -92,8 +92,6 @@ no spread). `CONTEXT.md` carries the **Garage rows** glossary entry.
     remainder evenly over **all** the bays of that piece (five of 4.4; one of 5.9)
     instead of leaving a stub at the end; a row of identical gates is what a ГСК is read
     by. Pinned by `a_bay_is_never_narrower_than_a_car_needs`.
-    A fixed metre pitch phased to one end — what this was
-    first — leaves a sliver of a bay at the other.
     **`BAY` and `ROW_PITCH` are targets, not divisors**, exactly as `PANEL_WIDTH` is on a
     wall, and neither number is mirrored in `roof.wesl` any more: the shader is handed
     cells and takes `fract` of them.
@@ -109,7 +107,7 @@ no spread). `CONTEXT.md` carries the **Garage rows** glossary entry.
     **shading, not a hole cut in the roof**: cutting it for real means a boolean on the
     outline, and the walls (built from the outer ring) and the shadow sweep would then
     disagree with the roof.
-    The `band(coord, period, start, width, px)` helper is the wide-stripe sibling of
+    The `band` helper is the wide-stripe sibling of
     `stripes` and exists for this drive.
     Like the wall, the ribbon **leaves the fragment before the common roof pass**
     (`garage_shade`): it has no roof age, and the one thing it still reads in metres is

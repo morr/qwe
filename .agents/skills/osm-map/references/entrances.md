@@ -1,12 +1,13 @@
 # Entrances — real doors and the generator
 
-Detail behind `crates/qwe_osm/src/entrances/`. The summary lives in `CONTEXT.md`; the coverage
-counts per city live in `osm-coverage.md` next to this file.
+Detail behind `crates/qwe_osm/src/entrances/`. The summary lives in `CONTEXT.md`;
+`osm-coverage.md` next to this file counts only the discarded `no` / `garage` / `emergency`
+values — the attachment counts per city are in **Real OSM doors** below.
 
 ## Real OSM doors
 
-**Entrances** (`crates/qwe_osm_loader/src/parse/elements.rs::parse_entrance` + `crates/qwe_osm_loader/src/parse/finish.rs::attach_entrances`) — `entrance=*` **nodes**
-(the only nodes the Overpass query asks for), minus `NON_WALKABLE_ENTRANCES`
+**Entrances** (`crates/qwe_osm_loader/src/parse/elements.rs::parse_entrance` + `crates/qwe_osm_loader/src/parse/finish.rs::attach_entrances`) — `entrance=*` **nodes**,
+minus `NON_WALKABLE_ENTRANCES`
 (`no` = not a door at all, `garage`, `emergency`). An entrance in OSM is normally a
 *shared node of the building outline*, so attachment is an exact vertex lookup on a
 1 cm grid, not a nearest-neighbour search — it lands 82% of Tula's, 79% of Berlin's,
@@ -44,10 +45,9 @@ whole algorithm:
   length alone (1.073) is no worse than area alone (1.078), and length + area + height
   is the best combination tried (1.036 against an ungrouped 1.229).
 - **Building length** (`equivalent_length`) — the long side of the rectangle with the
-  same area *and* perimeter: `L = (P + √(P² − 16A)) / 4`. Derived from those two rather
+  same area *and* perimeter. Derived from those two rather
   than from an AABB, which doubles the reading for a diagonally-oriented slab, and
-  which measures size rather than elongation. A shape more compact than any rectangle
-  (`P² < 16A`) has no elongation and falls back to `P / 4`.
+  which measures size rather than elongation.
 - **Abandoned mapping, and why the naive mean is unusable.** Averaging over *every*
   building with ≥ 1 mapped door gives 2.73 doors at 120–200 m and 3.70 at ≥ 200 m —
   that is **one door per 94 m and per 133 m of building**. No such building exists.
@@ -95,8 +95,7 @@ whole algorithm:
   factory is not a dom-korabl) and the small-building case where the pitch law yields
   zero.
 - **Spacing** — `ENTRANCE_SPACING` 25 m is the measured median gap between adjacent
-  doors (26.7 m pooled; 22.6 m in Tula, where *podyezdy* are the best-enumerated doors
-  anywhere in the sample). `ENTRANCE_MIN_SPACING` 12 m is the hard floor — the measured
+  doors. `ENTRANCE_MIN_SPACING` 12 m is the hard floor — the measured
   p10 is 4.5 m, but a navtile is 2 m, so doors closer than ~10 m resolve to the same
   tile and are not distinct targets. `facade_capacity` caps how many doors one edge
   absorbs so a long facade cannot hoard them.
@@ -113,7 +112,7 @@ whole algorithm:
   Three separate defects, all reported from one frame of ТРЦ «Макси» (`building=yes` +
   `shop=mall`, **64 257 m², a 1390 m outer ring** — that is the ring `assemble_rings`
   builds out of the relation's two outer way-members; measuring the longer member alone
-  gives 52 321 m² and 1126 m, and those figures stood here wrongly for a while), and each
+  gives 52 321 m² and 1126 m), and each
   needed its own half of the fix:
   - **too few**: the ceiling of 8 is one door per 174 m of wall;
   - **too few again**: `equivalent_length` is 585 m on that 1390 m perimeter, because it
@@ -143,8 +142,7 @@ whole algorithm:
   `road.width / 2 + ENTRANCE_ARCH_CLEARANCE` (3 m — about a panel, which is how far the
   patch around the opening reaches) of a passage centreline, and so is the courtyard twin
   of a through подъезд, since the far mouth of the same arch is exactly where the ray
-  comes out. Lookups go through the same 60 m grid the road index uses, with each segment
-  registered in the cells of its **inflated** box so one cell lookup answers. **The arch is
+  comes out. **The arch is
   the one rule the last-resort pass keeps**, and that is what makes the fallback two-level
   (`Pass::LastResort` → `Pass::Forced`): the pass drops the neighbour probe and the
   edge-length threshold, but it walks several points on several edges
@@ -170,8 +168,7 @@ whole algorithm:
   `AreaKind::Building` kills that slot; the facade simply yields fewer doors and the
   next one by score picks them up. The probe distance is also the smallest gap worth
   a door — less than a navtile of free space in front and nobody can stand there.
-  Lookups go through a 30 m uniform grid over the building outlines, built once per
-  map. A building **walled in on every side** (usually a corpus that a mapper also
+  A building **walled in on every side** (usually a corpus that a mapper also
   traced over as a block-wide outline) still gets one door on its best facade — it
   would otherwise vanish as a wander target — and the count of those is logged
   (`N buildings have no free wall for a door`).
@@ -246,8 +243,3 @@ whole algorithm:
   remembered by `prefs`) draws a gizmo circle on every entrance, real and generated
   alike. Same shape as `movepath`: per-frame gizmos culled to `DOORS_VIEW_SCREENS`
   around the camera, because ten thousand ungated gizmos cost a frame.
-
-**Measurement bias, on the record:** the means come only from buildings that have at
-least one door mapped, and a mapper who tags one door often stops there. So these are
-lower bounds, most trustworthy for `hut`/`house` (a house really does have one door)
-and least for the large cohorts.
