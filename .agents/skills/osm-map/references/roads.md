@@ -80,8 +80,9 @@ the layer z's are named in their owning subjects, the shared seam in `SKILL.md`;
 The style/geometry resources themselves, their ranges and the rebuild/reload/settle
 mechanics live in `CONTEXT.md` (**Style resources**); this is the roads-side residue:
 
-- **RoadStyle** toggles (`ui/roads.rs` / `ui/road_paint.rs`) — described in **Junction
-  paint** (`roads-junction-paint.md`).
+- **RoadStyle** toggles (`ui/roads.rs` / `ui/road_paint.rs`) — the paint layer toggle in
+  **Markings** (`roads-markings.md`), the lane arrows in **Turn paths**
+  (`roads-bridges-wear.md`).
 - **RoadShape plumbing** — the shape's **data** (`RoadShape`) is the OSM model's
   (`qwe_osm::model`, beside `RoadLine`) — the parse reads the lane width off it, the
   drawing all five. The sliders are the app's: **`RoadShapeKnobs`** (`roads/shape.rs`).
