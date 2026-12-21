@@ -453,7 +453,7 @@ accepted price for dropping the entity step there.
 
 ## Seeing every crown at once
 
-`cargo run --example tree_gallery` — the exhaustive gallery of crowns the game can
+`QWE_AGENT=1 cargo run --example tree_gallery` — the exhaustive gallery of crowns the game can
 draw: `TreeShape::CONCRETE` (3 shapes with their own geometry; `Mixed` has none, it
 resolves to Cotton/Conifer before the mesh is built) × `TREE_VARIANTS` (12), each cell
 with its own shadow — long, offset or conifer fan, picked by the `h` rolled per variant,

@@ -156,9 +156,9 @@ and a half, there is nothing to watch) there is no animation: the pool lands ful
 once, `BloodSpread` comes off, and the body goes to baking on its first frame. No
 `Viewport` (the gallery, a replay) — the animation stays as it was.
 
-**Look at it with your eyes**: `cargo run --example blood_gallery` — every pool and every
-spatter side by side, then a field of bodies built by the real `to_corpse`, on three
-grounds. `BLOOD_GALLERY_SHOT=<path>` makes it screenshot itself and quit.
+**Look at it with your eyes**: `QWE_AGENT=1 cargo run --example blood_gallery` — every pool
+and every spatter side by side, then a field of bodies built by the real `to_corpse`, on
+three grounds. `BLOOD_GALLERY_SHOT=<path>` makes it screenshot itself and quit.
 
 ## Corpse baking
 

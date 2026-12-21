@@ -287,8 +287,8 @@ are filled from are laid out in `parking-layout.md`; the big lot's kerb and gore
 
 ## The gallery
 
-- **`cargo run --example car_gallery`** (`examples/demos/car_gallery/`): eight street
-  cells, and they are **not** pretty streets but the list of shapes the row used to
+- **`QWE_AGENT=1 cargo run --example car_gallery`** (`examples/demos/car_gallery/`): eight
+  street cells, and they are **not** pretty streets but the list of shapes the row used to
   break on — straight, a ten-link polyline, a 90° bend, a T and a four-way crossing,
   a divided avenue, an 8 m residential street, a `service` drive and a bridge (both
   empty). Under each one, in the caption, what it is there to show. It may not roll

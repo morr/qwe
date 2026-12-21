@@ -446,9 +446,9 @@ dictionary.
   - **`RoofStyle::texture`** (section Buildings, row `Roof texture`, persisted, BRP) is
     the amplitude of all of it; 0 leaves flat material colours. It rewrites the uniform
     only, so dragging the slider rebuilds nothing.
-  - **The gallery** — `cargo run --example roof_gallery` (`examples/demos/roof_gallery/`),
-    materials and palettes in one grid, every roof *shape* over a fixed set of outlines in
-    the other. The rules it lives by:
+  - **The gallery** — `QWE_AGENT=1 cargo run --example roof_gallery`
+    (`examples/demos/roof_gallery/`), materials and palettes in one grid, every roof *shape*
+    over a fixed set of outlines in the other. The rules it lives by:
     - every house goes through **`push_house`**, the per-building body of the extrusion
       layer, and every shape number comes from `roofs::shape_facts` — the gallery may not
       roll its own geometry or restate a threshold;
@@ -466,7 +466,7 @@ dictionary.
     - `ROOF_GALLERY_SHOT=path.png` takes one frame and exits. The example has no BRP, and a
       screen grab over another window comes out black, so this is the only way a session
       without the window in front of it can look at its own work.
-  - **The wall gallery** — `cargo run --example wall_gallery`
+  - **The wall gallery** — `QWE_AGENT=1 cargo run --example wall_gallery`
     (`examples/demos/wall_gallery/`): claddings down one side, `BuildingUse`s down the
     other, the cladding chosen by the game's own `wall_of`. Its readout prints the **storey
     in pixels**, not only metres per pixel: a wall is measured in cells and every fade is

@@ -5,7 +5,7 @@ cut, checked against the game, and shot in batches. The hub is `roads.md`; the s
 toggles mirror the knobs described in `roads.md` (**RoadStyle and RoadShape**) and the
 subjects named per sample below.
 
-`cargo run --example roads` shows a city's typical road junctions in a column —
+`QWE_AGENT=1 cargo run --example roads` shows a city's typical road junctions in a column —
 crossings of avenues (square and skew), of an avenue and a street, of a divided
 avenue and a street, of private-sector streets and of yard drives, T's into an avenue and
 into one half of a divided one, a fork round a triangular island, roundabouts of several
