@@ -413,7 +413,7 @@ round's before/after pairs, "было" at each fix commit's parent) →
 `tools/gallery_batch <tasks-file>`: lines of `rev|city|env|manifest`, its own seeded
 worktree per AGENTS.md, one gallery run per line, `tools/gallery_crop` over every frame
 afterwards (the 1820×1820+866+36 sample-window crop the review pages use). The full
-gallery environment reference lives in the osm-map skill (`references/roads.md`,
+gallery environment reference lives in the osm-map skill (`references/roads-gallery.md`,
 "The junction gallery").
 
 ## Camera
