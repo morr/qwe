@@ -94,8 +94,7 @@ a screenshot belongs to.
   `out geom` (inline geometry, no node lookup). The full tag list lives in the query
   itself (`Extract::query`, `crates/qwe_osm_loader/src/overpass.rs`); the per-tag, per-city audit
   is `references/osm-coverage.md`.
-  `QUERY_VERSION` may only **grow**; the version history is in the `QUERY_VERSION` doc
-  comment and `references/osm-coverage.md`.
+  `QUERY_VERSION` may only **grow**; the version history is in its doc comment.
 - **Driving side** — a second `out tags` output after `out geom` (the `is_in` →
   `rel(pivot)["driving_side"]` → `out tags` chain); `out tags`, never `out geom` — a
   country's border geometry is megabytes. The rest — the country boundary, the mirrors
