@@ -2,14 +2,13 @@
 
 Siblings: `buildings-material.md` (roof/wall material and roof clutter),
 `buildings-garages.md` (garage runs), `buildings-landmarks.md` (temples, fortress,
-arches). The `map/buildings/` layer set and file map live in `SKILL.md`; the glossary
+arches). The `map/buildings/` layer set lives in `SKILL.md`, **Buildings**; the glossary
 terms in `CONTEXT.md`.
 
 ## Height modes
 
-- **BuildingHeightMode** (resource, BRP-writable, persisted) — how a building's OSM
-  height is drawn; any change reruns `rebuild_buildings` (despawn `BuildingLayerTag`
-  layers, respawn from the unchanged `MapData::buildings`). The section lives in
+- **BuildingHeightMode** (`CONTEXT.md`, **Style resources**) — how a building's OSM
+  height is drawn; the section lives in
   `ui/buildings.rs`, in the Map tab below Trees and Tree rows, one cycling row. A building
   with no height takes its **Inferred storeys** in every mode. Modes:
   - **Facade** (the historical look) — pseudo-3D: the footprint polygon shifted
@@ -18,12 +17,8 @@ terms in `CONTEXT.md`.
     a five-storey block keeps the historical 3 m band. Facades sit *under* every roof on
     purpose — that is what stops a tower's wide band from painting over its low neighbour.
   - **Shadows** — facade band plus a long shadow. **Both shadow layers live in
-    `map/buildings/shadows.rs`**, not in `layers.rs`: `ShadowSweeps`, `shadow_builder`,
-    `roof_shadow_builder`, `DrawnBodies` and the silhouette **chains** they are swept
-    from, plus `PENUMBRA_WIDTH`, `SHADOW_MIN_DROP` and
-    `SHADOW_CELL` (the length corridor is the crate's: `qwe_osm::shadow::clamped_length`). `layers.rs` keeps the facades, the roofs and the extrusion — and with
-    them `silhouette_edges`, the per-edge silhouette, which is a wall question and not a
-    shadow one (`clutter` and `arches` call it). The layer itself is one translucent
+    `map/buildings/shadows.rs`**, not in `layers.rs` (the length corridor is the crate's:
+    `qwe_osm::shadow::clamped_length`). The layer itself is one translucent
     merged mesh at `Z_BUILDING_SHADOW` (4.5 — *below* every building layer, so a neighbour's roof or
     wall masks the shadow; what a **taller** neighbour owes a lower roof is no longer
     dropped along with it — that piece is the separate `Z_ROOF_SHADOW` layer, see
@@ -38,15 +33,12 @@ terms in `CONTEXT.md`.
     along the shadow axis and the translucency stacked into stripes; a chain sweep
     cannot self-intersect (a silhouette edge's perp-step equals `outward·d > 0`, so the
     chain is monotone along the shadow perpendicular). All sweeps of the map are then
-    merged by a boolean union (`i_overlay`, NonZero — sweeps are winding-normalized
-    first, in `push_contour`) into disjoint shapes-with-holes, so the translucent layer
+    merged by a boolean union (`CONTEXT.md`, **The shadow rules**) into disjoint
+    shapes-with-holes, so the translucent layer
     never overlaps itself anywhere: no double-darkening between wings of one block or
     neighbouring buildings (unlike tree shadows, which still stack).
-    - **The sun is two knobs, not a constant** (`map/sun.rs`, `SunStyle`, section *Sun*).
-      Everything reads it through the process global — `shadow_dir()`, `sun_light()`,
-      `shadow_length_scale() = cot(elevation)` and `sun_stretch()`, the last being that
-      cotangent *relative to the default*, by which every length that was calibrated at
-      59° is multiplied. Those lengths are the point: the clamp above and the crowns'
+    - **The sun is two knobs, not a constant** (`CONTEXT.md`, **Sun**): every length
+      calibrated at 59° is multiplied by `sun_stretch()`. Those lengths are the point: the clamp above and the crowns'
       shadow heights are numbers picked by eye at `cot 59° = 0.6`, and a fixed 45 m ceiling
       would have made every building above 12 m cast the same shadow at 15°.
       **A shadow length written without `sun_stretch()` is a bug in the making** — it will
@@ -55,12 +47,9 @@ terms in `CONTEXT.md`.
       `PolymeshDebug::radius()` precedent): the setting is persisted, and `elevation = 0`
       from a hand-edited `settings.toml` or a BRP write gives an infinite cotangent, i.e.
       NaN geometry in `earcutr` and `i_overlay`.
-    - **The slider is not the map's sun.** `SunStyle` is what the knob writes; **`SunOnMap`**
-      is what the map is built with, and `settle_sun` (`PreUpdate`) copies one into the
-      other after `SUN_SETTLE` (0.35 s) of quiet. Every rebuild and the prefs write are
-      gated on `retuned::<SunOnMap>`, never on `SunStyle`. The road layers are in that
-      list because of the **bridge shadow** — the only thing in them the sun moves: its
-      offset is baked into the merged mesh, so `rebuild_roads` is gated on
+    - **The slider is not the map's sun** (`CONTEXT.md`, **`SunOnMap`**). The road layers
+      rebuild on it too, because of the **bridge shadow** — the only thing in them the sun
+      moves: its offset is baked into the merged mesh, so `rebuild_roads` is gated on
       `retuned::<RoadStyle>.or_else(retuned::<SunOnMap>)`.
     - **Only the sweeps go into the union.** A **contact skirt** was tried and taken back
       out: every footprint also entered the union expanded outward by 1.1 m, to bind the
@@ -168,14 +157,9 @@ terms in `CONTEXT.md`.
     luminance than every palette colour, saturated tile included, or the ramp inverts),
     max 0.3 (a 27 m block: 0.55 → 0.48); no-height buildings and the Kremlin keep their
     material colour.
-  - **2.5D (Extrusion)** — watabou-style: roof lifted by `lift = height ×
-    EXTRUDE_SCALE (0.35) × (EXTRUDE_SKEW, 1)`, the vertical part clamped to 1–30 m — the
-    lift law is the crate's (`qwe_osm::lean`). The
-    floor was 2.5 m — seven real metres — and a one-storey house, a shed and a two-storey
-    cottage were all drawn one height; at 1 m a 3 m house wall is drawn as it is.
-    The lift is **oblique** (`EXTRUDE_SKEW` 0.4 — 0.4 m right per metre up): a
-    strictly vertical lift showed one south wall and a block read as a roof with a dark
-    band under it; the skew exposes two wall families, and with the light the shadows
+  - **2.5D (Extrusion)** — watabou-style: roof lifted by the crate's `qwe_osm::lean` (its
+    doc says why the lift is oblique and why its floor is 1 m). The skew exposes two
+    wall families, and with the light the shadows
     already use (`map::shadow_dir()`, from the upper left at the default sun) the west wall is lit and the south
     wall shaded — three tones, which is what makes a box read as a box in watabou and
     in 2GIS's 3D mode. The visible walls are the edges facing *against* the lift
@@ -236,25 +220,11 @@ terms in `CONTEXT.md`.
     instead of a gate here). Known limits: units y-sort against
     flat z=5 and can draw over a tall roof they are "behind"; kremlin wall polylines
     (z 5.1) draw over nearby lifted roofs.
-    - **`Lean` is a per-building value** (it lives in the crate, `qwe_osm::lean`), not a global function: direction,
-      `lift(drawn)`, `ridge(rise)` and the draw order's base key `depth(centre)` all come from it,
-      and `layers.rs` builds one per building. It holds **metres of displacement per drawn
-      metre as a vector** rather than a `(direction, length)` pair on purpose: the vector
-      is exactly `(0.4, 1)`, and a round trip through `normalize` × `length` moves it by
-      one ulp — enough to break the `EXTRUDE_RANGE` clamp assertion in the arch tests.
-      One oblique skew for the whole city is what a **satellite** frame gives: 5 km of
-      city from 500 km up spans fractions of a degree, so the parallax is constant across
-      it (a true orthomosaic has none at all).
-    - **A radial lean was tried and taken back out.** A frame from an *aircraft* leans
-      every building away from the nadir, harder the farther it stands, and that fan is
-      the most recognisable signature of aerial photography. It does not work here,
-      because the nadir would be the centre of the **map** and not of the frame: with a
-      camera that pans, the fan is only visible around the map centre, and everywhere else
-      it is an ordinary skew pointing somewhere else. Making the nadir follow the camera
-      is what would be honest, and it is out of reach while the lean is baked into the
-      merged mesh — a rebuild is tens of milliseconds against a 16 ms frame. The way back
-      in is the vertex shader: the lean is linear in height, so basis + height as vertex
-      attributes and the nadir as a uniform would cost nothing per frame. Three things
+    - **A radial lean was tried and taken back out** (`Lean`'s doc says why: the nadir
+      would be the map's, not the frame's), and it is out of reach while the lean is baked
+      into the merged mesh — a rebuild is tens of milliseconds against a 16 ms frame. The
+      way back in is the vertex shader: the lean is linear in height, so basis + height as
+      vertex attributes and the nadir as a uniform would cost nothing per frame. Three things
       would have to move with it — the painter's sort (to a depth test writing the same
       key), the choice of visible walls (build every edge, collapse the invisible ones in
       the shader) and the arch patch in the shadow layer.
@@ -281,8 +251,7 @@ terms in `CONTEXT.md`.
     affine lean keeps them convex), `dormers`, `ridge: Option` (the chimney's; a lean-to
     has none). A rectangular house's form is `house_roof`, from a **mixed** seed
     (`shape_seed` — the raw bits already pick material, colour, jitter and height, and a
-    form read from them would travel with them): `HOUSE_FORMS` gable 8 / gambrel 1 /
-    half-hip 1, `SHED_FORMS` (untagged ≤ `SHED_FOOTPRINT_MAX` 40 m²) lean-to 7 / gable 3.
+    form read from them would travel with them).
     - **Half-hip** — `HALF_HIP_SPLIT` 0.55 of the gable is wall, the rest a hip triangle of
       the side pitch; the ridge is shortened by `(1 − t) × half width` at each end. Under
       `HALF_HIP_MIN_WIDTH` 4.5 m wide, or too short for the two cuts, it is a plain gable.
@@ -314,15 +283,13 @@ terms in `CONTEXT.md`.
     - `RoofMix` counts what the extrusion layer actually drew into the `roofs:` part of the
       `building meshing:` line. A separate `roofing` pass was 14 ms per rebuild.
   - **Gable roofs** (`buildings/roofs.rs`) — in every mode, a building the class
-    marks **pitched** (`BuildingClass::is_pitched`: `House` of any size, an untagged box
-    up to `SMALL_FOOTPRINT_MAX` 250 m² that stayed low under the class's storeys guard,
-    never with a courtyard, never `AreaKind::Kremlin` —
-    its towers and gates keep the flat roof, like they keep their colour) is in the
+    marks **pitched** (`BuildingClass::is_pitched` — `CONTEXT.md`, **Building class**;
+    `AreaKind::Kremlin`'s
+    towers and gates keep the flat roof, like they keep their colour) is in the
     **pitched cohort** and gets two slopes instead of a flat roof — or another of the
     **Gable forms** above; a hip only where none fits, or on the rare seeded large house
     (**Hip roofs**). The ridge runs along the long axis of the footprint's minimum-area
-    bounding rectangle (`min_area_rect`, edge directions of the ring tried as
-    orientations — no hull needed at 4–20 vertices); the roof is drawn over that
+    bounding rectangle (`min_area_rect`); the roof is drawn over that
     rectangle, not the outline (real roofs overhang), which is why it is only applied when
     the outline fills the rectangle to `RECT_FILL_MIN` 0.85 — an L-shaped house would
     wear a rectangle sticking out of it, so it takes a **cross gable** instead. **Fill alone is
@@ -342,55 +309,24 @@ terms in `CONTEXT.md`.
 
 ## Inferred storeys
 
-`CONTEXT.md` carries the branch tables (section, tower, low, private house, public,
-retail); this file carries what it does not.
+`CONTEXT.md`, **Inferred storeys**, carries the summary; the branch tables are
+`heights.rs`'s and `classify.rs`'s — this file carries what neither says.
 
 - **Inferred storeys** (`crates/qwe_osm/src/buildings/heights.rs` — a fact of the city, kept with
   the OSM model) — the height of the ~70 % of a city that
-  OSM leaves untagged. The branch is picked by the **building class**
-  (`BuildingKind` in the neighbouring `classify.rs` — see `CONTEXT.md`): the classifier
-  runs the single match over use × footprint × thresholds, the height tables stay here
-  and answer the class.
+  OSM leaves untagged.
   - **The footprint decides**, the way it does for an eye reading an aerial photo, and
-    only then the use: a **section** is a long thin box (≥ `SLAB_MIN_LENGTH` 35 m by
-    ≤ `SLAB_MAX_WIDTH` 18 m) at 5 / 9 / 12 storeys with the weights a Russian city has
-    (half of them five); a **tower** is compact and large (≥ `TOWER_FOOTPRINT_MIN` 500 m²,
-    sides within `TOWER_MAX_RATIO` 1.7) and is mostly nine; a **low** building is
-    ≤ `LOW_FOOTPRINT_MAX` 300 m² at 2–4 (over 300 m²: the area test comes first, so a long
-    thin shed stays low); everything else large is 2–5 — that last branch
-    is the most populated one and being generous with it is what made the first version
-    come out skyscraping. These thresholds and the `Shape` they produce live in
-    the neighbouring `classify.rs` — the height tables read the `Shape`, they do not
-    re-derive it.
-  - **A private house is one storey with an attic in the roof**: `HOUSE_HEIGHTS` is
-    3–3.4 m in 8 slots of 10 and 6–6.4 m in 2, for `building=house` and for an untagged box
-    up to `SMALL_FOOTPRINT_MAX` 250 m²; an untagged box up to `SHED_FOOTPRINT_MAX`
-    40 m² is a yard shed at 2.4–3 m. The same border decides the walls and the roof: a
-    small box **stays** a private house only under `LOW_RISE_STOREYS`
-    (= `BALCONY_STOREYS_MIN` 4) storeys — the class's guard, one rule for heights, roof,
-    walls and the pitched cohort (a tagged box taller than that is housing: the tag's
-    height outranks the footprint). **One constant for roof, walls and
-    height**, owned by the classifier (`classify.rs`) and read by the roof, the walls
-    and the heights — the
-    height rule must not grow its own footprint border, or an untagged box near the border
-    comes out with a gable roof and house walls over 2–4 storeys
+    only then the use. The thresholds and the `Shape` they produce live in
+    the neighbouring `classify.rs`, the storey tables in `heights.rs` — the height tables
+    read the `Shape`, they do not re-derive it.
+  - **The height rule must not grow its own footprint border**: a small box is a private
+    house only while it stays under the class's storeys guard (`CONTEXT.md`, **Building
+    class**) — a second border would put a gable roof and house walls over 2–4 storeys
     (`an_untagged_box_under_the_pitched_cohort_border_is_a_private_house`).
-  - **Some uses are measured in metres, not storeys**: an industrial hall or a store has
-    one tall span, a church has one storey to the cornice, a garage is one box and gets no
-    spread at all (a row of garage boxes on a photo is all one height).
-  - **Retail is measured by its own size** — `BIG_BOX_HEIGHTS` 8–11 m for a big box
-    (`qwe_osm::model::is_big_box`), `SHOP_HEIGHTS` 4.5–6.5 for a corner shop, and the branch stands
-    beside the industrial hall's rather than in the shape test, for the hall's reason: a
-    hypermarket is one tall trading floor whatever its plan looks like. The big-box numbers
+  - **Retail is measured by its own size**, and the big-box numbers
     are deliberately the same ones `qwe_osm_loader::parse::building_height` assembles out of
     `building:levels` — a box next to an identical box must not come out half as tall
     for want of a tag. The class and the threshold are in `parse-buildings.md`, **Retail box**.
-  - **The slot inside a group is the building's own seed** — the same
-    `building_seed` beside the classifier — the same seed the layer's material picks the
-    roofing material with, so heights survive a mode
-    switch, a sun rebuild and a restart, and two identical footprints in different places
-    still come out different. **A tag always wins**; the inference runs only where
-    `PolyArea::height` is `None`.
   - **`height_mix`** puts the result in the `building meshing:` log line — a height
     distribution is exactly the thing a screenshot cannot show. **Re-read it after every
     change to a table here.**

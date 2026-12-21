@@ -6,14 +6,12 @@ codes `7…8`, the `WallFrame::run` grid), `buildings-landmarks.md` (the `Sacred
 exceptions). `CONTEXT.md` carries the **Roof material** glossary entry and the code
 dictionary.
 
-- **Roof material** (`buildings/material.rs`, the enums, the `*_ROOFS`/`*_WALLS`
-  tables and the classification in `buildings/material/kinds.rs`, shader
+- **Roof material** (`buildings/material.rs`, the enums and the `*_ROOFS`/`*_WALLS` tables
+  in `buildings/material/kinds.rs`, shader
   `assets/shaders/roof.wesl`) — what
   the roof is *covered with*. The goal is the aerial photo: from above, a roof is a
   **material** first (rolled bitumen with its seams and repair patches, gravel ballast,
-  standing-seam metal, corrugated sheet, tile, PVC membrane) and a colour second, and the
-  old per-`BuildingUse` roof colour plus a ±3 % tint by list index made a district read as
-  a dress pattern.
+  standing-seam metal, corrugated sheet, tile, PVC membrane) and a colour second.
   - **The pick** (`roof_look`) — a **seed hashed from the building's first vertex**
     (the door generator
     is seeded from the same point, so both survive a rebuild and neither depends on the
@@ -22,12 +20,9 @@ dictionary.
     `classify.rs::classify` — see `CONTEXT.md`) — ten slots so a table reads
     as percentages: `House` is 5 tile / 2 seam / 2 corrugated / 1 bitumen.
     `Church` takes its material and palette from its faith
-    (`temples::roof_kind` / `roof_palette` — Orthodox seam metal, Western and Eastern tile,
-    mosque gravel), the Kremlin from `fortress` (seam on a tower, gravel on the wall's
-    walkway), and an untagged `Other` box — half the city — is
-    a private house or housing by the class's footprint-and-storeys guard: the small
-    low box takes the house table, everything grown past it the apartments one.
-  - **The colour** comes from that material's own palette (3–7 plausible shades, picked
+    (`temples::roof_kind` / `roof_palette`), the Kremlin from `fortress`, and an untagged
+    `Other` box by its **building class** — private house or housing.
+  - **The colour** comes from that material's own palette (picked
     by another slice of the same seed, then ±3 % of value). **Value is calibrated against
     the aerial photo at the city zoom**, where the texture has faded and the base colour
     is all that is left: a panel block's bitumen is a mid grey there (~0.55 sRGB, palette
@@ -40,35 +35,26 @@ dictionary.
     many-hued**: red and brown metal tile, green, blue, silver and dark slate stand fence to
     fence, and a palette of greys made the whole quarter one colour.
   - **The texture** is a `Material2d` in the shape of `SurfaceMaterial`: one material for
-    the whole app (`RoofMaterialHandle`, built at `Startup`), a `RoofParams` uniform
-    (`light` = `map::sun_light()`, `intensity` = `RoofStyle::texture`) and a per-vertex
+    the whole app, a `RoofParams` uniform and a per-vertex
     **`Roof` attribute** (`meshing::ATTRIBUTE_ROOF`, `[axis x, y, material code,
     seed]`). All four numbers are constant over a **face** — the roof's axis is the
     building's long axis, a wall's is its own direction — so the attribute is a
     *builder state* (`MeshBuilder::set_roof`), like the lane frame of a street, not an argument of
-    every `push_*`; the fragment reads it `@interpolate(flat)`. Code `0` means **no
+    every `push_*`; the fragment reads it interpolated — a roof's vertices of one face
+    carry the same numbers, so that comes out flat. Code `0` means **no
     texture** — roof clutter rides in the same mesh (2.5D is one
-    painter's-order layer) and comes out with its vertex colour untouched. Walls rode
-    at `0` too until they got codes of their own (`WallKind`, below), and so did the
-    **gable**: it is the top of an end wall, takes the same `wall_frame` as the wall
+    painter's-order layer) and comes out with its vertex colour untouched. The
+    **gable** is the top of an end wall: it takes the same `wall_frame` as the wall
     under it, and would otherwise break the pattern at the eaves.
-  - **What the shader draws**, by world position rotated into the building's long axis
-    (`min_area_rect`'s first edge), phase-shifted by the seed so neighbours' seams do not
-    line up: bitumen — 0.95 m roll seams, scattered repair patches (as many as the roof's
-    **age** below), ponding stains; gravel —
-    strong fine grain and bright specks; seam metal — a lit rib and its shadow every
-    0.62 m; corrugated — a 0.30 m wave plus 1.05 m sheet laps; tile — 0.32 m rows with a
-    shadow line and per-tile jitter; membrane — 2 m sheet seams. **Rolls and tile rows run
+  - **What the shader draws** is `roof_shade` in `roof.wesl`, by world position rotated
+    into the building's long axis (`min_area_rect`'s first edge), phase-shifted by the
+    seed so neighbours' seams do not line up. **Rolls and tile rows run
     along the ridge (constant `v`), seams and corrugation run down the slope (constant
     `u`)** — the first version had the corrugation along the ridge, and water would have
-    run along the rib rather than down it. Rib lighting is scaled by
-    `|axis · light|`, so ribs pointing at the sun neither highlight nor shade. Every
-    octave and every stripe grid fades by `visible(wavelength, px)`, the `noise.wesl`
-    rule, so nothing moirés when zoomed out; at the city zoom the texture is simply gone
-    and only the material's colour is left. The noise helpers come from
-    **`assets/shaders/noise.wesl`** — its full set is named under **Surface material**
-    in `SKILL.md` — and this shader imports only the subset it calls; the `visible` rule
-    in particular must not drift between the shaders that import it.
+    run along the rib rather than down it. Every
+    octave and every stripe grid fades by **The noise rule** in `SKILL.md` (the shared
+    `assets/shaders/noise.wesl`), so at the city zoom the texture is simply gone
+    and only the material's colour is left.
   - **The wall is the same mechanism on its own coordinates and its own codes**
     (`layers/walls.rs::wall_frame`, `meshing::WallFrame` — the same frame the garage ribbon
     in `buildings-garages.md` is measured in). A 2.5D wall is a **parallelogram** —
@@ -79,33 +65,26 @@ dictionary.
     roof's own numbers are equal on all three vertices of any triangle, so nothing changes
     for it.
     - **The counts are whole**: `round(wall length / PANEL_WIDTH 3.2 m)` panels and
-      `round(building height / STOREY_HEIGHT 3 m)` storeys, at least one of each. That is
-      the whole construction, and it is what the first version got wrong: it laid a **global
-      metre grid** over every wall, and a grid that does not know where a wall ends cuts the
-      edge panel and slices balconies in half at the corners. With whole counts the edge
+      the class's storeys (the height over the kind's tier — 3 m for a dwelling), at
+      least one of each. With whole counts the edge
       panel is whole, the top storey ends exactly at the eaves, a balcony inset inside its
       cell cannot reach the wall's edge, and at a corner both walls end on a whole panel and
-      a whole storey — so their seams meet, which the global grid could not do either
-      (its phase was arbitrary, and the two walls of one corner disagreed).
-    - **The panel width is a target, not a divisor**: a 40 m wall takes 13 panels of 3.08 m,
-      a 10 m one 3 panels of 3.33 m. A real panel block divides its facade evenly too.
+      a whole storey — so their seams meet.
+    - **The panel width is a target, not a divisor**: a real panel block divides its facade
+      evenly too.
     - **The shader needs no metres at all** — no panel width, no storey height, no lean:
       `fract` of what the vertex carries is the position inside the cell, and `fwidth` of the
       same number is cells per pixel, which is how each grid fades (`visible(1.0, px_cell)`).
       Foreshortening comes out of that derivative for free: a west wall, squeezed by the
       lean, loses its storeys earlier than a south one without a line of code about it.
     - **`WallKind` is to the wall what `RoofKind` is to the roof**, and the codes are one
-      dictionary in one attribute slot: `0` no texture, `1…6` roofing, `7…8` the two garage
-      runs, `9…15` cladding, `16` the door leaf (`WallKind::code` derives itself from
-      `RoofKind::CODES`, the
-      **last** roofing code rather than the length of `ALL` — the garage runs are outside
-      `ALL` and would otherwise have been overwritten by the claddings — and `DOOR_CODE`
-      derives from `WallKind::CODES` the same way, so a new roofing shifts the wall codes,
-      a new cladding shifts the door, and the shader's mirror is edited whole).
+      dictionary in one attribute slot (`CONTEXT.md`, **Roof material**; `WallKind::code`
+      and `DOOR_CODE` derive from the codes before them, so a new kind shifts the rest —
+      the shader's mirror is the code block at the top of `roof.wesl`, edited whole).
       Eight claddings, because panel
       seams with balconies are
       exactly **one** kind of building, and while the wall was one, a garage and a church
-      wore them too. Six of them are chosen by the tables below; `Sacred` by the class
+      wore them too. Six of them are chosen by the tables in `material/kinds.rs`; `Sacred` by the class
       alone (every `Church`, before any table); **`GarageDoors` is chosen
       by geometry**, like the garage runs on the roof — `run_wall_look` puts it on
       every box of a run and nothing else can reach it, which is why
@@ -113,8 +92,7 @@ dictionary.
     - **The pick** (`material::wall_look`) is `roof_look`'s twin — same table, seed and
       palette mechanics — with one difference: **height is consulted before the tag.**
       The class carries the storeys, and anything under `LOW_RISE_STOREYS` (4) whose
-      class has not already settled its cladding (`House`, `Garage`, `BigBox`, `Shop`,
-      `DeepHull`) drops into `LOW_RISE_WALLS`,
+      class has not already settled its cladding drops into `LOW_RISE_WALLS`,
       because a low building is neither a panel block nor a curtain wall whatever OSM calls
       it — and the retail exception is only about the curtain wall: neither trade table
       carries a panel. **A hull deeper than housing is not housing**: an `Other`
@@ -124,14 +102,9 @@ dictionary.
       no brick, so no balcony either (`balcony_house` asks the
       cladding) — at any height, since a one-storey 100 m hull is a warehouse, not
       a cottage. A residential section is 12–18 m deep, a point tower up to ~25. Depth is
-      read **twice and both must pass**: the short side of `min_area_rect`, and the short
-      side of the *equivalent rectangle* (same area and perimeter as the plan, courtyards
-      subtracted and their rims added) — equal to the span on a solid box, the wing width on
-      a courtyard block, an L or a U. An area rule (> 3000 m²) was rejected because it
-      catches long 20–29 m slabs. The guard is the same one the roof and the pitched
-      cohort obey — it used to live here alone, and the roof, trusting the footprint
-      only, put a tile gable over those panel walls until the classifier took the
-      branching over.
+      read **twice and both must pass** (its doc holds the two
+      measures and the rejected area rule). The guard is the same one the roof and the pitched
+      cohort obey.
       The seed is read from **other bytes**
       than the roof's: the two materials must be independent, or every panel block would
       also be under one
@@ -144,14 +117,12 @@ dictionary.
       it goes to shopping centres, of which a district has a couple. Spread follows the roof
       rule: tight in value and wide in hue for mass housing, bright and many-hued for the
       private sector, where ochre, whitewashed brick and blue plaster stand fence to fence.
-      The **per-use facade colours are gone**; they painted half the city (`building=yes`)
-      in one tone.
     - **What each cladding draws between the openings**: panel — floor seams, panel joints
       and a ±2 % tone jitter per *cell* (a chequerboard is the right answer here, the wall
       really is assembled from separately cast slabs); brick — courses at a twelfth of a
       storey, so they fade first and leave an even tone; plaster — `fbm3` streaks and no
       seam at all; shopfront — a spandrel band between the glazing strips; shed —
-      corrugation ribs at a sixteenth of a panel plus a faint eaves line.
+      corrugation ribs at an eighth of a panel plus a faint eaves line.
     - **A window is the only thing here that replaces the surface colour instead of
       correcting it.** Glass is not plaster some per cent darker, so `wall_shade` returns
       three numbers (`Wall { shade, glass, sky }`) and the fragment `mix`es toward
@@ -160,8 +131,8 @@ dictionary.
       (dark room below, reflected sky above), dips under the lintel for the reveal shadow,
       and is scaled by a per-window `tone`: a curtain, an open sash, dirty glass. Without
       that per-window draw a row of windows reads as a stencil.
-    - **The opening is what a cladding is really about**: a two-sash window per panel (0.42
-      of the panel, 0.30…0.72 of the storey), a narrower brick one, a small house window on
+    - **The opening is what a cladding is really about**: a two-sash window per panel,
+      a narrower brick one, a small house window on
       plaster, a full-panel glazing strip on a shopfront, a high narrow ribbon on 55 % of a
       shed's panels. Mullions are placed **from the left edge of the opening**
       (`stripes(inside.x - 0.5 + half, wide / panes, …)`), so any pane count comes out
@@ -174,10 +145,6 @@ dictionary.
     - **The top of a wall needs room, not a stripe.** A wall is drawn exactly
       `storeys × 3 m` and a real building is not: above the last storey sit the ceiling, the
       roof slab and the parapet, and without them the top window butts straight into the roof.
-      The first fix drew a **cornice** — a light coping with a dark seam — and changed
-      nothing, because it painted inside the same `1 - WINDOW_HIGH` that was already there:
-      the gap stayed identical to the pixel and one more line appeared. It was reported as
-      exactly that and taken back out.
       What works is `meshing::PARAPET_CELLS` (0.15): the frame runs the storey coordinate to
       `storeys + PARAPET_CELLS`, and everything above the last whole storey is **plain wall
       with no openings** — nothing is drawn there at all. Whole cells survive, because the
@@ -188,32 +155,26 @@ dictionary.
       0.30 of a storey and misses 0.15 on its own, but a **balcony** starts at 0.01, and its
       slab shadow and slab edge would climb into the cornice.
     - **Knowing where the top is takes the storey count**, and that rides **in the material
-      slot** beside the code: `meshing::STOREY_STRIDE` (32 — raised from 16 when
-      `WallKind::Sacred` pushed the door to code 16) puts the code in the remainder and
+      slot** beside the code: `meshing::STOREY_STRIDE` (32) puts the code in the remainder and
       the storeys in the quotient, zero on a roof. That slot is the one field with a spare
       digit; a fifth float in the attribute would cost four bytes on every vertex of the
-      building layer. `meshing::unpack_material` is the Rust mirror and exists only for the
-      test that pins it — in the game the slot is written, and read by the shader alone.
-    - **A *line* goes through `stripes`, never `cell_band`** — learned from the cornice seam
-      before it was removed, and it still holds for every line here: `stripes` floors its
+      building layer (`unpack_material` is its Rust mirror, for tests only).
+    - **A *line* goes through `stripes`, never `cell_band`** — it holds for every line here:
+      `stripes` floors its
       width at one pixel (`max(width, px)`), `cell_band` does not, so a 0.05-cell seam (five
       drawn centimetres) vanishes at every zoom where the wall is visible at all. It took a
       probe run with the amplitude at 0.9 to tell "the branch never runs" from "the branch is
       too faint", and it was the second — worth remembering as the way to split those two.
       `cell_band` stays right for a *band* — plinth, balcony rail — which is thick enough to
       survive on its own.
-    - **One opening per cell, on every cladding.** The shed briefly had two — a gate and the
-      ribbon window, «because they sit at different heights» — and that stopped being true
-      the moment the ribbon dropped from 0.60 to 0.45 to survive the fade: the window's
-      sashes climbed onto the gate leaf and its bottom row came out as a stump over the dark
-      rectangle. Different heights are not enough, because an opening owns its reveal and
+    - **One opening per cell, on every cladding.** Different heights are not enough,
+      because an opening owns its reveal and
       sill below it too, so the gap between two would have to allow for the frame; picking
       one of the two is the version that cannot drift.
-    - **A door comes from the data, as geometry** (`layers/walls.rs::push_doors`, code `DOOR_CODE`
-      12), and this is the one opening the shader does not place. It used to roll one on
-      `DOOR_SHARE` (0.24) of the ground-floor columns and a gate on 0.30 of a shed's, which
-      put drawn doors where `qwe_osm::entrances` has none and left the real entrance — the point
-      the door gizmo marks and the pawn walks to — on blank wall.
+    - **A door comes from the data, as geometry** (`layers/walls.rs::push_doors`,
+      `DOOR_CODE`), and this is the one opening the shader does not place: a shader-rolled
+      door would stand where `qwe_osm::entrances` has none, and the real entrance — the
+      point the door gizmo marks and the pawn walks to — would stay on blank wall.
       Two quads per door, both pushed **after** the wall they sit on:
       - a **patch** over the whole cells the leaf touches, carrying the wall's own frame and
         code so seams and courses run through it, marked `WallMark::Solid` (no openings).
@@ -224,10 +185,8 @@ dictionary.
         with neither storeys nor parapet that maps the quad to `[0, 1]²`, so `doorway_of`
         draws the leaf at its centre and `DOOR_LEAF_WIDE/HIGH` are fractions of the opening
         rather than of a cell.
-      **The metres are chosen on the CPU** (`layers/walls.rs::door_size`, by cladding: подъезд
-      1.9 × 2.8 m, house door 1.3 × 2.4, shop leaves 2.4 × 3.0, shed gate 3.2 × 2.9) — a door
-      is a scale ruler, and a gate that is wider than it is tall reads as a letterbox slot
-      (the old `GATE_WIDE` 0.62 × `GATE_HIGH` 0.50 was exactly that, 2.0 by 1.5 m).
+      **The metres are chosen on the CPU** (`layers/walls.rs::door_size`, by cladding) — a door
+      is a scale ruler, and a gate that is wider than it is tall reads as a letterbox slot.
       A door at a ring **vertex** — which is where every real OSM `entrance` sits — is pushed
       inside the wall by half a leaf, and claimed by the edge it *starts*, so the two walls
       of a corner do not draw it twice. **The claim is by the nearest edge, not by every
@@ -270,9 +229,7 @@ dictionary.
       storeys, never on a wall under `BALCONY_COLUMNS_MIN` 3 panels wide, and never on a
       **gable end**. The shader cannot
       decide any of it: it knows neither the use of the building nor how many storeys the
-      wall has in total. Note what moved: the *use* filter now mostly lives in the cladding
-      pick — plaster, shopfront and shed have no balconies by the meaning of the material,
-      and they are exactly what the private sector, the mall and the warehouse get.
+      wall has in total.
     - **A gable end is a direction, not a width** (`layers/walls.rs::plan_long_axis`,
       `WallSpan::gable_end`). «Глухие торцы» stood for a while as `BALCONY_COLUMNS_MIN`, and
       that threshold cannot say it: a real panel section is 12–14 m deep (the measurement is
@@ -290,14 +247,14 @@ dictionary.
       **The aspect-ratio guard is the load-bearing half**: on a plan that is not elongated a
       "short side" means nothing, so `plan_long_axis` returns `None` under
       `GABLE_PLAN_RATIO_MIN` (1.5) and *every* wall keeps its balconies — a tower
-      (`heights::TOWER_MAX_RATIO` 1.7 the other way) would otherwise lose half its walls on a
+      (`classify.rs`'s `TOWER_MAX_RATIO` 1.7 the other way) would otherwise lose half its walls on a
       rounding, while a section (12–14 m by 35+, ratio 2.5 and up) is well clear of it. An
       oblique wall of a non-rectangular plan is likewise left a facade: when in doubt,
       nothing changes.
       The axis is **asked only when the building could carry balconies at all**
       (`balcony_house` — material, use, storeys); the rectangle itself is computed once
-      per building in the assembly (`mesh_buildings`, see the `HouseFootprint` bullet in
-      the skill) and rides to each wall in `WallSpan::long_axis`.
+      per building in the assembly (`mesh_buildings` — `CONTEXT.md`, **House footprint**)
+      and rides to each wall in `WallSpan::long_axis`.
       The end is marked `WallMark::Blank`, not `Solid` — it keeps its windows (the
       `WallMark` bullet below).
     - **The verdict travels as the seed's own value**, not its sign: `WallMark`
@@ -386,7 +343,7 @@ dictionary.
     the edge is hard, the grid is aligned to the walls (`uv` is the building frame), and
     ±4 % of brightness on a big dark roof is plainly visible at the working zoom. The
     rule the fix follows — and the one the **asphalt patches** broke a second time, which
-    is why they are gone (**Asphalt wear** in `roads.md`): only a minority
+    is why they are gone (**Asphalt wear** in `roads-bridges-wear.md`): only a minority
     of cells carry the feature (the `share` argument), and
     inside its cell the feature is smaller than the cell and jittered, so two neighbours
     never meet at a cell boundary. (The **wall balconies** above keep only the second half of
@@ -403,19 +360,14 @@ dictionary.
     the same seed** the texture phase rides on, and with a fixed patch share that was the
     missing half of the patch fix: a minority of cells carried a patch, but *the same*
     minority on every bitumen roof, so the whole district read as re-roofed and repaired in
-    one year. Age drives the patch share (`PATCH_SHARE_NEW` 0.04 → `PATCH_SHARE_OLD` 0.28,
-    mixed by `age²` — age is uniform, repairs are not; with ⟨age²⟩ = 1/3 the mean share
-    lands at 0.12, half the old fixed 0.22, so a patched roof is an event against clean
-    neighbours instead of the district's baseline), the ponding amount (0.07 → 0.13) and,
-    on **every roofing** material, the common fade-and-dirt amplitude (×0.75 → ×1.35) — the
+    one year. Age drives the patch share, the ponding amount and,
+    on **every roofing** material, the common fade-and-dirt amplitude (the numbers and the
+    `age²` reason are in `roof_shade`'s comments) — the
     last one is what makes the age read as age rather than as a patch counter. **The wall is
-    not one of them**: it returns from `roof_shade` before the age is ever hashed (see the
-    wall bullet above), so a wall carries neither an age nor the common pass.
-    It gets **no vertex attribute of its own**:
-    the seed is already a per-building random number the shader hashes several ways,
-    and the correlation between two patterns of one building is not visible (the
-    per-vertex cost is the `STOREY_STRIDE` bullet's argument). The consequence for the
-    gallery: its `Seed` knob rolls the age too — that is how
+    not one of them**: `fragment` hands a wall to `wall_shade` before `roof_shade` is ever
+    reached (see the wall bullet above), so a wall carries neither an age nor the common pass.
+    It gets **no vertex attribute of its own** (`RoofLook::new`'s doc says why). The
+    consequence for the gallery: its `Seed` knob rolls the age too — that is how
     a new roof is compared against an old one there.
   - **There is no parapet, and putting one back needs a different construction.** A soft
     flat roof (bitumen / gravel / membrane, the old `RoofKind::has_parapet`) used to get a
@@ -430,10 +382,9 @@ dictionary.
     shaded by a plan normal cannot say that. `MeshBuilder::push_inset_band_with` (the
     per-edge-colour sibling of `push_inset_band`) survives as a primitive; nothing in the
     building layers uses it any more.
-  - **One call lays every flat roof** — `layers/roofing.rs::push_flat_roof`: both callers use it
-    (the flat modes with the real contour, 2.5D with the contour already lifted onto the
-    walls), and it is `pub(super)` now, so the gallery reaches the same geometry through
-    `push_house`, one level up. Slopes stay outside it: a gable roof needs the same
+  - **One call lays every flat roof** — `layers/roofing.rs::push_flat_roof`, the flat modes
+    with the real contour, 2.5D with the contour already lifted onto the walls. Slopes stay
+    outside it: a gable roof needs the same
     `GableRoof` for the gables it draws *with the walls*, before the roof.
   - **A roof is now darker than the walls under it.** That inverts the old "roof lighter
     than wall, so the wall reads as a band under it" rule, which is retired: on a photo a
@@ -443,9 +394,6 @@ dictionary.
     the photo. The height ramp (`ShadowsTint`) keeps its direction only while
     `ROOF_TALL_COLOR` is darker than every base — a mid-value neutral would *lighten* a
     saturated red or green tile.
-  - **`RoofStyle::texture`** (section Buildings, row `Roof texture`, persisted, BRP) is
-    the amplitude of all of it; 0 leaves flat material colours. It rewrites the uniform
-    only, so dragging the slider rebuilds nothing.
   - **The gallery** — `QWE_AGENT=1 cargo run --example roof_gallery`
     (`examples/demos/roof_gallery/`), materials and palettes in one grid, every roof *shape*
     over a fixed set of outlines in the other. The rules it lives by:
