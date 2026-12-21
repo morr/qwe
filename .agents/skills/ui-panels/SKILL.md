@@ -104,8 +104,9 @@ panel** with four tabs (`ui/shell.rs`).
   node below — `ComputedNode::size` is in *physical* px, so multiply by
   `inverse_scale_factor` or the offset doubles on a retina screen. The game marks an
   agent run by `BRP_PORT` (`main.rs`); a demo has no port, so its `AgentBadgePlugin`
-  also takes `CLAUDECODE` — a variable no harness sets, so a demo an agent launches gets
-  the badge only through `BRP_PORT` — both are rows of the launch flag table (`src/flags.rs`, below).
+  also takes `QWE_AGENT` — the variable an agent puts in the launch line of a demo it runs
+  (`QWE_AGENT=1 cargo run --example …`); a demo launched without it gets the badge only
+  through `BRP_PORT` — both are rows of the launch flag table (`src/flags.rs`, below).
 - **Telemetry** (`ui/speed.rs`) — top-right, the **first child of the right-edge
   column** (`ui_right_column`, spawned in `UiBuildSet::Shell`; the column carries the
   `GameUiRoot` and `Pickable::IGNORE`, its `row_gap` is the telemetry–inspector gap):

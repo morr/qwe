@@ -2194,7 +2194,7 @@ Summary; panel internals — **ui-panels skill**; the speed regulator — **sim-
   "what *is* this" beside the layers' "which mesh draws it". Works in the roads gallery
   too (it inserts `WorldMap` and the probe's input resources itself).
 - **Launch flags** (`src/flags.rs`) — the environment variables the app reads at launch
-  (`BRP_PORT`, `QWE_PERF_*`, `QWE_POLYMESH_CHUNK_M`, `CLAUDECODE`) as one static table with
+  (`BRP_PORT`, `QWE_PERF_*`, `QWE_POLYMESH_CHUNK_M`, `QWE_AGENT`) as one static table with
   no Bevy in it: some flags must act before `DefaultPlugins` is built, so a resource will
   not do. A row is a `Flag<T>` — its `Kind` says how the text reads — or a `Switch`; the
   environment is read **once**, `flags::read_all()` being the first line of `main.rs`, and
