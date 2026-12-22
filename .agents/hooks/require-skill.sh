@@ -50,6 +50,15 @@ case "$rel" in
   src/*.rs|tests/*.rs|examples/*.rs) add bevy ;;
 esac
 
+# A change to the domain model is a change to the agent-facing docs — agent-docs,
+# the global reference. Gated on what the file declares, in its content on disk or
+# in the write: a component or a resource is a domain entity or its state.
+case "$rel" in
+  src/*.rs)
+    content=$(cat "$root/$rel" 2>/dev/null; printf '%s' "$input" | jq -r '.tool_input.content // .tool_input.new_string // ""')
+    printf '%s' "$content" | grep -qE 'derive\((.*[^A-Za-z_])?(Component|Resource)([^A-Za-z_]|$)' && add agent-docs ;;
+esac
+
 # Domain skills, one per row of the AGENTS.md table. A path may sit in two
 # rows (movement/wander.rs, map/osm/load_thread.rs) — both skills are required.
 case "$rel" in
@@ -94,7 +103,12 @@ done
 
 [ -z "$missing" ] && exit 0
 
-reason="Load the skill(s) first — AGENTS.md's skill table marks them required for this path, and they are not loaded in this session:${missing}. Load each — read \`.agents/skills/<name>/SKILL.md\` or use the harness's skill command — then repeat this edit. (Loading a skill again is harmless when one is already loaded, and expected after a compaction: the record is per session id, so a continued session starts empty — the same compaction truncated the skill's text away, so it needs loading anyway.)"
+case " $missing " in
+  *" agent-docs "*) where=" For agent-docs, the global reference, read $HOME/.agents/references/agent-docs/SKILL.md." ;;
+  *) where="" ;;
+esac
+
+reason="Load the skill(s) first — AGENTS.md's skill table marks them required for this path, and they are not loaded in this session:${missing}. Load each — read \`.agents/skills/<name>/SKILL.md\` or use the harness's skill command — then repeat this edit.$where (Loading a skill again is harmless when one is already loaded, and expected after a compaction: the record is per session id, so a continued session starts empty — the same compaction truncated the skill's text away, so it needs loading anyway.)"
 
 jq -n --arg reason "$reason" '{
   hookSpecificOutput: {
