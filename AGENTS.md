@@ -11,17 +11,12 @@ domain glossary: what a navtile, flee fan, chase claim, bridge corridor, or prun
 where each concept lives. The sections are independent glossaries — the Reading map at
 the top names them; reading the file whole is a phase change, not the default load.
 
-**A change to the domain model is a change to the agent-facing docs, in two tiers, both
-in the same change.** The paragraph above is written from the reader's side; this is the
-writer's side. **In `CONTEXT.md`** — a new term, a renamed or retired one, a changed
-invariant: the glossary is what the *next* session reads, so an old name left standing
-there is how the code ends up with two vocabularies for one thing. **In the domain skill
-that owns the area** — a new step in a mechanism, a moved responsibility, a changed
-threshold, a type that stops existing. That skill is what the next session reads
-*instead of the code*, so a rule left standing there after the code stopped obeying it is
-worse than no rule at all — and you already have the skill loaded, because touching that
-area required loading it. Nothing enforces either tier automatically: no file was edited,
-so no hook can fire.
+**A change to the domain model is a change to the agent-facing docs, in the same change
+— the glossary and the domain skill that owns the area, per
+`~/.agents/references/agent-docs/SKILL.md`.** The paragraph above is written from the
+reader's side; that one is the writer's. `require-skill.sh` requires it on an edit of a
+file that declares a component or a resource; whether the glossary was then updated is
+what the recap's verdict answers — no PR is written here, so nothing else looks back.
 
 **A decision that changes the project's global logic gets a row in `docs/decisions.md`,
 in the same change.** Gameplay shape, scale and speed targets, behavior contracts,
@@ -41,13 +36,9 @@ This file is the *how to work here*; `CONTEXT.md` is the *what this project is*.
 Skills hold the detail; this file holds the map. Load them — don't reconstruct their content from here. Loading is ZCode's skill command, or in pi (which has no such tool) a `read` of `.agents/skills/<name>/SKILL.md` — the same Read works in ZCode too.
 **Load the skill before the work, not before the edit**; several may apply at once (a panel row driven by a demon slider: `ui-panels` + `species-behavior`).
 
-**A skill carries what the code cannot say by itself** — mechanisms, invariants, traps,
-canon, and decision rules; the repository's code is the working example. Nothing that a
-grep over the repo reproduces belongs in a skill: constant values and defaults,
-enumerations of helpers and their signatures, flag and parameter tables, code examples
-duplicating the files the skill already references. The test applies to every line, when
-a skill is written and when it is updated: a line derivable from reading the code is a
-candidate for deletion.
+**A skill carries what the code cannot say by itself** — the criterion, per line and per
+identifier, is `~/.agents/references/writing-for-agents/SKILL-CONTENT.md`; the pass that
+compacts a skill to it is `SKILL-REVIEW.md` beside it.
 
 | What you touch | Skill |
 |---|---|
@@ -67,7 +58,7 @@ candidate for deletion.
 - **`CONTEXT.md` names the terms; the domain skills carry the mechanism behind them** — that is why they are in this table rather than in the glossary.
 - **`src/settings.rs` has no domain skill on purpose, and that is a decision, not a gap.** What is left in it is by definition what more than one owner reads — the projection scale, the numbers two modules both need — so no single domain owns the file; a constant that *does* have one owner belongs beside that owner and is gated by that owner's row (see "Code Conventions"). The map's z-ladder is such an owner-owned invariant: it lives in `map/z.rs` with its assert block, not here. Editing it needs `bevy` and the skill of whatever module the change is really about.
 - **Re-check the table when the work spreads to an area you didn't expect at the start** — the misses are never in the module the session is about, always in the one it drifts into (a UI change that ends up moving a threshold, a navigation fix that touches the replay contract).
-- **Two `PreToolUse` hooks enforce the table** (`.agents/hooks/`, wired in `.zcode/config.json` for ZCode and `.pi/hooks.json` for pi): `require-skill.sh` denies an `Edit`/`Write` of a gated path — every `.rs` under `src/`, `tests/`, `examples/` needs `bevy`, plus the domain skill of its row (`crates/qwe_osm/src/` and `crates/qwe_osm_loader/src/` need only `osm-map`: the crates have no ECS to ask about); `guard-bash.sh` denies a mutating git command without `git`, `cargo run` of the app or a `brp` call without `live-app`, a foreground heavy cargo command (`build`/`run`/`test`/`clippy`/`check`/`bench`/`doc`/`nextest`, and `tools/check.sh`), one of those piped through `tail`/`head`/`grep`/`rg`/`less`/`more`, `--features bevy/dynamic_linking`, a cargo command whose build directory nobody seeded (see "Running cargo so progress stays visible"; exemption: the literal `# cold-build`), and a command that **writes** a source file (`.rs`, `.wesl`, any `.md`, `Cargo.toml`) instead of Edit/Write — a `python3 - <<PY … write_text()`, a `sed -i`, a `cat > file`. That last one is what closes the hole under the other hook: `require-skill.sh` only ever sees `Edit`/`Write`, so a file rewritten from Bash skipped the skill gate entirely. Its one exemption is the mechanical sweep this file already allows, and it is spelled rather than guessed — put the literal `# mechanical-sweep` in the command. `record-skill.sh` (PostToolUse/Skill|Read) is what tells them which skills the session has loaded — a `Skill` call in ZCode, or a `Read` of a `SKILL.md` in either harness, which is how pi loads one. They are the net, not the trigger — a deny costs the whole rejected call, so load ahead of the action.
+- **Two `PreToolUse` hooks enforce the table** (`.agents/hooks/`, wired in `.zcode/config.json` for ZCode and `.pi/hooks.json` for pi): `require-skill.sh` denies an `Edit`/`Write` of a gated path — every `.rs` under `src/`, `tests/`, `examples/` needs `bevy`, plus the domain skill of its row (`crates/qwe_osm/src/` and `crates/qwe_osm_loader/src/` need only `osm-map`: the crates have no ECS to ask about); a file under `src/` that declares a component or a resource needs `agent-docs` too — the global reference behind the domain-model rule above; `guard-bash.sh` denies a mutating git command without `git`, `cargo run` of the app or a `brp` call without `live-app`, a foreground heavy cargo command (`build`/`run`/`test`/`clippy`/`check`/`bench`/`doc`/`nextest`, and `tools/check.sh`), one of those piped through `tail`/`head`/`grep`/`rg`/`less`/`more`, `--features bevy/dynamic_linking`, a cargo command whose build directory nobody seeded (see "Running cargo so progress stays visible"; exemption: the literal `# cold-build`), and a command that **writes** a source file (`.rs`, `.wesl`, any `.md`, `Cargo.toml`) instead of Edit/Write — a `python3 - <<PY … write_text()`, a `sed -i`, a `cat > file`. That last one is what closes the hole under the other hook: `require-skill.sh` only ever sees `Edit`/`Write`, so a file rewritten from Bash skipped the skill gate entirely. Its one exemption is the mechanical sweep this file already allows, and it is spelled rather than guessed — put the literal `# mechanical-sweep` in the command. `record-skill.sh` (PostToolUse/Skill|Read) is what tells them which skills the session has loaded — a `Skill` call in ZCode, or a `Read` of a `SKILL.md` in either harness, which is how pi loads one. They are the net, not the trigger — a deny costs the whole rejected call, so load ahead of the action.
 - **After a compaction, load the gated skills again before the first gated action** — the first edit, the first git command, the first `brp` call. A continued session gets a new session id, so the record starts empty however many skills the previous context had loaded; and that same compaction truncated the skills' text away, so the call is due on its own merits. Doing it up front costs one load each, while waiting for the hook to say it costs a rejected call each, and the rejected call is the *edit*, not the load.
 
 What each one carries, starting with the three engine-level skills:
