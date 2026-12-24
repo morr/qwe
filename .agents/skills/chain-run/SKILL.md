@@ -1,6 +1,6 @@
 ---
 name: chain-run
-description: Use when a session is a link of qwe's continuous self-spawning chain of improvement runs — the prompt says «непрерывный прогон», «звено №N», «обзор №N», «прогон №N» — or when asked to start, resume or restart that chain («продолжи цепочку», «запусти следующий прогон», «цепочка умерла»). Carries the link protocol (read NOTES, worktree, recon agent, check.sh, tail agent, spawn + liveness-check the next link), what a link costs and the chain's standing traps — cwd drift, App Nap, non-alternating A/B, a link asleep on a running app.
+description: Use when a session is a link of qwe's continuous self-spawning chain of improvement runs — the prompt says «непрерывный прогон», «звено №N», «обзор №N», «прогон №N» — or when asked to start, resume or restart that chain («продолжи цепочку», «запусти следующий прогон», «цепочка умерла»), or when the run's state needs its housekeeping («план разросся», «NOTES разросся», «уборка», «ревизия», «состояние прогона»). Carries the link protocol (read NOTES, worktree, recon agent, check.sh, tail agent, spawn + liveness-check the next link), what a link costs and the chain's standing traps — cwd drift, App Nap, non-alternating A/B, a link asleep on a running app — and where the run's state is measured and cleaned (`references/housekeeping.md`).
 ---
 
 # The continuous run chain — link protocol
@@ -46,7 +46,8 @@ made. Hence the loop below, and four habits inside it:
 2. **Read the run state**: the permanent sections at the top of `NOTES.md`, the latest
    link sections, and «След сессии» (directives — the newest steer decides the form:
    currently code optimizations unless a later steer says otherwise).
-   `docs/deepening-plan.md` is uncommitted by design — read it, never commit it.
+   `docs/deepening-plan.md` is uncommitted by design — read it, never commit it:
+   it holds the open only and Housekeeping keeps it under 60 KB.
    Record the current `git rev-parse --short HEAD` as «master на старте».
 3. **Clean up the parent link** (it cannot clean up after itself — its bash and any
    lingering builds live inside its worktree): the parent's NOTES section names its
@@ -60,7 +61,11 @@ made. Hence the loop below, and four habits inside it:
    fresh angle (see «Углы, взятые цепочкой» — never repeat one). One session = one
    menu item or a few small optimizations, not a marathon. A non-perf problem that is
    safe and small gets fixed; risky/large work is recorded in `docs/deepening-plan.md`
-   as deferred with a trigger, not done. A decision the link makes that changes the
+   as deferred with a trigger, not done — and a mark, ` · ЗАКРЫТО (звено №N —
+   <basis>)`, on the header of a plan item the link finished, in the same
+   change. Those two are a link's only writes to the plan; its report goes to
+   its own NOTES section (`references/housekeeping.md`). A decision the link
+   makes that changes the
    project's **global logic** (gameplay shape, scale/speed targets, behavior
    contracts, cross-module architecture) gets a row in `docs/decisions.md` in the
    same commit — marked «звено №N автономно» unless the owner decided it in-session;
@@ -132,7 +137,9 @@ made. Hence the loop below, and four habits inside it:
    confirm the counters and markers, shut down — goes to the `smoke-test` agent
    with a checklist that names the worktree: it runs on a cheap model, and the
    app's output stays out of this context. Measurement runs you iterate on
-   (base/swap/base) stay here.
+   (base/swap/base) stay here. Last, `tools/chain-health.sh <N>`: its lines go
+   into the link's NOTES section as «Состояние прогона», its verdict fills the
+   handoff's housekeeping fields (`references/housekeeping.md`).
 9. **Close the link through the `link-tail` agent** (`.zcode/agents/link-tail.md`: a
    cheap model with low thinking, in a fresh context — inside the worker's own, the
    closing was 39% of link №89, 46 requests at 311–353K tokens). You decide, it
@@ -147,7 +154,7 @@ made. Hence the loop below, and four habits inside it:
    ```
    # Handoff — звено №N, branch <name>
    main: /Users/morr/develop/bevy/qwe
-   branch: <name>
+   branch: <name> | none — a link without code (the form «ревизия»)
    uncommitted-ok: <paths that stay uncommitted on purpose | none>
 
    ## commits
@@ -184,6 +191,8 @@ made. Hence the loop below, and four habits inside it:
 
    ## archive
    count: <link sections after the insert minus five, when positive; else 0>
+   plan-archive: <closed sections chain-health counts; 0 when none>
+   distill: <the strike list of a revision's notes report; none>
 
    ## notes-commit
    <<<
@@ -192,11 +201,13 @@ made. Hence the loop below, and four habits inside it:
    ```
 
    The section is what the link owes the next ones: what was scanned/found/merged
-   (branch, commits, check status), negatives with reasons, the perf verdict, and
-   «Остатки и уроки». It names the branch, and says «worktree <name> сохранён …»
+   (branch, commits, check status), negatives with reasons, the perf verdict, the
+   health line, and «Остатки и уроки». It names the branch, and says «worktree <name> сохранён …»
    when the worktree is kept for the next links (an A/B pair or a measurement
    base) — the child link deletes every parent worktree that is not marked kept.
-   New numbers and a new angle go into the permanent sections as further edits.
+   New numbers and a new angle go into the permanent sections as further edits;
+   a REVISE verdict adds one more — in «След сессии», «**Следующее звено — форма
+   «ревизия» (chain-health: …)**» (`references/housekeeping.md`).
    Commits are named by subject, never by hash: the agent creates the hashes
    after the section is written, and the closing that followed its report in
    №91 and №92 — the hash addendum first of all — took 19 and 9 requests at a
@@ -311,7 +322,7 @@ terminal kills the link the way a closed ZCode app does.
 ## Compaction — the chain cleans up after itself
 
 Without compaction the run's artifacts grow without bound: NOTES.md gained
-~1900 lines in four days of the chain. Three places, each with its owner:
+~1900 lines in four days of the chain. Five places, each with its owner:
 
 1. **The parent's worktree and branch** — step 3 of the loop.
 2. **NOTES.md** — step 9: when more than five link sections sit below the
@@ -339,6 +350,13 @@ Without compaction the run's artifacts grow without bound: NOTES.md gained
    sit there under its prompt text, not its title). In pi there is no archive flag: a
    link is a titled file in `~/.pi/agent/sessions/--Users-morr-develop-bevy-qwe--/` — the
    last five stay, older ones are deleted by hand.
+4. **`docs/deepening-plan.md`** — the marks a link leaves as it finishes plan
+   items (step 4), moved out by `tools/plan-archive.sh`, which the tail agent
+   runs whenever the handoff's `plan-archive` count is above zero.
+5. **The plan's open part and the permanent sections of NOTES.md** — the
+   housekeeping link, the form «ревизия», when `tools/chain-health.sh` says a
+   bound is over. The bounds, what each file holds, the marks and the link's
+   handoff: **`references/housekeeping.md`**.
 
 ## Restarting a dead chain
 
@@ -352,7 +370,9 @@ current plan's quota ran out (`exceed quota limit` — restart when tokens are
 available, on whichever plan the owner picks; the contract inherits it) and
 the machine slept overnight. The first link after a restart also sweeps the leftover
 worktrees/branches of the dead tail (step 3 rules: kept ones are marked in their
-NOTES sections, unmerged branches survive `git branch -d` by design).
+NOTES sections, unmerged branches survive `git branch -d` by design), and runs
+`tools/chain-health.sh` before the work is picked: a REVISE verdict makes it a
+housekeeping link (`references/housekeeping.md`).
 
 Before spawning over a silent link, check which silence it is. A link that
 ended its turn while it waited for a running app is asleep, not dead: its
