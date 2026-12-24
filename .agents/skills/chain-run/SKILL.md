@@ -6,7 +6,7 @@ description: Use when a session is a link of qwe's continuous self-spawning chai
 # The continuous run chain — link protocol
 
 qwe runs an endless self-spawning chain of improvement sessions. Each link is one
-ZCode session; its **only correct end is the next link alive**. «Проблем больше нет»
+session of its harness — ZCode or pi; its **only correct end is the next link alive**. «Проблем больше нет»
 is not a stop condition — the next link looks deeper or under another angle.
 
 Division of labor: **this skill is the mechanics, `NOTES.md` is the content**. The
@@ -213,7 +213,8 @@ made. Hence the loop below, and four habits inside it:
    commits: they land in the same change as the code. The memory a restart reads
    (`qwe-chain-link-session`) is your own edit, made in the same request as the
    handoff: what is durable there is your call.
-10. **Spawn the next link** per the contract below, and only end the session after
+10. **Spawn the next link** per the contract below (the harness's own form — ZCode's
+    `spawn_session`, pi's `spawn_chain_link`), and only end the session after
     the child is confirmed alive — unless the owner's word holds the chain (a steer
     in «След сессии», or a message to this link): then the link closes without
     spawning, records the hold in «След сессии» and ends with its report. One
@@ -289,6 +290,24 @@ spawn_session(
 - A child that 429s its first turns (concurrency with your own session) is alive — the
   scheduler self-heals with «continue» injections; do not respawn it.
 
+### In pi — the window replaces itself
+
+The spawn is the tool `spawn_chain_link(link: N+1, master_sha: <sha>)` of
+`.pi/extensions/chain-link.ts`; it ends the turn, and the child is born **in this same
+window** with the kickoff prompt and an empty context. The window is the chain: a closed
+terminal kills the link the way a closed ZCode app does.
+
+- **Model and level are neither read nor passed.** The child inherits the parent's live
+  model and thinking level, so the №48 death cannot occur; the restart link's
+  `--model provider/model:level` is what the chain runs on from then on.
+- **Liveness is not the parent's to check — it no longer exists.** The extension's half:
+  a link whose run settles on an error is marked `chain-link-dead` in its session, and a
+  quota error — the chain's expected stop, do not respawn — also puts
+  «цепочка остановлена: квота плана …» on top of NOTES.md in the main checkout, uncommitted
+  (commit it); the owner restarts when tokens are back. Any other error leaves the link in
+  the window with its prompt intact: one message resumes it, or `/chain-spawn <N> <sha>`
+  repeats the spawn.
+
 ## Compaction — the chain cleans up after itself
 
 Without compaction the run's artifacts grow without bound: NOTES.md gained
@@ -317,13 +336,16 @@ Without compaction the run's artifacts grow without bound: NOTES.md gained
    archive of №68 was real) — check against the app index instead:
    `sqlite3 -readonly ~/.zcode/v2/tasks-index.sqlite "SELECT substr(task_id,1,13), archived, title FROM tasks WHERE title LIKE '%непрерывный прогон%' AND archived = 0"`
    must show exactly the last five links (a child spawned minutes ago can still
-   sit there under its prompt text, not its title).
+   sit there under its prompt text, not its title). In pi there is no archive flag: a
+   link is a titled file in `~/.pi/agent/sessions/--Users-morr-develop-bevy-qwe--/` — the
+   last five stay, older ones are deleted by hand.
 
 ## Restarting a dead chain
 
 Any session asked to resume the chain: find the last link with
 `list_sessions(query: "непрерывный прогон")` (newest first) and the top section of
-`NOTES.md` (its number N). If the last link ended in error or the chain stopped
+`NOTES.md` (its number N) — in pi the picker is `/resume`, every link titled
+`qwe обзор №N — непрерывный прогон`. If the last link ended in error or the chain stopped
 overnight — spawn link №N+1 per the contract, with the current HEAD as
 «master на старте». Two expected, non-emergency ways the chain lies dead: the
 current plan's quota ran out (`exceed quota limit` — restart when tokens are
@@ -337,8 +359,8 @@ ended its turn while it waited for a running app is asleep, not dead: its
 session says `completed`, a `qwe` process launched from its worktree is still
 alive on 15704, its worktree is dirty, and nothing will ever wake it (№93
 stood like that for seventeen hours). `brp procs`, the worktree's
-`git status --short` and the session's last parts tell an asleep link from a
-dead one. Do not spawn over it: one message resumes the link with its context
+`git status --short` and the session's last parts (in pi — the last entries of its
+`.jsonl`) tell an asleep link from a dead one. Do not spawn over it: one message resumes the link with its context
 intact — that the app is ready (or was stopped) and to continue by the
 protocol. The owner's word decides whether to resume it or to replace it.
 
