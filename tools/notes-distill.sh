@@ -17,7 +17,8 @@
 # NOTES.md untouched (exit 1): a NOTES.md already modified in git, an empty
 # list, a prefix shorter than 12 characters, one that starts «## », «# NOTES»
 # or «**Директива владельца», one that starts no paragraph above the first
-# link section or more than one. Before anything is written the kept half and
+# link section, or more than one that differ (identical copies are struck
+# together). Before anything is written the kept half and
 # the struck half are checked against the original line for line; a mismatch
 # after the write restores the original and exits 1 too.
 #
@@ -54,7 +55,8 @@ cp "$notes" "$tmp/orig"
 # The list is read first, then NOTES.md: every line goes to «kept» or
 # «struck» by the paragraph it belongs to.
 if ! stats=$(LC_ALL=C awk -v struck="$tmp/struck" -v kept="$tmp/kept" '
-  FNR == NR { if ($0 != "") { n++; pref[n] = $0 }; next }
+  function para_text(j,   t, k) { t = ""; for (k = pstart[j]; k <= pend[j]; k++) t = t line[k] "\n"; return t }
+FNR == NR { if ($0 != "") { n++; pref[n] = $0 }; next }
   /^# NOTES — Обзор №/ { if (linkstart == 0) linkstart = FNR }
   {
     line[FNR] = $0
@@ -74,10 +76,12 @@ if ! stats=$(LC_ALL=C awk -v struck="$tmp/struck" -v kept="$tmp/kept" '
       }
       m = 0
       for (j = 1; j <= np; j++)
-        if (pstart[j] < linkstart && index(line[pstart[j]], p) == 1) { m++; hit = j }
+        if (pstart[j] < linkstart && index(line[pstart[j]], p) == 1) { m++; hit[m] = j }
       if (m == 0) { print "starts no paragraph above the link sections: " p > "/dev/stderr"; exit 3 }
-      if (m > 1) { print "starts " m " paragraphs: " p > "/dev/stderr"; exit 3 }
-      if (!(hit in gone)) { gone[hit] = 1; ns++ }
+      same = 1
+      for (x = 2; x <= m && same; x++) if (para_text(hit[1]) != para_text(hit[x])) same = 0
+      if (!same) { print "starts " m " different paragraphs: " p > "/dev/stderr"; exit 3 }
+      for (x = 1; x <= m; x++) if (!(hit[x] in gone)) { gone[hit[x]] = 1; ns++ }
     }
     cur = 0
     for (i = 1; i <= FNR; i++) {
