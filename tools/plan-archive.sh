@@ -14,17 +14,23 @@
 # section is without it, and the ordinals in the archived header say which
 # blocks left. A carried block whose provenance header later ends with « —
 # закрыто (» leaves the same way: every line ends up archived exactly once.
+# Both marks on one header — closed, then «· ЖДЁТ СЛОВА ВЛАДЕЛЬЦА» — mean
+# every carried leftover waits for the owner: the mark passes on to their
+# provenance headers.
 #
 #   tools/plan-archive.sh [link-number]
 #
 #   [link-number]  the link running the housekeeping, for the header line
 #
-# Anything the script does not recognise is refused with exit 1 and the plan
-# untouched: a section marked both closed and waiting for the owner, an
-# остатки ordinal with no «### » block behind it, blocks to carry and no
-# summary section, a run-history file that already exists. Before anything is
-# written the two halves are checked against the original line for line, and
-# a mismatch after the write restores the original and exits 1 too.
+# Anything the script does not recognise is refused with exit 1, every
+# violation listed at once, and the plan untouched: a section marked both
+# closed and waiting for the owner with nothing to carry, an остатки ordinal
+# with no «### » block behind it, blocks to carry and no summary section, a
+# closed section holding a block that reads as a leftover («Что осталось»,
+# «Отложено», «ждёт») neither carried nor marked closed, a run-history file
+# that already exists. Before anything is written the two halves are checked
+# against the original line for line, and a mismatch after the write restores
+# the original and exits 1 too.
 #
 # Tests run it on copies: PLAN_ARCHIVE_FROM=<file> and PLAN_ARCHIVE_TO=<dir>
 # replace the real paths and skip the main-checkout check.
@@ -54,8 +60,10 @@ trap 'rm -rf "$tmp"' EXIT
 cp "$plan" "$tmp/orig"
 
 # The split: every line goes to «kept» or «moved»; the carried blocks are
-# appended to the summary section once its last line is written.
+# appended to the summary section once its last line is written. The checks
+# collect every violation before the split is refused.
 if ! stats=$(LC_ALL=C awk -v kept="$tmp/kept" -v moved="$tmp/moved" '
+  function bad(msg) { print msg > "/dev/stderr"; ne++ }
   /^## / {
     if (s > 0) { end[s] = NR - 1; if (q[s] > 0) qend[s, q[s]] = NR - 1 }
     s++
@@ -74,35 +82,44 @@ if ! stats=$(LC_ALL=C awk -v kept="$tmp/kept" -v moved="$tmp/moved" '
   END {
     if (s == 0) { print "no «## » section in the plan" > "/dev/stderr"; exit 3 }
     end[s] = NR; if (q[s] > 0) qend[s, q[s]] = NR
-    if (closed[sum]) { print "the summary section is never closed" > "/dev/stderr"; exit 3 }
-    nclosed = 0; ncarry = 0; ncc = 0
+    if (closed[sum]) bad("the summary section is never closed")
+    nclosed = 0; ncarry = 0; ncc = 0; ne = 0
     for (i = 1; i <= s; i++) {
-      if (closed[i] && owner[i]) {
-        print "a section both closed and waiting for the owner: " h2[i] > "/dev/stderr"; exit 3
-      }
       if (!closed[i]) continue
       nclosed++
+      mine = 0
       p = index(h2[i], "остатки: ")
-      if (p == 0) continue
+      if (p == 0) {
+        if (owner[i]) bad("closed and waiting for the owner, with no остатки: " h2[i])
+        continue
+      }
       rest = substr(h2[i], p + length("остатки: "))
-      e = index(rest, ")")
-      if (e == 0) { print "unterminated остатки in: " h2[i] > "/dev/stderr"; exit 3 }
-      n = split(substr(rest, 1, e - 1), a, ",")
+      cut = length(rest) + 1
+      e = index(rest, ")"); if (e > 0 && e < cut) cut = e
+      e = index(rest, " · "); if (e > 0 && e < cut) cut = e
+      n = split(substr(rest, 1, cut - 1), a, ",")
       for (j = 1; j <= n; j++) {
         gsub(/ /, "", a[j])
         if (a[j] == "") continue
         if (a[j] !~ /^[0-9]+$/ || a[j] + 0 < 1 || a[j] + 0 > q[i]) {
-          print "остатки names a block the section lacks: " h2[i] > "/dev/stderr"; exit 3
+          bad("остатки names a block the section lacks: " h2[i]); continue
         }
         if (carried[i, a[j] + 0]++) {
-          print "остатки names one block twice: " h2[i] > "/dev/stderr"; exit 3
+          bad("остатки names one block twice: " h2[i]); continue
         }
-        ncarry++
+        ncarry++; mine++
       }
+      if (owner[i] && mine == 0) bad("closed and waiting for the owner, with no остатки: " h2[i])
     }
-    if (ncarry > 0 && sum == 0) {
-      print "остатки to carry, but the plan has no «## Открытые вопросы — сводка» section" > "/dev/stderr"; exit 3
-    }
+    if (ncarry > 0 && sum == 0)
+      bad("остатки to carry, but the plan has no «## Открытые вопросы — сводка» section")
+    for (i = 1; i <= s; i++)
+      for (j = 1; j <= q[i]; j++)
+        if (closed[i] && !carried[i, j] && index(qh[i, j], " — закрыто (") == 0 &&
+            qh[i, j] ~ /Что осталось|[Оо]сталось|[Оо]тложен|[Жж]дёт/ && i != sum)
+          bad("a closed section holds a leftover not named in остатки: " qh[i, j] \
+              "  — in: " substr(h2[i], 1, 90))
+    if (ne) exit 3
     if (sum > 0) for (j = 1; j <= q[sum]; j++)
       if (index(qh[sum, j], " — закрыто (") > 0) { cc[sum, j] = 1; ncc++ }
     for (i = 1; i <= NR; i++) {
@@ -124,7 +141,7 @@ if ! stats=$(LC_ALL=C awk -v kept="$tmp/kept" -v moved="$tmp/moved" '
           t = h2[c]; sub(/^## /, "", t); sub(/ · ЗАКРЫТО.*$/, "", t)
           for (j = 1; j <= q[c]; j++) {
             if (!carried[c, j]) continue
-            print "### Из «" t "»" > out
+            print "### Из «" t "»" (owner[c] ? " · ЖДЁТ СЛОВА ВЛАДЕЛЬЦА" : "") > out
             for (k = qstart[c, j]; k <= qend[c, j]; k++) {
               l = line[k]; sub(/^### /, "#### ", l); print l > out
             }

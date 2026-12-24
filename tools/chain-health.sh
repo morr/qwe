@@ -52,6 +52,7 @@ read -r plan_bytes plan_closed plan_closed_bytes plan_owner <<<"$(LC_ALL=C awk '
     next
   }
   { b = length($0) + 1; total += b; if (closed[s]) cb += b }
+  /^### Из / { if (index($0, "ЖДЁТ СЛОВА ВЛАДЕЛЬЦА") > 0) no++ }
   END { printf "%d %d %d %d\n", total, nc, cb, no }' "$plan")"
 plan_open=$((plan_bytes - plan_closed_bytes))
 

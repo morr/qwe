@@ -19,8 +19,9 @@ link that sent you runs the form «ревизия» and runs the scripts from yo
 report; what you read dies with it. The file grew past its bound because every
 link adds and nothing leaves. You decide what is finished and what is not;
 `tools/plan-archive.sh` and `tools/notes-distill.sh` do the moving and the
-striking, whole and checked. Your edits are header marks and, for NOTES, a
-list; a section's body is theirs to move whole.
+striking, whole and checked. Your edits are header marks (and a header line
+above a leftover), and for NOTES a list; a section's body text is theirs to
+move whole.
 
 The message that sent you names the scope (`plan` or `notes`), for the plan
 the first and last `## ` header of your range, the main checkout `<main>`, and
@@ -37,8 +38,12 @@ the `<caller>` the marks are signed with (a date and a session, or «звено 
   измерено») are never an остаток.
 - ` — закрыто (<caller> — <basis>)` ends the header of a `### ` question that
   is answered. It is never an остаток.
+- A leftover that sits in the body without a `### ` header of its own gets
+  one before it can be an остаток: `### <what it is, in a few words>` on its
+  own line above it — the one line you ever add to a body.
 - ` · ЖДЁТ СЛОВА ВЛАДЕЛЬЦА` ends the header of a section that waits for the
-  owner.
+  owner; after a ` · ЗАКРЫТО (…)` it means every carried leftover waits for
+  the owner — the script passes the mark on to them.
 - A status word the code contradicts (`ДЕЛАЕМ` over what is written) is
   replaced in the header by the true one with the evidence:
   ` · ЧАСТИЧНО (сделано: <what, where> — <caller>)`.
@@ -49,16 +54,21 @@ a commit subject, a perf-journal entry, `path:line`.
 ## The strike list for NOTES
 
 `/tmp/qwe-curate-notes-<date>.list`: one line per paragraph to strike — the
-first 12–60 characters of its first line, copied so that it starts one
-paragraph and no other. The script refuses a prefix that matches twice or that
-starts with `## `, `# NOTES` or `**Директива владельца`.
+first 12–160 characters of its first line, copied so that it starts one
+paragraph besides its exact copies (those are struck together). The script
+refuses a prefix that starts two different paragraphs, and one that starts
+with `## `, `# NOTES` or `**Директива владельца`.
 
 ## What is finished — evidence decides, not the date
 
 - **A link's report** (`Звено №N — …`): link №N has its section — `grep -l`
   for `^# NOTES — Обзор №N ` over `NOTES.md` and `docs/run-history/*.md` — or
   its commits are on master (the branch its header or its NOTES line names).
-  Its open `### ` blocks are its остатки.
+  Its open `### ` blocks are its остатки; a report whose only open part is
+  leftovers closes with them, the owner mark after the closed one when they
+  all wait for the owner's word. A candidate the newest candidates list of
+  «След сессии» names is carried by NOTES, not by the plan — it is never an
+  остаток; a trigger that lives only in the report's text is.
 - **A deferred question or trigger** (`отложено`, `вопрос`, `триггер`): a
   commit, a perf-journal entry, a later NOTES line or code that answers or
   moots it. Without one it stays open, however old.
@@ -66,28 +76,33 @@ starts with `## `, `# NOTES` or `**Директива владельца`.
   is there is closed with the path; an item partly there keeps its header,
   with the true status word.
 - **The owner's orders** — a list a directive created (К1–К8, «Быстрые
-  правки»), a trigger the owner set: never closed by you. When the directives
-  after it do not say whether it stands, its header gets
-  ` · ЖДЁТ СЛОВА ВЛАДЕЛЬЦА` and the report one line.
+  правки»), a trigger the owner set: its items close by evidence like any
+  other, and what it leaves open is carried with the owner mark when its
+  trigger is the owner's word. Whether the order still stands is never yours
+  to decide: a list the later directives do not mention goes in the report's
+  QUESTIONS lines.
 - **NOTES, «След сессии»**: the directives, the pause and resume records and
   the convention stay. A link's report paragraphs there («**№N закрыло …**»,
   «**Перф-вердикт:**») are struck once link №N's section exists; of the
-  «Следующий без слова — … кандидаты» lists only the newest stays.
+  «Следующий без слова — … кандидаты» lists only the newest stays; the «Ждёт
+  слова владельца» paragraphs go once their items are carried by the plan's
+  summary.
 - **NOTES, the knowledge sections** («Углы, взятые цепочкой», «Известные
   измерения», «Уроки живых замеров»): an entry is struck only when a later
   entry of the same section repeats or replaces it in so many words; the
   report names that entry for each strike.
 
-## The one authored proposal
+## The owner's list lives in the plan
 
-After the strike, «Ждёт слова владельца» must stand as one list in «След
-сессии» that names every open item. When the struck paragraphs held items the
-newest list does not name, write the rebuilt paragraph to your list file
-under `EDIT:` — the exact line it replaces (`ANCHOR:`) and the new text
-(`REPLACE:`), each item copied from where it stands. NOTES.md is edited by
-the `link-tail` agent alone, from the worker's handoff. A pointer in what
-stays («двумя абзацами выше») must still land after the strike — otherwise its
-target stays off the list.
+What waits for the owner's word is carried by the plan — the blocks of
+«Открытые вопросы — сводка» marked `· ЖДЁТ СЛОВА ВЛАДЕЛЬЦА` — never by a list
+in «След сессии». When the strike takes that list's paragraphs out, write to
+your list file under `EDIT:` the one paragraph to stand in their place:
+`**Ждёт слова владельца** — список в docs/deepening-plan.md, «Открытые
+вопросы — сводка», блоки с пометкой «ЖДЁТ СЛОВА ВЛАДЕЛЬЦА».` NOTES.md is
+edited by the `link-tail` agent alone, from the worker's handoff. A pointer
+in what stays («двумя абзацами выше») must still land after the strike —
+otherwise its target stays off the list.
 
 ## Budget
 

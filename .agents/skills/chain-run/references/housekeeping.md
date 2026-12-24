@@ -32,9 +32,10 @@ record, with no bound yet.
   leftovers carried out of closed sections. From a link it gets a new open
   section, or a mark on an item the link finished.
 - **The permanent sections of NOTES.md** hold what the next links must know:
-  the directives, the measurements, the lessons, the taken angles, one live
-  list of candidates and one list of what waits for the owner. A link adds
-  its line and strikes the candidate it took.
+  the directives, the measurements, the lessons, the taken angles and one
+  live list of candidates. What waits for the owner is the plan's to carry —
+  the summary — and «След сессии» points at it. A link adds its line and
+  strikes the candidate it took.
 
 ## The marks
 
@@ -50,7 +51,10 @@ only these.
   copy is without them.
 - ` — закрыто (звено №N — <basis>)` — an answered `### ` question, or a
   carried leftover.
-- ` · ЖДЁТ СЛОВА ВЛАДЕЛЬЦА` — the section waits for the owner.
+- ` · ЖДЁТ СЛОВА ВЛАДЕЛЬЦА` — the section waits for the owner; after a
+  closed mark it means every carried leftover does, and the script passes it
+  on to their provenance headers. A leftover with no `### ` header of its own
+  gets one first — the one line a curator ever adds to a body.
 - `<basis>` says where the evidence is, in 60 characters: the NOTES section,
   a commit subject, a perf-journal entry, `path:line`.
 
@@ -85,8 +89,8 @@ after; the owner's questions as one list) and the `EDIT:` proposal of the
 is still clean in git, applies the edits, runs both archives, commits NOTES.md
 and the run-history files.
 
-**Never closed by a revision:** the owner's orders — a list a directive
-created, a trigger the owner set. They get ` · ЖДЁТ СЛОВА ВЛАДЕЛЬЦА` and a
-line in the report. When the open part alone is over a bound after the
-revision, the link's section says so with the number: the bound is the
-owner's to move.
+**The owner's word decides** what a revision never closes: whether an order
+of hers still stands — a list a directive created, a trigger she set. Its
+items close by evidence like any other; whether the list stands goes to the
+report. When the open part alone is over a bound after the revision, the
+link's section says so with the number: the bound is the owner's to move.
