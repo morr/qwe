@@ -27,10 +27,12 @@ plan="$root/docs/deepening-plan.md"
 notes="$root/NOTES.md"
 
 # Bounds, in bytes: the plan once its closed sections have left; «След
-# сессии»; everything of NOTES.md above the first link section.
-PLAN_OPEN_MAX=$((60 * 1024))
-SLED_MAX=$((50 * 1024))
-PERMANENT_MAX=$((150 * 1024))
+# сессии»; everything of NOTES.md above the first link section. Set by the
+# owner on 2026-12-24 from what the first revision left, with a third of
+# headroom — over it, marking alone can bring the file back.
+PLAN_OPEN_MAX=$((250 * 1024))
+SLED_MAX=$((170 * 1024))
+PERMANENT_MAX=$((350 * 1024))
 
 human() {
   awk -v b="$1" 'BEGIN {
@@ -76,6 +78,7 @@ echo "  NOTES «След сессии»       $(human "$sled_bytes") / пред�
 echo "  NOTES постоянные разделы  $(human "$perm_bytes") / предел $(human "$PERMANENT_MAX")"
 echo "  .chain-run/ $chain_run, docs/run-history $history_files файлов ($history_size), worktrees: ${worktrees:-нет} — без предела"
 
+verdict=ok
 why_text=""
 add_why() { why_text="${why_text:+$why_text; }$1"; }
 if [ "$plan_closed" -gt 0 ]; then

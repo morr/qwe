@@ -47,7 +47,7 @@ made. Hence the loop below, and four habits inside it:
    link sections, and «След сессии» (directives — the newest steer decides the form:
    currently code optimizations unless a later steer says otherwise).
    `docs/deepening-plan.md` is uncommitted by design — read it, never commit it:
-   it holds the open only and Housekeeping keeps it under 60 KB.
+   it holds the open only; Housekeeping keeps it under its bound.
    Record the current `git rev-parse --short HEAD` as «master на старте».
 3. **Clean up the parent link** (it cannot clean up after itself — its bash and any
    lingering builds live inside its worktree): the parent's NOTES section names its

@@ -13,12 +13,12 @@ link after a restart runs it before the work is picked, the owner runs it
 whenever the run looks heavy. One line per place, then a verdict. The bounds
 are the owner's decision of 2026-12-24 and live in the script alone.
 
-| place | bound | over it |
-|---|---|---|
-| the plan, once its closed sections have left | 60 KB | REVISE |
-| NOTES.md, «След сессии» | 50 KB | REVISE |
-| NOTES.md, above the first link section | 150 KB | REVISE |
-| closed sections in the plan | — | ARCHIVE |
+| place | over its bound means |
+|---|---|
+| the plan, once its closed sections have left | REVISE |
+| NOTES.md, «След сессии» | REVISE |
+| NOTES.md, above the first link section | REVISE |
+| closed sections in the plan, whatever their number | ARCHIVE |
 
 `.chain-run/`, `docs/run-history/` and the worktrees are measured for the
 record, with no bound yet.
